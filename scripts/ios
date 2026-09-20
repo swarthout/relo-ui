@@ -1,0 +1,93 @@
+#!/bin/bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+
+project="$repo_root/ReloUISmoke.xcodeproj"
+scheme="SmokeApp"
+device_name="${IOS_SIMULATOR_NAME:-iPhone 18 Pro}"
+destination="platform=iOS Simulator,name=$device_name,OS=latest"
+derived_data="$repo_root/artifacts/ios/DerivedData"
+app_path="$derived_data/Build/Products/Debug-iphonesimulator/SmokeApp.app"
+bundle_id="com.reloui.smoke"
+
+generate() {
+  command -v xcodegen >/dev/null
+  (cd "$repo_root" && xcodegen generate)
+}
+
+device_id() {
+  xcrun simctl list devices available | awk -v name="$device_name" '
+    index($0, name " (") {
+      match($0, /[0-9A-F]{8}-[0-9A-F-]{27,}/)
+      if (RSTART) { print substr($0, RSTART, RLENGTH); exit }
+    }
+  '
+}
+
+ensure_project() {
+  if [[ ! -d "$project" ]]; then
+    generate
+  fi
+  mkdir -p "$derived_data"
+}
+
+case "${1:-help}" in
+  doctor)
+    echo "Developer directory: $DEVELOPER_DIR"
+    xcodebuild -version
+    swift --version
+    xcodegen --version
+    xcrun simctl list runtimes
+    xcrun simctl list devices available
+    codex --version
+    ;;
+  generate)
+    generate
+    ;;
+  build)
+    ensure_project
+    xcodebuild -project "$project" -scheme "$scheme" \
+      -destination "$destination" -derivedDataPath "$derived_data" \
+      CODE_SIGNING_ALLOWED=NO build
+    ;;
+  test)
+    ensure_project
+    xcodebuild -project "$project" -scheme "$scheme" \
+      -destination "$destination" -derivedDataPath "$derived_data" \
+      CODE_SIGNING_ALLOWED=NO test
+    ;;
+  start)
+    udid="$(device_id)"
+    [[ -n "$udid" ]] || { echo "Simulator not found: $device_name" >&2; exit 1; }
+    xcrun simctl boot "$udid" 2>/dev/null || true
+    xcrun simctl bootstatus "$udid" -b
+    echo "$device_name is ready ($udid)"
+    ;;
+  launch)
+    ensure_project
+    "$0" build
+    "$0" start
+    udid="$(device_id)"
+    xcrun simctl install "$udid" "$app_path"
+    xcrun simctl launch --terminate-running-process "$udid" "$bundle_id"
+    ;;
+  screenshot)
+    udid="$(device_id)"
+    [[ -n "$udid" ]] || { echo "Simulator not found: $device_name" >&2; exit 1; }
+    output="$repo_root/artifacts/ios/smoke.png"
+    mkdir -p "$(dirname "$output")"
+    xcrun simctl io "$udid" screenshot "$output"
+    echo "$output"
+    ;;
+  stop)
+    udid="$(device_id)"
+    [[ -n "$udid" ]] || exit 0
+    xcrun simctl shutdown "$udid" 2>/dev/null || true
+    ;;
+  *)
+    echo "Usage: scripts/ios {doctor|generate|build|test|start|launch|screenshot|stop}" >&2
+    exit 2
+    ;;
+esac
