@@ -1,0 +1,6 @@
+.DS_Store
+*.xcuserstate
+xcuserdata/
+ReloUISmoke.xcodeproj/
+DerivedData/
+artifacts/ios/
