@@ -1,0 +1,35 @@
+#if canImport(UIKit)
+import UIKit
+
+public struct RemoteTheme: @unchecked Sendable {
+    public var colors: [String: UIColor]
+    public var fontSizes: [String: CGFloat]
+    public var radii: [String: CGFloat]
+    public init(colors: [String: UIColor] = [:], fontSizes: [String: CGFloat] = [:], radii: [String: CGFloat] = [:]) {
+        self.colors = colors; self.fontSizes = fontSizes; self.radii = radii
+    }
+    public func color(_ name: String, traits: UITraitCollection) -> UIColor {
+        if let color = colors[name] { return color }
+        let dark = traits.userInterfaceStyle == .dark
+        let foreground = dark ? UIColor(white: 0.98, alpha: 1) : UIColor(red: 0.094, green: 0.094, blue: 0.106, alpha: 1)
+        let background = dark ? UIColor(red: 0.035, green: 0.035, blue: 0.043, alpha: 1) : UIColor(white: 0.98, alpha: 1)
+        let card = dark ? UIColor(red: 0.094, green: 0.094, blue: 0.106, alpha: 1) : .white
+        let muted = dark ? UIColor(red: 0.153, green: 0.153, blue: 0.165, alpha: 1) : UIColor(red: 0.957, green: 0.957, blue: 0.961, alpha: 1)
+        let secondary = dark ? UIColor(red: 0.631, green: 0.631, blue: 0.667, alpha: 1) : UIColor(red: 0.443, green: 0.443, blue: 0.478, alpha: 1)
+        let border = dark ? UIColor(red: 0.247, green: 0.247, blue: 0.275, alpha: 1) : UIColor(red: 0.894, green: 0.894, blue: 0.906, alpha: 1)
+        let accent = dark ? UIColor(red: 0.655, green: 0.953, blue: 0.816, alpha: 1) : UIColor(red: 0.078, green: 0.424, blue: 0.322, alpha: 1)
+        let danger = dark ? UIColor(red: 0.988, green: 0.647, blue: 0.647, alpha: 1) : UIColor(red: 0.725, green: 0.11, blue: 0.11, alpha: 1)
+        return ["foreground": foreground, "primary": foreground, "background": background, "surface": card, "card": card, "card-foreground": foreground, "muted": muted, "secondary": secondary, "muted-foreground": secondary, "secondary-foreground": foreground, "border": border, "separator": border, "input": border, "ring": accent, "accent": accent, "accent-foreground": dark ? UIColor(red: 0.02, green: 0.18, blue: 0.13, alpha: 1) : .white, "on-accent": dark ? UIColor(red: 0.02, green: 0.18, blue: 0.13, alpha: 1) : .white, "primary-foreground": background, "danger": danger, "destructive": danger, "on-danger": .white, "destructive-foreground": .white, "surface-disabled": muted, "disabled": secondary][name] ?? .clear
+    }
+    public func font(_ role: String, traits: UITraitCollection, weight: UIFont.Weight? = nil) -> UIFont {
+        let defaults: [String: CGFloat] = ["large-title": 34, "title": 28, "headline": 18, "body": 15, "callout": 14, "caption": 12, "button": 14]
+        let size = fontSizes[role] ?? defaults[role] ?? 15
+        let defaultWeight: UIFont.Weight = ["large-title", "title", "headline", "button"].contains(role) ? .bold : .regular
+        return UIFontMetrics(forTextStyle: role == "title" ? .title1 : role == "headline" ? .headline : role == "caption" ? .caption1 : .body).scaledFont(for: .systemFont(ofSize: size, weight: weight ?? defaultWeight), compatibleWith: traits)
+    }
+}
+
+extension UIView {
+    var reloNodeID: String? { get { accessibilityIdentifier?.hasPrefix("relo:") == true ? String(accessibilityIdentifier!.dropFirst(5)) : nil } set { accessibilityIdentifier = newValue.map { "relo:\($0)" } } }
+}
+#endif

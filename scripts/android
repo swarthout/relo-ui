@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/android-env.sh"
+cd "$RELO_ROOT"
+serial="${ANDROID_SERIAL:-emulator-5554}"
+adb_device() { adb -s "$serial" "$@"; }
+gradle() { "$RELO_ROOT/android/gradlew" -p "$RELO_ROOT/android" --console=plain "$@"; }
+command="${1:-help}"
+if (( $# )); then shift; fi
+case "$command" in
+  doctor)
+    java -version
+    sdkmanager --version
+    adb version
+    emulator -version | head -n 3
+    emulator -accel-check
+    emulator -list-avds
+    adb devices -l
+    ;;
+  build) gradle assembleDebug :smoke-app:assembleDebugAndroidTest "$@" ;;
+  test) gradle :relo-core:test testDebugUnitTest "$@" ;;
+  lint) gradle lintDebug "$@" ;;
+  release) gradle :smoke-app:assembleRelease "$@" ;;
+  gradle) gradle "$@" ;;
+  devices) adb devices -l ;;
+  backend-start)
+    if ! systemctl --user is-active --quiet relo-demo-backend; then
+      systemd-run --user --quiet --collect --unit=relo-demo-backend \
+        --working-directory="$RELO_ROOT" \
+        --property="StandardOutput=append:$RELO_ROOT/artifacts/android/backend.log" \
+        --property="StandardError=append:$RELO_ROOT/artifacts/android/backend.log" \
+        /usr/bin/python3 "$RELO_ROOT/backend/server.py"
+    fi
+    python3 - <<'PY'
+import time, urllib.request
+for attempt in range(50):
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=1) as response:
+            print(response.read().decode()); break
+    except OSError:
+        if attempt == 49: raise
+        time.sleep(.1)
+PY
+    ;;
+  backend-stop) systemctl --user stop relo-demo-backend ;;
+  examples)
+    "$0" backend-start
+    adb_device reverse tcp:8080 tcp:8080
+    gradle :examples-app:assembleDebug
+    adb_device install -r android/examples-app/build/outputs/apk/debug/examples-app-debug.apk
+    adb_device shell am start -W -n com.relo_ui.examples/.MainActivity
+    ;;
+  examples-test)
+    "$0" backend-start
+    adb_device reverse tcp:8080 tcp:8080
+    ANDROID_SERIAL="$serial" gradle :examples-app:connectedDebugAndroidTest "$@"
+    ;;
+  examples-screenshots)
+    "$0" examples-test -Pandroid.testInstrumentationRunnerArguments.class=com.relo_ui.examples.ScreenshotWalkthroughTest,com.relo_ui.examples.AppearanceTest
+    output="${1:-artifacts/android/screenshots-api36}"
+    mkdir -p "$output"
+    adb_device pull /sdcard/Download/relo-screenshots/. "$output"
+    python3 scripts/screenshot-gallery.py "$output"
+    ;;
+  package) gradle :relo-core:publishAllPublicationsToLocalRepository :relo-views:publishAllPublicationsToLocalRepository :relo-ui:publishAllPublicationsToLocalRepository ;;
+  start)
+    avd="${1:-relo-api36}"
+    if (( $# )); then shift; fi
+    port="${serial#emulator-}"
+    if [[ ! "$port" =~ ^[0-9]+$ ]] || (( port % 2 != 0 || port < 5554 || port > 5682 )); then
+      echo 'Set ANDROID_SERIAL to emulator-<even port 5554..5682>.' >&2; exit 2
+    fi
+    if adb_device get-state >/dev/null 2>&1; then
+      running="$(adb_device emu avd name | tr -d '\r' | head -n 1)"
+      [[ "$running" == "$avd" ]] || { echo "$serial already runs $running; choose another port." >&2; exit 1; }
+    else
+      emulator -accel-check
+      window=(-no-window)
+      if [[ "${1:-}" == '--window' ]]; then window=(); shift; fi
+      # The chat shell cleans up child processes when a command finishes.
+      # A user service owns the emulator across separate build/ADB commands.
+      env_args=()
+      for name in ANDROID_HOME ANDROID_USER_HOME ANDROID_AVD_HOME JAVA_HOME DISPLAY WAYLAND_DISPLAY XAUTHORITY; do
+        if [[ -v "$name" ]]; then env_args+=(--setenv="$name=${!name}"); fi
+      done
+      systemd-run --user --quiet --collect --unit="relo-emulator-$port" \
+        --working-directory="$RELO_ROOT" "${env_args[@]}" \
+        --property="StandardOutput=append:$RELO_ROOT/artifacts/android/$avd.log" \
+        --property="StandardError=append:$RELO_ROOT/artifacts/android/$avd.log" \
+        "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port "$port" \
+        -no-audio -no-boot-anim -gpu software -no-snapshot "${window[@]}" "$@"
+    fi
+    "$0" wait
+    ;;
+  wait)
+    timeout 240 bash -c '
+      until [[ "$(adb -s "$1" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 2; done
+    ' _ "$serial"
+    adb_device shell input keyevent KEYCODE_WAKEUP
+    adb_device shell wm dismiss-keyguard
+    echo "$serial is ready."
+    ;;
+  stop) adb_device emu kill ;;
+  install)
+    gradle :smoke-app:assembleDebug
+    adb_device install -r android/smoke-app/build/outputs/apk/debug/smoke-app-debug.apk
+    ;;
+  launch)
+    "$0" install
+    adb_device shell am start -W -n com.relo_ui.smoke/.MainActivity
+    ;;
+  instrumented)
+    ANDROID_SERIAL="$serial" gradle :smoke-app:connectedDebugAndroidTest "$@"
+    ;;
+  screenshot)
+    output="${1:-artifacts/android/screenshot.png}"
+    mkdir -p "$(dirname -- "$output")"
+    adb_device exec-out screencap -p > "$output"
+    echo "$output"
+    ;;
+  hierarchy)
+    adb_device shell uiautomator dump /sdcard/relo-window.xml >/dev/null
+    adb_device pull /sdcard/relo-window.xml artifacts/android/window.xml
+    cat artifacts/android/window.xml
+    ;;
+  tap) adb_device shell input tap "$@" ;;
+  text) adb_device shell input text "$@" ;;
+  key) adb_device shell input keyevent "$@" ;;
+  logs) adb_device logcat -d -t 500 "$@" ;;
+  adb) adb_device "$@" ;;
+  help)
+    cat <<'HELP'
+Usage: scripts/android <command>
+  doctor                      Check JDK, SDK, KVM, AVDs and devices
+  build | test | lint | release
+  examples | examples-test | examples-screenshots | backend-start | backend-stop | package
+  start [relo-api36|relo-api24] [--window]
+  wait | stop | devices
+  launch | install | instrumented
+  screenshot [path] | hierarchy | logs
+  tap X Y | text TEXT | key KEYCODE_BACK
+  adb ARGS... | gradle TASKS...
+Default device: emulator-5554. Override with ANDROID_SERIAL (e.g. emulator-5556).
+Use text for simple text (spaces as %s); use instrumentation for Unicode/IME cases.
+HELP
+    ;;
+  *) echo "Unknown command: $command" >&2; exit 2 ;;
+esac

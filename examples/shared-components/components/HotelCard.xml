@@ -1,0 +1,12 @@
+<Component name="HotelCard" props="hotel">
+  <Card bind-title="props.hotel.name">
+    <Rating bind-value="props.hotel.rating" bind-label="props.hotel.ratingLabel" />
+    <Text bind-text="props.hotel.summary" class="font-body text-secondary" />
+    <Text bind-text="props.hotel.priceLabel" class="font-body text-primary" />
+    <SaveHotel bind-hotelId="props.hotel.id" bind-initiallySaved="props.hotel.saved"
+               bind-initialLabel="props.hotel.saveLabel"
+               on-changed="emit favoriteChanged with event" />
+    <Button title="View rooms" class="button-prominent"
+            on-press="navigate 'hotel' with {id: props.hotel.id}" />
+  </Card>
+</Component>

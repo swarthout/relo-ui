@@ -1,0 +1,55 @@
+<Scroll class="fill">
+  <Column state="{variant: data.variants[0], quantity: data.quantities[0],
+                  adding: false, confirmation: null, error: null}"
+          class="p-5 gap-4 bg-background">
+    <Row class="items-center justify-between gap-3">
+      <Text text="THE EVERYDAY COLLECTION" class="font-caption font-semibold text-accent flex-1" />
+      <Text text="Made to last" class="font-caption bg-muted rounded-full px-3 py-2 shrink-0" />
+    </Row>
+    <Image bind-source="data.product.image" bind-label="data.product.name + ' — placeholder illustration'"
+           fit="cover" class="h-48 rounded-2xl" />
+    <Text bind-text="data.product.name" class="font-title text-primary" />
+    <Text bind-text="data.product.description" class="font-callout text-muted-foreground" />
+    <ProductSection title="Choose a color">
+      <Row class="flex-wrap gap-2 items-center">
+        <For each="choice" in="data.variants" key="choice.id">
+          <Button bind-title="choice.label" class="button-bordered"
+                  bind-enabled="not adding"
+                  on-press="set variant to choice; set confirmation to null" />
+        </For>
+      </Row>
+      <Text bind-text="'Selected: ' + variant.label" class="font-body text-primary" />
+    </ProductSection>
+    <ProductSection title="Quantity">
+      <Row class="flex-wrap gap-2 items-center">
+        <For each="option" in="data.quantities" key="option.value">
+          <Button bind-title="option.label" class="button-bordered"
+                  bind-enabled="not adding"
+                  on-press="set quantity to option; set confirmation to null" />
+        </For>
+      </Row>
+      <Text bind-text="'Quantity: ' + quantity.label" class="font-body text-primary" />
+    </ProductSection>
+    <Text bind-text="variant.priceLabel + ' each'" class="font-headline text-primary" />
+    <Button title="Add to cart" class="button-prominent"
+            bind-enabled="not adding" on-press.busy="adding"
+            on-press="
+              let selection be {productId: data.product.id, variantId: variant.id,
+                                quantity: quantity.value};
+              set error to null;
+              set confirmation to null;
+              try
+                call cart.add with selection into result;
+                set confirmation to result.message
+              catch failure
+                set error to failure.message
+              end
+            " />
+    <Progress show="adding" label="Adding to cart" />
+    <Text if="confirmation != null" bind-text="confirmation"
+          class="font-body text-primary" />
+    <Text if="error != null" bind-text="error" class="font-body text-danger" />
+    <Button title="View cart" class="button-plain"
+            bind-enabled="not adding" on-press="navigate 'cart'" />
+  </Column>
+</Scroll>

@@ -1,0 +1,448 @@
+import Foundation
+
+private struct Environment {
+    var values: [String: JSONValue]
+    var scopes: [String]
+    var boundary: String
+    var refScope: String
+}
+private struct Target { let element: Element; let environment: Environment }
+private struct Boundary { let caller: String?; let root: Bool }
+private struct FillContent { let children: [Element]; let environment: Environment; let inheritedFills: [String: FillContent] }
+private struct Stage {
+    let graph: RenderNode, states: [String: JSONRecord], targets: [String: Target], boundaries: [String: Boundary], refs: [String: String], busy: [String: String]
+}
+private struct Invocation: Hashable { let id: String, event: String }
+private struct QueuedEvent { let id: String, event: String, payload: JSONValue }
+private enum Flow: Error { case returned }
+private final class ExecutionBudget { var value = Budget() }
+
+@MainActor public final class RemoteSession {
+    public private(set) var data: JSONRecord
+    public private(set) var graph: RenderNode
+    public var onEvent: ((String, JSONValue) -> Void)?
+    public var onError: ((ReloError) -> Void)?
+    public private(set) var isClosed = false
+
+    let actions: [String: ReloRuntime.Action], components: [String: NativeRegistration], bindings: [String: HostBinding]
+    weak var navigation: (any RemoteNavigation)?
+    private var document: RemoteDocument, states: [String: JSONRecord] = [:], targets: [String: Target] = [:], boundaries: [String: Boundary] = [:], refs: [String: String] = [:], busy: [String: String] = [:]
+    private var tasks: [Invocation: Task<Void, Never>] = [:], generations: [Invocation: Int] = [:], queue: [QueuedEvent] = [], draining = false
+    private var outputs: [@MainActor () -> Void] = [], outputDrainScheduled = false
+    private var attachmentInvocations = Set<Invocation>()
+    private weak var attachment: AnyObject?
+    private var detachCallback: (() -> Void)?, renderCallback: ((RenderNode) -> Void)?, command: (@MainActor @Sendable (String, String, JSONValue) async throws -> JSONValue)?
+    private var bindingCancels: [@MainActor () -> Void] = []
+
+    init(runtime: ReloRuntime, document: RemoteDocument) throws {
+        self.document = document; data = document.data; actions = runtime.actions
+        components = runtime.components.mapValues { registration in
+            var copy = registration
+            if let snapshotting = registration.platform as? any RegistrationSnapshotting { copy.platform = snapshotting.registrationSnapshot() }
+            return copy
+        }
+        bindings = runtime.bindings; navigation = runtime.navigation
+        graph = RenderNode(id: "pending", type: "View", props: [:], decoded: nil, classes: "", shown: true, children: [])
+        try validateDocument(document)
+        let stage = try prepare(document: document, data: data, oldStates: [:]); commit(stage)
+        for binding in bindings.values { bindingCancels.append(binding.observe { [weak self] in self?.bindingChanged() }) }
+    }
+
+    public func updateData(_ data: JSONRecord) throws { try checkOpen(); let stage = try prepare(document: document, data: data, oldStates: states); self.data = data; commit(stage) }
+    public func reset(data: JSONRecord? = nil) throws { try replace(document: RemoteDocument(source: document.source, data: data ?? self.data, format: document.format)) }
+    public func replace(document: RemoteDocument) throws {
+        try checkOpen(); try validateDocument(document); let stage = try prepare(document: document, data: document.data, oldStates: [:])
+        cancelTasks(); self.document = document; data = document.data; commit(stage)
+    }
+    public func close() {
+        guard !isClosed else { return }; isClosed = true; cancelTasks(); bindingCancels.forEach { $0() }; bindingCancels.removeAll(); detachCallback?(); attachment = nil; detachCallback = nil; renderCallback = nil; command = nil; onEvent = nil; onError = nil
+    }
+
+    public func attach(owner: AnyObject, onGraph: @escaping (RenderNode) -> Void, command: @escaping @MainActor @Sendable (String, String, JSONValue) async throws -> JSONValue, onClose: @escaping () -> Void) throws {
+        try checkOpen(); if let attachment, attachment !== owner { try fail("Session already attached", "attachmentConflict") }
+        attachment = owner; self.command = command; detachCallback = onClose; renderCallback = onGraph; onGraph(graph)
+    }
+    public func detach(owner: AnyObject) { if attachment === owner { for key in attachmentInvocations { generations[key, default: 0] += 1; tasks[key]?.cancel() }; attachmentInvocations.removeAll(); attachment = nil; command = nil; detachCallback = nil; renderCallback = nil } }
+
+    public func dispatch(id: String, event: String, payload: JSONValue = .object([:])) {
+        guard !isClosed else { return }; guard queue.count < 64 else { report(ReloError(code: "limitExceeded", message: "Event queue limit")); return }; queue.append(.init(id: id, event: event, payload: payload)); drain()
+    }
+
+    /// Applies a user edit to a model before its explicit change handler is queued.
+    /// Renderer-driven patches do not use this entry point and therefore never synthesize events.
+    public func input(id: String, value: JSONValue, event: String = "change") {
+        dispatch(id: id, event: event, payload: .object(["value": value]))
+    }
+
+    private func drain() {
+        guard !draining else { return }; draining = true; defer { draining = false }
+        var count = 0
+        while !queue.isEmpty && !isClosed {
+            count += 1; if count > 64 { queue.removeAll(); report(ReloError(code: "limitExceeded", message: "Event cycle limit")); break }
+            let event = queue.removeFirst(); start(event)
+        }
+    }
+    private func start(_ event: QueuedEvent) {
+        guard let target = targets[event.id] else { return }
+        if let contract = builtinContracts[target.element.tag], !contract.events.contains(event.event) { report(ReloError(message: "Unsupported event: \(event.event)")); return }
+        if event.event == "change", let model = target.element.attributes["model"] {
+            do {
+                guard let value = event.payload.object?["value"] else { try fail("change requires value") }
+                if ["TextField", "TextArea"].contains(target.element.tag), value.string == nil { try fail("Editor change requires a string") }
+                if target.element.tag == "Toggle", value.bool == nil { try fail("Toggle change requires a boolean") }
+                try assign(path: model, value: value, environment: target.environment)
+                try flush()
+            } catch { report(error); return }
+        }
+        guard let handler = target.element.handlers[event.event] else { return }
+        let key = Invocation(id: event.id, event: event.event)
+        if tasks[key] != nil {
+            guard handler.latest else { return }
+            generations[key, default: 0] += 1; tasks[key]?.cancel(); tasks[key] = nil
+        }
+        guard tasks.count < 64 else { report(ReloError(code: "limitExceeded", message: "Pending invocation limit")); return }
+        let generation = generations[key, default: 0] + 1; generations[key] = generation
+        if let field = handler.busy { do { try assign(path: field, value: .bool(true), environment: target.environment, allowBusy: true); try flush() } catch { report(error) } }
+        tasks[key] = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.execute(handler.statements, environment: target.environment, event: event.payload, locals: [:], key: key, generation: generation, cleanup: false, evaluationBudget: ExecutionBudget())
+            } catch is CancellationError {} catch Flow.returned {} catch { self.report(error) }
+            guard self.generations[key] == generation else { return }
+            self.tasks[key] = nil
+            if let target = self.targets[event.id], let field = handler.busy { do { try self.assign(path: field, value: .bool(false), environment: target.environment, allowBusy: true); try self.flush() } catch { self.report(error) } }
+        }
+    }
+
+    private func execute(_ statements: [Statement], environment: Environment, event: JSONValue, locals initial: [String: JSONValue], key: Invocation, generation: Int, cleanup: Bool, evaluationBudget: ExecutionBudget) async throws {
+        var locals = initial
+        func current() throws { if Task.isCancelled || isClosed || generations[key] != generation || targets[key.id] == nil { throw CancellationError() } }
+        func evaluate(_ expression: Expression) throws -> JSONValue { try expression.evaluate(read: { name in if name == "event" { return event }; if let value = locals[name] { return value }; return try self.read(name: name, environment: environment) }, budget: &evaluationBudget.value) }
+        func bind(_ name: String, _ value: JSONValue) throws { guard locals[name] == nil, environment.values[name] == nil, !environment.scopes.contains(where: { states[$0]?[name] != nil }) else { try fail("Local shadows scope: \(name)") }; locals[name] = value }
+        for statement in statements {
+            if !cleanup { try current() }
+            try evaluationBudget.value.tick()
+            switch statement {
+            case .simple(let kind, let name, let expression, let into):
+                switch kind {
+                case .letValue: try bind(name, try evaluate(expression!))
+                case .set: try assign(path: name, value: try evaluate(expression!), environment: environment, cleanup: cleanup); try flush()
+                case .toggle: guard case .bool(let value) = try readPath(name, environment: environment) else { try fail("Expected boolean") }; try assign(path: name, value: .bool(!value), environment: environment, cleanup: cleanup); try flush()
+                case .call:
+                    guard !cleanup else { try fail("Call forbidden during cancellation") }
+                    let payload = try evaluate(expression!); try flush()
+                    let result: JSONValue
+                    if name.hasPrefix("refs.") {
+                        let pieces = name.split(separator: ".").map(String.init), ref = "\(environment.refScope)/\(pieces[1])"
+                        guard let id = refs[ref], let command else { try fail("Ref unavailable", "missingRef") }
+                        attachmentInvocations.insert(key)
+                        do { result = try await withTimeout { try await command(id, pieces[2], payload) }; attachmentInvocations.remove(key) }
+                        catch { attachmentInvocations.remove(key); throw error }
+                    } else { guard let action = actions[name] else { try fail("Missing action: \(name)") }; result = try await withTimeout { try await action(payload) } }
+                    try current(); evaluationBudget.value = Budget(); if let into { try bind(into, result) }
+                case .emit:
+                    guard !cleanup else { try fail("Emit forbidden during cancellation") }
+                    let value = try evaluate(expression!), boundary = boundaries[environment.boundary]
+                    enqueueOutput { [weak self] in guard let self, let boundary else { return }; if boundary.root { self.onEvent?(name, value) } else if let caller = boundary.caller { self.dispatch(id: caller, event: name, payload: value) } }
+                case .navigate, .present:
+                    guard !cleanup, let navigation else { try fail("Route unavailable", "routeUnavailable") }
+                    let payload = try evaluate(expression!); try flush()
+                    try await withTimeout { try await navigation.open(.init(route: name, payload: payload, presentation: kind == .navigate ? .push : .modal)) }; try current()
+                case .dismiss: guard !cleanup, let navigation else { try fail("Route unavailable", "routeUnavailable") }; try await withTimeout { try await navigation.close() }; try current()
+                case .returnValue: throw Flow.returned
+                case .ifValue, .tryValue: break
+                }
+            case .conditional(let condition, let body, let alternative):
+                guard case .bool(let value) = try evaluate(condition) else { try fail("Expected boolean") }
+                try await execute(value ? body : alternative, environment: environment, event: event, locals: locals, key: key, generation: generation, cleanup: cleanup, evaluationBudget: evaluationBudget)
+            case .attempt(let body, let catchName, let catchBody, let finallyBody):
+                do { try await execute(body, environment: environment, event: event, locals: locals, key: key, generation: generation, cleanup: cleanup, evaluationBudget: evaluationBudget) }
+                catch is CancellationError { if !isClosed, targets[key.id] != nil { try await execute(finallyBody, environment: environment, event: event, locals: locals, key: key, generation: generation, cleanup: true, evaluationBudget: evaluationBudget) }; throw CancellationError() }
+                catch Flow.returned { try await execute(finallyBody, environment: environment, event: event, locals: locals, key: key, generation: generation, cleanup: cleanup, evaluationBudget: evaluationBudget); throw Flow.returned }
+                catch {
+                    if let catchName { try bind(catchName, (error as? ReloError ?? ReloError(code: "unavailable", message: "Host operation failed")).value); try await execute(catchBody, environment: environment, event: event, locals: locals, key: key, generation: generation, cleanup: cleanup, evaluationBudget: evaluationBudget) }
+                    else { try await execute(finallyBody, environment: environment, event: event, locals: locals, key: key, generation: generation, cleanup: cleanup, evaluationBudget: evaluationBudget); throw error }
+                }
+                try await execute(finallyBody, environment: environment, event: event, locals: locals, key: key, generation: generation, cleanup: cleanup, evaluationBudget: evaluationBudget)
+            }
+        }
+    }
+
+    private func prepare(document: RemoteDocument, data: JSONRecord, oldStates: [String: JSONRecord]) throws -> Stage {
+        var nextStates: [String: JSONRecord] = [:], nextTargets: [String: Target] = [:], nextBoundaries: [String: Boundary] = [:], nextRefs: [String: String] = [:], nextBusy: [String: String] = [:], count = 0, budget = Budget()
+        let rootEnvironment = Environment(values: ["data": .object(data)], scopes: [], boundary: "root", refScope: "root")
+        nextBoundaries["root"] = Boundary(caller: nil, root: true)
+
+        func evaluate(_ expression: Expression, _ environment: Environment) throws -> JSONValue { try expression.evaluate(read: { try read(name: $0, environment: environment, store: nextStates) }, budget: &budget) }
+        func key(_ value: JSONValue) throws -> String {
+            if let string = value.string { return "s:" + string.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: ".") }
+            if let number = value.number { let normalized = number == 0 ? 0.0 : number; return "n:" + String(normalized.bitPattern, radix: 16) }
+            try fail("Key must be string or number")
+        }
+        func expand(_ element: Element, _ outer: Environment, _ parent: String, fills: [String: FillContent] = [:], extraClass: String = "", root: Bool = false) throws -> [RenderNode] {
+            try budget.tick(); count += 1; guard count <= 10_000 else { try fail("Instance limit", "limitExceeded") }
+            if element.tag == "For" {
+                guard let name = element.attributes["each"], let expression = element.expressions["in"], let keyExpression = element.expressions["key"], !element.children.isEmpty else { try fail("Invalid For") }
+                guard !outer.values.keys.contains(name), !outer.scopes.contains(where: { nextStates[$0]?[name] != nil }) else { try fail("Item variable shadows scope") }
+                guard case .array(let items) = try evaluate(expression, outer) else { try fail("For requires list") }
+                var seen = Set<String>(), result: [RenderNode] = []
+                for item in items { var environment = outer; environment.values[name] = item; let itemKey = try key(evaluate(keyExpression, environment)); guard seen.insert(itemKey).inserted else { try fail("Duplicate repetition key") }; environment.refScope = "\(outer.refScope)/for\(element.site)/\(itemKey)"; for child in element.children { result += try expand(child, environment, "\(parent)/for\(element.site)/\(itemKey)", fills: fills) } }
+                return result
+            }
+            if element.tag == "Slot" {
+                let name = element.attributes["name"] ?? "default"; if let fill = fills[name] { return try fill.children.flatMap { try expand($0, fill.environment, parent, fills: fill.inheritedFills) } }
+                return try element.children.flatMap { try expand($0, outer, parent) }
+            }
+            let directiveKey: String?
+            if let expression = element.expressions["bind-key"] { directiveKey = try key(evaluate(expression, outer)) }
+            else if let literal = element.attributes["key"] { directiveKey = "s:" + literal.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: ".") }
+            else { directiveKey = nil }
+            let id = "\(parent)/\(element.site)\(directiveKey.map { ":\($0)" } ?? ""):\(element.tag)"
+            if let condition = element.expressions["if"] { guard case .bool(let visible) = try evaluate(condition, outer) else { try fail("if requires boolean") }; if !visible { return [] } }
+            var environment = outer
+            if let initializer = element.expressions["state"] {
+                guard case .object(let initial) = try evaluate(initializer, outer) else { try fail("state requires record") }
+                let state = oldStates[id] ?? initial; nextStates[id] = state; environment.scopes.append(id)
+                for field in state.keys { guard validIdentifier(field), !outer.values.keys.contains(field), !outer.scopes.contains(where: { nextStates[$0]?[field] != nil }) else { try fail("State shadows scope: \(field)") } }
+            }
+            if let definition = document.definitions[element.tag] {
+                var props: [String: JSONValue] = [:]
+                for (name, defaultValue) in definition.props {
+                    if let bound = element.expressions["bind-\(name)"] { props[name] = try evaluate(bound, environment) }
+                    else if let literal = element.attributes[name] { props[name] = .string(literal) }
+                    else if let defaultValue { var defaultBudget = Budget(); props[name] = try defaultValue.evaluate(read: { _ in try fail("Template defaults must be constant") }, budget: &defaultBudget) }
+                    else { try fail("Missing required prop: \(name)") }
+                }
+                let supplied = Set(element.attributes.keys.filter { !$0.hasPrefix("on-") && !$0.hasPrefix("bind-") && !["class","key","if","show","state","ref"].contains($0) })
+                guard supplied.isSubset(of: Set(definition.props.map(\.0))) else { try fail("Unknown template prop") }
+                var componentFills: [String: FillContent] = [:], ordinary: [Element] = []
+                for child in element.children { if child.tag == "Fill", let slot = child.attributes["slot"] { componentFills[slot] = FillContent(children: child.children, environment: environment, inheritedFills: fills) } else { ordinary.append(child) } }
+                if !ordinary.isEmpty { componentFills["default"] = FillContent(children: ordinary, environment: environment, inheritedFills: fills) }
+                nextTargets[id] = Target(element: element, environment: environment)
+                let inner = Environment(values: ["props": .object(JSONRecord(props)), "data": outer.values["data"] ?? .object([:])], scopes: [], boundary: id, refScope: id)
+                nextBoundaries[id] = Boundary(caller: id, root: root)
+                let componentShown: Bool
+                if let expression = element.expressions["show"] { guard case .bool(let value) = try evaluate(expression, environment) else { try fail("show requires boolean") }; componentShown = value } else { componentShown = true }
+                return try expand(definition.root, inner, "\(id)/component", fills: componentFills, extraClass: [element.attributes["class"], extraClass].compactMap{$0}.joined(separator: " "), root: root).map { RenderNode(id: $0.id, type: $0.type, props: $0.props, decoded: $0.decoded, platform: $0.platform, classes: $0.classes, shown: componentShown && $0.shown, children: $0.children, ref: $0.ref) }
+            }
+            var props: [String: PropValue] = [:]
+            for (attribute, literal) in element.attributes {
+                if attribute.hasPrefix("bind-") && !["bind-class","bind-key"].contains(attribute) { props[String(attribute.dropFirst(5))] = PropValue(value: try evaluate(element.expressions[attribute]!, environment), literal: false) }
+                else if !attribute.hasPrefix("on-") && !["class","state","model","if","show","ref","key","each","in"].contains(attribute) { props[attribute] = PropValue(value: .string(literal), literal: true) }
+            }
+            if let model = element.attributes["model"] {
+                let value = try readPath(model, environment: environment, store: nextStates); props["value"] = PropValue(value: value, literal: false)
+            }
+            let values: [String: JSONValue], decoded: Any?, platform: Any?
+            if builtinContracts[element.tag] != nil { values = try validateBuiltin(element.tag, props); decoded = nil; platform = nil }
+            else if let registration = components[element.tag] { decoded = try registration.decode(props); values = props.mapValues(\.value); platform = registration.platform }
+            else { try fail("Unknown component: \(element.tag)") }
+            let shown: Bool
+            if let expression = element.expressions["show"] { guard case .bool(let value) = try evaluate(expression, environment) else { try fail("show requires boolean") }; shown = value } else { shown = true }
+            nextTargets[id] = Target(element: element, environment: environment)
+            if let ref = element.attributes["ref"] { let refKey = "\(environment.refScope)/\(ref)"; guard nextRefs[refKey] == nil else { try fail("Duplicate ref") }; nextRefs[refKey] = id }
+            for (event, handler) in element.handlers { if let busy = handler.busy {
+                guard let owner = environment.scopes.reversed().first(where: { nextStates[$0]?[busy] != nil }), nextStates[owner]?[busy]?.bool != nil else { try fail("Missing or non-boolean busy field") }
+                let ownerKey = "\(owner)/\(busy)"; guard nextBusy[ownerKey] == nil else { try fail("Busy field has multiple owners") }
+                if oldStates[owner] == nil, nextStates[owner]?[busy] != .bool(false) { try fail("Busy must initialize false") }
+                nextBusy[ownerKey] = "\(id)/\(event)"
+            } }
+            let children: [RenderNode]
+            if element.tag == "List", let item = element.children.first(where: { $0.tag == "Item" }), let items = values["items"]?.array {
+                guard let variable = item.attributes["name"], let keyExpression = item.expressions["key"] else { try fail("Invalid List item") }
+                if items.isEmpty, let empty = element.children.first(where: { $0.tag == "Empty" }) { children = try empty.children.flatMap { try expand($0, environment, id, fills: fills) } }
+                else { var seen = Set<String>(), result: [RenderNode] = []; for value in items { guard !environment.values.keys.contains(variable), !environment.scopes.contains(where: { nextStates[$0]?[variable] != nil }) else { try fail("Item variable shadows scope") }; var itemEnv = environment; itemEnv.values[variable] = value; let itemKey = try key(evaluate(keyExpression, itemEnv)); guard seen.insert(itemKey).inserted else { try fail("Duplicate list key") }; itemEnv.refScope = "\(environment.refScope)/list\(element.site)/\(itemKey)"; result += try item.children.flatMap { try expand($0, itemEnv, "\(id)/item/\(itemKey)", fills: fills) } }; children = result }
+            } else { children = try element.children.filter { !structural.contains($0.tag) || $0.tag == "For" || $0.tag == "Slot" }.flatMap { try expand($0, environment, id, fills: fills) } }
+            if element.tag == "View", children.count > 1 { try fail("View accepts at most one subtree") }
+            if element.tag == "Scroll", children.count != 1 { try fail("Scroll requires one subtree") }
+            let dynamicClass: String?
+            if let expression = element.expressions["bind-class"] { guard let value = try evaluate(expression, environment).string else { try fail("bind-class requires string") }; dynamicClass = value; try validateDynamicClasses(value, tag: element.tag) } else { dynamicClass = nil }
+            let classes = [element.attributes["class"], dynamicClass, extraClass].compactMap{$0}.filter{!$0.isEmpty}.joined(separator: " ")
+            return [RenderNode(id: id, type: element.tag, props: values, decoded: decoded, platform: platform, classes: classes, shown: shown, children: children, ref: element.attributes["ref"])]
+        }
+        let nodes = try expand(document.root, rootEnvironment, "root", root: true); guard nodes.count == 1 else { try fail("Document requires one rendered root") }
+        let retained = try StrictJSON.encode(JSONValue.object([
+            "data": .object(data),
+            "states": .object(JSONRecord(nextStates.mapValues { .object($0) })),
+        ])).count
+        guard retained <= 8 * 1024 * 1024 else { try fail("Retained value limit", "limitExceeded") }
+        return Stage(graph: nodes[0], states: nextStates, targets: nextTargets, boundaries: nextBoundaries, refs: nextRefs, busy: nextBusy)
+    }
+
+    private func commit(_ stage: Stage) { let removed = Set(targets.keys).subtracting(stage.targets.keys); for key in Array(tasks.keys) where removed.contains(key.id) { generations[key, default: 0] += 1; tasks[key]?.cancel(); tasks[key] = nil }; graph = stage.graph; states = stage.states; targets = stage.targets; boundaries = stage.boundaries; refs = stage.refs; busy = stage.busy; renderCallback?(graph) }
+    private func flush() throws { let stage = try prepare(document: document, data: data, oldStates: states); commit(stage) }
+    private func bindingChanged() { guard !isClosed else { return }; do { try flush() } catch { report(error) } }
+    private func enqueueOutput(_ output: @escaping @MainActor () -> Void) {
+        guard outputs.count < 64 else { report(ReloError(code: "limitExceeded", message: "Emission queue limit")); return }
+        outputs.append(output)
+        guard !outputDrainScheduled else { return }; outputDrainScheduled = true
+        Task { @MainActor [weak self] in await Task.yield(); self?.drainOutputs() }
+    }
+    private func drainOutputs() {
+        outputDrainScheduled = false; var count = 0
+        while !outputs.isEmpty, !isClosed {
+            count += 1
+            guard count <= 64 else { outputs.removeAll(); report(ReloError(code: "limitExceeded", message: "Event cycle limit")); return }
+            outputs.removeFirst()()
+        }
+    }
+    private func cancelTasks() { for key in tasks.keys { generations[key, default: 0] += 1; tasks[key]?.cancel() }; tasks.removeAll(); attachmentInvocations.removeAll(); queue.removeAll(); outputs.removeAll(); outputDrainScheduled = false }
+    private func checkOpen() throws { if isClosed { try fail("Session is closed", "closedSession") } }
+    private func report(_ error: Error) { onError?(error as? ReloError ?? ReloError(code: "unavailable", message: "Host operation failed")) }
+    private func read(name: String, environment: Environment, store: [String: JSONRecord]? = nil) throws -> JSONValue {
+        if let value = environment.values[name] { return value }
+        for scope in environment.scopes.reversed() { if let value = (store ?? states)[scope]?[name] { return value } }
+        if name == "host" { return .object(JSONRecord(bindings.mapValues(\.value))) }
+        try fail("Unknown identifier: \(name)", "expressionError")
+    }
+    private func readPath(_ path: String, environment: Environment, store: [String: JSONRecord]? = nil) throws -> JSONValue {
+        let pieces = path.split(separator: ".").map(String.init); var value = try read(name: pieces[0], environment: environment, store: store)
+        for piece in pieces.dropFirst() { guard case .object(let object) = value else { try fail("Invalid state path") }; value = object[piece] ?? .null }
+        return value
+    }
+    private func assign(path: String, value: JSONValue, environment: Environment, allowBusy: Bool = false, cleanup: Bool = false) throws {
+        let pieces = path.split(separator: ".").map(String.init); guard let first = pieces.first else { try fail("Invalid path") }
+        if first == "host" { guard !cleanup else { try fail("Host writes forbidden during cancellation") }; guard pieces.count == 2, let binding = bindings[pieces[1]] else { try fail("Unknown host binding") }; try binding.write(value); return }
+        guard let scope = environment.scopes.reversed().first(where: { states[$0]?[first] != nil }) else { try fail("Unknown writable state: \(first)") }
+        if !allowBusy && busy["\(scope)/\(first)"] != nil { try fail("Busy state is runtime-owned") }
+        func patch(_ object: JSONRecord, _ index: Int) throws -> JSONRecord { var result = object; let key = pieces[index]; guard result[key] != nil else { try fail("Cannot create state field") }; if index == pieces.count - 1 { result[key] = value } else { guard case .object(let child) = result[key]! else { try fail("Invalid state path") }; result[key] = .object(try patch(child, index + 1)) }; return result }
+        states[scope] = try patch(states[scope]!, 0)
+    }
+    private func validateDocument(_ document: RemoteDocument) throws {
+        for name in document.definitions.keys where builtinContracts[name] != nil || components[name] != nil || structural.contains(name) { try fail("Component shadows registration: \(name)") }
+
+        func syntax(_ element: Element, parent: String?, definition: Definition?) throws {
+            let structuralAttributes: [String: Set<String>] = ["For":["each","in","key"], "Slot":["name"], "Fill":["slot"], "Item":["name","key"], "Empty":[]]
+            if let allowed = structuralAttributes[element.tag] {
+                guard Set(element.attributes.keys).isSubset(of: allowed) else { try fail("Invalid \(element.tag) directive", location: element.location) }
+                switch element.tag {
+                case "For": guard ["each","in","key"].allSatisfy(element.attributes.keys.contains), !element.children.isEmpty, validIdentifier(element.attributes["each"] ?? "") else { try fail("Invalid For", location: element.location) }
+                case "Item": guard parent == "List", element.children.count == 1, Set(element.attributes.keys) == ["name","key"], validIdentifier(element.attributes["name"] ?? "") else { try fail("Invalid Item", location: element.location) }
+                case "Empty": guard parent == "List", element.children.count == 1 else { try fail("Invalid Empty", location: element.location) }
+                case "Fill": guard parent.map({ document.definitions[$0] != nil }) == true, element.attributes["slot"] != nil else { try fail("Invalid Fill", location: element.location) }
+                case "Slot": guard definition != nil else { try fail("Slot outside definition", location: element.location) }
+                default: break
+                }
+            } else {
+                guard !structural.contains(element.tag) else { try fail("Invalid structural position", location: element.location) }
+                var inputs = Set<String>()
+                for (attribute, _) in element.attributes {
+                    if attribute.hasPrefix("on-") { continue }
+                    if ["state","if","show","ref","model","key","bind-key","class","bind-class"].contains(attribute) { continue }
+                    let name = attribute.hasPrefix("bind-") ? String(attribute.dropFirst(5)) : attribute
+                    guard validIdentifier(name), inputs.insert(name).inserted else { try fail("Duplicate or invalid prop \(attribute)", location: element.location) }
+                    if let contract = builtinContracts[element.tag], contract.props[name] == nil { try fail("Unknown \(element.tag) prop \(name)", location: element.location) }
+                    if let template = document.definitions[element.tag], !template.props.contains(where: { $0.0 == name }) { try fail("Unknown template prop \(name)", location: element.location) }
+                }
+                for pair in [("key","bind-key"),("class","bind-class")] where element.attributes[pair.0] != nil && element.attributes[pair.1] != nil { try fail("Duplicate \(pair.0)", location: element.location) }
+                if element.attributes["model"] != nil, inputs.contains("value") { try fail("model conflicts with value", location: element.location) }
+                if let model = element.attributes["model"] {
+                    let pieces = model.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+                    guard !pieces.isEmpty, pieces.allSatisfy(validIdentifier), (pieces[0] == "host" ? pieces.count == 2 : !reserved.contains(pieces[0])) else { try fail("Invalid model path", location: element.location) }
+                }
+                if let ref = element.attributes["ref"], !validIdentifier(ref) { try fail("Invalid ref", location: element.location) }
+                let events = builtinContracts[element.tag]?.events ?? document.definitions[element.tag]?.events
+                if let events { for event in element.handlers.keys where !events.contains(event) { try fail("Unknown \(element.tag) event: \(event)", location: element.location) } }
+                if element.attributes["model"] != nil, let events, (!events.contains("change") || (document.definitions[element.tag] != nil && !document.definitions[element.tag]!.props.contains(where: { $0.0 == "value" }))) { try fail("Component does not support model", location: element.location) }
+                if builtinContracts[element.tag] != nil, let classes = element.attributes["class"] { try validateClasses(classes, tag: element.tag) }
+                if element.tag == "List" { guard (1...2).contains(element.children.count), element.children.first?.tag == "Item", element.children.count != 2 || element.children[1].tag == "Empty" else { try fail("List requires Item and optional Empty", location: element.location) } }
+                else if element.tag == "Scroll" { guard element.children.count == 1 else { try fail("Scroll requires one subtree", location: element.location) } }
+                else if builtinContracts[element.tag] != nil, !["View","Row","Column","Overlay"].contains(element.tag), !element.children.isEmpty { try fail("\(element.tag) is a leaf", location: element.location) }
+                if let template = document.definitions[element.tag] {
+                    var filled = Set<String>()
+                    for child in element.children where child.tag == "Fill" { guard let slot = child.attributes["slot"], filled.insert(slot).inserted else { try fail("Duplicate or missing fill", location: child.location) } }
+                    if element.children.contains(where: { $0.tag != "Fill" }), !filled.insert("default").inserted { try fail("Conflicting default fill", location: element.location) }
+                    guard filled.isSubset(of: template.slots) else { try fail("Unknown slot", location: element.location) }
+                    let provided = inputs.union(element.attributes["model"] == nil ? [] : ["value"])
+                    guard !template.props.contains(where: { $0.1 == nil && !provided.contains($0.0) }) else { try fail("Missing required \(element.tag) prop", location: element.location) }
+                }
+                for handler in element.handlers.values { if let busy = handler.busy, !validIdentifier(busy) { try fail("Invalid busy state", location: element.location) } }
+            }
+            for child in element.children { try syntax(child, parent: element.tag, definition: definition) }
+        }
+        for definition in document.definitions.values { try syntax(definition.root, parent: nil, definition: definition) }
+        try syntax(document.root, parent: nil, definition: nil)
+
+        var visiting = Set<String>()
+        func refs(in root: Element) throws -> [String: String] { var result: [String: String] = [:]; try walk(root) { node in if let ref = node.attributes["ref"] { guard result[ref] == nil else { try fail("Duplicate ref: \(ref)") }; result[ref] = node.tag } }; return result }
+        func validateStatements(_ statements: [Statement], refs: [String: String]) throws {
+            for statement in statements {
+                switch statement {
+                case .simple(.call, let name, _, _):
+                    if name.hasPrefix("refs.") {
+                        let parts = name.split(separator: ".").map(String.init); guard parts.count == 3, let target = refs[parts[1]] else { try fail("Unknown ref: \(name)") }
+                        let commands = builtinContracts[target]?.commands ?? components[target]?.commands ?? []
+                        guard commands.contains(parts[2]) else { try fail("Unsupported command: \(name)") }
+                    } else if actions[name] == nil { try fail("Missing action: \(name)") }
+                case .simple(let kind, let route, _, _) where kind == .navigate || kind == .present:
+                    if navigation == nil { try fail("Missing navigation") }; if navigation?.supports(route: route) == false { try fail("Unsupported route: \(route)", "routeUnavailable") }
+                case .simple(.dismiss, _, _, _): if navigation == nil { try fail("Missing navigation") }
+                case .conditional(_, let a, let b): try validateStatements(a, refs: refs); try validateStatements(b, refs: refs)
+                case .attempt(let a, _, let b, let c): try validateStatements(a, refs: refs); try validateStatements(b, refs: refs); try validateStatements(c, refs: refs)
+                default: break
+                }
+            }
+        }
+        func reachable(_ element: Element, refs availableRefs: [String: String]) throws {
+            var localRefs = availableRefs
+            if let definition = document.definitions[element.tag] {
+                guard visiting.insert(element.tag).inserted else { try fail("Recursive component: \(element.tag)", location: element.location) }
+                localRefs = try refs(in: definition.root); try reachable(definition.root, refs: localRefs); visiting.remove(element.tag)
+            } else if builtinContracts[element.tag] == nil && components[element.tag] == nil && !structural.contains(element.tag) { try fail("Missing component: \(element.tag)", location: element.location) }
+            if let registration = components[element.tag] {
+                for event in element.handlers.keys where !registration.events.contains(event) { try fail("Unsupported native event: \(event)", location: element.location) }
+                if element.attributes["model"] != nil, !registration.events.contains("change") { try fail("Native component does not support model", location: element.location) }
+                guard element.children.isEmpty else { try fail("Custom native components are leaves", location: element.location) }
+            }
+            for handler in element.handlers.values { try validateStatements(handler.statements, refs: localRefs) }
+            let pattern = try NSRegularExpression(pattern: #"\bhost\.([A-Za-z_][A-Za-z0-9_]*)"#)
+            for source in element.attributes.values {
+                let range = NSRange(source.startIndex..<source.endIndex, in: source)
+                for match in pattern.matches(in: source, range: range) where match.numberOfRanges > 1 {
+                    guard let nameRange = Range(match.range(at: 1), in: source), bindings[String(source[nameRange])] != nil else { try fail("Missing host binding", location: element.location) }
+                }
+            }
+            for child in element.children { try reachable(child, refs: localRefs) }
+        }
+        try reachable(document.root, refs: try refs(in: document.root))
+    }
+}
+
+private func validateDynamicClasses(_ value: String, tag: String) throws {
+    try validateClasses(value, tag: tag)
+}
+
+@MainActor private final class TimeoutState<T: Sendable> {
+    var continuation: CheckedContinuation<Result<T, Error>, Never>?
+    var operationTask: Task<Void, Never>?, timerTask: Task<Void, Never>?
+    var finished = false
+
+    func finish(_ result: Result<T, Error>) {
+        guard !finished else { return }; finished = true
+        operationTask?.cancel(); timerTask?.cancel()
+        continuation?.resume(returning: result); continuation = nil
+    }
+}
+
+@MainActor private func withTimeout<T: Sendable>(_ operation: @escaping @MainActor @Sendable () async throws -> T) async throws -> T {
+    let state = TimeoutState<T>()
+    let result = await withTaskCancellationHandler {
+        await withCheckedContinuation { continuation in
+            state.continuation = continuation
+            state.operationTask = Task { @MainActor in
+                do { state.finish(.success(try await operation())) }
+                catch { state.finish(.failure(error)) }
+            }
+            state.timerTask = Task { @MainActor in
+                do {
+                    try await Task.sleep(for: .seconds(30))
+                    state.finish(.failure(ReloError(code: "timeout", message: "Native operation timed out")))
+                } catch is CancellationError {}
+                catch { state.finish(.failure(error)) }
+            }
+        }
+    } onCancel: {
+        Task { @MainActor in state.finish(.failure(CancellationError())) }
+    }
+    return try result.get()
+}
