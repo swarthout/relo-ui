@@ -10,7 +10,7 @@ private struct Target { let element: Element; let environment: Environment }
 private struct Boundary { let caller: String?; let root: Bool }
 private struct FillContent { let children: [Element]; let environment: Environment; let inheritedFills: [String: FillContent] }
 private struct Stage {
-    let graph: RenderNode, states: [String: [String: JSONValue]], targets: [String: Target], boundaries: [String: Boundary], refs: [String: String], busy: [String: String]
+    let graph: RenderNode, states: [String: JSONRecord], targets: [String: Target], boundaries: [String: Boundary], refs: [String: String], busy: [String: String]
 }
 private struct Invocation: Hashable { let id: String, event: String }
 private struct QueuedEvent { let id: String, event: String, payload: JSONValue }
@@ -18,7 +18,7 @@ private enum Flow: Error { case returned }
 private final class ExecutionBudget { var value = Budget() }
 
 @MainActor public final class RemoteSession {
-    public private(set) var data: [String: JSONValue]
+    public private(set) var data: JSONRecord
     public private(set) var graph: RenderNode
     public var onEvent: ((String, JSONValue) -> Void)?
     public var onError: ((ReloError) -> Void)?
@@ -26,7 +26,7 @@ private final class ExecutionBudget { var value = Budget() }
 
     let actions: [String: ReloRuntime.Action], components: [String: NativeRegistration], bindings: [String: HostBinding]
     weak var navigation: (any RemoteNavigation)?
-    private var document: RemoteDocument, states: [String: [String: JSONValue]] = [:], targets: [String: Target] = [:], boundaries: [String: Boundary] = [:], refs: [String: String] = [:], busy: [String: String] = [:]
+    private var document: RemoteDocument, states: [String: JSONRecord] = [:], targets: [String: Target] = [:], boundaries: [String: Boundary] = [:], refs: [String: String] = [:], busy: [String: String] = [:]
     private var tasks: [Invocation: Task<Void, Never>] = [:], generations: [Invocation: Int] = [:], queue: [QueuedEvent] = [], draining = false
     private var outputs: [@MainActor () -> Void] = [], outputDrainScheduled = false
     private var attachmentInvocations = Set<Invocation>()
@@ -48,8 +48,8 @@ private final class ExecutionBudget { var value = Budget() }
         for binding in bindings.values { bindingCancels.append(binding.observe { [weak self] in self?.bindingChanged() }) }
     }
 
-    public func updateData(_ data: [String: JSONValue]) throws { try checkOpen(); let stage = try prepare(document: document, data: data, oldStates: states); self.data = data; commit(stage) }
-    public func reset(data: [String: JSONValue]? = nil) throws { try replace(document: RemoteDocument(source: document.source, data: data ?? self.data, format: document.format)) }
+    public func updateData(_ data: JSONRecord) throws { try checkOpen(); let stage = try prepare(document: document, data: data, oldStates: states); self.data = data; commit(stage) }
+    public func reset(data: JSONRecord? = nil) throws { try replace(document: RemoteDocument(source: document.source, data: data ?? self.data, format: document.format)) }
     public func replace(document: RemoteDocument) throws {
         try checkOpen(); try validateDocument(document); let stage = try prepare(document: document, data: document.data, oldStates: [:])
         cancelTasks(); self.document = document; data = document.data; commit(stage)
@@ -168,8 +168,8 @@ private final class ExecutionBudget { var value = Budget() }
         }
     }
 
-    private func prepare(document: RemoteDocument, data: [String: JSONValue], oldStates: [String: [String: JSONValue]]) throws -> Stage {
-        var nextStates: [String: [String: JSONValue]] = [:], nextTargets: [String: Target] = [:], nextBoundaries: [String: Boundary] = [:], nextRefs: [String: String] = [:], nextBusy: [String: String] = [:], count = 0, budget = Budget()
+    private func prepare(document: RemoteDocument, data: JSONRecord, oldStates: [String: JSONRecord]) throws -> Stage {
+        var nextStates: [String: JSONRecord] = [:], nextTargets: [String: Target] = [:], nextBoundaries: [String: Boundary] = [:], nextRefs: [String: String] = [:], nextBusy: [String: String] = [:], count = 0, budget = Budget()
         let rootEnvironment = Environment(values: ["data": .object(data)], scopes: [], boundary: "root", refScope: "root")
         nextBoundaries["root"] = Boundary(caller: nil, root: true)
 
@@ -219,7 +219,7 @@ private final class ExecutionBudget { var value = Budget() }
                 for child in element.children { if child.tag == "Fill", let slot = child.attributes["slot"] { componentFills[slot] = FillContent(children: child.children, environment: environment, inheritedFills: fills) } else { ordinary.append(child) } }
                 if !ordinary.isEmpty { componentFills["default"] = FillContent(children: ordinary, environment: environment, inheritedFills: fills) }
                 nextTargets[id] = Target(element: element, environment: environment)
-                let inner = Environment(values: ["props": .object(props), "data": outer.values["data"] ?? .object([:])], scopes: [], boundary: id, refScope: id)
+                let inner = Environment(values: ["props": .object(JSONRecord(props)), "data": outer.values["data"] ?? .object([:])], scopes: [], boundary: id, refScope: id)
                 nextBoundaries[id] = Boundary(caller: id, root: root)
                 let componentShown: Bool
                 if let expression = element.expressions["show"] { guard case .bool(let value) = try evaluate(expression, environment) else { try fail("show requires boolean") }; componentShown = value } else { componentShown = true }
@@ -261,9 +261,9 @@ private final class ExecutionBudget { var value = Budget() }
             return [RenderNode(id: id, type: element.tag, props: values, decoded: decoded, platform: platform, classes: classes, shown: shown, children: children, ref: element.attributes["ref"])]
         }
         let nodes = try expand(document.root, rootEnvironment, "root", root: true); guard nodes.count == 1 else { try fail("Document requires one rendered root") }
-        let retained = try JSONEncoder.relo.encode(JSONValue.object([
+        let retained = try StrictJSON.encode(JSONValue.object([
             "data": .object(data),
-            "states": .object(nextStates.mapValues(JSONValue.object)),
+            "states": .object(JSONRecord(nextStates.mapValues { .object($0) })),
         ])).count
         guard retained <= 8 * 1024 * 1024 else { try fail("Retained value limit", "limitExceeded") }
         return Stage(graph: nodes[0], states: nextStates, targets: nextTargets, boundaries: nextBoundaries, refs: nextRefs, busy: nextBusy)
@@ -289,13 +289,13 @@ private final class ExecutionBudget { var value = Budget() }
     private func cancelTasks() { for key in tasks.keys { generations[key, default: 0] += 1; tasks[key]?.cancel() }; tasks.removeAll(); attachmentInvocations.removeAll(); queue.removeAll(); outputs.removeAll(); outputDrainScheduled = false }
     private func checkOpen() throws { if isClosed { try fail("Session is closed", "closedSession") } }
     private func report(_ error: Error) { onError?(error as? ReloError ?? ReloError(code: "unavailable", message: "Host operation failed")) }
-    private func read(name: String, environment: Environment, store: [String: [String: JSONValue]]? = nil) throws -> JSONValue {
+    private func read(name: String, environment: Environment, store: [String: JSONRecord]? = nil) throws -> JSONValue {
         if let value = environment.values[name] { return value }
         for scope in environment.scopes.reversed() { if let value = (store ?? states)[scope]?[name] { return value } }
-        if name == "host" { return .object(bindings.mapValues(\.value)) }
+        if name == "host" { return .object(JSONRecord(bindings.mapValues(\.value))) }
         try fail("Unknown identifier: \(name)", "expressionError")
     }
-    private func readPath(_ path: String, environment: Environment, store: [String: [String: JSONValue]]? = nil) throws -> JSONValue {
+    private func readPath(_ path: String, environment: Environment, store: [String: JSONRecord]? = nil) throws -> JSONValue {
         let pieces = path.split(separator: ".").map(String.init); var value = try read(name: pieces[0], environment: environment, store: store)
         for piece in pieces.dropFirst() { guard case .object(let object) = value else { try fail("Invalid state path") }; value = object[piece] ?? .null }
         return value
@@ -305,7 +305,7 @@ private final class ExecutionBudget { var value = Budget() }
         if first == "host" { guard !cleanup else { try fail("Host writes forbidden during cancellation") }; guard pieces.count == 2, let binding = bindings[pieces[1]] else { try fail("Unknown host binding") }; try binding.write(value); return }
         guard let scope = environment.scopes.reversed().first(where: { states[$0]?[first] != nil }) else { try fail("Unknown writable state: \(first)") }
         if !allowBusy && busy["\(scope)/\(first)"] != nil { try fail("Busy state is runtime-owned") }
-        func patch(_ object: [String: JSONValue], _ index: Int) throws -> [String: JSONValue] { var result = object; let key = pieces[index]; guard result[key] != nil else { try fail("Cannot create state field") }; if index == pieces.count - 1 { result[key] = value } else { guard case .object(let child) = result[key]! else { try fail("Invalid state path") }; result[key] = .object(try patch(child, index + 1)) }; return result }
+        func patch(_ object: JSONRecord, _ index: Int) throws -> JSONRecord { var result = object; let key = pieces[index]; guard result[key] != nil else { try fail("Cannot create state field") }; if index == pieces.count - 1 { result[key] = value } else { guard case .object(let child) = result[key]! else { try fail("Invalid state path") }; result[key] = .object(try patch(child, index + 1)) }; return result }
         states[scope] = try patch(states[scope]!, 0)
     }
     private func validateDocument(_ document: RemoteDocument) throws {

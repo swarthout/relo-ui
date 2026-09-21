@@ -19,13 +19,96 @@ public struct ReloError: Error, Sendable, Equatable, CustomStringConvertible {
     throw ReloError(code: code, message: message, location: location)
 }
 
+/// A JSON object whose keys use Unicode-scalar identity instead of Swift's
+/// canonical-equivalence `String` hashing. This is the protocol's record type;
+/// both `"é"` and `"e\u{301}"` may therefore exist in the same record.
+public struct JSONRecord: Sendable, Equatable, Codable, ExpressibleByDictionaryLiteral, Sequence {
+    public typealias Element = (key: String, value: JSONValue)
+    public typealias DictionaryLiteralElement = (String, JSONValue)
+
+    private struct Entry: Sendable {
+        var key: String
+        var value: JSONValue
+    }
+
+    private var entries: [Entry]
+
+    public init() { entries = [] }
+
+    public init(_ dictionary: [String: JSONValue]) {
+        entries = []
+        for (key, value) in dictionary { self[key] = value }
+    }
+
+    public init(dictionaryLiteral elements: DictionaryLiteralElement...) {
+        entries = []
+        for (key, value) in elements { self[key] = value }
+    }
+
+    public var count: Int { entries.count }
+    public var isEmpty: Bool { entries.isEmpty }
+    public var keys: [String] { entries.map(\.key) }
+    public var values: [JSONValue] { entries.map(\.value) }
+
+    public subscript(key: String) -> JSONValue? {
+        get { entries.first(where: { scalarCompare($0.key, key) == 0 })?.value }
+        set {
+            if let index = entries.firstIndex(where: { scalarCompare($0.key, key) == 0 }) {
+                if let newValue { entries[index].value = newValue } else { entries.remove(at: index) }
+            } else if let newValue {
+                entries.append(Entry(key: key, value: newValue))
+            }
+        }
+    }
+
+    public func makeIterator() -> AnyIterator<Element> {
+        var index = 0
+        return AnyIterator {
+            guard index < entries.count else { return nil }
+            defer { index += 1 }
+            let entry = entries[index]
+            return (entry.key, entry.value)
+        }
+    }
+
+    public func mapValues(_ transform: (JSONValue) throws -> JSONValue) rethrows -> JSONRecord {
+        var result = JSONRecord()
+        for entry in entries { result[entry.key] = try transform(entry.value) }
+        return result
+    }
+
+    public static func == (lhs: JSONRecord, rhs: JSONRecord) -> Bool {
+        lhs.count == rhs.count && lhs.allSatisfy { key, value in
+            rhs[key].map { JSONValue.exactEqual(value, $0) } ?? false
+        }
+    }
+
+    private struct CodingKeyValue: CodingKey {
+        let stringValue: String
+        let intValue: Int? = nil
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { return nil }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeyValue.self)
+        entries = []
+        for key in container.allKeys { self[key.stringValue] = try container.decode(JSONValue.self, forKey: key) }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeyValue.self)
+        for entry in entries { try container.encode(entry.value, forKey: CodingKeyValue(stringValue: entry.key)!) }
+    }
+}
+
 public enum JSONValue: Sendable, Equatable, Codable, CustomStringConvertible {
     case null
     case bool(Bool)
     case number(Double)
     case string(String)
     case array([JSONValue])
-    case object([String: JSONValue])
+    case object(JSONRecord)
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
@@ -34,7 +117,7 @@ public enum JSONValue: Sendable, Equatable, Codable, CustomStringConvertible {
         else if let value = try? container.decode(Double.self), value.isFinite { self = .number(value) }
         else if let value = try? container.decode(String.self) { self = .string(value) }
         else if let value = try? container.decode([JSONValue].self) { self = .array(value) }
-        else { self = .object(try container.decode([String: JSONValue].self)) }
+        else { self = .object(try container.decode(JSONRecord.self)) }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -52,14 +135,14 @@ public enum JSONValue: Sendable, Equatable, Codable, CustomStringConvertible {
     }
 
     public var description: String {
-        (try? String(data: JSONEncoder.relo.encode(self), encoding: .utf8)) ?? "null"
+        (try? String(data: StrictJSON.encode(self), encoding: .utf8)) ?? "null"
     }
 
     public var string: String? { if case .string(let value) = self { value } else { nil } }
     public var bool: Bool? { if case .bool(let value) = self { value } else { nil } }
     public var number: Double? { if case .number(let value) = self { value } else { nil } }
     public var array: [JSONValue]? { if case .array(let value) = self { value } else { nil } }
-    public var object: [String: JSONValue]? { if case .object(let value) = self { value } else { nil } }
+    public var object: JSONRecord? { if case .object(let value) = self { value } else { nil } }
 
     public subscript(key: String) -> JSONValue? { object?[key] }
 
@@ -70,10 +153,7 @@ public enum JSONValue: Sendable, Equatable, Codable, CustomStringConvertible {
         case (.number(let a), .number(let b)): a == b
         case (.string(let a), .string(let b)): scalarCompare(a, b) == 0
         case (.array(let a), .array(let b)): a.count == b.count && zip(a, b).allSatisfy(exactEqual)
-        case (.object(let a), .object(let b)):
-            a.count == b.count && a.allSatisfy { key, value in
-                b.first(where: { scalarCompare($0.key, key) == 0 }).map { exactEqual(value, $0.value) } ?? false
-            }
+        case (.object(let a), .object(let b)): a == b
         default: false
         }
     }
@@ -101,6 +181,42 @@ public enum StrictJSON {
 
     public static func decode(_ source: String, limit: Int = 8 * 1024 * 1024) throws -> JSONValue {
         try decode(Data(source.utf8), limit: limit)
+    }
+
+    /// Encodes without routing object keys through Swift Dictionary hashing,
+    /// so scalar-distinct protocol keys survive the round trip.
+    public static func encode(_ value: JSONValue) throws -> Data {
+        func string(_ value: String) -> String {
+            var result = "\""
+            for scalar in value.unicodeScalars {
+                switch scalar.value {
+                case 0x22: result += "\\\""
+                case 0x5C: result += "\\\\"
+                case 0x08: result += "\\b"
+                case 0x0C: result += "\\f"
+                case 0x0A: result += "\\n"
+                case 0x0D: result += "\\r"
+                case 0x09: result += "\\t"
+                case 0x00...0x1F: result += String(format: "\\u%04X", scalar.value)
+                default: result.unicodeScalars.append(scalar)
+                }
+            }
+            return result + "\""
+        }
+        func render(_ value: JSONValue) throws -> String {
+            switch value {
+            case .null: return "null"
+            case .bool(let value): return value ? "true" : "false"
+            case .number(let value):
+                guard value.isFinite else { throw ReloError(message: "Nonfinite number") }
+                return String(value)
+            case .string(let value): return string(value)
+            case .array(let values): return "[" + (try values.map(render)).joined(separator: ",") + "]"
+            case .object(let record):
+                return "{" + (try record.map { string($0.key) + ":" + (try render($0.value)) }).joined(separator: ",") + "}"
+            }
+        }
+        return Data(try render(value).utf8)
     }
 }
 
@@ -136,7 +252,7 @@ private struct JSONParser {
 
     mutating func parseObject() throws -> JSONValue {
         index += 1; skipSpace()
-        var entries: [String: JSONValue] = [:]
+        var entries = JSONRecord()
         if accept("}") { return .object(entries) }
         while true {
             guard accept("\"") else { try fail("JSON object keys must be quoted") }
@@ -257,5 +373,5 @@ func scalarCompare(_ lhs: String, _ rhs: String) -> Int {
 
 public extension JSONValue {
     static func encode<T: Encodable>(_ value: T) throws -> JSONValue { try StrictJSON.decode(JSONEncoder.relo.encode(value)) }
-    func decode<T: Decodable>(_ type: T.Type = T.self) throws -> T { try JSONDecoder.relo.decode(type, from: JSONEncoder.relo.encode(self)) }
+    func decode<T: Decodable>(_ type: T.Type = T.self) throws -> T { try JSONDecoder.relo.decode(type, from: StrictJSON.encode(self)) }
 }
