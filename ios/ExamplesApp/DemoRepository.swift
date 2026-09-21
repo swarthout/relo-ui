@@ -20,7 +20,7 @@ actor DemoRepository {
     private func request(_ path: String, payload: JSONValue?) async throws -> Data {
         guard let url = URL(string: path, relativeTo: baseURL) else { throw ReloError(code: "invalidArguments", message: "Invalid demo URL") }
         var request = URLRequest(url: url); request.setValue(sessionID, forHTTPHeaderField: "X-Demo-Session")
-        if let payload { request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type"); request.httpBody = try JSONEncoder().encode(payload) }
+        if let payload { request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type"); request.httpBody = try StrictJSON.encode(payload) }
         else if let cached = cache[path] { request.setValue(cached.etag, forHTTPHeaderField: "If-None-Match") }
         do {
             let (data, response) = try await session.data(for: request)

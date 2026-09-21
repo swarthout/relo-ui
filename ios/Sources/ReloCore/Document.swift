@@ -2,12 +2,12 @@ import Foundation
 
 public struct RemoteDocument: Sendable {
     public let source: String
-    public let data: [String: JSONValue]
+    public let data: JSONRecord
     public let format: Int
     let root: Element
     let definitions: [String: Definition]
 
-    public init(source: String, data: [String: JSONValue] = [:], format: Int = 1) throws {
+    public init(source: String, data: JSONRecord = [:], format: Int = 1) throws {
         guard format == 1 else { try fail("Unsupported document format: \(format)") }
         guard source.utf8.count <= 1_048_576 else { try fail("Source size limit", "limitExceeded") }
         guard source.range(of: #"<!\s*(DOCTYPE|ENTITY)"#, options: [.regularExpression, .caseInsensitive]) == nil else { try fail("DTD and entities are forbidden") }
@@ -51,14 +51,14 @@ public struct RemoteDocument: Sendable {
         if let number = envelope["format"]?.number, number == 1 { format = 1 }
         else if envelope["format"] == nil { format = 1 }
         else { try fail("Unsupported format") }
-        let documentData: [String: JSONValue]
+        let documentData: JSONRecord
         if let value = envelope["data"] { guard let object = value.object else { try fail("data must be a record") }; documentData = object }
         else { documentData = [:] }
         return try RemoteDocument(source: source, data: documentData, format: format)
     }
 
     public static func decode(_ source: String) throws -> RemoteDocument { try decode(Data(source.utf8)) }
-    public static func compile(source: String, data: [String: JSONValue] = [:], format: Int = 1) throws -> RemoteDocument {
+    public static func compile(source: String, data: JSONRecord = [:], format: Int = 1) throws -> RemoteDocument {
         try RemoteDocument(source: source, data: data, format: format)
     }
     @MainActor public func validate(using runtime: ReloRuntime) throws {

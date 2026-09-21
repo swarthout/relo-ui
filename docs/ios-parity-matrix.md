@@ -1,8 +1,8 @@
 # UIKit parity matrix
 
-| Android capability | UIKit implementation | Coverage |
+| Android capability | UIKit implementation | Evidence |
 | --- | --- | --- |
-| Strict envelope/JSON/XML and format 1 | `ReloCore` value and document parsers | core contract tests |
+| Strict envelope/JSON/XML and format 1 | `ReloCore` value and document parsers, scalar-exact `JSONRecord` | core contract tests |
 | Components, props, slots/fills, scoped output events | session expansion and boundaries | core + real-server mount tests |
 | Expressions and command scripts | portable lexer/parser/evaluator | core and demo interaction tests |
 | Staged update/reset/replace, keyed state | prepare-before-commit reconciliation | staged-update test |

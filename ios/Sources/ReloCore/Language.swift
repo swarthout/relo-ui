@@ -112,13 +112,13 @@ indirect enum Expression: Sendable {
         case .name(let name): return try read(name)
         case .array(let entries): return .array(try entries.map { try $0.evaluate(read: read, budget: &budget) })
         case .object(let entries):
-            var value: [String: JSONValue] = [:]
+            var value = JSONRecord()
             for (key, expression) in entries { value[key] = try expression.evaluate(read: read, budget: &budget) }
             return .object(value)
         case .access(let base, let key):
             let value = try base.evaluate(read: read, budget: &budget), index = try key.evaluate(read: read, budget: &budget)
             switch (value, index) {
-            case (.object(let object), .string(let key)): return object.first(where: { scalarCompare($0.key, key) == 0 })?.value ?? .null
+            case (.object(let object), .string(let key)): return object[key] ?? .null
             case (.array(let array), .number(let number)) where number.rounded() == number && number >= 0 && number < Double(array.count): return array[Int(number)]
             case (.array, .number): try fail("Index out of range", "expressionError")
             default: try fail("Cannot access this value", "expressionError")

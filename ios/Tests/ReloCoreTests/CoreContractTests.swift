@@ -15,6 +15,18 @@ final class CoreContractTests: XCTestCase {
         XCTAssertThrowsError(try StrictJSON.decode(#""\uD800""#))
         XCTAssertThrowsError(try StrictJSON.decode("1e999"))
     }
+    func testRecordKeysUseUnicodeScalarIdentity() throws {
+        let composed = "\u{00E9}", decomposed = "e\u{0301}"
+        guard case .object(let record) = try StrictJSON.decode(#"{"é":1,"e\u0301":2}"#) else {
+            return XCTFail("Expected record")
+        }
+        XCTAssertEqual(record.count, 2)
+        XCTAssertEqual(record[composed], .number(1))
+        XCTAssertEqual(record[decomposed], .number(2))
+        XCTAssertNotEqual(JSONValue.object(record), .object([composed: .number(2)]))
+        let encoded = try StrictJSON.encode(.object(record))
+        XCTAssertEqual(try StrictJSON.decode(encoded).object?.count, 2)
+    }
     func testExpressionSemantics() throws {
         XCTAssertEqual(try evaluateExpression("false and missing"), .bool(false))
         XCTAssertEqual(try evaluateExpression("null ?? 'fallback'"), .string("fallback"))
@@ -97,7 +109,7 @@ final class CoreContractTests: XCTestCase {
           </Column>
         </UI>
         """#
-        let data: [String: JSONValue] = ["choices": .array([
+        let data: JSONRecord = ["choices": .array([
             .object(["id": .string("a"), "label": .string("First")]),
             .object(["id": .string("b"), "label": .string("Second")]),
         ])]
