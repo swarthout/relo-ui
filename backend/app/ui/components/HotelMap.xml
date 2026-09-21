@@ -1,0 +1,9 @@
+<Component name="HotelMap" props="latitude, longitude">
+  <Overlay class="fill">
+    <Map ref="location" bind-latitude="props.latitude" bind-longitude="props.longitude"
+         latitudeDelta="0.02" longitudeDelta="0.02" class="fill" />
+    <Button title="Recenter" class="button-prominent"
+            on-press="call refs.location.fit with {latitude: props.latitude,
+                                                 longitude: props.longitude, span: 0.02}" />
+  </Overlay>
+</Component>

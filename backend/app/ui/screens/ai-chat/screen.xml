@@ -1,0 +1,43 @@
+<Column state="{draft: '', sending: false, error: null}"
+        class="fill p-5 gap-3 bg-background">
+  <Text text="A LITTLE LOCAL KNOWLEDGE" class="font-caption font-semibold text-accent" />
+  <Text text="Travel assistant" class="font-title text-primary" />
+  <List bind-items="data.messages" class="flex-1">
+    <Item name="message" key="message.id">
+      <Column class="gap-3 p-4 bg-card border-border rounded-xl">
+        <Text bind-text="message.roleLabel" class="font-caption text-secondary" />
+        <For each="block" in="message.blocks" key="block.id">
+          <Column class="gap-2">
+            <Text if="block.kind == 'text'" bind-text="block.text"
+                  class="font-body text-primary" />
+            <ProductSuggestion if="block.kind == 'product'" bind-product="block.product" />
+            <HotelSuggestion if="block.kind == 'hotel'" bind-hotel="block.hotel" />
+            <Text if="block.kind != 'text' and block.kind != 'product' and block.kind != 'hotel'"
+                  text="This response item cannot be displayed here."
+                  class="font-callout text-muted-foreground" />
+          </Column>
+        </For>
+      </Column>
+    </Item>
+    <Empty>
+      <Text text="Ask about a trip to get started." class="font-callout text-muted-foreground" />
+    </Empty>
+  </List>
+  <Progress show="sending or data.responding" label="Assistant is responding" />
+  <Text if="error != null" bind-text="error" class="font-body text-danger" />
+  <TextField label="Message" model="draft"
+             bind-enabled="not sending and not data.responding" />
+  <Button title="Send" class="button-prominent"
+          bind-enabled="draft != '' and not sending and not data.responding"
+          on-press.busy="sending"
+          on-press="
+            let request be {conversationId: data.conversationId, text: draft};
+            set error to null;
+            try
+              call chat.send with request;
+              set draft to ''
+            catch failure
+              set error to failure.message
+            end
+          " />
+</Column>

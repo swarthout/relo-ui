@@ -1,0 +1,32 @@
+{
+  "destination": "Lisbon",
+  "trip": {
+    "checkIn": "2026-10-16",
+    "checkOut": "2026-10-19",
+    "guests": 2,
+    "label": "Oct 16–19 · 2 guests"
+  },
+  "hotels": [
+    {
+      "id": "hotel-1",
+      "name": "Garden House",
+      "priceLabel": "€145 per night",
+      "summary": "Quiet courtyard · Near the old town",
+      "amenities": [
+        "Breakfast available",
+        "Free Wi-Fi",
+        "Late check-in"
+      ]
+    },
+    {
+      "id": "hotel-2",
+      "name": "Riverside Rooms",
+      "priceLabel": "€172 per night",
+      "summary": "River views · Walkable location",
+      "amenities": [
+        "Breakfast included",
+        "Free Wi-Fi"
+      ]
+    }
+  ]
+}

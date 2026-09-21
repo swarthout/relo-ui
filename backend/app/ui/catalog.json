@@ -1,0 +1,71 @@
+[
+  {
+    "id": "settings",
+    "title": "Account settings",
+    "description": "Local drafts, bindings and saving",
+    "components": [
+      "settings/SettingsPanel"
+    ]
+  },
+  {
+    "id": "map",
+    "title": "Native map",
+    "description": "A registered demo map and local commands",
+    "components": []
+  },
+  {
+    "id": "social-feed",
+    "title": "Social feed",
+    "description": "Keyed posts, likes and expandable details",
+    "components": [
+      "social-feed/PostCard"
+    ]
+  },
+  {
+    "id": "ecommerce",
+    "title": "Product shop",
+    "description": "Variants, quantities and a demo cart",
+    "components": [
+      "ecommerce/ProductSection"
+    ]
+  },
+  {
+    "id": "travel-hotels",
+    "title": "Hotel search",
+    "description": "Filters, virtualized results and booking handoff",
+    "components": [
+      "travel-hotels/HotelCard"
+    ]
+  },
+  {
+    "id": "ai-chat",
+    "title": "Travel assistant",
+    "description": "Simulated streaming and structured cards",
+    "components": [
+      "ai-chat/ProductSuggestion",
+      "ai-chat/HotelSuggestion"
+    ]
+  },
+  {
+    "id": "shared-explore",
+    "title": "Shared components",
+    "description": "Bundled templates and shared favorites",
+    "components": [
+      "Card",
+      "Rating",
+      "SaveHotel",
+      "HotelCard"
+    ]
+  },
+  {
+    "id": "shared-hotel-details",
+    "title": "Shared hotel details",
+    "description": "The same favorite state and map component",
+    "components": [
+      "Card",
+      "Rating",
+      "SaveHotel",
+      "HotelMap"
+    ]
+  }
+]

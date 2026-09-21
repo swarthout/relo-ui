@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Reproduce the Linux x86_64 toolchain. Requires curl, Python 3.12+, unzip and network."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import tarfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = ROOT / ".android-dev"
+DOWNLOADS = BASE / "downloads"
+DOWNLOADS.mkdir(parents=True, exist_ok=True)
+
+
+def run(*args):
+    subprocess.run(args, cwd=ROOT, check=True)
+
+
+def unzip(archive, destination):
+    # Python's zip extraction does not restore Unix executable permissions.
+    with zipfile.ZipFile(archive) as z:
+        z.extractall(destination)
+        for member in z.infolist():
+            mode = member.external_attr >> 16
+            if mode & 0o111:
+                (destination / member.filename).chmod(0o755)
+
+
+for url, name, algorithm, checksum in json.loads((ROOT / "scripts/android-downloads.json").read_text()):
+    path = DOWNLOADS / name
+    if not path.exists() or hashlib.file_digest(path.open("rb"), algorithm).hexdigest() != checksum:
+        partial = path.with_suffix(path.suffix + ".partial")
+        run("curl", "-fL", "--retry", "3", url, "-o", str(partial))
+        if hashlib.file_digest(partial.open("rb"), algorithm).hexdigest() != checksum:
+            raise SystemExit(f"Checksum mismatch: {name}")
+        partial.replace(path)
+    print(f"Verified {name}", flush=True)
+
+if not (BASE / "jdk/bin/java").exists():
+    with tarfile.open(DOWNLOADS / "jdk.tar.gz") as t:
+        directory = t.getmembers()[0].name.split("/")[0]
+        t.extractall(BASE, filter="data")
+    (BASE / directory).rename(BASE / "jdk")
+if not (BASE / "sdk/cmdline-tools/19.0/bin/sdkmanager").exists():
+    tools = BASE / "sdk/cmdline-tools"
+    unzip(DOWNLOADS / "cmdline-tools.zip", tools)
+    (tools / "cmdline-tools").rename(tools / "19.0")
+if not (BASE / "gradle-8.13/bin/gradle").exists():
+    unzip(DOWNLOADS / "gradle.zip", BASE)
+
+# Interactive license review on fresh machines; already accepted licenses are reused.
+run("bash", "-c", '''
+set -euo pipefail
+source scripts/android-env.sh
+sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+sdkmanager --sdk_root="$ANDROID_HOME" \
+  'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'emulator' \
+  'system-images;android-24;default;x86_64' 'system-images;android-36;google_apis;x86_64'
+for api in 24 36; do
+  if [[ ! -f "$ANDROID_AVD_HOME/relo-api$api.ini" ]]; then
+    tag=default
+    if [[ "$api" == 36 ]]; then tag=google_apis; fi
+    avdmanager create avd --name "relo-api$api" \
+      --package "system-images;android-$api;$tag;x86_64" --device pixel_2 <<< no
+  fi
+done
+scripts/android build
+scripts/android test
+''')
+print("Build tools ready. Run scripts/android doctor to check host KVM/device access.")

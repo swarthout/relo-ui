@@ -1,0 +1,36 @@
+<Column state="{destination: data.destination, breakfast: false,
+                hotels: data.hotels, searching: false, error: null}"
+        class="fill gap-2 p-5 bg-background">
+  <Text text="SOMEWHERE GOOD" class="font-caption font-semibold text-accent" />
+  <Text text="Find your stay" class="font-title text-primary" />
+  <Text bind-text="data.trip.label" class="font-callout text-muted-foreground" />
+  <TextField class="input-outlined" label="Destination" model="destination" bind-enabled="not searching" />
+  <Toggle label="Breakfast included only" model="breakfast" bind-enabled="not searching" />
+  <Button title="Search hotels" class="button-prominent"
+          bind-enabled="not searching and destination != ''" on-press.busy="searching"
+          on-press="
+            let query be {destination: destination, breakfast: breakfast, trip: data.trip};
+            set error to null;
+            try
+              call hotels.search with query into result;
+              set hotels to result.hotels
+            catch failure
+              set error to failure.message
+            end
+          " />
+  <Button title="Change dates or guests" class="button-plain"
+          bind-enabled="not searching"
+          on-press="navigate 'tripSearch' with {trip: data.trip}" />
+  <Progress show="searching" label="Searching hotels" />
+  <Text if="error != null" bind-text="error" class="font-body text-danger" />
+  <List bind-items="hotels" class="flex-1">
+    <Item name="hotel" key="hotel.id">
+      <HotelCard bind-hotel="hotel"
+                 on-selected="navigate 'hotelRooms' with {hotelId: event.hotelId, trip: data.trip}" />
+    </Item>
+    <Empty>
+      <Text text="No stays found. Try another destination or filter."
+            class="font-callout text-muted-foreground" />
+    </Empty>
+  </List>
+</Column>

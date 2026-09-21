@@ -1,0 +1,14 @@
+<Component name="HotelCard" props="hotel">
+  <Card bind-title="props.hotel.name">
+    <Image source="http://127.0.0.1:8080/images/hotel.png" label="Hotel courtyard — placeholder illustration"
+           fit="cover" class="h-32 rounded-lg" />
+    <Rating bind-value="props.hotel.rating" bind-label="props.hotel.ratingLabel" />
+    <Text bind-text="props.hotel.summary" class="font-callout text-muted-foreground" />
+    <Text bind-text="props.hotel.priceLabel" class="font-body text-primary" />
+    <SaveHotel bind-hotelId="props.hotel.id" bind-initiallySaved="props.hotel.saved"
+               bind-initialLabel="props.hotel.saveLabel"
+               on-changed="emit favoriteChanged with event" />
+    <Button title="View rooms" class="button-prominent"
+            on-press="navigate 'hotel' with {id: props.hotel.id}" />
+  </Card>
+</Component>

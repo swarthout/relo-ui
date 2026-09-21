@@ -9,12 +9,20 @@ settings:
     SWIFT_VERSION: "6.0"
     CURRENT_PROJECT_VERSION: "1"
     MARKETING_VERSION: "0.1.0"
+packages:
+  ReloUI:
+    path: .
 targets:
   SmokeApp:
     type: application
     platform: iOS
     sources:
       - SmokeApp
+    dependencies:
+      - package: ReloUI
+        product: ReloUI
+      - package: ReloUI
+        product: ReloSwiftUI
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.reloui.smoke
@@ -56,4 +64,3 @@ schemes:
       targets:
         - SmokeAppTests
         - SmokeAppUITests
-

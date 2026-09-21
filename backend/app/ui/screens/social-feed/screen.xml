@@ -1,0 +1,14 @@
+<Column class="fill p-5 gap-3 bg-background">
+  <Text text="COMMUNITY" class="font-caption font-semibold text-accent" />
+  <Text text="Good company" class="font-title" />
+  <Text text="Ideas and updates from your people." class="font-callout text-muted-foreground" />
+  <List bind-items="data.posts" class="flex-1">
+    <Item name="post" key="post.id">
+      <PostCard bind-post="post" />
+    </Item>
+    <Empty>
+      <Text text="No posts yet. Follow someone to get started."
+            class="p-4 font-callout text-muted-foreground" />
+    </Empty>
+  </List>
+</Column>

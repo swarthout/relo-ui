@@ -1,0 +1,11 @@
+<Column class="fill p-4 gap-3 bg-background">
+  <Card bind-title="data.hotel.name">
+    <Rating bind-value="data.hotel.rating" bind-label="data.hotel.ratingLabel" />
+    <Text bind-text="data.hotel.summary" class="font-body text-secondary" />
+    <SaveHotel bind-hotelId="data.hotel.id" bind-initiallySaved="data.hotel.saved"
+               bind-initialLabel="data.hotel.saveLabel"
+               on-changed="emit favoriteChanged with event" />
+  </Card>
+  <HotelMap bind-latitude="data.hotel.latitude" bind-longitude="data.hotel.longitude"
+            class="flex-1" />
+</Column>

@@ -1,0 +1,8 @@
+<Component name="Card" props="title">
+  <Column class="pb-3">
+    <Column class="p-4 gap-3 bg-card border-border rounded-xl">
+      <Text bind-text="props.title" class="font-headline text-primary" />
+      <Slot />
+    </Column>
+  </Column>
+</Component>

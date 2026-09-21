@@ -1,0 +1,35 @@
+<Component name="PostCard" props="post">
+  <Column class="pb-3">
+    <Column state="{liked: props.post.liked, likeLabel: props.post.likeLabel,
+                    expanded: false, liking: false, error: null}"
+            class="p-5 gap-3 bg-card border-border rounded-xl">
+      <Button bind-title="props.post.author" class="button-plain text-left font-headline px-0"
+              on-press="navigate 'profile' with {id: props.post.authorId}" />
+      <Image source="http://127.0.0.1:8080/images/coast.png" label="Coastal trail — placeholder illustration"
+             fit="cover" class="h-36 rounded-lg" />
+      <Text bind-text="props.post.preview" class="font-body text-primary" />
+      <Button title="Show / hide details" class="button-plain"
+              on-press="toggle expanded" />
+      <Text show="expanded" bind-text="props.post.detail"
+            class="font-callout text-muted-foreground" />
+      <Row class="flex-wrap gap-2 items-center">
+        <Button bind-title="likeLabel" class="button-bordered"
+                bind-enabled="not liking" on-press.busy="liking"
+                on-press="
+                  set error to null;
+                  try
+                    call feed.like with {id: props.post.id, liked: not liked} into result;
+                    set liked to result.liked;
+                    set likeLabel to result.likeLabel
+                  catch failure
+                    set error to failure.message
+                  end
+                " />
+        <Button bind-title="props.post.commentsLabel" class="button-plain"
+                on-press="navigate 'comments' with {postId: props.post.id}" />
+      </Row>
+      <Progress show="liking" label="Updating like" />
+      <Text if="error != null" bind-text="error" class="font-body text-danger" />
+    </Column>
+  </Column>
+</Component>

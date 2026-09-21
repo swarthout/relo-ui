@@ -1,0 +1,15 @@
+{
+  "tripLabel": "Lisbon · October 16–19 · 2 guests",
+  "hotels": [
+    {
+      "id": "garden-house", "name": "Garden House", "rating": 4.5,
+      "ratingLabel": "4.5 out of 5 · 120 reviews", "summary": "Quiet courtyard near the old town.",
+      "priceLabel": "€145 per night", "saved": false, "saveLabel": "Save hotel"
+    },
+    {
+      "id": "riverside", "name": "Riverside Rooms", "rating": 4.0,
+      "ratingLabel": "4.0 out of 5 · 86 reviews", "summary": "River views and a walkable location.",
+      "priceLabel": "€172 per night", "saved": true, "saveLabel": "Remove saved hotel"
+    }
+  ]
+}
