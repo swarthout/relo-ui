@@ -2,92 +2,75 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+ios_root="$repo_root/ios"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-
-project="$repo_root/ReloUISmoke.xcodeproj"
-scheme="SmokeApp"
+python="${RELO_PYTHON:-/opt/homebrew/bin/python3.12}"
+project="$ios_root/ReloUIApple.xcodeproj"
 device_name="${IOS_SIMULATOR_NAME:-iPhone 18 Pro}"
-destination="platform=iOS Simulator,name=$device_name,OS=latest"
-derived_data="$repo_root/artifacts/ios/DerivedData"
-app_path="$derived_data/Build/Products/Debug-iphonesimulator/SmokeApp.app"
-bundle_id="com.reloui.smoke"
+derived="$repo_root/artifacts/ios/DerivedData"
+launch_agent="$HOME/Library/LaunchAgents/com.reloui.demo-backend.plist"
+label="com.reloui.demo-backend"
 
-generate() {
-  command -v xcodegen >/dev/null
-  (cd "$repo_root" && xcodegen generate)
-}
-
+generate() { command -v xcodegen >/dev/null; (cd "$ios_root" && xcodegen generate --spec project.yml); }
 device_id() {
-  xcrun simctl list devices available | awk -v name="$device_name" '
-    index($0, name " (") {
-      match($0, /[0-9A-F]{8}-[0-9A-F-]{27,}/)
-      if (RSTART) { print substr($0, RSTART, RLENGTH); exit }
-    }
-  '
+  if [[ -n "${IOS_SIMULATOR_UDID:-}" ]]; then printf '%s\n' "$IOS_SIMULATOR_UDID"; return; fi
+  xcrun simctl list devices available | awk -v name="$device_name" 'index($0, name " (") { match($0, /[0-9A-F]{8}-[0-9A-F-]{27,}/); if (RSTART) { print substr($0, RSTART, RLENGTH); exit } }'
+}
+destination() { printf 'platform=iOS Simulator,id=%s' "$(device_id)"; }
+ensure_project() { [[ -d "$project" ]] || generate; mkdir -p "$derived"; }
+build_scheme() { local scheme="$1"; shift; ensure_project; xcodebuild -project "$project" -scheme "$scheme" -destination "$(destination)" -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO "$@"; }
+boot() { local id; id="$(device_id)"; [[ -n "$id" ]] || { echo "Simulator not found: $device_name" >&2; exit 1; }; xcrun simctl boot "$id" 2>/dev/null || true; xcrun simctl bootstatus "$id" -b; echo "$device_name is ready ($id)"; }
+backend_health() { local body; body="$(curl --silent --show-error --fail --max-time 1 http://127.0.0.1:8080/health)"; [[ "$body" == '{"status": "ok"}' ]] || return 1; printf '%s\n' "$body"; }
+backend_start() {
+  mkdir -p "$repo_root/artifacts/ios" "$HOME/Library/LaunchAgents"
+  if backend_health >/dev/null 2>&1; then backend_health; return; fi
+  if lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then echo "Port 8080 is occupied by a process that is not the Relo demo backend." >&2; lsof -nP -iTCP:8080 -sTCP:LISTEN >&2; exit 1; fi
+  [[ -x "$python" ]] || { echo "Python 3.12 is missing at $python. Run: brew install python@3.12" >&2; exit 1; }
+  sed -e "s|__ROOT__|$repo_root|g" -e "s|__PYTHON__|$python|g" "$ios_root/Config/com.reloui.demo-backend.plist.in" > "$launch_agent"
+  launchctl bootout "gui/$UID/$label" >/dev/null 2>&1 || true
+  launchctl bootstrap "gui/$UID" "$launch_agent"
+  for _ in $(seq 1 50); do if backend_health >/dev/null 2>&1; then backend_health; return; fi; sleep 0.1; done
+  echo "Backend did not become healthy. See artifacts/ios/backend.log" >&2; exit 1
 }
 
-ensure_project() {
-  if [[ ! -d "$project" ]]; then
-    generate
-  fi
-  mkdir -p "$derived_data"
-}
-
-case "${1:-help}" in
+command="${1:-help}"; if (( $# )); then shift; fi
+case "$command" in
   doctor)
-    echo "Developer directory: $DEVELOPER_DIR"
-    xcodebuild -version
-    swift --version
-    xcodegen --version
-    xcrun simctl list runtimes
-    xcrun simctl list devices available
-    codex --version
+    echo "Developer directory: $DEVELOPER_DIR"; xcodebuild -version; swift --version; xcodegen --version
+    [[ -x "$python" ]] && "$python" --version || echo "Missing $python"
+    xcrun simctl list runtimes; xcrun simctl list devices available; codex --version
     ;;
-  generate)
-    generate
-    ;;
-  build)
-    ensure_project
-    xcodebuild -project "$project" -scheme "$scheme" \
-      -destination "$destination" -derivedDataPath "$derived_data" \
-      CODE_SIGNING_ALLOWED=NO build
-    ;;
-  test)
-    ensure_project
-    xcodebuild -project "$project" -scheme "$scheme" \
-      -destination "$destination" -derivedDataPath "$derived_data" \
-      CODE_SIGNING_ALLOWED=NO test
-    ;;
-  start)
-    udid="$(device_id)"
-    [[ -n "$udid" ]] || { echo "Simulator not found: $device_name" >&2; exit 1; }
-    xcrun simctl boot "$udid" 2>/dev/null || true
-    xcrun simctl bootstatus "$udid" -b
-    echo "$device_name is ready ($udid)"
-    ;;
-  launch)
-    ensure_project
-    "$0" build
-    "$0" start
-    udid="$(device_id)"
-    xcrun simctl install "$udid" "$app_path"
-    xcrun simctl launch --terminate-running-process "$udid" "$bundle_id"
+  generate) generate ;;
+  build) build_scheme ExamplesApp build "$@"; build_scheme SmokeApp build "$@" ;;
+  test) backend_start; (cd "$ios_root" && swift test); build_scheme ExamplesApp test -parallel-testing-enabled NO "$@" ;;
+  start) boot ;;
+  stop) id="$(device_id)"; [[ -z "$id" ]] || xcrun simctl shutdown "$id" 2>/dev/null || true ;;
+  launch|examples)
+    backend_start; build_scheme ExamplesApp build; boot; id="$(device_id)"; app="$derived/Build/Products/Debug-iphonesimulator/ExamplesApp.app"; xcrun simctl install "$id" "$app"; xcrun simctl launch --terminate-running-process "$id" com.reloui.examples
     ;;
   screenshot)
-    udid="$(device_id)"
-    [[ -n "$udid" ]] || { echo "Simulator not found: $device_name" >&2; exit 1; }
-    output="$repo_root/artifacts/ios/smoke.png"
-    mkdir -p "$(dirname "$output")"
-    xcrun simctl io "$udid" screenshot "$output"
-    echo "$output"
+    id="$(device_id)"; output="${1:-$repo_root/artifacts/ios/screenshot.png}"; mkdir -p "$(dirname "$output")"; xcrun simctl io "$id" screenshot "$output"; echo "$output"
     ;;
-  stop)
-    udid="$(device_id)"
-    [[ -n "$udid" ]] || exit 0
-    xcrun simctl shutdown "$udid" 2>/dev/null || true
+  backend-start) backend_start ;;
+  backend-status) if backend_health; then launchctl print "gui/$UID/$label" 2>/dev/null | head -40 || true; else echo "Backend is not healthy" >&2; exit 1; fi ;;
+  backend-stop) launchctl bootout "gui/$UID/$label" 2>/dev/null || true ;;
+  examples-test) backend_start; build_scheme ExamplesApp test -parallel-testing-enabled NO "$@" ;;
+  examples-screenshots)
+    backend_start; build_scheme ExamplesApp test -only-testing:ExamplesAppUITests "$@"; build_scheme ExamplesApp build; boot
+    id="$(device_id)"; app="$derived/Build/Products/Debug-iphonesimulator/ExamplesApp.app"; output="$repo_root/artifacts/ios/screenshots"; mkdir -p "$output"; xcrun simctl install "$id" "$app"
+    for screen in settings map social-feed ecommerce travel-hotels ai-chat shared-explore shared-hotel-details; do xcrun simctl launch --terminate-running-process "$id" com.reloui.examples --screen "$screen" >/dev/null; sleep 1; xcrun simctl io "$id" screenshot "$output/$screen.png"; done
+    xcrun simctl ui "$id" appearance dark; xcrun simctl launch --terminate-running-process "$id" com.reloui.examples --screen settings >/dev/null; sleep 1; xcrun simctl io "$id" screenshot "$output/settings-dark.png"; xcrun simctl ui "$id" appearance light
+    xcrun simctl ui "$id" content_size extra-extra-extra-large 2>/dev/null || true; xcrun simctl launch --terminate-running-process "$id" com.reloui.examples --screen settings >/dev/null; sleep 1; xcrun simctl io "$id" screenshot "$output/settings-larger-text.png"; xcrun simctl ui "$id" content_size medium 2>/dev/null || true
+    xcrun simctl launch --terminate-running-process "$id" com.reloui.examples --swiftui >/dev/null; sleep 1; xcrun simctl io "$id" screenshot "$output/swiftui-embedding.png"
+    "$python" "$repo_root/scripts/screenshot-gallery.py" "$output"
     ;;
-  *)
-    echo "Usage: scripts/ios {doctor|generate|build|test|start|launch|screenshot|stop}" >&2
-    exit 2
+  smoke-build) build_scheme SmokeApp build "$@" ;;
+  smoke-test) build_scheme SmokeApp test "$@" ;;
+  smoke-launch) build_scheme SmokeApp build; boot; id="$(device_id)"; app="$derived/Build/Products/Debug-iphonesimulator/SmokeApp.app"; xcrun simctl install "$id" "$app"; xcrun simctl launch --terminate-running-process "$id" com.reloui.smoke ;;
+  help)
+    echo "Usage: scripts/ios {doctor|generate|build|test|start|launch|screenshot|stop}"
+    echo "       scripts/ios {backend-start|backend-status|backend-stop|examples|examples-test|examples-screenshots}"
+    echo "       scripts/ios {smoke-build|smoke-test|smoke-launch}"
     ;;
+  *) echo "Unknown command: $command" >&2; exit 2 ;;
 esac
