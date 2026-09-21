@@ -1,0 +1,43 @@
+# ReloUI for iOS
+
+The Apple implementation is a local Swift package at `ios/Package.swift` with four products:
+
+- `ReloCore`: strict document/value language, sessions, reconciliation, and portable flex layout. It has no UIKit or SwiftUI dependency.
+- `ReloUIKit`: the single native renderer, controls, themes, images, custom `UIView` adapters, and `RemoteViewController`.
+- `ReloUI`: the UIKit-facing convenience runtime.
+- `ReloSwiftUI`: `RemoteView`, a thin `UIViewControllerRepresentable` host. It is not a second renderer.
+
+The deployment target is iOS 16 and Swift 6 strict concurrency is enabled. The XcodeGen specification consumes the package through a local package reference; remote package publication is deferred.
+
+## Setup and commands
+
+The helper selects full Xcode and Python explicitly. Generated projects, DerivedData, results, logs, and screenshots stay under ignored paths.
+
+```bash
+scripts/ios doctor
+scripts/ios generate
+scripts/ios build
+scripts/ios test
+scripts/ios start
+scripts/ios launch
+scripts/ios screenshot
+scripts/ios stop
+```
+
+Set `IOS_SIMULATOR_NAME` or `IOS_SIMULATOR_UDID` to override the iPhone 18 Pro. Set `RELO_PYTHON` if Python 3.12 is elsewhere. The backend is an owned user LaunchAgent named `com.reloui.demo-backend`; `backend-stop` never searches for or kills unrelated Python processes. Port 8080 must be free or already serving the Relo health endpoint.
+
+Smoke compatibility commands are `smoke-build`, `smoke-test`, and `smoke-launch`. Canonical demo commands are `examples`, `examples-test`, and `examples-screenshots`.
+
+## Host API sketch
+
+```swift
+let runtime = ReloUI()
+runtime.action("account.save") { (draft: Draft) async throws -> Saved in /* host work */ }
+let document = try RemoteDocument.decode(envelopeData)
+let session = try runtime.session(document: document)
+let controller = RemoteViewController(session: session, sizing: .viewport)
+```
+
+Register native views with `viewComponent`. Props are inferred from the adapter's `Decodable` associated type; XML primitive literals retain their origin and bound strings are not coerced into numbers. Sessions snapshot registrations. A session has one active native attachment and must be explicitly closed when its logical owner is permanently discarded.
+
+See `docs/ios-parity-matrix.md` and `docs/ios-verification.md`.

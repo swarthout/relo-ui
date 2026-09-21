@@ -1,0 +1,143 @@
+import Foundation
+
+public struct PropValue: Sendable, Equatable {
+    public let value: JSONValue; public let literal: Bool
+    public init(value: JSONValue, literal: Bool = false) { self.value = value; self.literal = literal }
+}
+
+public struct NavigationRequest: Sendable {
+    public enum Presentation: Sendable, Equatable { case push, modal }
+    public let route: String, payload: JSONValue, presentation: Presentation
+}
+
+@MainActor public protocol RemoteNavigation: AnyObject {
+    func supports(route: String) -> Bool?
+    func open(_ request: NavigationRequest) async throws
+    func close() async throws
+}
+public extension RemoteNavigation { func supports(route: String) -> Bool? { nil } }
+
+@MainActor public final class HostBinding {
+    public private(set) var value: JSONValue
+    private let setter: ((JSONValue) throws -> Void)?
+    private var observers: [UUID: () -> Void] = [:]
+    public init(_ initial: JSONValue, setter: ((JSONValue) throws -> Void)? = nil) { value = initial; self.setter = setter }
+    public func update(_ value: JSONValue) { self.value = value; for callback in observers.values { callback() } }
+    func write(_ value: JSONValue) throws { guard let setter else { try fail("Read-only host binding") }; try setter(value); update(value) }
+    func observe(_ callback: @escaping () -> Void) -> @MainActor () -> Void { let id = UUID(); observers[id] = callback; return { [weak self] in self?.observers.removeValue(forKey: id) } }
+}
+
+public struct NativeRegistration: @unchecked Sendable {
+    public let name: String
+    let decode: @MainActor ([String: PropValue]) throws -> Any
+    var events: Set<String> = [], commands: Set<String> = [], platform: Any?
+}
+
+@MainActor public protocol RegistrationSnapshotting: AnyObject {
+    func registrationSnapshot() -> Any
+}
+
+public struct RenderNode: @unchecked Sendable {
+    public let id: String, type: String, props: [String: JSONValue], classes: String, shown: Bool, children: [RenderNode], ref: String?
+    public let decoded: Any?, platform: Any?
+    public init(id: String, type: String, props: [String: JSONValue], decoded: Any?, platform: Any? = nil, classes: String, shown: Bool, children: [RenderNode], ref: String? = nil) {
+        self.id = id; self.type = type; self.props = props; self.decoded = decoded; self.platform = platform; self.classes = classes; self.shown = shown; self.children = children; self.ref = ref
+    }
+}
+
+@MainActor open class ReloRuntime {
+    public typealias Action = @MainActor @Sendable (JSONValue) async throws -> JSONValue
+    var actions: [String: Action] = [:], components: [String: NativeRegistration] = [:], bindings: [String: HostBinding] = [:]
+    var setupErrors: [String] = []
+    public weak var navigation: (any RemoteNavigation)?
+
+    public init() {}
+
+    @discardableResult public func action(_ name: String, _ operation: @escaping Action) -> Self {
+        if !validAction(name) || actions[name] != nil { setupErrors.append("Duplicate or invalid action: \(name)") } else { actions[name] = operation }
+        return self
+    }
+    @discardableResult public func action<I: Decodable, O: Encodable>(_ name: String, _ operation: @escaping @MainActor @Sendable (I) async throws -> O) -> Self {
+        action(name) { input in try .encode(await operation(try input.decode(I.self))) }
+    }
+    @discardableResult public func binding(_ name: String, _ binding: HostBinding) -> Self {
+        if !validIdentifier(name) || reserved.contains(name) || bindings[name] != nil { setupErrors.append("Duplicate or invalid binding: \(name)") } else { bindings[name] = binding }
+        return self
+    }
+    public func component(_ name: String, decode: @escaping @MainActor ([String: PropValue]) throws -> Any) -> NativeRegistrationBuilder {
+        let valid = validIdentifier(name) && builtinContracts[name] == nil && !structural.contains(name) && components[name] == nil
+        if !valid { setupErrors.append("Duplicate or invalid component: \(name)") }
+        else { components[name] = NativeRegistration(name: name, decode: decode) }
+        return NativeRegistrationBuilder(runtime: self, name: name, active: valid)
+    }
+    public func session(document: RemoteDocument) throws -> RemoteSession {
+        if !setupErrors.isEmpty { try fail(setupErrors.joined(separator: "; ")) }
+        return try RemoteSession(runtime: self, document: document)
+    }
+}
+
+@MainActor public final class NativeRegistrationBuilder {
+    unowned let runtime: ReloRuntime; let name: String, active: Bool
+    init(runtime: ReloRuntime, name: String, active: Bool) { self.runtime = runtime; self.name = name; self.active = active }
+    @discardableResult public func event(_ event: String) -> Self { mutate(event, command: false); return self }
+    @discardableResult public func command(_ command: String) -> Self { mutate(command, command: true); return self }
+    public func platform(_ value: Any) { guard active, var registration = runtime.components[name] else { return }; registration.platform = value; runtime.components[name] = registration }
+    private func mutate(_ value: String, command: Bool) {
+        guard active else { return }
+        guard var registration = runtime.components[name], validIdentifier(value) else { runtime.setupErrors.append("Invalid \(command ? "command" : "event"): \(value)"); return }
+        if command ? !registration.commands.insert(value).inserted : !registration.events.insert(value).inserted { runtime.setupErrors.append("Duplicate \(command ? "command" : "event"): \(value)") }
+        runtime.components[name] = registration
+    }
+}
+
+private func validAction(_ name: String) -> Bool { let pieces = name.split(separator: "."); return pieces.count == 2 && pieces.allSatisfy { validIdentifier(String($0)) && !reserved.contains(String($0)) } }
+
+struct BuiltinContract { let props: [String: String], required: Set<String>, events: Set<String>, commands: Set<String> }
+private let commonProps = ["label": "string", "accessibilityHint": "string", "enabled": "boolean"]
+private let editingProps = commonProps.merging(["value":"string","keyboard":"string","contentType":"string","validationMessage":"nullableString"], uniquingKeysWith: { _, b in b })
+let builtinContracts: [String: BuiltinContract] = [
+    "View": .init(props: commonProps, required: [], events: [], commands: []),
+    "Row": .init(props: commonProps, required: [], events: [], commands: []),
+    "Column": .init(props: commonProps, required: [], events: [], commands: []),
+    "Overlay": .init(props: commonProps, required: [], events: [], commands: []),
+    "Scroll": .init(props: commonProps.merging(["axis":"string"], uniquingKeysWith: {_,b in b}), required: [], events: [], commands: ["scrollTo"]),
+    "List": .init(props: commonProps.merging(["items":"list"], uniquingKeysWith: {_,b in b}), required: ["items"], events: [], commands: []),
+    "Text": .init(props: commonProps.merging(["text":"string","maxLines":"integer"], uniquingKeysWith: {_,b in b}), required: ["text"], events: [], commands: []),
+    "Button": .init(props: commonProps.merging(["title":"string"], uniquingKeysWith: {_,b in b}), required: ["title"], events: ["press"], commands: []),
+    "TextField": .init(props: editingProps.merging(["secure":"boolean"], uniquingKeysWith: {_,b in b}), required: [], events: ["change","submit"], commands: ["focus","blur"]),
+    "TextArea": .init(props: editingProps, required: [], events: ["change"], commands: ["focus","blur"]),
+    "Toggle": .init(props: commonProps.merging(["value":"boolean"], uniquingKeysWith: {_,b in b}), required: [], events: ["change"], commands: []),
+    "Progress": .init(props: commonProps, required: [], events: [], commands: []),
+    "Divider": .init(props: commonProps, required: [], events: [], commands: []),
+    "Image": .init(props: commonProps.merging(["source":"string","fit":"string"], uniquingKeysWith: {_,b in b}), required: ["source"], events: [], commands: []),
+]
+
+func validateBuiltin(_ tag: String, _ props: [String: PropValue]) throws -> [String: JSONValue] {
+    guard let contract = builtinContracts[tag] else { try fail("Unknown component: \(tag)") }
+    guard contract.required.isSubset(of: props.keys) else { try fail("Missing required \(tag) prop") }
+    var values: [String: JSONValue] = [:]
+    for (name, prop) in props {
+        guard let type = contract.props[name] else { try fail("Unknown \(tag) prop: \(name)") }
+        var value = prop.value
+        if prop.literal, type == "boolean" {
+            guard let string = value.string, string == "true" || string == "false" else { try fail("Expected literal boolean: \(name)") }; value = .bool(string == "true")
+        } else if prop.literal, type == "integer" {
+            guard let string = value.string, let number = Double(string), number.rounded() == number else { try fail("Expected integer") }; value = .number(number)
+        }
+        switch type {
+        case "string": guard value.string != nil else { try fail("Expected string") }
+        case "boolean": guard value.bool != nil else { try fail("Expected boolean") }
+        case "integer": guard let number = value.number, number >= 1, number <= Double(Int32.max), number.rounded() == number else { try fail("Expected positive integer") }
+        case "list": guard value.array != nil else { try fail("Expected list") }
+        case "nullableString": guard value == .null || value.string != nil else { try fail("Expected nullable string") }
+        default: break
+        }
+        values[name] = value
+    }
+    if let keyboard = values["keyboard"]?.string, !["default","email","number","decimal","phone"].contains(keyboard) { try fail("Unknown keyboard") }
+    if let type = values["contentType"]?.string, !["none","name","email","username","password","newPassword","oneTimeCode"].contains(type) { try fail("Unknown content type") }
+    if ["password","newPassword"].contains(values["contentType"]?.string), values["secure"] != .bool(true) { try fail("Password fields require secure=true") }
+    if let axis = values["axis"]?.string, !["vertical","horizontal"].contains(axis) { try fail("Unknown scroll axis") }
+    if let fit = values["fit"]?.string, !["contain","cover"].contains(fit) { try fail("Unknown image fit") }
+    return values
+}

@@ -1,0 +1,25 @@
+import UIKit
+
+@main
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: "Default", sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = SceneDelegate.self; return configuration
+    }
+}
+
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: scene)
+        let root: UIViewController
+        if CommandLine.arguments.contains("--swiftui") { root = SwiftUIEmbeddingViewController(repository: DemoRepository.shared) }
+        else if let index = CommandLine.arguments.firstIndex(of: "--screen"), CommandLine.arguments.indices.contains(index + 1) {
+            let screen = CommandLine.arguments[index + 1]
+            root = FeatureViewController(screen: screen, title: screen, repository: DemoRepository.shared)
+        } else { root = GalleryViewController(repository: DemoRepository.shared) }
+        window.rootViewController = UINavigationController(rootViewController: root)
+        window.makeKeyAndVisible(); self.window = window
+    }
+}

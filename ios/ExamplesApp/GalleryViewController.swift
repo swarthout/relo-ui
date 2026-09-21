@@ -1,0 +1,16 @@
+import UIKit
+import ReloCore
+
+struct DemoExample { let id, title, description: String }
+
+@MainActor final class GalleryViewController: UITableViewController {
+    let repository: DemoRepository; var examples: [DemoExample] = []; var task: Task<Void, Never>?
+    init(repository: DemoRepository) { self.repository = repository; super.init(style: .insetGrouped); title = "ReloUI examples" }
+    required init?(coder: NSCoder) { fatalError() }
+    override func viewDidLoad() { super.viewDidLoad(); tableView.register(UITableViewCell.self, forCellReuseIdentifier: "example"); navigationItem.rightBarButtonItem = UIBarButtonItem(title: "SwiftUI", style: .plain, target: self, action: #selector(openSwiftUI)); load() }
+    func load() { task?.cancel(); task = Task { [weak self] in guard let self else { return }; do { let value = try await repository.get("/examples"); let rows = value.object?["examples"]?.array ?? []; examples = rows.compactMap { guard let value = $0.object, let id = value["id"]?.string, let title = value["title"]?.string, let description = value["description"]?.string else { return nil }; return DemoExample(id: id, title: title, description: description) }; tableView.backgroundView = nil; tableView.reloadData() } catch { let label = UILabel(); label.text = "\(error)\n\nStart the server with scripts/ios backend-start, then pull to retry."; label.numberOfLines = 0; label.textAlignment = .center; tableView.backgroundView = label; refreshControl = UIRefreshControl(); refreshControl?.addAction(UIAction { [weak self] _ in self?.refreshControl?.endRefreshing(); self?.load() }, for: .valueChanged) } } }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { examples.count }
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell { let row = examples[indexPath.row], cell = tableView.dequeueReusableCell(withIdentifier: "example", for: indexPath); var content = cell.defaultContentConfiguration(); content.text = row.title; content.secondaryText = row.description; content.secondaryTextProperties.numberOfLines = 2; cell.contentConfiguration = content; cell.accessoryType = .disclosureIndicator; cell.accessibilityIdentifier = "example-\(row.id)"; return cell }
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) { let example = examples[indexPath.row]; navigationController?.pushViewController(FeatureViewController(screen: example.id, title: example.title, repository: repository), animated: true) }
+    @objc private func openSwiftUI() { navigationController?.pushViewController(SwiftUIEmbeddingViewController(repository: repository), animated: true) }
+}
