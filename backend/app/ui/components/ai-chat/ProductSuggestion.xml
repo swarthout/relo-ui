@@ -1,0 +1,12 @@
+<Component name="ProductSuggestion" props="product">
+  <Column state="{expanded: false}" class="p-3 gap-2 bg-card border-border rounded-xl">
+    <Image source="http://127.0.0.1:8080/images/bag.png" label="Daypack — placeholder illustration"
+           fit="cover" class="h-32 rounded-lg" />
+    <Text bind-text="props.product.name" class="font-headline text-primary" />
+    <Text bind-text="props.product.priceLabel" class="font-callout text-muted-foreground" />
+    <Button title="Show / hide details" class="button-plain" on-press="toggle expanded" />
+    <Text show="expanded" bind-text="props.product.detail" class="font-callout text-muted-foreground" />
+    <Button title="View product" class="button-prominent"
+            on-press="navigate 'product' with {id: props.product.id}" />
+  </Column>
+</Component>

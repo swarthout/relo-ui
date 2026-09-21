@@ -1,21 +1,22 @@
-# ReloUI Apple-platform development
+# ReloUI development
 
-This repository is preparing an iOS implementation of the ReloUI contracts.
-The current app is a toolchain smoke test, not a Relo renderer.
+This is a monorepo for the shared ReloUI document contract, Android implementation,
+iOS implementation, Python example backend, and cross-platform fixtures.
 
-Use `scripts/ios` from the repository root. It selects the full Xcode install
-without relying on the machine-wide `xcode-select` setting.
+Read `native-ui-technical-design.md` before changing protocol behavior. Android's
+implemented behavior and tests are the parity baseline for UIKit. The backend and
+templates under `backend/` are shared; do not fork platform-specific copies.
 
-- Inspect tooling: `scripts/ios doctor`
-- Generate the Xcode project: `scripts/ios generate`
-- Build the smoke app: `scripts/ios build`
-- Run tests: `scripts/ios test`
-- Start the simulator: `scripts/ios start`
-- Install and launch: `scripts/ios launch`
-- Capture a screenshot: `scripts/ios screenshot`
-- Shut down the simulator: `scripts/ios stop`
+Use `scripts/android` for Android work and `scripts/ios` for Apple-platform work.
+Keep generated artifacts under ignored build directories or `artifacts/`. Never
+commit SDKs, caches, signing material, credentials, DerivedData, or virtualenvs.
 
-Keep deployment target iOS 16 unless the technical design changes. Do not treat
-the smoke app as validation of the future parser, renderer, lifecycle,
-accessibility, input, or compatibility matrix.
+Android architecture remains `relo-core` (platform-free), `relo-views` (View
+renderer), `relo-compose` (Compose hosting), `relo-ui` (View convenience), and the
+examples/smoke apps. Keep minSdk 24, compileSdk 36, JDK 17, and JVM target 11.
+
+iOS architecture is `ReloCore` (UIKit-free), `ReloUIKit` (the sole renderer),
+`ReloUI` (UIKit convenience), `ReloSwiftUI` (hosting only), and the examples/smoke
+apps. Keep the deployment target at iOS 16. Native SwiftUI rendering and custom
+SwiftUI component registration are out of scope until explicitly requested.
 

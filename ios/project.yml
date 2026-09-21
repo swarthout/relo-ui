@@ -1,0 +1,121 @@
+name: ReloUIApple
+options:
+  bundleIdPrefix: com.reloui
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1.0"
+packages:
+  ReloUI:
+    path: .
+targets:
+  ExamplesApp:
+    type: application
+    platform: iOS
+    sources: [ExamplesApp]
+    dependencies:
+      - package: ReloUI
+        product: ReloUI
+      - package: ReloUI
+        product: ReloSwiftUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.reloui.examples
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking: YES
+        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: YES
+  ExamplesAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [ExamplesAppTests]
+    dependencies:
+      - target: ExamplesApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.reloui.examples.tests
+        GENERATE_INFOPLIST_FILE: YES
+  ExamplesAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ExamplesAppUITests]
+    dependencies:
+      - target: ExamplesApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.reloui.examples.uitests
+        GENERATE_INFOPLIST_FILE: YES
+  ReloUIKitIntegrationTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/ReloUIKitTests]
+    dependencies:
+      - package: ReloUI
+        product: ReloUIKit
+      - package: ReloUI
+        product: ReloSwiftUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.reloui.uikit.tests
+        GENERATE_INFOPLIST_FILE: YES
+  SmokeApp:
+    type: application
+    platform: iOS
+    sources: [SmokeApp]
+    dependencies:
+      - package: ReloUI
+        product: ReloUI
+      - package: ReloUI
+        product: ReloSwiftUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.reloui.smoke
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+  SmokeAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SmokeAppTests]
+    dependencies: [{target: SmokeApp}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.reloui.smoke.tests
+        GENERATE_INFOPLIST_FILE: YES
+  SmokeAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SmokeAppUITests]
+    dependencies: [{target: SmokeApp}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.reloui.smoke.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  ExamplesApp:
+    build:
+      targets: {ExamplesApp: all, ExamplesAppTests: [test], ExamplesAppUITests: [test], ReloUIKitIntegrationTests: [test]}
+    test:
+      gatherCoverageData: true
+      targets:
+        - name: ExamplesAppTests
+          parallelizable: false
+        - name: ExamplesAppUITests
+          parallelizable: false
+        - name: ReloUIKitIntegrationTests
+          parallelizable: false
+  SmokeApp:
+    build:
+      targets: {SmokeApp: all, SmokeAppTests: [test], SmokeAppUITests: [test]}
+    test:
+      gatherCoverageData: true
+      targets:
+        - name: SmokeAppTests
+          parallelizable: false
+        - name: SmokeAppUITests
+          parallelizable: false

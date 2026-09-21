@@ -1,0 +1,37 @@
+<Component name="SettingsPanel" props="initialName, initialNotifications">
+  <Column state="{name: props.initialName,
+                  notifications: props.initialNotifications,
+                  saving: false, error: null}"
+          class="gap-5 p-5 bg-background">
+    <Text text="YOUR ACCOUNT" class="font-caption font-semibold text-accent" />
+    <Text text="Account settings" class="font-title text-primary" />
+    <Text text="A little more you. Manage your profile and preferences." class="font-body text-muted-foreground" />
+    <TextField class="input-outlined" label="Display name" model="name"
+               bind-enabled="not saving" contentType="name" />
+    <Column class="p-4 gap-2 bg-card border-border rounded-xl">
+      <Toggle label="Notifications" model="notifications"
+              bind-enabled="not saving" />
+      <Text text="Stay in the loop with updates that matter." class="font-caption text-muted-foreground" />
+    </Column>
+    <Text if="error != null" bind-text="error"
+          class="font-body text-danger" />
+    <Progress show="saving" label="Saving settings" />
+    <Button title="Save" class="button-prominent"
+            bind-enabled="not saving and name != ''"
+            on-press.busy="saving"
+            on-press="
+              let draft be {name: name, notifications: notifications};
+              set error to null;
+              try
+                call settings.save with draft into saved;
+                set name to saved.name;
+                set notifications to saved.notifications;
+                emit saved with saved
+              catch failure
+                set error to failure.message
+              end
+            " />
+    <Button title="Privacy" class="button-bordered"
+            on-press="navigate 'privacy'" />
+  </Column>
+</Component>

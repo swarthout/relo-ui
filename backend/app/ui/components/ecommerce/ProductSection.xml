@@ -1,0 +1,6 @@
+<Component name="ProductSection" props="title">
+  <Column class="gap-2">
+    <Text bind-text="props.title" class="font-headline text-primary" />
+    <Slot />
+  </Column>
+</Component>

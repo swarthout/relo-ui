@@ -1,0 +1,24 @@
+{
+  "posts": [
+    {
+      "id": "post-1",
+      "authorId": "user-7",
+      "author": "Maya Chen",
+      "preview": "A morning walk along the coast.",
+      "detail": "The trail starts just past the lighthouse. Bring a jacket!",
+      "liked": false,
+      "likeLabel": "Like · 24",
+      "commentsLabel": "Comments · 3"
+    },
+    {
+      "id": "post-2",
+      "authorId": "user-9",
+      "author": "Leo Park",
+      "preview": "Our neighborhood garden is open.",
+      "detail": "Drop by Saturday to help plant the spring beds.",
+      "liked": true,
+      "likeLabel": "Unlike · 12",
+      "commentsLabel": "Comments · 2"
+    }
+  ]
+}

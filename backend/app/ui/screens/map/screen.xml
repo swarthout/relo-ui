@@ -1,0 +1,15 @@
+<Column class="fill p-5 gap-3 bg-background">
+  <Text text="EXPLORE NEARBY" class="font-caption font-semibold text-accent" />
+  <Text text="Take the scenic route" class="font-title" />
+  <Text text="A new perspective is just around the corner." class="font-callout text-muted-foreground" />
+  <Map ref="map" bind-latitude="data.latitude" bind-longitude="data.longitude"
+       latitudeDelta="0.1" longitudeDelta="0.1" class="flex-1 rounded-2xl" />
+  <Row class="items-center gap-3 justify-between">
+    <Column class="flex-1 gap-1">
+      <Text text="Your neighborhood" class="font-headline" />
+      <Text text="Drag to explore the demo map" class="font-caption text-muted-foreground" />
+    </Column>
+    <Button title="Recenter" class="button-prominent shrink-0"
+            on-press="call refs.map.fit with {latitude: data.latitude, longitude: data.longitude, span: 0.1}" />
+  </Row>
+</Column>

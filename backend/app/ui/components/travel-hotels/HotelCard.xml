@@ -1,0 +1,20 @@
+<Component name="HotelCard" props="hotel">
+  <Column class="pb-3">
+    <Column state="{expanded: false}" class="p-4 gap-2 bg-card border-border rounded-xl">
+      <Image source="http://127.0.0.1:8080/images/hotel.png" label="Hotel courtyard — placeholder illustration"
+             fit="cover" class="h-32 rounded-lg" />
+      <Text bind-text="props.hotel.name" class="font-headline text-primary" />
+      <Text bind-text="props.hotel.summary" class="font-callout text-muted-foreground" />
+      <Text bind-text="props.hotel.priceLabel" class="font-body text-primary" />
+      <Button title="Show / hide amenities" class="button-plain"
+              on-press="toggle expanded" />
+      <Column show="expanded" class="gap-1">
+        <For each="amenity" in="props.hotel.amenities" key="amenity">
+          <Text bind-text="amenity" class="font-caption text-secondary" />
+        </For>
+      </Column>
+      <Button title="Choose a room" class="button-prominent"
+              on-press="emit selected with {hotelId: props.hotel.id}" />
+    </Column>
+  </Column>
+</Component>

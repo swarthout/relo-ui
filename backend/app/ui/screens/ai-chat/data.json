@@ -1,0 +1,47 @@
+{
+  "conversationId": "chat-1",
+  "responding": false,
+  "messages": [
+    {
+      "id": "message-1",
+      "roleLabel": "You",
+      "blocks": [
+        {
+          "id": "block-1",
+          "kind": "text",
+          "text": "Suggest a Lisbon stay and something to bring."
+        }
+      ]
+    },
+    {
+      "id": "message-2",
+      "roleLabel": "Assistant",
+      "blocks": [
+        {
+          "id": "block-2",
+          "kind": "text",
+          "text": "Here are two options to explore:"
+        },
+        {
+          "id": "block-3",
+          "kind": "hotel",
+          "hotel": {
+            "id": "garden-house",
+            "name": "Garden House",
+            "summary": "A quiet courtyard near the old town."
+          }
+        },
+        {
+          "id": "block-4",
+          "kind": "product",
+          "product": {
+            "id": "bag-1",
+            "name": "Daypack",
+            "priceLabel": "$48.00",
+            "detail": "A lightweight bag for walks and day trips."
+          }
+        }
+      ]
+    }
+  ]
+}
