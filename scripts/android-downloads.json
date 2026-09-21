@@ -1,0 +1,20 @@
+[
+  [
+    "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.20.1%2B1/OpenJDK17U-jdk_x64_linux_hotspot_17.0.20.1_1.tar.gz",
+    "jdk.tar.gz",
+    "sha256",
+    "3808d1d15e3ec6bd5b84057fb5d84c33d8a1536a258146bcea2e603fc726e08e"
+  ],
+  [
+    "https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip",
+    "cmdline-tools.zip",
+    "sha1",
+    "5fdcc763663eefb86a5b8879697aa6088b041e70"
+  ],
+  [
+    "https://services.gradle.org/distributions/gradle-8.13-bin.zip",
+    "gradle.zip",
+    "sha256",
+    "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78"
+  ]
+]

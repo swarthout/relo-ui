@@ -1,0 +1,7 @@
+{
+  "hotel": {
+    "id": "garden-house", "name": "Garden House", "rating": 4.5,
+    "ratingLabel": "4.5 out of 5 · 120 reviews", "summary": "Quiet courtyard near the old town.",
+    "saved": false, "saveLabel": "Save hotel", "latitude": 38.7223, "longitude": -9.1393
+  }
+}

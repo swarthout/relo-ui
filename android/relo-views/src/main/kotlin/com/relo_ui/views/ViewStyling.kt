@@ -1,0 +1,246 @@
+package com.relo_ui.views
+
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Switch
+import android.widget.TextView
+import com.relo_ui.core.RenderNode
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+
+/** Resolved state styles refresh in drawableStateChanged without rebuilding a session. */
+internal interface StatefulStyle {
+    var refreshStyle: (() -> Unit)?
+}
+
+internal class StyledButton(context: android.content.Context) : Button(context), StatefulStyle {
+    override var refreshStyle: (() -> Unit)? = null
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        refreshStyle?.invoke()
+    }
+}
+
+internal class StyledSwitch(context: android.content.Context) : Switch(context), StatefulStyle {
+    override var refreshStyle: (() -> Unit)? = null
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        refreshStyle?.invoke()
+    }
+}
+
+internal fun applyStyle(view: View, node: RenderNode, theme: RemoteTheme) {
+    if (view is StatefulStyle) {
+        var refreshing = false
+        view.refreshStyle = {
+            if (!refreshing) {
+                refreshing = true
+                try {
+                    renderStyle(view, node, theme)
+                } finally {
+                    refreshing = false
+                }
+            }
+        }
+        view.refreshStyle?.invoke()
+    } else renderStyle(view, node, theme)
+}
+
+private val spacing = Regex("p[xytsbelr]?-(?:0|[1-9][0-9]{0,2})(?:\\.5)?")
+private val fontSizes =
+    mapOf(
+        "large-title" to 34f,
+        "title" to 28f,
+        "headline" to 18f,
+        "body" to 15f,
+        "callout" to 14f,
+        "caption" to 12f,
+        "button" to 14f,
+    )
+private val radii =
+    mapOf(
+        "none" to 0f,
+        "sm" to 4f,
+        "md" to 6f,
+        "lg" to 8f,
+        "xl" to 12f,
+        "2xl" to 16f,
+        "card" to 12f,
+        "control" to 8f,
+        "full" to 999f,
+    )
+
+private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
+    fun color(name: String) = theme.color(view.context, name)
+    val tokens = node.classes.split(Regex("\\s+")).filter { it.isNotBlank() }
+    val active = tokens.filter { ':' !in it }.toMutableList()
+    // Lowest to highest priority. A state only overrides properties it declares.
+    val invalid =
+        (node.props["validationMessage"]?.takeUnless { it == JsonNull } as? JsonPrimitive)
+            ?.content
+            ?.isNotEmpty() == true
+    val states =
+        listOf(
+            "pressed" to view.isPressed,
+            "focused" to view.hasFocus(),
+            "invalid" to invalid,
+            "disabled" to !view.isEnabled,
+        )
+    states
+        .filter { it.second }
+        .forEach { (state, _) ->
+            active += tokens.filter { it.startsWith("$state:") }.map { it.substringAfter(':') }
+        }
+    val button = view is Button && node.type == "Button"
+    val input = view is EditText
+    var foreground = color("foreground")
+    var background = Color.TRANSPARENT
+    var border = color("border")
+    var borderWidth = 0f
+    var radius = 0f
+    var font = "body"
+    var weight = Typeface.NORMAL
+    var alignment = if (button) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
+    val padding = IntArray(4)
+    var elevation = 0f
+    if (button) {
+        font = "button"
+        weight = Typeface.BOLD
+        radius = 8f
+        padding[0] = view.dp(16f)
+        padding[2] = view.dp(16f)
+        padding[1] = view.dp(10f)
+        padding[3] = view.dp(10f)
+        if ("button-prominent" in active) {
+            background = color("accent")
+            foreground = color("on-accent")
+        }
+        if ("button-bordered" in active) {
+            background = color("card")
+            borderWidth = 1f
+        }
+    }
+    if (input) {
+        background = color("card")
+        borderWidth = 1f
+        radius = 8f
+        padding[0] = view.dp(12f)
+        padding[2] = view.dp(12f)
+        padding[1] = view.dp(12f)
+        padding[3] = view.dp(12f)
+        if ("input-filled" in active) background = color("muted")
+        if (view.hasFocus()) {
+            border = color("ring")
+            borderWidth = 2f
+        }
+        if (invalid) border = color("danger")
+    }
+    val rtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
+    for (token in active) {
+        val name = token.substringAfter('-')
+        when {
+            token == "text-left" -> alignment = Gravity.LEFT or Gravity.CENTER_VERTICAL
+            token == "text-right" -> alignment = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+            token == "text-center" -> alignment = Gravity.CENTER
+            token.startsWith("text-") -> foreground = color(name)
+            token.startsWith("bg-") -> background = color(name)
+            token in setOf("border", "border-0", "border-2") ->
+                borderWidth =
+                    when (token) {
+                        "border-0" -> 0f
+                        "border-2" -> 2f
+                        else -> 1f
+                    }
+            token.startsWith("border-") -> {
+                border = color(name)
+                borderWidth = maxOf(borderWidth, 1f)
+            }
+            token == "font-normal" -> weight = Typeface.NORMAL
+            token in setOf("font-medium", "font-semibold", "font-bold") -> weight = Typeface.BOLD
+            token.startsWith("font-") -> {
+                font = name
+                weight =
+                    if (font in setOf("large-title", "title", "headline", "button")) Typeface.BOLD
+                    else Typeface.NORMAL
+            }
+            token.startsWith("rounded-") -> radius = theme.radii[name] ?: radii.getValue(name)
+            token == "shadow-sm" -> elevation = 1f
+            token == "shadow-none" -> elevation = 0f
+            token.matches(spacing) -> {
+                val amount = view.dp(name.toFloat() * 4)
+                val edges =
+                    when (token.substringBefore('-')) {
+                        "p" -> listOf(0, 1, 2, 3)
+                        "px" -> listOf(0, 2)
+                        "py" -> listOf(1, 3)
+                        "pt" -> listOf(1)
+                        "pb" -> listOf(3)
+                        "ps" -> listOf(if (rtl) 2 else 0)
+                        "pe" -> listOf(if (rtl) 0 else 2)
+                        "pl" -> listOf(0)
+                        else -> listOf(2)
+                    }
+                edges.forEach { padding[it] = amount }
+            }
+        }
+    }
+    if (!view.isEnabled) {
+        if (tokens.none { it.startsWith("disabled:text-") }) foreground = color("disabled")
+        if (button && tokens.none { it.startsWith("disabled:bg-") })
+            background = color("surface-disabled")
+    }
+    if (view is TextView) {
+        view.textSize = theme.fontSizes[font] ?: fontSizes.getValue(font)
+        view.setTypeface(Typeface.create("sans-serif", weight))
+        view.setTextColor(foreground)
+        view.gravity = alignment
+        view.includeFontPadding = false
+        if (!button && !input) view.setLineSpacing(view.dp(3f).toFloat(), 1f)
+        if (input) view.setHintTextColor(color("muted-foreground"))
+    }
+    if (view is Switch) {
+        view.thumbTintList =
+            ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(color("accent"), color("muted-foreground")),
+            )
+        view.trackTintList = ColorStateList.valueOf(color("border"))
+        view.switchPadding = view.dp(12f)
+    }
+    // InputBox owns its label; only the editor receives the input chrome.
+    if (node.type !in setOf("TextField", "TextArea") || input || view is TextView) {
+        val shape =
+            GradientDrawable().apply {
+                setColor(background)
+                cornerRadius = view.dp(radius).toFloat()
+                if (borderWidth > 0) setStroke(view.dp(borderWidth), border)
+            }
+        view.backgroundTintList = null
+        view.background =
+            if (button)
+                RippleDrawable(
+                    ColorStateList.valueOf(color("foreground") and 0x00ffffff or 0x18000000),
+                    shape,
+                    null,
+                )
+            else shape
+        view.elevation = view.dp(elevation).toFloat()
+        view.clipToOutline = radius > 0
+        view.setPadding(padding[0], padding[1], padding[2], padding[3])
+    }
+    if (button) {
+        view.minimumWidth = view.dp(48f)
+        view.minimumHeight = view.dp(48f)
+        view.stateListAnimator = null
+    }
+    view.tag = node.id
+}

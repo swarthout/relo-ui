@@ -1,0 +1,6 @@
+{
+  "Card": "components/Card.xml",
+  "Rating": "components/Rating.xml",
+  "SaveHotel": "components/SaveHotel.xml",
+  "HotelCard": "components/HotelCard.xml"
+}

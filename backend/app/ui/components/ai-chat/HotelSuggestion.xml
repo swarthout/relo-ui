@@ -1,0 +1,10 @@
+<Component name="HotelSuggestion" props="hotel">
+  <Column class="p-3 gap-2 bg-card border-border rounded-xl">
+    <Image source="http://127.0.0.1:8080/images/hotel.png" label="Hotel courtyard — placeholder illustration"
+           fit="cover" class="h-32 rounded-lg" />
+    <Text bind-text="props.hotel.name" class="font-headline text-primary" />
+    <Text bind-text="props.hotel.summary" class="font-callout text-muted-foreground" />
+    <Button title="Explore this hotel" class="button-prominent"
+            on-press="navigate 'hotel' with {id: props.hotel.id}" />
+  </Column>
+</Component>

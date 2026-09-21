@@ -1,0 +1,14 @@
+<Column class="fill gap-3 p-4 bg-background">
+  <Card title="Your next trip">
+    <Text bind-text="data.tripLabel" class="font-body text-secondary" />
+    <Button title="Change search" class="button-plain" on-press="present 'filters'" />
+  </Card>
+  <List bind-items="data.hotels" class="flex-1">
+    <Item name="hotel" key="hotel.id">
+      <HotelCard bind-hotel="hotel" on-favoriteChanged="emit favoriteChanged with event" />
+    </Item>
+    <Empty>
+      <Text text="No stays found. Try another search." class="font-body text-secondary" />
+    </Empty>
+  </List>
+</Column>

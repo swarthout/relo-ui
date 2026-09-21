@@ -1,0 +1,35 @@
+plugins {
+    `maven-publish`
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+}
+kotlin {
+    jvmToolchain(17)
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
+}
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+dependencies {
+    api(libs.coroutines.core)
+    api(libs.serialization.json)
+    testImplementation(libs.junit)
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+}
+tasks.test { testLogging { events("passed", "skipped", "failed") } }
+
+java { withSourcesJar() }
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["java"])
+                artifactId = "relo-core"
+                pom { name.set("ReloUI relo-core"); description.set("Embeddable server-driven native UI for Android"); url.set("https://relo-ui.com") }
+            }
+        }
+        repositories { maven { name = "Local"; url = uri(rootProject.layout.projectDirectory.dir("../artifacts/maven")) } }
+    }
+}
