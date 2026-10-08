@@ -57,7 +57,7 @@ in the HTTP response.
 | --- | --- |
 | `GET /examples` | Gallery metadata |
 | `GET /ui/settings` | `{source, data}` for the settings screen |
-| `GET /ui/<screen>` | One of the eight catalog screens |
+| `GET /ui/<screen>` | One of the catalog screens |
 | `GET /ui/shared-hotel-details?id=riverside` | Selected hotel details |
 | `GET /ui/ecommerce?id=bag-1` | Selected product and available variants |
 | `GET /api/host-state` | Shared favorites and cart |
@@ -100,3 +100,9 @@ from the repository root.
 Placeholder images are checked in under `app/static/images` (editable SVG sources and
 served PNGs). `/images/{name}.png` serves only the four named demo assets; no filesystem
 paths from a request are opened. The Android examples use their normal HTTP image loader.
+
+The iOS Airbnb and Steam references use copied Relo UI Components with server-owned
+brand tokens and application copy. Their session-isolated demo search, quote,
+booking, cancellation, cart, and checkout operations live in
+`app/services/component_demos.py`. See the [reference guide](../docs/components-reference-apps.md)
+for flows, dependency rebuilding, themes, and the production service boundaries.

@@ -6,7 +6,13 @@
       "subtitle": "",
       "image": "http://127.0.0.1:8080/images/airbnb/nyc-2.jpg",
       "badge": null,
-      "saved": false
+      "saved": false,
+      "kind": "activity",
+      "destination": "New York City",
+      "route": "activity",
+      "nightlyCents": 4300,
+      "cancellable": true,
+      "targetId": "rock"
     },
     {
       "id": "landmarks",
@@ -14,7 +20,13 @@
       "subtitle": "",
       "image": "http://127.0.0.1:8080/images/airbnb/nyc-3.jpg",
       "badge": null,
-      "saved": false
+      "saved": false,
+      "kind": "activity",
+      "destination": "New York City",
+      "route": "activity",
+      "nightlyCents": 4300,
+      "cancellable": true,
+      "targetId": "rock"
     },
     {
       "id": "food",
@@ -22,7 +34,13 @@
       "subtitle": "",
       "image": "http://127.0.0.1:8080/images/airbnb/nyc-1.jpg",
       "badge": null,
-      "saved": false
+      "saved": false,
+      "kind": "activity",
+      "destination": "New York City",
+      "route": "activity",
+      "nightlyCents": 4300,
+      "cancellable": true,
+      "targetId": "rock"
     }
   ],
   "activities": [
@@ -32,7 +50,20 @@
       "subtitle": "From $44 / guest · ★ 4.67",
       "image": "http://127.0.0.1:8080/images/airbnb/nyc-1.jpg",
       "badge": "Trending",
-      "saved": false
+      "saved": false,
+      "kind": "activity",
+      "destination": "New York City",
+      "route": "activity",
+      "nightlyCents": 4400,
+      "cancellable": true,
+      "detail": {
+        "location": "New York City",
+        "rating": "★ 4.67",
+        "summary": "Discover Step onto Edge sky deck in New York City. A sample listing for planning your next trip.",
+        "aboutTitle": "About Step onto Edge sky deck",
+        "about": "Browse photos, choose dates, and reserve Step onto Edge sky deck in this working demo. No real reservation is made."
+      },
+      "shareURL": "https://example.invalid/activity/edge"
     },
     {
       "id": "rock",
@@ -40,7 +71,13 @@
       "subtitle": "From $43 / guest · ★ 4.59",
       "image": "http://127.0.0.1:8080/images/airbnb/nyc-3.jpg",
       "badge": "Trending",
-      "saved": false
+      "saved": false,
+      "kind": "activity",
+      "destination": "New York City",
+      "route": "activity",
+      "nightlyCents": 4300,
+      "cancellable": true,
+      "shareURL": "https://example.invalid/activity/rock"
     },
     {
       "id": "empire",
@@ -48,7 +85,20 @@
       "subtitle": "From $46 / guest · ★ 4.85",
       "image": "http://127.0.0.1:8080/images/airbnb/nyc-2.jpg",
       "badge": "Guest favorite",
-      "saved": false
+      "saved": false,
+      "kind": "activity",
+      "destination": "New York City",
+      "route": "activity",
+      "nightlyCents": 4600,
+      "cancellable": true,
+      "detail": {
+        "location": "New York City",
+        "rating": "★ 4.85",
+        "summary": "Discover Empire State Building in New York City. A sample listing for planning your next trip.",
+        "aboutTitle": "About Empire State Building",
+        "about": "Browse photos, choose dates, and reserve Empire State Building in this working demo. No real reservation is made."
+      },
+      "shareURL": "https://example.invalid/activity/empire"
     }
   ],
   "stays": [
@@ -58,7 +108,13 @@
       "subtitle": "$268 for 2 nights · ★ 5.0",
       "image": "http://127.0.0.1:8080/images/airbnb/tahoe-pool.png",
       "badge": null,
-      "saved": false
+      "saved": false,
+      "kind": "stay",
+      "destination": "Tahoe City",
+      "route": "stay",
+      "nightlyCents": 13400,
+      "cancellable": true,
+      "shareURL": "https://example.invalid/stay/granlibakken"
     },
     {
       "id": "tahoe-cabin",
@@ -66,7 +122,20 @@
       "subtitle": "$575 for 2 nights · ★ 4.89",
       "image": "http://127.0.0.1:8080/images/airbnb/tahoe-lodge.png",
       "badge": "Guest favorite",
-      "saved": false
+      "saved": false,
+      "kind": "stay",
+      "destination": "Tahoe City",
+      "route": "stay",
+      "nightlyCents": 28750,
+      "cancellable": true,
+      "detail": {
+        "location": "Tahoe City",
+        "rating": "★ 4.89",
+        "summary": "Discover Cabin in Tahoe City in Tahoe City. A sample listing for planning your next trip.",
+        "aboutTitle": "About Cabin in Tahoe City",
+        "about": "Browse photos, choose dates, and reserve Cabin in Tahoe City in this working demo. No real reservation is made."
+      },
+      "shareURL": "https://example.invalid/stay/tahoe-cabin"
     },
     {
       "id": "lake-retreat",
@@ -74,7 +143,20 @@
       "subtitle": "$442 for 2 nights · ★ 4.92",
       "image": "http://127.0.0.1:8080/images/airbnb/tahoe-lake.png",
       "badge": null,
-      "saved": false
+      "saved": false,
+      "kind": "stay",
+      "destination": "Tahoe City",
+      "route": "stay",
+      "nightlyCents": 22100,
+      "cancellable": true,
+      "detail": {
+        "location": "Tahoe City",
+        "rating": "★ 4.92",
+        "summary": "Discover Lakeside retreat in Tahoe City. A sample listing for planning your next trip.",
+        "aboutTitle": "About Lakeside retreat",
+        "about": "Browse photos, choose dates, and reserve Lakeside retreat in this working demo. No real reservation is made."
+      },
+      "shareURL": "https://example.invalid/stay/lake-retreat"
     }
   ],
   "banff": [
@@ -84,7 +166,20 @@
       "subtitle": "$193 for 2 nights · ★ 4.76",
       "image": "http://127.0.0.1:8080/images/airbnb/tahoe-room.png",
       "badge": "Guest favorite",
-      "saved": false
+      "saved": false,
+      "kind": "stay",
+      "destination": "Banff",
+      "route": "stay",
+      "nightlyCents": 9650,
+      "cancellable": true,
+      "detail": {
+        "location": "Banff",
+        "rating": "★ 4.76",
+        "summary": "Discover Cabin in Banff in Banff. A sample listing for planning your next trip.",
+        "aboutTitle": "About Cabin in Banff",
+        "about": "Browse photos, choose dates, and reserve Cabin in Banff in this working demo. No real reservation is made."
+      },
+      "shareURL": "https://example.invalid/stay/banff-cabin"
     },
     {
       "id": "tiny-home",
@@ -92,7 +187,20 @@
       "subtitle": "$528 for 2 nights · ★ 4.99",
       "image": "http://127.0.0.1:8080/images/airbnb/1056.jpg",
       "badge": "Guest favorite",
-      "saved": false
+      "saved": false,
+      "kind": "stay",
+      "destination": "Banff",
+      "route": "stay",
+      "nightlyCents": 26400,
+      "cancellable": true,
+      "detail": {
+        "location": "Banff",
+        "rating": "★ 4.99",
+        "summary": "Discover Tiny home in Banff in Banff. A sample listing for planning your next trip.",
+        "aboutTitle": "About Tiny home in Banff",
+        "about": "Browse photos, choose dates, and reserve Tiny home in Banff in this working demo. No real reservation is made."
+      },
+      "shareURL": "https://example.invalid/stay/tiny-home"
     },
     {
       "id": "mountain-lodge",
@@ -100,7 +208,423 @@
       "subtitle": "$370 for 2 nights · ★ 4.86",
       "image": "http://127.0.0.1:8080/images/airbnb/1051.jpg",
       "badge": null,
-      "saved": false
+      "saved": false,
+      "kind": "stay",
+      "destination": "Banff",
+      "route": "stay",
+      "nightlyCents": 18500,
+      "cancellable": true,
+      "detail": {
+        "location": "Banff",
+        "rating": "★ 4.86",
+        "summary": "Discover Mountain lodge in Banff. A sample listing for planning your next trip.",
+        "aboutTitle": "About Mountain lodge",
+        "about": "Browse photos, choose dates, and reserve Mountain lodge in this working demo. No real reservation is made."
+      },
+      "shareURL": "https://example.invalid/stay/mountain-lodge"
+    }
+  ],
+  "theme": {
+    "colors": {
+      "rc-background": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-foreground": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-card": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-card-foreground": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-popover": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-popover-foreground": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-primary": {
+        "light": "#E81055",
+        "dark": "#E81055"
+      },
+      "rc-primary-foreground": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-secondary": {
+        "light": "#F5F5F5",
+        "dark": "#F5F5F5"
+      },
+      "rc-secondary-foreground": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-muted": {
+        "light": "#F6F6F6",
+        "dark": "#F6F6F6"
+      },
+      "rc-muted-foreground": {
+        "light": "#6A6A6A",
+        "dark": "#6A6A6A"
+      },
+      "rc-accent": {
+        "light": "#FFF0F4",
+        "dark": "#FFF0F4"
+      },
+      "rc-accent-foreground": {
+        "light": "#E81055",
+        "dark": "#E81055"
+      },
+      "rc-destructive": {
+        "light": "#E7000B",
+        "dark": "#FF6467"
+      },
+      "rc-border": {
+        "light": "#E6E6E6",
+        "dark": "#E6E6E6"
+      },
+      "rc-input": {
+        "light": "#DDDDDD",
+        "dark": "#DDDDDD"
+      },
+      "rc-ring": {
+        "light": "#E81055",
+        "dark": "#E81055"
+      },
+      "rc-destructive-surface": {
+        "light": "#E7000B1A",
+        "dark": "#FF646733"
+      },
+      "rc-sidebar": {
+        "light": "#FAFAFA",
+        "dark": "#171717"
+      },
+      "rc-sidebar-foreground": {
+        "light": "#0A0A0A",
+        "dark": "#FAFAFA"
+      },
+      "rc-photo-button": {
+        "light": "#FFFFFFB3",
+        "dark": "#FFFFFFB3"
+      },
+      "rc-photo-tint": {
+        "light": "#00000000",
+        "dark": "#00000000"
+      },
+      "rc-photo-counter": {
+        "light": "#182C35B3",
+        "dark": "#182C35B3"
+      },
+      "rc-photo-ink": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-sale-panel": {
+        "light": "#301711B3",
+        "dark": "#301711B3"
+      },
+      "rc-sale-ink": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "success": {
+        "light": "#167740",
+        "dark": "#167740"
+      },
+      "rc-on-photo": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-success-surface": {
+        "light": "#EAF7ED",
+        "dark": "#EAF7ED"
+      }
+    },
+    "radii": {
+      "rc-sm": 6,
+      "rc-md": 12,
+      "rc-lg": 16,
+      "rc-xl": 24
+    },
+    "fonts": {
+      "rc-small": 14,
+      "rc-body": 16,
+      "rc-title": 21,
+      "rc-h1": 30,
+      "rc-h2": 21,
+      "rc-h3": 20,
+      "rc-h4": 18,
+      "rc-code": 14,
+      "rc-sale": 44
+    },
+    "recipes": {
+      "rc-surface": {
+        "base": {
+          "background": "rc-popover",
+          "foreground": "rc-popover-foreground",
+          "borderColor": "rc-border",
+          "borderWidth": 1,
+          "radius": "rc-xl"
+        }
+      },
+      "rc-button-default": {
+        "base": {
+          "foreground": "rc-primary-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-primary"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-secondary": {
+        "base": {
+          "foreground": "rc-secondary-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-secondary"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-outline": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-background",
+          "borderColor": "rc-border",
+          "borderWidth": 1
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-ghost": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-destructive": {
+        "base": {
+          "foreground": "rc-destructive",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-destructive-surface"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-link": {
+        "base": {
+          "foreground": "rc-primary",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-input": {
+        "base": {
+          "background": "rc-background",
+          "foreground": "rc-foreground",
+          "borderColor": "rc-input",
+          "borderWidth": 1,
+          "radius": "rc-md",
+          "font": "rc-small"
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "invalid": {
+          "borderColor": "rc-destructive",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-choice": {
+        "base": {
+          "background": "rc-background",
+          "foreground": "rc-foreground",
+          "borderColor": "rc-input",
+          "borderWidth": 1,
+          "radius": "rc-sm"
+        },
+        "selected": {
+          "background": "rc-primary",
+          "foreground": "rc-primary-foreground"
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-item": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-sm",
+          "font": "rc-small"
+        },
+        "selected": {
+          "background": "rc-accent",
+          "foreground": "rc-accent-foreground"
+        },
+        "focused": {
+          "background": "rc-accent"
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      }
+    }
+  },
+  "ui": {
+    "back": "Back",
+    "close": "Close",
+    "search": "Start your search",
+    "searchTitle": "Where to?",
+    "searchPlaceholder": "Search places or experiences",
+    "searchSubmit": "Show results",
+    "searchResults": "Search results",
+    "emptyResults": "No matching results. Try another search.",
+    "filter": "Category",
+    "maxPrice": "Maximum nightly price",
+    "available": "Free cancellation only",
+    "all": "All",
+    "homes": "Homes",
+    "experiences": "Experiences",
+    "explore": "Explore",
+    "wishlists": "Wishlists",
+    "trips": "Trips",
+    "savedHomes": "Saved homes",
+    "savedExperiences": "Saved experiences",
+    "emptySaved": "Your wishlists are empty. Save a home or experience to see it here.",
+    "savePrefix": "Save ",
+    "removePrefix": "Remove ",
+    "removeSuffix": " from wishlists",
+    "share": "Share",
+    "shareTitle": "Share this place",
+    "shareDescription": "Send this listing to someone you would like to travel with.",
+    "shareLink": "Listing link",
+    "done": "Done",
+    "gallery": "Photos",
+    "photoPrefix": "Screenshot ",
+    "chooseRoom": "Choose room",
+    "bookTickets": "Book tickets",
+    "dates": "Dates",
+    "guests": "Guests",
+    "room": "Room type",
+    "bookingTitle": "Review your reservation",
+    "terms": "I agree to the demo booking terms",
+    "confirm": "Confirm demo booking",
+    "bookingSuccess": "Reservation confirmed",
+    "bookingNotice": "Demo reservation only. No payment has been taken.",
+    "reference": "Confirmation",
+    "total": "Total",
+    "emptyTrips": "No reservations yet. Find a place or experience to start planning.",
+    "cancelBooking": "Cancel reservation",
+    "cancellation": "Free cancellation options",
+    "credit": "+$40 Airbnb credit",
+    "calendarPrevious": "Previous month",
+    "calendarNext": "Next month",
+    "review": "Review",
+    "loading": "Loading",
+    "error": "Something went wrong. Please try again.",
+    "bookingError": "Select a valid date range and agree to the terms.",
+    "resultPrefix": "View "
+  },
+  "copy": {
+    "nextTrip": "Your next trip",
+    "tripSummary": "New York City · Oct 3 – Nov 7 · 2 guests",
+    "categories": "Explore experiences in New York City",
+    "activities": "Popular experiences in New York City",
+    "stays": "Stay in Sunnyside–Tahoe City",
+    "banff": "Check out homes in Banff",
+    "ticketsTitle": "Get tickets to New York City’s top attractions",
+    "ticketsAction": "Book tickets"
+  },
+  "filters": [
+    {
+      "id": "all",
+      "label": "All"
+    },
+    {
+      "id": "stay",
+      "label": "Homes"
+    },
+    {
+      "id": "activity",
+      "label": "Experiences"
     }
   ]
 }

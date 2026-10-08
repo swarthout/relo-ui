@@ -2,6 +2,7 @@ import XCTest
 @testable import ReloUIKit
 
 #if canImport(UIKit)
+
 import UIKit
 #if canImport(ReloUIComponents)
 import ReloUIComponents
@@ -15,6 +16,46 @@ final class UIKitContractTests: XCTestCase {
     }
 
 #if canImport(UIKit)
+    @MainActor func testStretchPreservesExplicitCrossSizeInBothAxes() throws {
+        for source in [
+            #"<Row class="w-100 h-40"><View class="w-10 h-10 bg-accent"/></Row>"#,
+            #"<Column class="w-100 h-40"><View class="w-10 h-10 bg-accent"/></Column>"#
+        ] {
+            let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+            let controller = RemoteViewController(session: session, sizing: .viewport)
+            controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 400, height: 160); controller.view.layoutIfNeeded()
+            let node = try XCTUnwrap(session.graph.children.first)
+            let child = try XCTUnwrap(descendants(controller.view).first { $0.accessibilityIdentifier == "relo:" + node.id })
+            XCTAssertEqual(child.frame.width, 40, accuracy: 1)
+            XCTAssertEqual(child.frame.height, 40, accuracy: 1)
+        }
+    }
+    @MainActor func testPercentageWidthChildFillsHorizontalGroup() throws {
+        let source = #"<SelectionGroup bind-value="null" orientation="horizontal" class="w-100"><Row class="w-full"><Pressable label="First" class="flex-1"><Text text="First"/></Pressable><Pressable label="Second" class="flex-1"><Text text="Second"/></Pressable></Row></SelectionGroup>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session, sizing: .viewport)
+        controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 400, height: 120); controller.view.layoutIfNeeded()
+        let first = try XCTUnwrap(descendants(controller.view).first { $0.isAccessibilityElement && $0.accessibilityLabel == "First" })
+        let second = try XCTUnwrap(descendants(controller.view).first { $0.isAccessibilityElement && $0.accessibilityLabel == "Second" })
+        XCTAssertEqual(first.frame.width, 200, accuracy: 1); XCTAssertEqual(second.frame.width, 200, accuracy: 1)
+        XCTAssertEqual(second.frame.maxX, 400, accuracy: 1)
+    }
+
+    @MainActor func testDecorativeOverlayPassesTouchesToScrollAndKeepsButtonTarget() throws {
+        let source = #"<Overlay class="w-100 h-60"><Scroll axis="horizontal" class="h-60"><Row><View class="w-200 h-60"/></Row></Scroll><Column class="w-100 h-60 justify-between"><Pressable label="Overlay action" class="w-12 h-12"><Text text="Action"/></Pressable><Text text="Counter"/></Column></Overlay>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session, sizing: .viewport)
+        controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 400, height: 240); controller.view.layoutIfNeeded()
+        let hit = try XCTUnwrap(controller.view.hitTest(CGPoint(x: 200, y: 120), with: nil))
+        var ancestors: [UIView] = []; var current: UIView? = hit
+        while let view = current { ancestors.append(view); current = view.superview }
+        XCTAssertTrue(ancestors.contains { $0 is UIScrollView })
+        let action = try XCTUnwrap(controller.view.hitTest(CGPoint(x: 20, y: 20), with: nil))
+        var owner: UIView? = action
+        while owner != nil && owner?.accessibilityLabel != "Overlay action" { owner = owner?.superview }
+        XCTAssertNotNil(owner)
+    }
+
     @MainActor func testRendererPatchesStableEditorAndPreservesSelection() throws {
         let document = try RemoteDocument(source: #"<Column state="{draft: data.name}"><TextField model="draft"/><Text bind-text="data.status"/></Column>"#, data: ["name": .string("Ada"), "status": .string("one")])
         let session = try ReloRuntime().session(document: document)

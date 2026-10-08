@@ -40,17 +40,38 @@ final class HostDestinationViewController: UIViewController {
         polling?.cancel(); session?.close(); session = nil; favorites = nil; runtime = ReloUI()
         self.owner = owner; let base = screen.split(separator: "?").first.map(String.init) ?? screen
         registerDemoComponents(runtime, screen: base)
-        let routes: [String: Set<String>] = ["settings":["privacy"], "social-feed":["profile","comments"], "ecommerce":["cart"], "travel-hotels":["tripSearch","hotelRooms"], "ai-chat":["hotel","product"], "shared-explore":["filters","hotel"], "airbnb-explore":["search","activity","stay","saved","trips"], "airbnb-stay":["room"], "airbnb-activity":["tickets"], "airbnb-saved":["explore","stay","activity","trips"], "steam-home":["game"], "steam-game":["home","cart"]]
+        let routes: [String: Set<String>] = ["settings":["privacy"], "social-feed":["profile","comments"], "ecommerce":["cart"], "travel-hotels":["tripSearch","hotelRooms"], "ai-chat":["hotel","product"], "shared-explore":["filters","hotel"], "airbnb-explore":["activity","stay","saved"], "airbnb-stay":[], "airbnb-activity":[], "airbnb-saved":["explore","stay","activity"], "steam-home":["game"], "steam-game":["home","game"]]
         let navigation = DemoNavigation(owner: owner, routes: routes[base] ?? [], repository: repository); self.navigation = navigation; runtime.navigation = navigation
         if base == "shared-explore" || base == "shared-hotel-details" || base.hasPrefix("airbnb-") || base.hasPrefix("steam-") { let state = try await repository.get("/api/host-state"); let binding = HostBinding(state.object?["favorites"] ?? .object([:])); favorites = binding; runtime.binding("favorites", binding); runtime.action("favorites.save") { [weak self] payload in guard let self else { throw CancellationError() }; let result = try await self.repository.post("/api/favorites.save", payload); if let id = result.object?["id"]?.string { var values = binding.value.object ?? [:]; values[id] = result; binding.update(.object(values)) }; if base.hasPrefix("airbnb-"), let data = (try await self.repository.get("/ui/\(self.screen)")).object?["data"]?.object { try self.session?.updateData(data) }; return result } }
         let actions: [String: (String, Bool)] = ["settings.save":("/api/settings.save",false), "feed.like":("/api/feed.like",false), "cart.add":("/api/cart.add",false), "hotels.search":("/api/hotels.search",false), "chat.send":("/api/chat.send",true)]
         for (name, spec) in actions where name.hasPrefix(base == "settings" ? "settings." : base == "social-feed" ? "feed." : base == "ecommerce" ? "cart." : base == "travel-hotels" ? "hotels." : base == "ai-chat" ? "chat." : "none.") {
             runtime.action(name) { [weak self] payload in guard let self else { throw CancellationError() }; let result = try await self.repository.post(spec.0, payload); if spec.1, let data = result.object?["data"]?.object { try self.session?.updateData(data); self.startPolling() }; return result }
         }
+        if base.hasPrefix("airbnb-") || base.hasPrefix("steam-") {
+            for name in ["snapshot", "search", "quote", "book", "cancel", "cart", "checkout"] {
+                runtime.action("demo.\(name)") { [repository] payload in
+                    try await repository.post("/api/demo.\(name)", payload)
+                }
+            }
+            runtime.action("demo.refresh") { [weak self] _ in
+                guard let self else { throw CancellationError() }
+                try await self.refresh()
+                return JSONValue.object([:])
+            }
+        }
         let document = try RemoteDocument.decode(await repository.getData("/ui/\(screen)")); let session = try runtime.session(document: document); self.session = session
         session.onError = { [weak owner] error in owner?.show(message: error.message) }; session.onEvent = { [weak owner] name, value in owner?.show(message: "\(name): \(value.description)") }
         if base == "ai-chat", session.data["responding"]?.bool == true { startPolling() }
         return session
+    }
+    func refresh() async throws {
+        guard let session, let favorites else { return }
+        let state = try await repository.get("/api/host-state")
+        guard self.session === session, !session.isClosed else { return }
+        if let value = state.object?["favorites"] { favorites.update(value) }
+        let document = try await repository.get("/ui/\(screen)")
+        guard self.session === session, !session.isClosed else { return }
+        if let data = document.object?["data"]?.object { try session.updateData(data) }
     }
     private func startPolling() { polling?.cancel(); polling = Task { [weak self] in guard let self else { return }; do { while !Task.isCancelled { try await Task.sleep(for: .milliseconds(150)); let snapshot = try await repository.get("/api/chat-state"); guard let data = snapshot.object else { break }; try session?.updateData(data); if data["responding"]?.bool != true { break } } } catch is CancellationError {} catch { owner?.show(message: "Chat stream interrupted") } } }
     func close() { polling?.cancel(); session?.close(); session = nil }
@@ -62,15 +83,26 @@ final class HostDestinationViewController: UIViewController {
     required init?(coder: NSCoder) { fatalError() }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        navigationController?.setNavigationBarHidden(model.screen.hasPrefix("airbnb-explore") || model.screen.hasPrefix("airbnb-saved") || model.screen.hasPrefix("steam-"), animated: animated)
+        navigationController?.setNavigationBarHidden(model.screen.hasPrefix("airbnb-") || model.screen.hasPrefix("steam-"), animated: animated)
+    }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if model.screen.hasPrefix("airbnb-") || model.screen.hasPrefix("steam-") {
+            Task { [weak self] in
+                do { try await self?.model.refresh() } catch { self?.show(message: String(describing: error)) }
+            }
+        }
     }
     override func viewDidLoad() { super.viewDidLoad(); view.backgroundColor = .systemBackground; showLoading(); loadTask = Task { do { install(try await model.load(owner: self)) } catch { showFailure(error) } } }
     private func showLoading() { let progress = UIActivityIndicatorView(style: .large); progress.startAnimating(); progress.tag = 100; progress.center = view.center; progress.autoresizingMask = [.flexibleLeftMargin,.flexibleRightMargin,.flexibleTopMargin,.flexibleBottomMargin]; view.addSubview(progress) }
     private func install(_ session: RemoteSession) { view.viewWithTag(100)?.removeFromSuperview(); let isAirbnb = model.screen.hasPrefix("airbnb-"); let isSteam = model.screen.hasPrefix("steam-"); let theme: RemoteTheme
-        if isAirbnb { theme = RemoteTheme(colors: ["accent": UIColor(red: 0.91, green: 0.04, blue: 0.30, alpha: 1), "on-accent": .white, "background": .white, "surface": .white, "muted": UIColor(white: 0.96, alpha: 1), "secondary": UIColor(white: 0.44, alpha: 1)], fontSizes: ["title": 30, "headline": 21, "body": 16, "callout": 14, "caption": 12, "button": 14]) }
-        else if isSteam { theme = RemoteTheme(colors: ["background": UIColor(red: 0.065, green: 0.094, blue: 0.13, alpha: 1), "surface": UIColor(red: 0.105, green: 0.118, blue: 0.145, alpha: 1), "card": UIColor(red: 0.11, green: 0.18, blue: 0.24, alpha: 1), "muted": UIColor(red: 0.16, green: 0.23, blue: 0.29, alpha: 1), "foreground": .white, "secondary": UIColor(red: 0.65, green: 0.70, blue: 0.75, alpha: 1), "accent": UIColor(red: 0.39, green: 0.75, blue: 0.96, alpha: 1), "on-accent": UIColor(red: 0.06, green: 0.09, blue: 0.13, alpha: 1), "success": UIColor(red: 0.64, green: 0.81, blue: 0.22, alpha: 1), "on-success": UIColor(red: 0.08, green: 0.16, blue: 0.02, alpha: 1), "warning": UIColor(red: 1, green: 0.59, blue: 0.34, alpha: 1)], fontSizes: ["large-title": 52, "title": 25, "headline": 20, "body": 16, "callout": 14, "caption": 12, "button": 15]) }
-        else { theme = RemoteTheme() }
-        if isSteam { overrideUserInterfaceStyle = .dark; view.backgroundColor = theme.color("background", traits: traitCollection) }
+        theme = RemoteTheme()
+        if isSteam || isAirbnb {
+            overrideUserInterfaceStyle = isSteam ? .dark : .light
+            if let tokens = session.data["theme"]?.object, let documentTheme = try? DocumentTheme().merging(tokens) {
+                view.backgroundColor = theme.merging(documentTheme).color("rc-background", traits: traitCollection)
+            }
+        }
         let remote = RemoteViewController(session: session, sizing: .viewport, theme: theme); self.remote = remote; addChild(remote); view.addSubview(remote.view); remote.view.translatesAutoresizingMaskIntoConstraints = false; NSLayoutConstraint.activate([remote.view.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), remote.view.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor), remote.view.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), remote.view.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)]); remote.didMove(toParent: self) }
     private func showFailure(_ error: Error) { view.viewWithTag(100)?.removeFromSuperview(); let button = UIButton(type: .system); button.setTitle("Unable to load\n\(error)\n\nTap to retry", for: .normal); button.titleLabel?.numberOfLines = 0; button.addAction(UIAction { [weak self] _ in guard let self else { return }; self.showLoading(); self.loadTask = Task { do { self.install(try await self.model.load(owner: self)) } catch { self.showFailure(error) } } }, for: .touchUpInside); button.frame = view.bounds.insetBy(dx: 24, dy: 80); button.autoresizingMask = [.flexibleWidth,.flexibleHeight]; view.addSubview(button) }
     func show(message: String) { guard presentedViewController == nil else { return }; let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert); alert.addAction(UIAlertAction(title: "OK", style: .default)); present(alert, animated: true) }

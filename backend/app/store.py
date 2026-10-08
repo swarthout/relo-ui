@@ -81,15 +81,22 @@ class DemoStore:
                 item = next((value for value in source["stays"] + source["banff"] if value["id"] == resource_id), None)
                 if item is None:
                     raise ServiceError("Unknown stay", "unavailable", 404)
+                result["data"]["id"] = item["id"]
                 result["data"]["title"] = item["title"]
-                result["data"]["price"] = item["subtitle"].split(" · ")[0]
+                result["data"]["shareURL"] = item["shareURL"]
+                result["data"]["booking"]["price"] = item["subtitle"].split(" · ")[0]
+                result["data"].update(deepcopy(item.get("detail", {})))
                 result["data"]["photos"][0]["image"] = item["image"]
             if slug == "airbnb-activity" and resource_id:
                 source = self.documents["airbnb-explore"]["data"]["activities"]
                 item = next((value for value in source if value["id"] == resource_id), None)
                 if item is None:
                     raise ServiceError("Unknown activity", "unavailable", 404)
+                result["data"]["id"] = item["id"]
                 result["data"]["title"] = item["title"]
+                result["data"]["shareURL"] = item["shareURL"]
+                result["data"]["booking"]["price"] = item["subtitle"].split(" · ")[0]
+                result["data"].update(deepcopy(item.get("detail", {})))
                 result["data"]["photos"][0]["image"] = item["image"]
             if slug == "steam-game" and resource_id:
                 home = self.documents["steam-home"]["data"]
@@ -98,13 +105,16 @@ class DemoStore:
                 if item is None:
                     raise ServiceError("Unknown game", "unavailable", 404)
                 game = result["data"]["game"]
-                game.update({name: item[name] for name in ("id", "title", "image", "discount", "oldPrice", "price")})
+                game.update(deepcopy(item))
                 result["data"]["media"][0]["image"] = item["image"]
-                if resource_id != "forza":
-                    game["developer"] = "Independent studio"
-                    game["publisher"] = "Steam demo catalog"
-                    game["released"] = "Available now"
-                    game["description"] = "Explore this featured game from the Steam-style example storefront. Images and product details are sample content."
+                result["data"]["tags"] = deepcopy(item["tags"])
+            if slug == "steam-game":
+                from .services.component_demos import state
+                result["data"]["owned"] = result["data"]["game"]["id"] in state(session)["library"]
+            if slug == "steam-home":
+                from .services.component_demos import search
+                result["data"]["wishlist"] = search(self, session, {"brand":"steam", "mode":"wishlist"})["items"]
+                result["data"]["library"] = search(self, session, {"brand":"steam", "mode":"library"})["items"]
             return result
 
     def chat_state(self, session):

@@ -2,7 +2,8 @@ import Foundation
 
 struct Budget {
     private(set) var work = 0
-    let start = ContinuousClock.now
+    private var start = ContinuousClock.now
+    mutating func excludeCallbackTime(_ duration: Duration) { start = start.advanced(by: duration) }
     mutating func tick(_ amount: Int = 1) throws {
         work += amount
         if work > 100_000 || start.duration(to: .now) > .milliseconds(100) {

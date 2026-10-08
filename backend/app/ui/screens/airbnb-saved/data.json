@@ -1,4 +1,382 @@
 {
   "stays": [],
-  "activities": []
+  "activities": [],
+  "theme": {
+    "colors": {
+      "rc-background": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-foreground": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-card": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-card-foreground": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-popover": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-popover-foreground": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-primary": {
+        "light": "#E81055",
+        "dark": "#E81055"
+      },
+      "rc-primary-foreground": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-secondary": {
+        "light": "#F5F5F5",
+        "dark": "#F5F5F5"
+      },
+      "rc-secondary-foreground": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-muted": {
+        "light": "#F6F6F6",
+        "dark": "#F6F6F6"
+      },
+      "rc-muted-foreground": {
+        "light": "#6A6A6A",
+        "dark": "#6A6A6A"
+      },
+      "rc-accent": {
+        "light": "#FFF0F4",
+        "dark": "#FFF0F4"
+      },
+      "rc-accent-foreground": {
+        "light": "#E81055",
+        "dark": "#E81055"
+      },
+      "rc-destructive": {
+        "light": "#E7000B",
+        "dark": "#FF6467"
+      },
+      "rc-border": {
+        "light": "#E6E6E6",
+        "dark": "#E6E6E6"
+      },
+      "rc-input": {
+        "light": "#DDDDDD",
+        "dark": "#DDDDDD"
+      },
+      "rc-ring": {
+        "light": "#E81055",
+        "dark": "#E81055"
+      },
+      "rc-destructive-surface": {
+        "light": "#E7000B1A",
+        "dark": "#FF646733"
+      },
+      "rc-sidebar": {
+        "light": "#FAFAFA",
+        "dark": "#171717"
+      },
+      "rc-sidebar-foreground": {
+        "light": "#0A0A0A",
+        "dark": "#FAFAFA"
+      },
+      "rc-photo-button": {
+        "light": "#FFFFFFB3",
+        "dark": "#FFFFFFB3"
+      },
+      "rc-photo-tint": {
+        "light": "#00000000",
+        "dark": "#00000000"
+      },
+      "rc-photo-counter": {
+        "light": "#182C35B3",
+        "dark": "#182C35B3"
+      },
+      "rc-photo-ink": {
+        "light": "#222222",
+        "dark": "#222222"
+      },
+      "rc-sale-panel": {
+        "light": "#301711B3",
+        "dark": "#301711B3"
+      },
+      "rc-sale-ink": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "success": {
+        "light": "#167740",
+        "dark": "#167740"
+      },
+      "rc-on-photo": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-success-surface": {
+        "light": "#EAF7ED",
+        "dark": "#EAF7ED"
+      }
+    },
+    "radii": {
+      "rc-sm": 6,
+      "rc-md": 12,
+      "rc-lg": 16,
+      "rc-xl": 24
+    },
+    "fonts": {
+      "rc-small": 14,
+      "rc-body": 16,
+      "rc-title": 21,
+      "rc-h1": 30,
+      "rc-h2": 21,
+      "rc-h3": 20,
+      "rc-h4": 18,
+      "rc-code": 14,
+      "rc-sale": 44
+    },
+    "recipes": {
+      "rc-surface": {
+        "base": {
+          "background": "rc-popover",
+          "foreground": "rc-popover-foreground",
+          "borderColor": "rc-border",
+          "borderWidth": 1,
+          "radius": "rc-xl"
+        }
+      },
+      "rc-button-default": {
+        "base": {
+          "foreground": "rc-primary-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-primary"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-secondary": {
+        "base": {
+          "foreground": "rc-secondary-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-secondary"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-outline": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-background",
+          "borderColor": "rc-border",
+          "borderWidth": 1
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-ghost": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-destructive": {
+        "base": {
+          "foreground": "rc-destructive",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-destructive-surface"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-link": {
+        "base": {
+          "foreground": "rc-primary",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-input": {
+        "base": {
+          "background": "rc-background",
+          "foreground": "rc-foreground",
+          "borderColor": "rc-input",
+          "borderWidth": 1,
+          "radius": "rc-md",
+          "font": "rc-small"
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "invalid": {
+          "borderColor": "rc-destructive",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-choice": {
+        "base": {
+          "background": "rc-background",
+          "foreground": "rc-foreground",
+          "borderColor": "rc-input",
+          "borderWidth": 1,
+          "radius": "rc-sm"
+        },
+        "selected": {
+          "background": "rc-primary",
+          "foreground": "rc-primary-foreground"
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-item": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-sm",
+          "font": "rc-small"
+        },
+        "selected": {
+          "background": "rc-accent",
+          "foreground": "rc-accent-foreground"
+        },
+        "focused": {
+          "background": "rc-accent"
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      }
+    }
+  },
+  "ui": {
+    "back": "Back",
+    "close": "Close",
+    "search": "Start your search",
+    "searchTitle": "Where to?",
+    "searchPlaceholder": "Search places or experiences",
+    "searchSubmit": "Show results",
+    "searchResults": "Search results",
+    "emptyResults": "No matching results. Try another search.",
+    "filter": "Category",
+    "maxPrice": "Maximum nightly price",
+    "available": "Free cancellation only",
+    "all": "All",
+    "homes": "Homes",
+    "experiences": "Experiences",
+    "explore": "Explore",
+    "wishlists": "Wishlists",
+    "trips": "Trips",
+    "savedHomes": "Saved homes",
+    "savedExperiences": "Saved experiences",
+    "emptySaved": "Your wishlists are empty. Save a home or experience to see it here.",
+    "savePrefix": "Save ",
+    "removePrefix": "Remove ",
+    "removeSuffix": " from wishlists",
+    "share": "Share",
+    "shareTitle": "Share this place",
+    "shareDescription": "Send this listing to someone you would like to travel with.",
+    "shareLink": "Listing link",
+    "done": "Done",
+    "gallery": "Photos",
+    "photoPrefix": "Screenshot ",
+    "chooseRoom": "Choose room",
+    "bookTickets": "Book tickets",
+    "dates": "Dates",
+    "guests": "Guests",
+    "room": "Room type",
+    "bookingTitle": "Review your reservation",
+    "terms": "I agree to the demo booking terms",
+    "confirm": "Confirm demo booking",
+    "bookingSuccess": "Reservation confirmed",
+    "bookingNotice": "Demo reservation only. No payment has been taken.",
+    "reference": "Confirmation",
+    "total": "Total",
+    "emptyTrips": "No reservations yet. Find a place or experience to start planning.",
+    "cancelBooking": "Cancel reservation",
+    "cancellation": "Free cancellation options",
+    "credit": "+$40 Airbnb credit",
+    "calendarPrevious": "Previous month",
+    "calendarNext": "Next month",
+    "review": "Review",
+    "loading": "Loading",
+    "error": "Something went wrong. Please try again.",
+    "bookingError": "Select a valid date range and agree to the terms."
+  }
 }

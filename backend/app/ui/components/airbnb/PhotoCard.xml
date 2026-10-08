@@ -1,19 +1,23 @@
-<Component name="PhotoCard" props="item">
-  <Overlay class="w-46 h-72">
-    <Pressable bind-label="props.item.title" class="w-46 h-72" on-press="emit selected with {id: props.item.id}">
-      <Column class="gap-1">
-        <Image bind-source="props.item.image" bind-label="props.item.title" fit="cover" class="w-46 h-46 rounded-2xl" />
-        <Text bind-text="props.item.title" class="font-body font-semibold" maxLines="2" />
-        <Text bind-text="props.item.subtitle" class="font-caption text-secondary" maxLines="1" />
+<Component name="PhotoCard" props="item,ui">
+  <Overlay class="w-46 h-64">
+    <RcButton bind-label="props.item.title" variant="ghost" class="w-46 h-64 p-0" on-press="emit selected with {id:props.item.id, route:props.item.route}">
+      <Column class="w-46 h-64 gap-1">
+        <Image bind-source="props.item.image" bind-label="props.item.title" fit="cover" class="w-46 h-46 rounded-rc-xl" />
+        <Text bind-text="props.item.title" class="font-rc-small font-semibold" maxLines="2" />
+        <Text bind-text="props.item.subtitle" class="font-caption text-rc-muted-foreground" maxLines="2" />
       </Column>
-    </Pressable>
-    <Row class="w-46 h-12 justify-end">
-      <Pressable if="not (host.favorites[props.item.id] ?? {saved: false}).saved" bind-label="'Save ' + props.item.title" class="w-12 h-12 p-3 bg-surface rounded-full" on-press="emit favorite with {id: props.item.id, saved: true}">
-        <Icon name="heart" class="w-6 h-6 text-accent" />
-      </Pressable>
-      <Pressable if="(host.favorites[props.item.id] ?? {saved: false}).saved" bind-label="'Remove ' + props.item.title + ' from wishlists'" class="w-12 h-12 p-3 bg-surface rounded-full" on-press="emit favorite with {id: props.item.id, saved: false}">
-        <Icon name="heart.fill" class="w-6 h-6 text-accent" />
-      </Pressable>
+    </RcButton>
+    <Row class="w-46 h-16 p-2 justify-between items-start">
+      <RcBadge if="props.item.badge != null" bind-label="props.item.badge" variant="secondary" class="bg-rc-photo-button self-start" />
+      <View if="props.item.badge == null" class="flex-1" />
+      <RcButton if="not (host.favorites[props.item.id] ?? {saved:false}).saved" bind-label="props.ui.savePrefix + props.item.title" variant="ghost" size="iconLg" class="w-12 h-12 p-0 shrink-0 bg-rc-photo-button rounded-full text-rc-photo-ink" on-press="emit favorite with {id:props.item.id, saved:not (host.favorites[props.item.id] ?? {saved:false}).saved}">
+        <RcIconHeart if="not (host.favorites[props.item.id] ?? {saved:false}).saved" class="w-5 h-5" />
+        <RcIconHeart if="(host.favorites[props.item.id] ?? {saved:false}).saved" class="w-5 h-5 text-rc-primary" />
+      </RcButton>
+      <RcButton if="(host.favorites[props.item.id] ?? {saved:false}).saved" bind-label="props.ui.removePrefix + props.item.title + props.ui.removeSuffix" variant="ghost" size="iconLg" class="w-12 h-12 p-0 shrink-0 bg-rc-photo-button rounded-full text-rc-photo-ink" on-press="emit favorite with {id:props.item.id, saved:not (host.favorites[props.item.id] ?? {saved:false}).saved}">
+        <RcIconHeart if="not (host.favorites[props.item.id] ?? {saved:false}).saved" class="w-5 h-5" />
+        <RcIconHeart if="(host.favorites[props.item.id] ?? {saved:false}).saved" class="w-5 h-5 text-rc-primary" />
+      </RcButton>
     </Row>
   </Overlay>
 </Component>

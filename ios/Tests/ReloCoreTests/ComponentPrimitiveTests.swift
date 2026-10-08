@@ -9,6 +9,37 @@ final class ComponentPrimitiveTests: XCTestCase {
         XCTAssertEqual(geometry.commands.last?.values.suffix(2), [2, 12])
         XCTAssertTrue(geometry.commands.allSatisfy { $0.values.allSatisfy(\.isFinite) })
     }
+    @MainActor func testFailedAwaitDoesNotConsumeCatchDeadline() async throws {
+        let runtime = ReloRuntime()
+        runtime.action("slow.fail") { _ in
+            try await Task.sleep(for: .milliseconds(150))
+            throw ReloError(code: "unavailable", message: "Expected failure")
+        }
+        let session = try runtime.session(document: RemoteDocument(source: #"<Button title="Run" on-press="try call slow.fail with {} catch failure emit recovered with true end"/>"#))
+        let recovered = expectation(description: "Catch runs after a failed await")
+        var errors: [String] = []
+        session.onError = { errors.append($0.message) }
+        session.onEvent = { name, _ in if name == "recovered" { recovered.fulfill() } }
+        session.dispatch(id: session.graph.id, event: "press")
+        await fulfillment(of: [recovered], timeout: 2)
+        XCTAssertEqual(errors, [])
+        session.close()
+    }
+
+    @MainActor func testNativeGraphCallbackTimeDoesNotConsumeInterpreterDeadline() async throws {
+        let session = try ReloRuntime().session(document: RemoteDocument(source: #"<Column state="{step:0}"><Button title="Run" on-press="set step to 1; set step to 2; emit finished with step"/><Text text="Result"/></Column>"#))
+        let owner = NSObject()
+        try session.attach(owner: owner, onGraph: { _ in Thread.sleep(forTimeInterval: 0.12) }, command: { _, _, _ in .null }, onClose: {})
+        let finished = expectation(description: "Script finishes after slow native callbacks")
+        var errors: [String] = []
+        session.onError = { errors.append($0.message) }
+        session.onEvent = { name, value in if name == "finished" { XCTAssertEqual(value, .number(2)); finished.fulfill() } }
+        session.dispatch(id: session.graph.children[0].id, event: "press")
+        await fulfillment(of: [finished], timeout: 2)
+        XCTAssertEqual(errors, [])
+        session.close()
+    }
+
     @MainActor func testDocumentGeometryBudgetCountsRepeatedCachedIcons() throws {
         let source = #"<Column><For each="i" in="data.items" key="i"><Icon bind-paths="data.paths"/></For></Column>"#
         let paths: JSONValue = .array([.string("M0 0" + String(repeating: "L1 1", count: 1023))])

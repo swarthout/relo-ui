@@ -1,0 +1,29 @@
+<Component name="ReferenceGallery" props="items,ui,thumbnails=false">
+  <Column state="{page:0}" class="gap-2">
+    <Overlay class="h-82">
+      <RcCarousel model="page" bind-label="props.ui.gallery" class="h-82">
+        <For each="photo" in="props.items" key="photo.id">
+          <RcCarouselItem class="h-82">
+            <Image bind-source="photo.image" bind-label="photo.title" fit="cover" class="w-full h-82" />
+          </RcCarouselItem>
+        </For>
+      </RcCarousel>
+      <View class="w-full h-82 bg-rc-photo-tint" />
+      <Column class="w-full h-82 p-3 justify-between">
+        <Row class="justify-between items-center"><Slot name="actions" /></Row>
+        <Row class="justify-end">
+          <Text bind-text="props.items[page].counter" class="bg-rc-photo-counter text-rc-on-photo font-rc-small rounded-rc-md px-2 py-1" />
+        </Row>
+      </Column>
+    </Overlay>
+    <Scroll if="props.thumbnails" axis="horizontal" class="h-18">
+      <Row class="gap-2 px-3">
+        <For each="photo" in="props.items" key="photo.id">
+          <RcButton bind-label="props.ui.photoPrefix + photo.id" variant="ghost" class="w-29 h-17 p-0" on-press="set page to photo.index">
+            <Image bind-source="photo.image" bind-label="photo.title" fit="cover" class="w-29 h-17 rounded-rc-sm" />
+          </RcButton>
+        </For>
+      </Row>
+    </Scroll>
+  </Column>
+</Component>
