@@ -57,6 +57,20 @@ transitive definitions and updates its explicit catalog entry. The backend remai
 self-contained and runs without the registry checkout. The copied library is
 editable; do not regenerate the package registry to customize an application.
 
+To remove unused copied definitions, preview and run:
+
+```sh
+python3 scripts/prune-reference-components.py --dry-run
+python3 scripts/prune-reference-components.py
+```
+
+This wrapper calls the Components CLI's `prune` command with all six reference
+screens, includes the application recipes for transitive dependency tracing, and
+retains exports named by the other examples' catalogs. It lists every deletion
+and requires typing `yes`. The copied directory has no CLI lock file, so the
+wrapper uses standalone `--path` mode. Themes, licenses, assets, and the native
+package remain in place.
+
 ## Themes and transparency
 
 `ReferenceTheme` forwards `data.theme` into the generic `Theme` primitive.

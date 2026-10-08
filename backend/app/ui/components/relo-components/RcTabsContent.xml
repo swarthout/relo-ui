@@ -1,5 +1,0 @@
-<Component name="RcTabsContent" props="active=false">
-  <Column show="props.active" class="gap-4">
-    <Slot />
-  </Column>
-</Component>

@@ -275,10 +275,7 @@ def copy_icons(args):
     print("Imported Lucide " + ", ".join(args.names))
 
 
-def assemble(root: Path, entry: Path) -> tuple[str, dict]:
-    definitions = definition_map(root)
-    _, index = registry()
-    builtins = set(index["builtins"]) | set(index.get("nativeComponents", []))
+def screen_root(entry: Path) -> ET.Element:
     screen = parse_xml(entry.read_text(encoding="utf-8"), str(entry))
     if screen.tag == "UI":
         if len(screen) != 1:
@@ -286,6 +283,10 @@ def assemble(root: Path, entry: Path) -> tuple[str, dict]:
         screen = screen[0]
     if screen.tag in STRUCTURAL:
         raise ValueError("Screen needs a rendered root")
+    return screen
+
+
+def referenced_definitions(definitions, screens, builtins):
     selected, visiting = [], set()
     def visit(node):
         name = node.tag
@@ -301,7 +302,17 @@ def assemble(root: Path, entry: Path) -> tuple[str, dict]:
             raise ValueError(f"Missing component: {name}")
         for child in node:
             visit(child)
-    visit(screen)
+    for screen in screens:
+        visit(screen)
+    return selected
+
+
+def assemble(root: Path, entry: Path) -> tuple[str, dict]:
+    definitions = definition_map(root)
+    _, index = registry()
+    builtins = set(index["builtins"]) | set(index.get("nativeComponents", []))
+    screen = screen_root(entry)
+    selected = referenced_definitions(definitions, [screen], builtins)
     bundle = ET.Element("UI")
     origins = {}
     for name in selected:
@@ -315,6 +326,107 @@ def assemble(root: Path, entry: Path) -> tuple[str, dict]:
         origins[name] = str(file.relative_to(root))
     bundle.append(screen)
     return xml_text(bundle) if selected else xml_text(screen), origins
+
+
+def prune_plan(args):
+    if args.path:
+        cwd = Path.cwd().resolve()
+        root = contained(cwd, args.path)
+        lock = None
+    else:
+        cwd, root, _, _ = project()
+        lock = read_json(cwd / LOCK)
+    if not root.is_dir():
+        raise ValueError(f"Component directory does not exist: {root}")
+    definitions = definition_map(root)
+    candidates = dict(definitions)
+    for include in args.include:
+        include_root = contained(cwd, include)
+        if not include_root.is_dir():
+            raise ValueError(f"Included definition directory does not exist: {include_root}")
+        for name, definition in definition_map(include_root).items():
+            if name in definitions and definitions[name][0] != definition[0]:
+                raise ValueError(f"Duplicate definition {name}: {definition[0]}")
+            definitions[name] = definition
+    _, index = registry()
+    builtins = set(index["builtins"]) | set(index.get("nativeComponents", []))
+    entries = sorted({contained(cwd, entry) for entry in args.entry})
+    screens = [screen_root(entry) for entry in entries]
+    for name in args.keep:
+        if name not in definitions:
+            raise ValueError(f"Unknown component to keep: {name}")
+        screens.append(ET.Element(name))
+    used = set(referenced_definitions(definitions, screens, builtins))
+    removals, snapshot = [], {}
+    # Check all source inputs again after confirmation, including new definitions.
+    inputs = [*entries, *(file for file, _ in definitions.values())]
+    if lock is not None:
+        inputs.extend([cwd / CONFIG, cwd / LOCK])
+    for file in inputs:
+        snapshot[str(file)] = digest(file.read_text(encoding="utf-8"))
+    files = dict(lock["files"]) if lock is not None else {}
+    for name, (file, _) in sorted(candidates.items()):
+        if name in used:
+            continue
+        if file.is_symlink():
+            raise ValueError(f"Refusing to prune symlink: {file}")
+        relative = str(file.relative_to(root))
+        tracked = files.pop(relative, None)
+        status = "untracked" if tracked is None else "edited" if snapshot[str(file)] != tracked["hash"] else "copied"
+        removals.append((name, file, status))
+        base = root / ".relo-components/bases" / relative
+        if any(path.is_symlink() for path in [base, *base.parents] if path.is_relative_to(root)):
+            raise ValueError(f"Refusing to prune symlink: {base}")
+        base = contained(root, base)
+        if base.exists():
+            snapshot[str(base)] = digest(base.read_text(encoding="utf-8"))
+            removals.append((name, base, "cached base"))
+    updated_lock = None
+    if lock is not None:
+        remaining_items = {name: release for name, release in lock["items"].items()
+                           if name not in index["items"] or any(file in files for file in index["items"][name]["files"])}
+        updated_lock = dict(lock, files=files, items=remaining_items)
+    return cwd, removals, snapshot, updated_lock
+
+
+def prune(args):
+    cwd, removals, snapshot, lock = prune_plan(args)
+    if not removals:
+        print("No unused component definitions.")
+        return
+    count = sum(status != "cached base" for _, _, status in removals)
+    print(f"Remove {count} unused component definitions:")
+    for name, file, status in removals:
+        print(f"  {file.relative_to(cwd)} ({name}; {status})")
+    if lock is not None:
+        print(f"Update {LOCK}.")
+    print("Keep theme files, assets, and licenses.")
+    if args.dry_run:
+        print("Dry run; nothing removed.")
+        return
+    try:
+        answer = input("Type yes to remove these files: ")
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer.strip().lower() != "yes":
+        print("Cancelled; nothing removed.")
+        return
+    if prune_plan(args) != (cwd, removals, snapshot, lock):
+        raise ValueError("Project changed during confirmation; run prune again to review the new plan")
+    # Preserve contents for rollback if a deletion or the lock update fails.
+    originals = {file: file.read_text(encoding="utf-8") for _, file, _ in removals}
+    deleted = []
+    try:
+        for _, file, _ in removals:
+            file.unlink()
+            deleted.append(file)
+        if lock is not None:
+            atomic_write(cwd / LOCK, json.dumps(lock, indent=2, sort_keys=True) + "\n")
+    except (OSError, KeyboardInterrupt):
+        for file in deleted:
+            atomic_write(file, originals[file])
+        raise
+    print(f"Removed {count} unused component definitions.")
 
 
 def build(args):
@@ -391,6 +503,12 @@ def main(argv=None):
     child = commands.add_parser("diff"); child.add_argument("items", nargs="+"); child.set_defaults(run=show_diff)
     child = commands.add_parser("build"); child.add_argument("--entry", required=True); child.add_argument("--out", required=True); child.set_defaults(run=build)
     child = commands.add_parser("check"); child.add_argument("--entry"); child.set_defaults(run=check)
+    child = commands.add_parser("prune", help="Preview and confirm removal of unreachable component definitions")
+    child.add_argument("--path", help="Prune an untracked component directory instead of the configured project; leave tracking metadata unchanged")
+    child.add_argument("--include", action="append", default=[], help="Read additional application definitions for dependency tracing without pruning them")
+    child.add_argument("--entry", action="append", required=True, help="Application screen XML; repeat for every entry point")
+    child.add_argument("--keep", action="append", default=[], help="Keep a component and its dependencies; repeat for native/dynamic usages")
+    child.add_argument("--dry-run", action="store_true"); child.set_defaults(run=prune)
     icons = commands.add_parser("icon").add_subparsers(dest="icon_command", required=True)
     for command in ["add", "update"]:
         child = icons.add_parser(command); child.add_argument("names", nargs="+"); child.add_argument("--force", action="store_true"); child.add_argument("--dry-run", action="store_true"); child.set_defaults(run=copy_icons)

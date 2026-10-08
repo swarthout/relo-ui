@@ -1,3 +1,0 @@
-<Component name="RcIconMapPin" props="label=null, strokeWidth=2">
-  <Icon bind-paths="[&quot;M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0&quot;,&quot;M15 10A3 3 0 1 0 9 10A3 3 0 1 0 15 10Z&quot;]" bind-viewBox="[0,0,24,24]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6" />
-</Component>

@@ -20,6 +20,33 @@ For repository development, use `scripts/components` instead of the installed
 1,870 pinned Lucide icons. Only requested icons and component dependencies are
 copied. The runtime contains a bounded vector renderer, not an icon bundle.
 
+Remove unused definitions after composing your application's screens:
+
+```sh
+relo-components prune --entry screens/home.xml --entry screens/details.xml --dry-run
+relo-components prune --entry screens/home.xml --entry screens/details.xml
+```
+
+Include every application entry point. Prune follows XML references transitively,
+including slot contents and conditional branches, using the same dependency walk
+as `build`. `--keep ComponentName` retains a component and its dependencies for
+native or other usages that are not expressed in the entry XML. Repeat `--keep`
+as needed. If application recipes live outside the configured component directory,
+pass their directories with repeated `--include`; those definitions participate in
+dependency tracing but are never deletion candidates.
+
+The command lists each unused definition, flags edited/untracked files, and lists
+any cached bases to remove. Deletion requires typing `yes`; cancellation or EOF
+leaves files untouched. `--dry-run` only lists the plan. Themes, assets, licenses,
+and the installed native package are retained. Imported lock-file entries and
+fully removed family records are cleaned up; partially used families remain
+tracked. Source changes during confirmation abort the operation for a new review.
+
+For existing application-owned copies without CLI configuration, use
+`prune --path path/to/components --entry screens/home.xml`. This mode leaves CLI
+tracking metadata unchanged. Its deletion scope is still only the supplied
+component directory; `--include` and `--keep` work in this mode too.
+
 Install the `ReloUIComponents` Swift package at this directory once, alongside
 Relo UI. Register its functionality before creating any sessions:
 
