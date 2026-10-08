@@ -1,0 +1,5 @@
+<Component name="RcCardFooter">
+  <Row class="items-center gap-2">
+    <Slot />
+  </Row>
+</Component>

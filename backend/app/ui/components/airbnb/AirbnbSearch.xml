@@ -1,0 +1,35 @@
+<Component name="AirbnbSearch" props="value=false,ui,filters, results=[], searched=false, busy=false, error=null">
+  <RcSheet bind-value="props.value" bind-title="props.ui.searchTitle" side="bottom" on-change="emit change with event">
+    <Column state="{query:'',kind:'all',maxPrice:500,available:false}" class="gap-3">
+      <RcInput model="query" bind-label="props.ui.searchTitle" bind-placeholder="props.ui.searchPlaceholder" class="h-11" on-submit="emit search with {brand:'airbnb',query:query,kind:kind,maxPrice:maxPrice,cancellable:available}" />
+      <RcSelect model="kind" bind-items="props.filters" bind-label="props.ui.filter" />
+      <Row class="justify-between">
+        <Text bind-text="props.ui.maxPrice" />
+      </Row>
+      <RcSlider model="maxPrice" bind-min="50" bind-max="500" bind-step="25" bind-label="props.ui.maxPrice" />
+      <Row class="items-center gap-3">
+        <RcSwitch model="available" bind-label="props.ui.available" />
+        <Text bind-text="props.ui.available" class="font-rc-small" />
+      </Row>
+      <Text if="props.error != null" bind-text="props.ui.error" class="text-rc-destructive" />
+      <RcButton bind-label="props.ui.searchSubmit" bind-enabled="not props.busy" class="h-11 rounded-full" on-press="emit search with {brand:'airbnb',query:query,kind:kind,maxPrice:maxPrice,cancellable:available}" />
+      <Scroll class="h-64">
+        <Column class="gap-3">
+          <Text if="props.searched and props.results == []" bind-text="props.ui.emptyResults" />
+          <For each="item" in="props.results" key="item.id">
+            <RcButton bind-label="props.ui.resultPrefix + item.title" variant="ghost" class="h-24 p-0" on-press="emit change with {value:false}; if item.route == 'stay' then navigate 'stay' with {id:item.id} else navigate 'activity' with {id:item.id} end">
+              <Row class="gap-3 items-center">
+                <Image bind-source="item.image" bind-label="props.ui.resultPrefix + item.title" fit="cover" class="w-24 h-24 rounded-rc-md" />
+                <Column class="flex-1 gap-1">
+                  <Text bind-text="item.title" class="font-rc-body font-semibold" />
+                  <Text bind-text="item.subtitle" class="font-rc-small text-rc-muted-foreground" />
+                </Column>
+              </Row>
+            </RcButton>
+          </For>
+        </Column>
+      </Scroll>
+      <RcButton bind-label="props.ui.close" variant="outline" on-press="emit change with {value:false}" />
+    </Column>
+  </RcSheet>
+</Component>

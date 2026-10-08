@@ -1,45 +1,36 @@
-<Column class="fill bg-background">
-  <Scroll class="flex-1">
-    <Column class="gap-5 pb-6">
-      <PhotoCarousel mode="hero" bind-items="data.photos" />
+<ReferenceTheme bind-tokens="data.theme" class="fill">
+  <Column state="{bookingState:{open:false,generation:0},shareOpen:false,policy:null}" class="fill">
+    <Scroll class="flex-1"><Column class="gap-5 pb-6">
+      <ReferenceGallery bind-items="data.photos" bind-ui="data.ui">
+        <Fill slot="actions">
+          <RcButton bind-label="data.ui.back" variant="ghost" size="iconLg" class="w-12 h-12 bg-rc-photo-button rounded-full text-rc-photo-ink" on-press="dismiss"><RcIconArrowLeft class="w-5 h-5" /></RcButton>
+          <Row class="gap-2">
+            <RcButton bind-label="data.ui.share" variant="ghost" size="iconLg" class="w-12 h-12 bg-rc-photo-button rounded-full text-rc-photo-ink" on-press="set shareOpen to true"><RcIconShare class="w-5 h-5" /></RcButton>
+            <RcButton if="not (host.favorites[data.id] ?? {saved:false}).saved" bind-label="data.ui.savePrefix + data.title" variant="ghost" size="iconLg" class="w-12 h-12 bg-rc-photo-button rounded-full text-rc-photo-ink" on-press="call favorites.save with {id:data.id,saved:true}"><RcIconHeart class="w-5 h-5" /></RcButton>
+            <RcButton if="(host.favorites[data.id] ?? {saved:false}).saved" bind-label="data.ui.removePrefix + data.title + data.ui.removeSuffix" variant="ghost" size="iconLg" class="w-12 h-12 bg-rc-photo-button rounded-full text-rc-primary" on-press="call favorites.save with {id:data.id,saved:false}"><RcIconHeart class="w-5 h-5" /></RcButton>
+          </Row>
+        </Fill>
+      </ReferenceGallery>
       <Column class="px-5 gap-3">
-        <Text bind-text="data.title" class="font-title font-bold text-center" />
-        <Text bind-text="data.location" class="font-body text-secondary text-center" />
-        <Text bind-text="data.rating" class="font-headline text-center" />
-        <Row class="gap-2 justify-center">
-          <Text text="+$40 Airbnb credit" class="bg-muted text-accent rounded-md p-2 font-caption" />
-          <Text text="Free cancellation options" class="bg-muted text-secondary rounded-md p-2 font-caption" />
-        </Row>
-        <Text bind-text="data.summary" class="font-body text-secondary text-center" />
+        <Text bind-text="data.title" class="font-rc-h1 font-bold text-center" />
+        <Text bind-text="data.location" class="font-rc-body text-rc-muted-foreground text-center" />
+        <Text bind-text="data.rating" class="font-rc-title text-center" />
+        <Row class="justify-center gap-2"><RcBadge bind-label="data.ui.credit" variant="secondary" class="bg-rc-success-surface text-success" /><RcBadge bind-label="data.ui.cancellation" variant="secondary" /></Row>
+        <Text bind-text="data.summary" class="font-rc-body text-rc-muted-foreground text-center" />
+        <RcSeparator />
+        <Text bind-text="data.copy.amenities" class="font-rc-title font-semibold" />
+        <For each="amenity" in="data.amenities" key="amenity.id"><Row class="gap-3 items-center"><RcIconCheck class="w-5 h-5" /><Text bind-text="amenity.label" class="font-rc-body flex-1" /></Row></For>
+        <RcSeparator />
+        <RcCard class="gap-2"><Text bind-text="data.copy.reviews" class="font-rc-title font-semibold" /><Text bind-text="data.copy.reviewQuote" class="font-rc-body" /><Text bind-text="data.copy.reviewAuthor" class="font-rc-small text-rc-muted-foreground" /></RcCard>
+        <Text bind-text="data.aboutTitle" class="font-rc-title font-semibold" /><Text bind-text="data.about" class="font-rc-body" />
+        <RcAccordion model="policy" bind-items="data.policies" />
       </Column>
-      <Divider />
-      <Column class="px-5 gap-3">
-        <Text text="What this place offers" class="font-headline" />
-        <Text text="♨  Year-round outdoor pool" class="font-body" />
-        <IconLabel title="Near skiing at Palisades Tahoe" symbol="ski" />
-        <Text text="✓  Kitchenettes in every unit" class="font-body" />
-        <Text text="⌁  Wifi and free parking" class="font-body" />
-      </Column>
-      <Divider />
-      <Column class="px-5 gap-3">
-        <Text text="Nov 6 – 8" class="font-headline" />
-        <Text text="1 guest · 2 nights" class="font-body text-secondary" />
-        <Text text="Selected by hotel" class="font-headline" />
-        <Text text="1 double bed · 2 guests · Free cancellation" class="font-body text-secondary" />
-      </Column>
-      <Divider />
-      <Column class="px-5 gap-3">
-        <Text text="★ 5.0 · 3 reviews" class="font-headline" />
-        <Text text="“Clean and cozy rooms. Check-in was easy and it’s in a great location. We would recommend staying here!”" class="font-body" />
-        <Text text="— Louisa · 1 week ago" class="font-callout text-secondary" />
-      </Column>
-      <Divider />
-      <Column class="px-5 gap-3">
-        <Text bind-text="data.aboutTitle" class="font-headline" />
-        <Text bind-text="data.about" class="font-body" />
-      </Column>
+    </Column></Scroll>
+    <Column class="bg-rc-background border border-rc-border px-5 py-3 gap-2">
+      <Text bind-text="data.ui.credit" class="font-rc-small text-success" />
+      <Row class="gap-3 items-center"><Column class="flex-1 gap-1"><Text bind-text="data.booking.price" class="font-rc-title font-bold" /><Text bind-text="data.booking.note" class="font-caption text-rc-muted-foreground" /></Column><RcButton bind-label="data.ui.chooseRoom" class="rounded-full h-12 px-5" on-press="set bookingState to {open:true,generation:bookingState.generation+1}" /></Row>
     </Column>
-  </Scroll>
-  <BookingBar bind-price="data.price" note="For 2 nights · Nov 6 – 8" action="Choose room"
-              credit="Get $40 in Airbnb credit" on-press="navigate 'room'" />
-</Column>
+    <AirbnbBooking bind-key="bookingState.generation" model="bookingState.open" bind-id="data.id" bind-kind="data.kind" bind-title="data.title" bind-ui="data.ui" bind-booking="data.booking" />
+    <RcDialog model="shareOpen" bind-title="data.ui.shareTitle" bind-description="data.ui.shareDescription"><Text bind-text="data.shareURL" class="font-rc-small text-rc-accent-foreground" /><RcButton bind-label="data.ui.done" on-press="set shareOpen to false" /></RcDialog>
+  </Column>
+</ReferenceTheme>

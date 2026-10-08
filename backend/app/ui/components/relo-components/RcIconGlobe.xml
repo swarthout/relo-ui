@@ -1,0 +1,3 @@
+<Component name="RcIconGlobe" props="label=null, strokeWidth=2">
+  <Icon bind-paths="[&quot;M22 12A10 10 0 1 0 2 12A10 10 0 1 0 22 12Z&quot;,&quot;M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20&quot;,&quot;M2 12h20&quot;]" bind-viewBox="[0,0,24,24]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6" />
+</Component>

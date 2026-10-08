@@ -1,50 +1,70 @@
-<Column class="fill bg-background">
-  <SteamChrome mode="header" back="true" on-back="dismiss" on-search="emit search" on-menu="emit menu" />
-  <Scroll class="flex-1">
-    <Column class="gap-5 pb-8 bg-background">
-      <SteamMedia bind-items="data.media" />
-      <Column class="px-4 gap-2">
-        <Text bind-text="data.game.title" class="font-title font-bold" />
-        <Row class="gap-2"><Text text="Developer" class="text-secondary" /><Text bind-text="data.game.developer" class="text-accent" /></Row>
-        <Row class="gap-2"><Text text="Publisher" class="text-secondary" /><Text bind-text="data.game.publisher" class="text-accent" /></Row>
-        <Row class="gap-2"><Text text="Released" class="text-secondary" /><Text bind-text="data.game.released" /></Row>
-      </Column>
-      <Text bind-text="data.game.description" class="font-body px-4 text-secondary" />
-      <Column class="px-4 gap-2">
-        <Text text="TAGS" class="font-callout" />
-        <Row class="gap-2">
-          <Text text="Racing" class="bg-card text-accent rounded-md p-2" />
-          <Text text="Open World" class="bg-card text-accent rounded-md p-2" />
-          <Text text="Driving" class="bg-card text-accent rounded-md p-2" />
-        </Row>
-      </Column>
-      <Column class="px-4 gap-2">
-        <Text text="REVIEWS" class="font-callout" />
-        <Column class="bg-card rounded-md p-3 gap-1">
-          <Text text="ENGLISH REVIEWS  Very Positive (83% of 42,629)" class="text-accent font-callout" />
-          <Text text="RECENT:  Mixed (56% of 3,698)" class="text-secondary font-callout" />
+<ReferenceTheme bind-tokens="data.theme" class="fill">
+  <Column state="{searchOpen:false,cartState:{open:false,generation:0,snapshot:{cart:[],total:'',revision:0}},policy:null,searchBusy:false,searchState:{items:[],searched:false,error:null}}" class="fill">
+    <SteamHeader bind-ui="data.ui" bind-back="true" on-back="dismiss" on-search="set searchOpen to true" on-cart="call demo.snapshot with {} into result; set cartState to {open:true,generation:cartState.generation+1,snapshot:result}" />
+    <Scroll class="flex-1">
+      <Column class="gap-5 pb-6">
+        <ReferenceGallery bind-items="data.media" bind-ui="data.ui" bind-thumbnails="true" />
+        <Column class="px-3 gap-3">
+          <Text bind-text="data.game.title" class="font-rc-h1 font-bold" />
+          <Row class="gap-2">
+            <Text bind-text="data.ui.developer" class="text-rc-muted-foreground" />
+            <Text bind-text="data.game.developer" class="text-rc-accent-foreground flex-1" />
+          </Row>
+          <Row class="gap-2">
+            <Text bind-text="data.ui.publisher" class="text-rc-muted-foreground" />
+            <Text bind-text="data.game.publisher" class="text-rc-accent-foreground flex-1" />
+          </Row>
+          <Row class="gap-2">
+            <Text bind-text="data.ui.released" class="text-rc-muted-foreground" />
+            <Text bind-text="data.game.released" class="flex-1" />
+          </Row>
+          <Text bind-text="data.game.description" class="font-rc-body text-rc-muted-foreground" />
+          <Text bind-text="data.ui.tags" class="font-rc-small" />
+          <Row class="gap-2">
+            <For each="tag" in="data.tags" key="tag.id">
+              <RcBadge bind-label="tag.label" variant="secondary" />
+            </For>
+          </Row>
+          <Text bind-text="data.ui.reviews" class="font-rc-small" />
+          <RcCard class="gap-2 p-3">
+            <For each="review" in="data.reviews" key="review.id">
+              <Column class="gap-1">
+                <Text bind-text="review.label" class="font-caption text-rc-muted-foreground" />
+                <Text bind-text="review.summary" class="font-rc-small text-rc-accent-foreground" />
+              </Column>
+            </For>
+          </RcCard>
+          <RcButton if="not (host.favorites[data.game.id] ?? {saved:false}).saved" bind-label="data.ui.addWishlist" variant="secondary" class="h-11" on-press="call favorites.save with {id:data.game.id,saved:true}">
+            <RcIconPlus class="w-5 h-5" />
+            <Text bind-text="data.ui.addWishlist" />
+          </RcButton>
+          <RcButton if="(host.favorites[data.game.id] ?? {saved:false}).saved" bind-label="data.ui.removeWishlist" variant="secondary" class="h-11" on-press="call favorites.save with {id:data.game.id,saved:false}">
+            <RcIconCheck class="w-5 h-5" />
+            <Text bind-text="data.ui.removeWishlist" />
+          </RcButton>
+          <RcCard class="gap-3 p-3">
+            <Text bind-text="data.ui.buyPrefix + data.game.title" class="font-rc-title font-bold" />
+            <Row class="gap-2 items-center">
+              <RcBadge bind-label="data.game.discount" class="rounded-none" />
+              <Text bind-text="data.game.oldPrice" class="line-through text-rc-muted-foreground font-rc-small" />
+              <Text bind-text="data.game.price" class="font-rc-title flex-1" />
+            </Row>
+            <RcButton if="not data.owned" bind-label="data.ui.addCart" class="h-11" on-press="call demo.cart with {id:data.game.id,operation:'add'} into result; set cartState to {open:true,generation:cartState.generation+1,snapshot:result}" />
+            <RcBadge if="data.owned" bind-label="data.ui.inLibrary" variant="secondary" />
+          </RcCard>
+          <Text bind-text="data.ui.features" class="font-rc-small" />
+          <For each="feature" in="data.features" key="feature.id">
+            <Row class="bg-rc-secondary p-3 gap-3 items-center">
+              <RcIconCheck class="w-5 h-5 text-rc-accent-foreground" />
+              <Text bind-text="feature.label" class="text-rc-accent-foreground" />
+            </Row>
+          </For>
+          <RcAccordion model="policy" bind-items="data.policies" />
         </Column>
       </Column>
-      <Column class="px-4">
-        <Button if="not (host.favorites[data.game.id] ?? {saved: false}).saved" title="Add to your wishlist" class="bg-card text-accent rounded-md" on-press="call favorites.save with {id: data.game.id, saved: true}" />
-        <Button if="(host.favorites[data.game.id] ?? {saved: false}).saved" title="On your wishlist ✓" class="bg-card text-accent rounded-md" on-press="call favorites.save with {id: data.game.id, saved: false}" />
-      </Column>
-      <SteamPurchase bind-game="data.game" on-cart="navigate 'cart' with event" />
-      <Text text="Content For This Game" class="font-headline px-4" />
-      <Column class="px-4 gap-1">
-        <Text text="Premium Upgrade                         -20%  $47.99" class="bg-card p-3 text-secondary" />
-        <Text text="Welcome Pack                             -20%  $3.99" class="bg-card p-3 text-secondary" />
-        <Text text="Car Pass                                       -20%  $23.99" class="bg-card p-3 text-secondary" />
-      </Column>
-      <Text text="FEATURES" class="font-callout px-4" />
-      <Column class="px-4 gap-1">
-        <Text text="◉   Single-player" class="bg-card text-accent p-3" />
-        <Text text="◉   Online PvP" class="bg-card text-accent p-3" />
-        <Text text="◉   Online Co-op" class="bg-card text-accent p-3" />
-        <Text text="✦   Steam Achievements" class="bg-card text-accent p-3" />
-        <Text text="▣   Steam Trading Cards" class="bg-card text-accent p-3" />
-      </Column>
-    </Column>
-  </Scroll>
-  <SteamChrome mode="tabs" on-store="navigate 'home'" on-community="emit tab with 'community'" on-menu="emit menu" />
-</Column>
+    </Scroll>
+    <RcButton bind-label="data.ui.store" variant="ghost" on-press="dismiss" />
+    <SteamSearch model="searchOpen" bind-ui="data.ui" bind-categories="data.categories" bind-results="searchState.items" bind-searched="searchState.searched" bind-error="searchState.error" bind-busy="searchBusy" on-search.busy="searchBusy" on-search="try call demo.search with event into result; set searchState to {items:result.items,searched:true,error:null} catch failure set searchState to {items:[],searched:true,error:failure} end" />
+    <SteamCart bind-key="cartState.generation" model="cartState.open" bind-ui="data.ui" bind-snapshot="cartState.snapshot" on-updated="if event.revision &gt;= cartState.snapshot.revision then set cartState.snapshot to event end" on-purchased="call demo.refresh with {}; call demo.snapshot with {} into result; set cartState.snapshot to result" />
+  </Column>
+</ReferenceTheme>

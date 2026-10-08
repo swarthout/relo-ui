@@ -1,13 +1,13 @@
-<Component name="SteamGameCard" props="game,mode">
-  <Pressable bind-label="props.game.title" class="bg-card rounded-sm" on-press="emit selected with {id: props.game.id}">
-    <Column>
-      <Image bind-source="props.game.image" bind-label="props.game.title" fit="cover" class="w-58 h-39" />
-      <Text bind-text="props.game.title" class="font-callout font-bold text-foreground px-2" maxLines="1" />
-      <Row class="gap-2 items-center bg-muted">
-        <Text bind-text="props.game.discount" class="bg-success text-on-success font-callout font-bold p-1" />
-        <Text bind-text="props.game.oldPrice" class="text-secondary line-through font-caption" />
-        <Text bind-text="props.game.price" class="text-foreground font-caption" />
+<Component name="SteamGameCard" props="game,featured=false">
+  <RcButton bind-label="props.game.title" variant="ghost" class="p-0 w-58 h-52 rounded-rc-md" on-press="emit selected with {id:props.game.id}">
+    <RcCard class="p-0 gap-0 border-0 rounded-rc-md">
+      <Image bind-source="props.game.image" bind-label="props.game.title" fit="cover" class="w-58 h-36" />
+      <Text bind-text="props.game.title" class="font-rc-small font-bold px-2 py-1" maxLines="1" />
+      <Row class="gap-2 items-center bg-rc-photo-counter">
+        <RcBadge bind-label="props.game.discount" class="rounded-none" />
+        <Text bind-text="props.game.oldPrice" class="text-rc-muted-foreground line-through font-caption" />
+        <Text bind-text="props.game.price" class="text-rc-on-photo font-rc-small" />
       </Row>
-    </Column>
-  </Pressable>
+    </RcCard>
+  </RcButton>
 </Component>

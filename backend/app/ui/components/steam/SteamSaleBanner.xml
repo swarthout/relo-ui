@@ -1,10 +1,9 @@
-<Component name="SteamSaleBanner">
-  <Overlay class="h-65">
-    <Image source="http://127.0.0.1:8080/images/steam/forest.jpg" label="Autumn forest" fit="cover" class="w-full h-65" />
-    <Column class="h-65 p-6 justify-between">
-      <Text text="STEAM" class="font-headline font-bold text-foreground" />
-      <Text text="AUTUMN SALE" class="font-large-title font-bold text-warning" />
-      <Text text="NEW DEALS EVERY DAY" class="font-headline font-bold text-foreground" />
+<Component name="SteamSaleBanner" props="title,note,image">
+  <Overlay class="h-64">
+    <Image bind-source="props.image" bind-label="props.title" fit="cover" class="w-full h-64" />
+    <Column class="w-full h-64 bg-rc-sale-panel p-5 gap-3 justify-center">
+      <Text bind-text="props.title" class="font-rc-sale font-bold text-rc-sale-ink" />
+      <Text bind-text="props.note" class="font-rc-small font-bold text-rc-sale-ink" />
     </Column>
   </Overlay>
 </Component>

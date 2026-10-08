@@ -1,26 +1,50 @@
-<Column class="fill bg-background">
-  <SteamChrome mode="header" on-search="emit search" on-menu="emit menu" />
-  <Scroll class="flex-1">
-    <Column class="gap-5 pb-6 bg-background">
-      <SteamSaleBanner />
-      <SteamShelf mode="featured" bind-items="data.featured" on-selected="navigate 'game' with event" />
-      <Column class="px-4 gap-1">
-        <Text text="Featured Deep Discounts" class="font-headline font-bold" />
-        <Text text="Especially great deals on some of the all-time greats" class="font-callout text-secondary" />
+<ReferenceTheme bind-tokens="data.theme" class="fill">
+  <Column state="{tab:'store',searchOpen:false,cartState:{open:false,generation:0,snapshot:{cart:[],total:'',revision:0}},searchBusy:false,searchState:{items:[],searched:false,error:null}}" class="fill">
+    <SteamHeader bind-ui="data.ui" on-search="set searchOpen to true" on-cart="call demo.snapshot with {} into result; set cartState to {open:true,generation:cartState.generation+1,snapshot:result}" />
+    <Scroll class="flex-1">
+      <Column class="gap-5 pb-6">
+        <Column if="tab == 'store'" class="gap-5">
+          <SteamSaleBanner bind-title="data.copy.saleTitle" bind-note="data.copy.saleNote" bind-image="data.saleImage" />
+          <SteamShelf bind-items="data.featured" on-selected="navigate 'game' with event" />
+          <Column class="px-3 gap-1">
+            <Text bind-text="data.copy.deepTitle" class="font-rc-title font-bold" />
+            <Text bind-text="data.copy.deepNote" class="font-rc-small text-rc-muted-foreground" />
+          </Column>
+          <SteamShelf bind-items="data.discounts" on-selected="navigate 'game' with event" />
+          <Column class="px-3 gap-1">
+            <Text bind-text="data.copy.recommendedTitle" class="font-rc-title font-bold" />
+            <Text bind-text="data.copy.recommendedNote" class="font-rc-small text-rc-muted-foreground" />
+          </Column>
+          <SteamShelf bind-items="data.recommended" on-selected="navigate 'game' with event" />
+          <Column class="px-3 gap-3">
+            <RcButton bind-label="data.copy.queue" variant="secondary" class="h-11" on-press="navigate 'game' with {id:data.recommended[0].id}" />
+            <Text bind-text="data.copy.browse" class="font-rc-title font-bold" />
+            <For each="category" in="data.categories" key="category.id">
+              <RcButton bind-label="category.label" variant="secondary" on-press="set searchOpen to true" />
+            </For>
+          </Column>
+        </Column>
+        <Column if="tab != 'store'" class="px-3 py-3 gap-3">
+          <Text if="tab == 'wishlist'" bind-text="data.copy.wishlistTitle" class="font-rc-h1 font-bold" />
+          <Text if="tab == 'library'" bind-text="data.copy.libraryTitle" class="font-rc-h1 font-bold" />
+          <Text if="tab == 'wishlist' and data.wishlist == []" bind-text="data.ui.emptySaved" />
+          <Text if="tab == 'library' and data.library == []" bind-text="data.ui.emptyLibrary" />
+          <For each="game" in="{wishlist:data.wishlist,library:data.library}[tab]" key="game.id">
+            <RcButton bind-label="game.title" variant="ghost" class="h-24 p-0" on-press="navigate 'game' with {id:game.id}">
+              <Row class="gap-3 items-center">
+                <Image bind-source="game.image" bind-label="game.title" fit="cover" class="w-28 h-24" />
+                <Column class="flex-1 gap-1">
+                  <Text bind-text="game.title" class="font-rc-body font-bold" />
+                  <Text bind-text="game.price" class="text-rc-accent-foreground" />
+                </Column>
+              </Row>
+            </RcButton>
+          </For>
+        </Column>
       </Column>
-      <SteamShelf mode="deals" bind-items="data.discounts" on-selected="navigate 'game' with event" />
-      <Column class="px-4 gap-1">
-        <Text text="Recommended Based on the Games You Play" class="font-headline font-bold" />
-        <Text text="Discover something new for your library" class="font-callout text-secondary" />
-      </Column>
-      <SteamShelf mode="recommended" bind-items="data.recommended" on-selected="navigate 'game' with event" />
-      <Column class="px-4"><Button title="Explore your discovery queue  →" class="bg-muted rounded-card text-left" on-press="navigate 'game' with {id: 'forza'}" /></Column>
-      <Text text="Browse by Category" class="font-headline font-bold px-4" />
-      <Row class="gap-3 px-4">
-        <Button title="FREE TO PLAY" class="flex-1 bg-card rounded-card" on-press="navigate 'game' with {id: 'stellar'}" />
-        <Button title="RACING" class="flex-1 bg-card rounded-card" on-press="navigate 'game' with {id: 'forza'}" />
-      </Row>
-    </Column>
-  </Scroll>
-  <SteamChrome mode="tabs" on-store="emit tab with 'store'" on-community="emit tab with 'community'" on-menu="emit menu" />
-</Column>
+    </Scroll>
+    <SteamTabs model="tab" bind-ui="data.ui" on-change="call demo.refresh with {}" />
+    <SteamSearch model="searchOpen" bind-ui="data.ui" bind-categories="data.categories" bind-results="searchState.items" bind-searched="searchState.searched" bind-error="searchState.error" bind-busy="searchBusy" on-search.busy="searchBusy" on-search="try call demo.search with event into result; set searchState to {items:result.items,searched:true,error:null} catch failure set searchState to {items:[],searched:true,error:failure} end" />
+    <SteamCart bind-key="cartState.generation" model="cartState.open" bind-ui="data.ui" bind-snapshot="cartState.snapshot" on-updated="if event.revision &gt;= cartState.snapshot.revision then set cartState.snapshot to event end" on-purchased="call demo.refresh with {}; call demo.snapshot with {} into result; set cartState.snapshot to result" />
+  </Column>
+</ReferenceTheme>
