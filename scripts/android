@@ -24,6 +24,10 @@ case "$command" in
   gradle) gradle "$@" ;;
   devices) adb devices -l ;;
   backend-start)
+    if [[ "$(uname -s)" == Darwin ]]; then
+      "$RELO_ROOT/scripts/ios" backend-start
+      exit
+    fi
     if ! systemctl --user is-active --quiet relo-demo-backend; then
       systemd-run --user --quiet --collect --unit=relo-demo-backend \
         --working-directory="$RELO_ROOT" \
@@ -42,7 +46,10 @@ for attempt in range(50):
         time.sleep(.1)
 PY
     ;;
-  backend-stop) systemctl --user stop relo-demo-backend ;;
+  backend-stop)
+    if [[ "$(uname -s)" == Darwin ]]; then "$RELO_ROOT/scripts/ios" backend-stop
+    else systemctl --user stop relo-demo-backend; fi
+    ;;
   examples)
     "$0" backend-start
     adb_device reverse tcp:8080 tcp:8080
@@ -79,23 +86,52 @@ PY
       if [[ "${1:-}" == '--window' ]]; then window=(); shift; fi
       # The chat shell cleans up child processes when a command finishes.
       # A user service owns the emulator across separate build/ADB commands.
-      env_args=()
-      for name in ANDROID_HOME ANDROID_USER_HOME ANDROID_AVD_HOME JAVA_HOME DISPLAY WAYLAND_DISPLAY XAUTHORITY; do
-        if [[ -v "$name" ]]; then env_args+=(--setenv="$name=${!name}"); fi
-      done
-      systemd-run --user --quiet --collect --unit="relo-emulator-$port" \
-        --working-directory="$RELO_ROOT" "${env_args[@]}" \
-        --property="StandardOutput=append:$RELO_ROOT/artifacts/android/$avd.log" \
-        --property="StandardError=append:$RELO_ROOT/artifacts/android/$avd.log" \
-        "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port "$port" \
-        -no-audio -no-boot-anim -gpu software -no-snapshot "${window[@]}" "$@"
+      if [[ "$(uname -s)" == Darwin ]]; then
+        plist="$HOME/Library/LaunchAgents/com.reloui.android-emulator-$port.plist"
+        mkdir -p "$(dirname "$plist")"
+        RELO_AVD="$avd" RELO_PORT="$port" RELO_PLIST="$plist" \
+          RELO_WINDOW="${window[*]:-}" python3 - "$@" <<'PY'
+import os, plistlib, sys
+root = os.environ['RELO_ROOT']
+port = os.environ['RELO_PORT']
+args = [os.path.join(os.environ['ANDROID_HOME'], 'emulator', 'emulator'),
+        '-avd', os.environ['RELO_AVD'], '-port', port,
+        '-no-audio', '-no-boot-anim', '-gpu', 'software', '-no-snapshot']
+if os.environ['RELO_WINDOW']:
+    args.extend(os.environ['RELO_WINDOW'].split())
+args.extend(sys.argv[1:])
+data = {'Label': 'com.reloui.android-emulator-' + port,
+        'ProgramArguments': args, 'WorkingDirectory': root, 'RunAtLoad': True,
+        'EnvironmentVariables': {name: os.environ[name] for name in
+                                 ('ANDROID_HOME', 'ANDROID_USER_HOME', 'ANDROID_AVD_HOME')},
+        'StandardOutPath': os.path.join(root, 'artifacts/android', os.environ['RELO_AVD'] + '.log'),
+        'StandardErrorPath': os.path.join(root, 'artifacts/android', os.environ['RELO_AVD'] + '.log')}
+with open(os.environ['RELO_PLIST'], 'wb') as file:
+    plistlib.dump(data, file)
+PY
+        launchctl bootout "gui/$UID/com.reloui.android-emulator-$port" >/dev/null 2>&1 || true
+        launchctl bootstrap "gui/$UID" "$plist"
+      else
+        env_args=()
+        for name in ANDROID_HOME ANDROID_USER_HOME ANDROID_AVD_HOME JAVA_HOME DISPLAY WAYLAND_DISPLAY XAUTHORITY; do
+          if [[ -n "${!name-}" ]]; then env_args+=(--setenv="$name=${!name}"); fi
+        done
+        systemd-run --user --quiet --collect --unit="relo-emulator-$port" \
+          --working-directory="$RELO_ROOT" "${env_args[@]}" \
+          --property="StandardOutput=append:$RELO_ROOT/artifacts/android/$avd.log" \
+          --property="StandardError=append:$RELO_ROOT/artifacts/android/$avd.log" \
+          "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port "$port" \
+          -no-audio -no-boot-anim -gpu software -no-snapshot "${window[@]}" "$@"
+      fi
     fi
     "$0" wait
     ;;
   wait)
-    timeout 240 bash -c '
-      until [[ "$(adb -s "$1" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 2; done
-    ' _ "$serial"
+    deadline=$((SECONDS + 240))
+    until [[ "$(adb_device shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+      if (( SECONDS >= deadline )); then echo "$serial did not boot within 240 seconds." >&2; exit 1; fi
+      sleep 2
+    done
     adb_device shell input keyevent KEYCODE_WAKEUP
     adb_device shell wm dismiss-keyguard
     echo "$serial is ready."
@@ -131,7 +167,7 @@ PY
   help)
     cat <<'HELP'
 Usage: scripts/android <command>
-  doctor                      Check JDK, SDK, KVM, AVDs and devices
+  doctor                      Check JDK, SDK, acceleration, AVDs and devices
   build | test | lint | release
   examples | examples-test | examples-screenshots | backend-start | backend-stop | package
   start [relo-api36|relo-api24] [--window]

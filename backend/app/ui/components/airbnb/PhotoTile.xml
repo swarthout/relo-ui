@@ -1,0 +1,8 @@
+<Component name="PhotoTile" props="item">
+  <Pressable bind-label="props.item.title" class="w-32 h-40" on-press="emit selected with {id: props.item.id}">
+    <Column class="gap-1">
+      <Image bind-source="props.item.image" bind-label="props.item.title" fit="cover" class="w-32 h-32 rounded-2xl" />
+      <Text bind-text="props.item.title" class="font-callout font-semibold" maxLines="1" />
+    </Column>
+  </Pressable>
+</Component>

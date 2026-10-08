@@ -1,0 +1,31 @@
+<Column class="fill bg-background">
+  <Scroll class="flex-1">
+    <Column class="gap-5 pb-6">
+      <PhotoCarousel mode="hero" bind-items="data.photos" />
+      <Column class="px-5 gap-3">
+        <Text bind-text="data.title" class="font-title font-bold text-center" />
+        <Text bind-text="data.summary" class="font-body text-secondary text-center" />
+        <Text text="Tickets only · ★ 4.59 · 141 ratings" class="font-callout font-semibold text-center" />
+        <Text text="Free cancellation" class="bg-muted text-secondary rounded-md p-2 text-center" />
+      </Column>
+      <Divider />
+      <Column class="px-5 gap-3">
+        <Text text="Rockefeller Center" class="font-headline" />
+        <Text text="New York’s historic landmark" class="font-body text-secondary" />
+        <Text text="New York · United States" class="font-body" />
+      </Column>
+      <Divider />
+      <Column class="px-5 gap-4">
+        <Text text="Attraction highlights" class="font-headline" />
+        <Text text="①  Get your tickets within 24 hours" class="font-body font-semibold" />
+        <Text text="We’ll send your entry tickets within 24 hours of booking." class="font-body text-secondary" />
+        <Text text="②  Enter the Rockefeller Center" class="font-body font-semibold" />
+        <Text text="Arrive and show your tickets for hassle-free admission." class="font-body text-secondary" />
+        <Text text="③  Explore the Welcome Gallery" class="font-body font-semibold" />
+        <Text text="Admire the dynamic model of the campus before the views upstairs." class="font-body text-secondary" />
+      </Column>
+    </Column>
+  </Scroll>
+  <BookingBar price="From $43 / guest" note="Free cancellation" action="Get tickets"
+              on-press="navigate 'tickets'" />
+</Column>

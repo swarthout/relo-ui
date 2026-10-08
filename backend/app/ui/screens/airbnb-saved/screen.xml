@@ -1,0 +1,24 @@
+<Column class="fill bg-background">
+  <Column class="p-5 gap-2">
+    <Text text="Wishlists" class="font-title font-bold" />
+    <Text text="Places and experiences you’ve saved" class="font-body text-secondary" />
+  </Column>
+  <Scroll class="flex-1">
+    <Column class="gap-5 pb-6">
+      <Text text="Saved stays" class="font-headline px-5" />
+      <Text if="data.stays == []" text="Tap a heart on any stay to save it here." class="font-body text-secondary px-5" />
+      <PhotoCarousel if="data.stays != []" mode="cards" bind-items="data.stays" on-selected="navigate 'stay' with event"
+                     on-favorite="call favorites.save with event" />
+      <Text text="Saved experiences" class="font-headline px-5" />
+      <Text if="data.activities == []" text="Tap a heart on an experience to save it here." class="font-body text-secondary px-5" />
+      <PhotoCarousel if="data.activities != []" mode="cards" bind-items="data.activities" on-selected="navigate 'activity' with event"
+                     on-favorite="call favorites.save with event" />
+    </Column>
+  </Scroll>
+  <Divider />
+  <Row class="justify-around bg-surface px-3 py-2">
+    <IconAction title="Explore" symbol="search" variant="tab" on-press="navigate 'explore'" />
+    <IconAction title="Wishlists" symbol="heart" variant="tab" selected="true" on-press="emit tab with 'saved'" />
+    <IconAction title="Trips" symbol="suitcase" variant="tab" on-press="navigate 'trips'" />
+  </Row>
+</Column>

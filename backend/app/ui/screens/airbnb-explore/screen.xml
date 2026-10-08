@@ -1,0 +1,44 @@
+<Column class="fill bg-background">
+  <Scroll class="flex-1">
+    <Column class="gap-5 pb-6">
+      <Column class="gap-2 p-4 bg-muted">
+        <IconAction title="Start your search" symbol="search" variant="search" on-press="navigate 'search'" />
+        <Row class="gap-2">
+          <Button title="All" class="w-20 shrink-0 bg-surface border rounded-full shadow-sm" on-press="emit category with 'all'" />
+          <Button title="Homes" class="w-24 shrink-0 bg-surface border rounded-full shadow-sm" on-press="emit category with 'homes'" />
+          <Button title="Experiences" class="w-36 shrink-0 bg-surface border rounded-full shadow-sm" on-press="navigate 'activity'" />
+        </Row>
+      </Column>
+      <Column class="px-5 gap-2">
+        <Text text="Your next trip" class="font-headline" />
+        <Text text="New York City · Oct 3 – Nov 7 · 2 guests" class="font-callout text-secondary" />
+      </Column>
+      <Column class="gap-2">
+        <Text text="Explore experiences in New York City" class="font-headline px-5" />
+        <PhotoCarousel mode="tiles" bind-items="data.categories" on-selected="navigate 'activity' with event" />
+      </Column>
+      <Button title="Get tickets to New York City’s top attractions  →" class="bg-muted rounded-2xl text-left" on-press="navigate 'activity'" />
+      <Column class="gap-2">
+        <Text text="Popular experiences in New York City" class="font-headline px-5" />
+        <PhotoCarousel mode="cards" bind-items="data.activities" on-selected="navigate 'activity' with event"
+                       on-favorite="call favorites.save with event" />
+      </Column>
+      <Column class="gap-2">
+        <Text text="Stay in Sunnyside–Tahoe City" class="font-headline px-5" />
+        <PhotoCarousel mode="cards" bind-items="data.stays" on-selected="navigate 'stay' with event"
+                       on-favorite="call favorites.save with event" />
+      </Column>
+      <Column class="gap-2">
+        <Text text="Check out homes in Banff" class="font-headline px-5" />
+        <PhotoCarousel mode="cards" bind-items="data.banff" on-selected="navigate 'stay' with event"
+                       on-favorite="call favorites.save with event" />
+      </Column>
+    </Column>
+  </Scroll>
+  <Divider />
+  <Row class="justify-around bg-surface px-3 py-2">
+    <IconAction title="Explore" symbol="search" variant="tab" selected="true" on-press="emit tab with 'explore'" />
+    <IconAction title="Wishlists" symbol="heart" variant="tab" on-press="navigate 'saved'" />
+    <IconAction title="Trips" symbol="suitcase" variant="tab" on-press="navigate 'trips'" />
+  </Row>
+</Column>

@@ -1,0 +1,18 @@
+<Component name="IconAction" props="title,symbol,variant,selected=false">
+  <Column>
+    <Pressable if="props.variant == 'search'" bind-label="props.title" class="w-full bg-surface border rounded-full shadow-sm px-4 py-3" on-press="emit press">
+      <Row class="gap-3 items-center">
+        <Icon bind-name="props.symbol" class="w-5 h-5" />
+        <Text bind-text="props.title" class="font-body font-medium" />
+      </Row>
+    </Pressable>
+    <Pressable if="props.variant == 'tab'" bind-label="props.title" class="px-3 py-2" on-press="emit press">
+      <Column class="gap-1 items-center">
+        <Icon if="props.selected == 'true'" bind-name="props.symbol" class="w-6 h-6 text-foreground" />
+        <Icon if="props.selected != 'true'" bind-name="props.symbol" class="w-6 h-6 text-secondary" />
+        <Text if="props.selected == 'true'" bind-text="props.title" class="font-caption text-foreground font-semibold" />
+        <Text if="props.selected != 'true'" bind-text="props.title" class="font-caption text-secondary" />
+      </Column>
+    </Pressable>
+  </Column>
+</Component>

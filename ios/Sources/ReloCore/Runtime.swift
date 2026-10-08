@@ -100,7 +100,8 @@ let builtinContracts: [String: BuiltinContract] = [
     "Row": .init(props: commonProps, required: [], events: [], commands: []),
     "Column": .init(props: commonProps, required: [], events: [], commands: []),
     "Overlay": .init(props: commonProps, required: [], events: [], commands: []),
-    "Scroll": .init(props: commonProps.merging(["axis":"string"], uniquingKeysWith: {_,b in b}), required: [], events: [], commands: ["scrollTo"]),
+    "Pressable": .init(props: commonProps, required: ["label"], events: ["press"], commands: []),
+    "Scroll": .init(props: commonProps.merging(["axis":"string","paging":"boolean","page":"nonnegativeInteger"], uniquingKeysWith: {_,b in b}), required: [], events: ["pageChange"], commands: ["scrollTo"]),
     "List": .init(props: commonProps.merging(["items":"list"], uniquingKeysWith: {_,b in b}), required: ["items"], events: [], commands: []),
     "Text": .init(props: commonProps.merging(["text":"string","maxLines":"integer"], uniquingKeysWith: {_,b in b}), required: ["text"], events: [], commands: []),
     "Button": .init(props: commonProps.merging(["title":"string"], uniquingKeysWith: {_,b in b}), required: ["title"], events: ["press"], commands: []),
@@ -110,6 +111,7 @@ let builtinContracts: [String: BuiltinContract] = [
     "Progress": .init(props: commonProps, required: [], events: [], commands: []),
     "Divider": .init(props: commonProps, required: [], events: [], commands: []),
     "Image": .init(props: commonProps.merging(["source":"string","fit":"string"], uniquingKeysWith: {_,b in b}), required: ["source"], events: [], commands: []),
+    "Icon": .init(props: commonProps.merging(["name":"string"], uniquingKeysWith: {_,b in b}), required: ["name"], events: [], commands: []),
 ]
 
 func validateBuiltin(_ tag: String, _ props: [String: PropValue]) throws -> [String: JSONValue] {
@@ -121,13 +123,14 @@ func validateBuiltin(_ tag: String, _ props: [String: PropValue]) throws -> [Str
         var value = prop.value
         if prop.literal, type == "boolean" {
             guard let string = value.string, string == "true" || string == "false" else { try fail("Expected literal boolean: \(name)") }; value = .bool(string == "true")
-        } else if prop.literal, type == "integer" {
+        } else if prop.literal, ["integer", "nonnegativeInteger"].contains(type) {
             guard let string = value.string, let number = Double(string), number.rounded() == number else { try fail("Expected integer") }; value = .number(number)
         }
         switch type {
         case "string": guard value.string != nil else { try fail("Expected string") }
         case "boolean": guard value.bool != nil else { try fail("Expected boolean") }
         case "integer": guard let number = value.number, number >= 1, number <= Double(Int32.max), number.rounded() == number else { try fail("Expected positive integer") }
+        case "nonnegativeInteger": guard let number = value.number, number >= 0, number <= Double(Int32.max), number.rounded() == number else { try fail("Expected nonnegative integer") }
         case "list": guard value.array != nil else { try fail("Expected list") }
         case "nullableString": guard value == .null || value.string != nil else { try fail("Expected nullable string") }
         default: break
@@ -138,6 +141,9 @@ func validateBuiltin(_ tag: String, _ props: [String: PropValue]) throws -> [Str
     if let type = values["contentType"]?.string, !["none","name","email","username","password","newPassword","oneTimeCode"].contains(type) { try fail("Unknown content type") }
     if ["password","newPassword"].contains(values["contentType"]?.string), values["secure"] != .bool(true) { try fail("Password fields require secure=true") }
     if let axis = values["axis"]?.string, !["vertical","horizontal"].contains(axis) { try fail("Unknown scroll axis") }
+    if tag == "Scroll", values["paging"] == .bool(true), values["axis"]?.string != "horizontal" { try fail("Paging requires horizontal Scroll") }
+    if tag == "Scroll", values["page"] != nil, values["paging"] != .bool(true) { try fail("Page requires paged Scroll") }
     if let fit = values["fit"]?.string, !["contain","cover"].contains(fit) { try fail("Unknown image fit") }
+    if tag == "Icon", let name = values["name"]?.string, !["search","heart","heart.fill","suitcase","ski","gift","tag","news","shield","bell","menu","back","more","check","star","circle","person"].contains(name) { try fail("Unknown icon") }
     return values
 }

@@ -1,0 +1,34 @@
+{
+  "game": {
+    "id": "forza",
+    "title": "Forza Horizon 6",
+    "developer": "Playground Games",
+    "publisher": "Xbox Game Studios",
+    "released": "May 18, 2026",
+    "description": "Discover breathtaking landscapes, hundreds of remarkable cars, and an open-world driving adventure built for the road ahead.",
+    "image": "http://127.0.0.1:8080/images/steam/racer.jpg",
+    "discount": "-20%",
+    "oldPrice": "$69.99",
+    "price": "$55.99"
+  },
+  "media": [
+    {
+      "id": "cover",
+      "image": "http://127.0.0.1:8080/images/steam/racer.jpg",
+      "index": 0,
+      "counter": "1 / 3"
+    },
+    {
+      "id": "road",
+      "image": "http://127.0.0.1:8080/images/steam/car-road.jpg",
+      "index": 1,
+      "counter": "2 / 3"
+    },
+    {
+      "id": "landscape",
+      "image": "http://127.0.0.1:8080/images/steam/mountains.jpg",
+      "index": 2,
+      "counter": "3 / 3"
+    }
+  ]
+}

@@ -1,13 +1,15 @@
 # ReloUI: technical design
 
-Status: implementation proposal, revision 13  
-Date: 13 September 2026  
-Scope: Android first; Android View/Jetpack Compose implementation, with UIKit/SwiftUI integration design  
+Status: implementation proposal, revision 15
+Date: 6 October 2026
+Scope: Android first; Android View/Jetpack Compose implementation, with UIKit/SwiftUI integration design
 Product: Relo; top-level Swift package/product: `ReloUI`
 
 Naming convention: the runtime entry point is `ReloUI` (formerly `RemoteUI`). Keep descriptive public types such as `RemoteDocument`, `RemoteSession`, `RemoteView`, `RemoteViewController` and `RemoteNavigation`. Brand the package/modules as `ReloUI`, `ReloCore`, `ReloUIKit` and `ReloSwiftUI`; do not add an extra UI segment to platform module names.
 
 Revision 13 adds the Android renderer alternatives, tradeoffs and recommendation in Section 20. Revision 12 changes implementation order to Android first and defers Fragment-backed custom components; the local toolchain and smoke scaffold are documented in [Android development setup](android-development.md).
+
+Revision 15 adds `Icon`, a single-child `Pressable`, a controlled zero-based `page` prop on paged horizontal `Scroll`, semantic `success`/`on-success`/`warning` colors, and `line-through` text styling. `Icon` accepts portable names validated by the contract; renderers map them to platform symbols. `Pressable` supplies one accessible press target around a composed child. `page` is a nonnegative integer valid only when horizontal paging is enabled; changes scroll to that page, clamped to the available range, and settled user scrolling still emits `pageChange`. These additions let the Airbnb and Steam photo cards, galleries, and purchase panels be server-defined components. Revision 14 adds optional horizontal `Scroll` paging and a settled-page event. `paging="true"` is valid only with `axis="horizontal"`; omission keeps free scrolling. The renderer snaps to viewport-width pages and emits `pageChange` with `{index, count}` using a zero-based index when the settled page or page count changes. `scrollTo` on a paged Scroll snaps to the nearest page. A viewport resize preserves the current page where possible. Authors should use `on-pageChange.latest` when updating a page counter so a rapid second page change supersedes a pending first handler.
 
 This document specifies an embeddable server-driven native UI library. It incorporates the approved design changes: host-owned navigation, a single UIKit renderer, reusable template components, explicit state ownership, lightweight behavior scripting, registered native functionality, and convention-based document delivery. Revision 11 allows a bare rendered XML root, reserving the UI wrapper for definitions plus an explicit invocation. Template importing and bundling follow each server framework’s idioms, with Python composition in the shared-component example. It retains self-contained destination responses, HTTP caching and the Android version baseline. Resolved recommendations are removed from Section 21. It retains revision 4’s block grammar, where XML-normalized scripts need separators only between ordinary commands. The design incorporates attribute-based state, bindings and event scripts, compact component definitions, and class-based styling backed by native theme tokens. It retains implicit entry/dependencies, fixed default protocol semantics and a single host runtime.
 
@@ -308,7 +310,7 @@ In a mountable document, definitions are direct UI children only. A standalone C
 | Item | name and key; exactly one rendered root; only inside List |
 | Empty | No attributes; exactly one rendered root; only inside List |
 
-Rendered roots are native or template component elements; UI/Component/For/Slot/Fill/Item/Empty cannot replace a required single root. Structural elements do not accept state, if, show, class, model, ref or handlers; put those on a rendered container within them. Slots may occur inside conditional containers, but outlets and duplicates are still derived statically. Leaf controls (including Button, Text and editable controls) accept no children. Row/Column/Overlay accept rendered children and permitted For/Slot expansion. View accepts at most one child, Scroll exactly one; any structural expansion there must yield at most/exactly one respectively. Custom native components are leaves in v1; use a template wrapper to compose children around them.
+Rendered roots are native or template component elements; UI/Component/For/Slot/Fill/Item/Empty cannot replace a required single root. Structural elements do not accept state, if, show, class, model, ref or handlers; put those on a rendered container within them. Slots may occur inside conditional containers, but outlets and duplicates are still derived statically. Leaf controls (including Button, Text, Icon and editable controls) accept no children. Row/Column/Overlay accept rendered children and permitted For/Slot expansion. View accepts at most one child; Scroll and Pressable require exactly one. Pressable's child is visual content and Pressable owns the accessible press target. Custom native components are leaves in v1; use a template wrapper to compose children around them.
 
 On an ordinary rendered element, evaluate if in outer scope first; false skips its key/state/prop evaluation but not static dependency checks. If mounted, resolve key in outer scope, establish identity, initialize its state once, then evaluate remaining props/show/classes in that state scope. Repetition establishes the immutable item variable before evaluating its key; keys cannot read child state. Reconcile all candidate values before native commit. show and if may coexist with these rules, though a single directive is usually clearer.
 
@@ -493,12 +495,20 @@ Errors contain code, safe message and optional JSON details. Codes include inval
 | `Scroll` | `UIScrollView` with one content subtree | Axis, scroll command |
 | `Text` | `UILabel` | Text, semantic typography, wrapping |
 | `Image` | `UIImageView` | Host-resolved source, fit, accessibility label |
+| `Icon` | Platform symbol view | Validated portable name, semantic tint, explicit size, optional accessible label |
+| `Pressable` | Accessible one-child touch target | Enabled, press event, label and hint |
 | `Divider`, `Progress` | Native separator/activity indicator | Semantic appearance, accessible label |
 | `Button` | `UIButton` | Title, enabled, press event |
 | `TextField` | `UITextField` | String value, label, keyboard, content type, secure, change/submit |
 | `TextArea` | `UITextView` | String value, label, change, measured height |
 | `Toggle` | `UISwitch` plus adapter accessibility | Boolean value, label, change |
 | `List` | `UICollectionView` and item templates | Items, keys, virtualization, empty content |
+
+Portable `Icon.name` values are `search`, `heart`, `heart.fill`, `suitcase`,
+`ski`, `gift`, `tag`, `news`, `shield`, `bell`, `menu`, `back`, `more`, `check`,
+`star`, `circle`, and `person`. Authors size icons with `w-*`/`h-*` utilities
+and tint them with semantic `text-*` tokens. An unlabeled decorative icon is
+excluded from accessibility; a labeled icon is exposed as an image.
 
 All controls support `enabled` where meaningful and accessibility properties. The `show` directive retains the node and state while hiding layout and accessibility; there is no parallel hidden prop. `TextField` and `TextArea` expose `focus` and `blur`; `Scroll` exposes a bounded `scrollTo` command. Only documented commands exist. Focus requires a visible, mounted, enabled target; otherwise return an error.
 
@@ -578,6 +588,8 @@ Tokens resolve within the mounted native trait environment; never convert all co
 | border-separator | One-point separator-colored border by convention |
 | bg-accent, text-accent, text-on-accent | Interactive emphasis and its intentional foreground partner |
 | text-danger, bg-danger, text-on-danger | Error/destructive role and filled-surface foreground partner |
+| text-success, bg-success, text-on-success; text-warning | Positive actions/discounts and promotional emphasis |
+| line-through | Strikethrough for old prices and other superseded text |
 | bg-surface-disabled | Inactive control background, with a native default |
 | font-large-title/title/headline/body/callout/caption/button | Complete typography recipe, not only font size |
 | rounded-card/control/full | Host shape tokens; full is a capsule based on actual bounds |

@@ -1,0 +1,45 @@
+<Column class="fill bg-background">
+  <Scroll class="flex-1">
+    <Column class="gap-5 pb-6">
+      <PhotoCarousel mode="hero" bind-items="data.photos" />
+      <Column class="px-5 gap-3">
+        <Text bind-text="data.title" class="font-title font-bold text-center" />
+        <Text bind-text="data.location" class="font-body text-secondary text-center" />
+        <Text bind-text="data.rating" class="font-headline text-center" />
+        <Row class="gap-2 justify-center">
+          <Text text="+$40 Airbnb credit" class="bg-muted text-accent rounded-md p-2 font-caption" />
+          <Text text="Free cancellation options" class="bg-muted text-secondary rounded-md p-2 font-caption" />
+        </Row>
+        <Text bind-text="data.summary" class="font-body text-secondary text-center" />
+      </Column>
+      <Divider />
+      <Column class="px-5 gap-3">
+        <Text text="What this place offers" class="font-headline" />
+        <Text text="♨  Year-round outdoor pool" class="font-body" />
+        <IconLabel title="Near skiing at Palisades Tahoe" symbol="ski" />
+        <Text text="✓  Kitchenettes in every unit" class="font-body" />
+        <Text text="⌁  Wifi and free parking" class="font-body" />
+      </Column>
+      <Divider />
+      <Column class="px-5 gap-3">
+        <Text text="Nov 6 – 8" class="font-headline" />
+        <Text text="1 guest · 2 nights" class="font-body text-secondary" />
+        <Text text="Selected by hotel" class="font-headline" />
+        <Text text="1 double bed · 2 guests · Free cancellation" class="font-body text-secondary" />
+      </Column>
+      <Divider />
+      <Column class="px-5 gap-3">
+        <Text text="★ 5.0 · 3 reviews" class="font-headline" />
+        <Text text="“Clean and cozy rooms. Check-in was easy and it’s in a great location. We would recommend staying here!”" class="font-body" />
+        <Text text="— Louisa · 1 week ago" class="font-callout text-secondary" />
+      </Column>
+      <Divider />
+      <Column class="px-5 gap-3">
+        <Text bind-text="data.aboutTitle" class="font-headline" />
+        <Text bind-text="data.about" class="font-body" />
+      </Column>
+    </Column>
+  </Scroll>
+  <BookingBar bind-price="data.price" note="For 2 nights · Nov 6 – 8" action="Choose room"
+              credit="Get $40 in Airbnb credit" on-press="navigate 'room'" />
+</Column>

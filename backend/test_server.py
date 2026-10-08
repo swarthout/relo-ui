@@ -15,7 +15,7 @@ class BackendTests(unittest.TestCase):
         self.store = DemoStore()
 
     def test_all_documents(self):
-        self.assertEqual(8, len(self.store.documents))
+        self.assertEqual(14, len(self.store.documents))
         for slug, _, _ in EXAMPLES:
             doc = self.store.document(slug, "a")
             self.assertIsInstance(doc["source"], str)
@@ -107,6 +107,15 @@ class BackendTests(unittest.TestCase):
         with self.assertRaises(ServiceError):
             self.store.document("../settings", "a")
 
+    def test_steam_game_uses_selected_store_card(self):
+        game = self.store.document("steam-game", "a", "talos")["data"]["game"]
+        self.assertEqual("The Talos Principle 2", game["title"])
+        self.assertEqual("$2.99", game["price"])
+        saved = self.store.action("favorites.save", {"id": "forza", "saved": True}, "a")
+        self.assertTrue(saved["saved"])
+        with self.assertRaises(ServiceError):
+            self.store.document("steam-game", "a", "missing")
+
 
 class HttpTests(unittest.TestCase):
     def setUp(self):
@@ -127,6 +136,14 @@ class HttpTests(unittest.TestCase):
                 body = response.read()
                 self.assertTrue(body.startswith(b"\x89PNG\r\n\x1a\n"))
                 self.assertEqual(len(body), int(response.headers["Content-Length"]))
+        for name, content_type, signature in (
+            ("airbnb/tahoe-pool.png", "image/png", b"\x89PNG\r\n\x1a\n"),
+            ("airbnb/nyc-1.jpg", "image/jpeg", b"\xff\xd8"),
+            ("steam/racer.jpg", "image/jpeg", b"\xff\xd8"),
+        ):
+            with urlopen(self.base + f"/images/{name}") as response:
+                self.assertEqual(content_type, response.headers["Content-Type"])
+                self.assertTrue(response.read().startswith(signature))
         for path in (
             "/images/missing.png",
             "/images/../http.py",
@@ -174,7 +191,7 @@ class HttpTests(unittest.TestCase):
 
     def test_index_and_missing_route(self):
         with urlopen(self.base + "/examples") as response:
-            self.assertEqual(8, len(json.load(response)["examples"]))
+            self.assertEqual(14, len(json.load(response)["examples"]))
         with self.assertRaises(HTTPError) as error:
             urlopen(self.base + "/ui/nope")
         self.assertEqual(404, error.exception.code)

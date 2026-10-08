@@ -1,0 +1,50 @@
+<Column class="fill bg-background">
+  <SteamChrome mode="header" back="true" on-back="dismiss" on-search="emit search" on-menu="emit menu" />
+  <Scroll class="flex-1">
+    <Column class="gap-5 pb-8 bg-background">
+      <SteamMedia bind-items="data.media" />
+      <Column class="px-4 gap-2">
+        <Text bind-text="data.game.title" class="font-title font-bold" />
+        <Row class="gap-2"><Text text="Developer" class="text-secondary" /><Text bind-text="data.game.developer" class="text-accent" /></Row>
+        <Row class="gap-2"><Text text="Publisher" class="text-secondary" /><Text bind-text="data.game.publisher" class="text-accent" /></Row>
+        <Row class="gap-2"><Text text="Released" class="text-secondary" /><Text bind-text="data.game.released" /></Row>
+      </Column>
+      <Text bind-text="data.game.description" class="font-body px-4 text-secondary" />
+      <Column class="px-4 gap-2">
+        <Text text="TAGS" class="font-callout" />
+        <Row class="gap-2">
+          <Text text="Racing" class="bg-card text-accent rounded-md p-2" />
+          <Text text="Open World" class="bg-card text-accent rounded-md p-2" />
+          <Text text="Driving" class="bg-card text-accent rounded-md p-2" />
+        </Row>
+      </Column>
+      <Column class="px-4 gap-2">
+        <Text text="REVIEWS" class="font-callout" />
+        <Column class="bg-card rounded-md p-3 gap-1">
+          <Text text="ENGLISH REVIEWS  Very Positive (83% of 42,629)" class="text-accent font-callout" />
+          <Text text="RECENT:  Mixed (56% of 3,698)" class="text-secondary font-callout" />
+        </Column>
+      </Column>
+      <Column class="px-4">
+        <Button if="not (host.favorites[data.game.id] ?? {saved: false}).saved" title="Add to your wishlist" class="bg-card text-accent rounded-md" on-press="call favorites.save with {id: data.game.id, saved: true}" />
+        <Button if="(host.favorites[data.game.id] ?? {saved: false}).saved" title="On your wishlist ✓" class="bg-card text-accent rounded-md" on-press="call favorites.save with {id: data.game.id, saved: false}" />
+      </Column>
+      <SteamPurchase bind-game="data.game" on-cart="navigate 'cart' with event" />
+      <Text text="Content For This Game" class="font-headline px-4" />
+      <Column class="px-4 gap-1">
+        <Text text="Premium Upgrade                         -20%  $47.99" class="bg-card p-3 text-secondary" />
+        <Text text="Welcome Pack                             -20%  $3.99" class="bg-card p-3 text-secondary" />
+        <Text text="Car Pass                                       -20%  $23.99" class="bg-card p-3 text-secondary" />
+      </Column>
+      <Text text="FEATURES" class="font-callout px-4" />
+      <Column class="px-4 gap-1">
+        <Text text="◉   Single-player" class="bg-card text-accent p-3" />
+        <Text text="◉   Online PvP" class="bg-card text-accent p-3" />
+        <Text text="◉   Online Co-op" class="bg-card text-accent p-3" />
+        <Text text="✦   Steam Achievements" class="bg-card text-accent p-3" />
+        <Text text="▣   Steam Trading Cards" class="bg-card text-accent p-3" />
+      </Column>
+    </Column>
+  </Scroll>
+  <SteamChrome mode="tabs" on-store="navigate 'home'" on-community="emit tab with 'community'" on-menu="emit menu" />
+</Column>
