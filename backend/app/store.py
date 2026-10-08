@@ -11,7 +11,7 @@ from .services import ACTIONS
 
 
 class DemoStore:
-    def __init__(self):
+    def __init__(self, *, assistant_fixtures=False):
         self.documents = load_documents()
         self.products = {"mug-1": self.documents["ecommerce"]["data"]}
         for path in (Path(__file__).parent / "data/products").glob("*.json"):
@@ -19,6 +19,21 @@ class DemoStore:
             self.products[product["product"]["id"]] = product
         self.sessions = {}
         self.lock = threading.RLock()
+        self._assistant = None
+        self._assistant_lock = threading.Lock()
+        self._assistant_fixtures = assistant_fixtures
+
+    @property
+    def assistant(self):
+        with self._assistant_lock:
+            if self._assistant is None:
+                from .assistant.service import AssistantService
+                self._assistant = AssistantService(allow_fixtures=self._assistant_fixtures)
+            return self._assistant
+
+    def close(self):
+        if self._assistant:
+            self._assistant.close()
 
     def session(self, key):
         if len(key) > 128:
@@ -133,6 +148,8 @@ class DemoStore:
     def action(self, name, payload, key):
         if not isinstance(payload, dict):
             raise ServiceError("Expected an object")
+        if name.startswith("assistant."):
+            return self.assistant.action(name.removeprefix("assistant."), key, payload)
         operation = ACTIONS.get(name)
         if operation is None:
             raise ServiceError("Unknown action", "unavailable", 404)

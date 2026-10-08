@@ -18,7 +18,9 @@ targets:
   ExamplesApp:
     type: application
     platform: iOS
-    sources: [ExamplesApp]
+    sources:
+      - ExamplesApp
+      - path: Tools/ChatValidator/Capabilities.swift
     dependencies:
       - package: ReloUIComponents
         product: ReloUIComponents
@@ -37,7 +39,10 @@ targets:
   ExamplesAppTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [ExamplesAppTests]
+    sources:
+      - ExamplesAppTests
+      - path: ../backend/chat-scenarios.json
+        buildPhase: resources
     dependencies:
       - target: ExamplesApp
     settings:
@@ -107,6 +112,10 @@ schemes:
     build:
       targets: {ExamplesApp: all, ExamplesAppTests: [test], ExamplesAppUITests: [test], ReloUIKitIntegrationTests: [test]}
     test:
+      environmentVariables:
+        RELO_CHAT_TESTS: "$(RELO_CHAT_TESTS)"
+        RELO_CHAT_LIVE_TESTS: "$(RELO_CHAT_LIVE_TESTS)"
+        RELO_CHAT_LATENCY_TESTS: "$(RELO_CHAT_LATENCY_TESTS)"
       gatherCoverageData: true
       targets:
         - name: ExamplesAppTests

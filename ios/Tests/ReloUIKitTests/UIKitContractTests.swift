@@ -16,6 +16,87 @@ final class UIKitContractTests: XCTestCase {
     }
 
 #if canImport(UIKit)
+    @MainActor func testCenteredActionLabelsWrapAtTheirPixelAlignedWidth() throws {
+        let source = #"<Theme bind-tokens="{fonts:{'rc-small':14}}"><Column class="p-4"><Row class="gap-3 items-center"><View class="w-24 h-24"/><Column class="flex-1"><Pressable label="Details" class="h-8 px-2.5"><Row class="items-center justify-center"><Text text="Details: Juniper Kitchen" class="font-rc-small font-medium"/></Row></Pressable></Column></Row></Column></Theme>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session, sizing: .content)
+        controller.loadViewIfNeeded()
+        for width in [318.0, 320.0, 320.25, 402.0] {
+            controller.view.frame = CGRect(x: 0, y: 0, width: width, height: 500); controller.view.layoutIfNeeded()
+            let label = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UILabel }.first)
+            let needed = label.sizeThatFits(CGSize(width: label.bounds.width, height: .greatestFiniteMagnitude)).height
+            XCTAssertLessThanOrEqual(needed, label.bounds.height + 1, "Clipped at \(width)pt")
+        }
+        controller.detach(); session.close()
+    }
+    @MainActor func testNewCardsInheritDarkWindowAndUpdateWhenAppearanceChanges() async throws {
+        let source = #"<Theme bind-tokens="{colors:{'rc-edge':{light:'#E5E5E5',dark:'#FFFFFF1A'},'rc-surface':{light:'#FFFFFF',dark:'#171717'}}}"><Column class="p-4 border border-rc-edge bg-rc-surface"><Text text="Appended card"/></Column></Theme>"#
+        let parent = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 500))
+        window.overrideUserInterfaceStyle = .dark; window.rootViewController = parent; window.isHidden = false
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session, sizing: .content)
+        // Match a chat append: inherit controller traits before loading/adding
+        // its view, with no appearance override on the card itself.
+        parent.addChild(controller); parent.view.addSubview(controller.view); controller.didMove(toParent: parent)
+        controller.view.frame = parent.view.bounds; parent.view.layoutIfNeeded()
+        let border = try XCTUnwrap(descendants(controller.view).first { $0.layer.borderWidth == 1 })
+        XCTAssertEqual(try XCTUnwrap(border.layer.borderColor).alpha, 26.0 / 255.0, accuracy: 0.001)
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        XCTAssertTrue(try XCTUnwrap(border.backgroundColor).getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, 23.0 / 255.0, accuracy: 0.001)
+        window.overrideUserInterfaceStyle = .light
+        // UIKit propagates a changed window appearance on the next run-loop
+        // turn. The initial append above is deliberately checked immediately.
+        try await Task.sleep(for: .milliseconds(30))
+        parent.view.layoutIfNeeded()
+        XCTAssertEqual(try XCTUnwrap(border.layer.borderColor).alpha, 1, accuracy: 0.001)
+        XCTAssertTrue(try XCTUnwrap(border.backgroundColor).getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, 1, accuracy: 0.001)
+        controller.detach(); session.close(); window.isHidden = true; window.rootViewController = nil
+    }
+    @MainActor func testScopedColorsResolveForDarkAppearanceBeforeLayerConversion() throws {
+        let source = #"<Theme bind-tokens="{colors:{'rc-edge':{light:'#E5E5E5',dark:'#FFFFFF1A'},'rc-surface':{light:'#FFFFFF',dark:'#171717'}}}"><Column class="p-4 border border-rc-edge bg-rc-surface"><Text text="Dark mode card"/></Column></Theme>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session)
+        controller.overrideUserInterfaceStyle = .dark
+        controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
+        controller.view.layoutIfNeeded()
+        let border = try XCTUnwrap(descendants(controller.view).first { $0.layer.borderWidth == 1 })
+        XCTAssertEqual(try XCTUnwrap(border.layer.borderColor).alpha, 26.0 / 255.0, accuracy: 0.001)
+        var white: CGFloat = 0, alpha: CGFloat = 0
+        XCTAssertTrue(try XCTUnwrap(border.backgroundColor).getWhite(&white, alpha: &alpha))
+        XCTAssertEqual(white, 23.0 / 255.0, accuracy: 0.001)
+        controller.detach(); session.close()
+        let light = RemoteViewController(session: try ReloRuntime().session(document: RemoteDocument(source: source)))
+        light.overrideUserInterfaceStyle = .light
+        light.loadViewIfNeeded(); light.view.frame = CGRect(x: 0, y: 0, width: 320, height: 200); light.view.layoutIfNeeded()
+        let lightBorder = try XCTUnwrap(descendants(light.view).first { $0.layer.borderWidth == 1 })
+        XCTAssertEqual(try XCTUnwrap(lightBorder.layer.borderColor).alpha, 1, accuracy: 0.001)
+        light.detach(); light.session.close()
+    }
+    @MainActor func testContentHostRemeasuresWrappedTextWhenStackWidthChanges() throws {
+        let source = #"<Column class="p-4 gap-3"><Text text="Washable carryall for coffee stops and essentials."/><Text text="Another description that wraps to multiple lines on narrow screens."/></Column>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session, sizing: .content)
+        let parent = UIViewController()
+        parent.view.frame = CGRect(x: 0, y: 0, width: 768, height: 1000)
+        let stack = UIStackView(); stack.axis = .vertical; stack.translatesAutoresizingMaskIntoConstraints = false
+        parent.view.addSubview(stack)
+        NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo: parent.view.topAnchor), stack.leadingAnchor.constraint(equalTo: parent.view.leadingAnchor), stack.trailingAnchor.constraint(equalTo: parent.view.trailingAnchor)])
+        parent.addChild(controller); stack.addArrangedSubview(controller.view); controller.didMove(toParent: parent)
+        parent.view.layoutIfNeeded()
+        let wideHeight = controller.view.bounds.height
+        parent.view.frame.size.width = 240
+        parent.view.setNeedsLayout(); parent.view.layoutIfNeeded(); parent.view.layoutIfNeeded()
+        XCTAssertGreaterThan(controller.view.bounds.height, wideHeight)
+        for label in descendants(controller.view).compactMap({ $0 as? UILabel }) {
+            let needed = label.sizeThatFits(CGSize(width: label.bounds.width, height: .greatestFiniteMagnitude)).height
+            XCTAssertLessThanOrEqual(needed, label.bounds.height + 1)
+        }
+        XCTAssertEqual(controller.view.subviews.first?.frame.height ?? 0, controller.view.bounds.height, accuracy: 1)
+        controller.detach(); session.close()
+    }
     @MainActor func testStretchPreservesExplicitCrossSizeInBothAxes() throws {
         for source in [
             #"<Row class="w-100 h-40"><View class="w-10 h-10 bg-accent"/></Row>"#,
