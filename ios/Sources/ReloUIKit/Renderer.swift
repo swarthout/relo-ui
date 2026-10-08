@@ -69,6 +69,54 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     deinit { task?.cancel() }
 }
 
+@MainActor private final class PagedScrollView: UIScrollView, UIScrollViewDelegate {
+    var paging = false { didSet { isPagingEnabled = paging; if !paging { lastReported = nil } } }
+    var boundPage: Int? { didSet { if oldValue != boundPage { pendingPage = boundPage } } }
+    var pendingPage: Int?
+    var onPageChange: ((Int, Int) -> Void)?
+    private var lastReported: (Int, Int)?
+    private var pageCount: Int {
+        guard bounds.width > 0, contentSize.width > 0 else { return 0 }
+        return max(1, Int(ceil(contentSize.width / bounds.width)))
+    }
+    private var pageIndex: Int {
+        guard bounds.width > 0 else { return 0 }
+        return min(max(0, Int((contentOffset.x / bounds.width).rounded())), max(0, pageCount - 1))
+    }
+    override init(frame: CGRect) { super.init(frame: frame); delegate = self }
+    required init?(coder: NSCoder) { fatalError() }
+    func reportPage() {
+        guard paging, pageCount > 0 else { return }
+        let next = (pageIndex, pageCount)
+        guard lastReported?.0 != next.0 || lastReported?.1 != next.1 else { return }
+        lastReported = next
+        onPageChange?(next.0, next.1)
+    }
+    func scrollToNearest(x: CGFloat) {
+        guard paging, bounds.width > 0 else { return }
+        let index = min(max(0, Int((x / bounds.width).rounded())), max(0, pageCount - 1))
+        let maximum = max(0, contentSize.width - bounds.width)
+        setContentOffset(CGPoint(x: min(CGFloat(index) * bounds.width, maximum), y: 0), animated: false)
+        reportPage()
+    }
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { reportPage() }
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) { if !decelerate { reportPage() } }
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { reportPage() }
+    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+        guard paging, pageCount > 0 else { return super.accessibilityScroll(direction) }
+        let delta: Int
+        switch direction {
+        case .left, .next: delta = 1
+        case .right, .previous: delta = -1
+        default: return super.accessibilityScroll(direction)
+        }
+        let target = pageIndex + delta
+        guard target >= 0, target < pageCount else { return false }
+        scrollToNearest(x: CGFloat(target) * bounds.width)
+        return true
+    }
+}
+
 @MainActor private final class ReloCollectionCell: UICollectionViewCell {
     var representedID: String?, recycle: ((String) -> Void)?
     override func prepareForReuse() { super.prepareForReuse(); if let representedID { recycle?(representedID) }; representedID = nil; recycle = nil; contentView.subviews.forEach { $0.removeFromSuperview() } }
@@ -115,6 +163,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var node: RenderNode, content: UIView?, children: [MountedNode] = [], adapter: AnyNativeAdapter?
     var padding = Insets(), style = LayoutStyle(), scrollView: UIScrollView?
     var theme = RemoteTheme()
+    var desiredCornerRadius: CGFloat = 0
     var effectivelyVisible = true
     var eventTokens: [UIAction.Identifier] = []
     init(node: RenderNode) { self.node = node; super.init(frame: .zero); clipsToBounds = false }
@@ -127,18 +176,25 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         let body: CGSize
         if node.type == "Divider" { return CGSize(width: isBounded(size.width) ? size.width : 1, height: 1 / UIScreen.main.scale) }
         if let adapter, let measured = adapter.sizeThatFits(available) { body = measured }
-        else if let content { body = content.sizeThatFits(available) }
+        else if let content {
+            let measured = content.sizeThatFits(available)
+            body = node.type == "Button" ? CGSize(width: measured.width, height: max(48, measured.height)) : measured
+        }
         else if node.type == "Overlay" {
             body = children.reduce(.zero) { CGSize(width: max($0.width, $1.sizeThatFits(available).width), height: max($0.height, $1.sizeThatFits(available).height)) }
         } else if node.type == "Scroll" {
             let horizontal = node.props["axis"]?.string == "horizontal"
             let proposal = CGSize(width: horizontal ? .greatestFiniteMagnitude : available.width, height: horizontal ? available.height : .greatestFiniteMagnitude)
-            body = children.first?.sizeThatFits(proposal) ?? .zero
+            let contentSize = children.first?.sizeThatFits(proposal) ?? .zero
+            body = horizontal && isBounded(available.width)
+                ? CGSize(width: available.width, height: contentSize.height)
+                : contentSize
         } else { body = flexSize(available) }
         var result = CGSize(width: body.width + padding.left + padding.right, height: body.height + padding.top + padding.bottom)
         if let width = style.width?.resolve(isBounded(size.width) ? size.width : nil) { result.width = CGFloat(width) }
         if let height = style.height?.resolve(isBounded(size.height) ? size.height : nil) { result.height = CGFloat(height) }
         if node.type == "Image", style.height == nil { result.height = max(result.height, 160) }
+        if node.type == "Pressable" { result.height = max(result.height, 48) }
         result.width = constrain(result.width, min: style.minWidth?.resolve(isBounded(size.width) ? Double(size.width) : nil), max: style.maxWidth?.resolve(isBounded(size.width) ? Double(size.width) : nil))
         result.height = constrain(result.height, min: style.minHeight?.resolve(isBounded(size.height) ? Double(size.height) : nil), max: style.maxHeight?.resolve(isBounded(size.height) ? Double(size.height) : nil))
         return result
@@ -176,7 +232,9 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
 
     override func layoutSubviews() {
-        super.layoutSubviews(); guard node.shown else { return }
+        super.layoutSubviews()
+        layer.cornerRadius = min(desiredCornerRadius, bounds.width / 2, bounds.height / 2)
+        guard node.shown else { return }
         let area = bounds.inset(by: UIEdgeInsets(top: padding.top, left: padding.left, bottom: padding.bottom, right: padding.right))
         if let content { content.frame = area; return }
         if node.type == "Overlay" {
@@ -191,9 +249,17 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             return
         }
         if node.type == "Scroll", let scrollView, let child = children.first {
+            let oldWidth = scrollView.bounds.width
+            let oldPage = oldWidth > 0 ? (scrollView.contentOffset.x / oldWidth).rounded() : 0
             scrollView.frame = area; let horizontal = node.props["axis"]?.string == "horizontal"
             let proposal = CGSize(width: horizontal ? .greatestFiniteMagnitude : area.width, height: horizontal ? area.height : .greatestFiniteMagnitude)
-            let measured = child.sizeThatFits(proposal); child.frame = CGRect(origin: .zero, size: measured); scrollView.contentSize = measured; return
+            let measured = child.sizeThatFits(proposal); child.frame = CGRect(origin: .zero, size: measured); scrollView.contentSize = measured
+            if let paged = scrollView as? PagedScrollView, paged.paging {
+                if oldWidth > 0 && oldWidth != area.width { paged.scrollToNearest(x: oldPage * area.width) }
+                if let page = paged.pendingPage { paged.pendingPage = nil; paged.scrollToNearest(x: CGFloat(page) * area.width) }
+                else { paged.reportPage() }
+            }
+            return
         }
         let horizontal = style.horizontal ?? (node.type == "Row")
         let visible = children.filter { $0.node.shown }; for child in children where !child.node.shown { child.frame = .zero }
@@ -246,19 +312,31 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             list.unmount = { [weak self] in self?.destroyPresentation($0) }
             list.update(node.children)
         }
-        if let scroll = view.scrollView { for child in children where child.superview !== scroll { scroll.addSubview(child) } }
-        else if view.content == nil { for child in children where child.superview !== view { view.addSubview(child) } }
+        if let scroll = view.scrollView { order(children, in: scroll) }
+        else if view.content == nil { order(children, in: view) }
         patchContent(view, node)
         view.isHidden = !node.shown; view.accessibilityElementsHidden = !node.shown; view.reloNodeID = node.id; view.setNeedsLayout()
         if !view.effectivelyVisible { view.endEditing(true) }
         return view
     }
 
+    private func order(_ children: [MountedNode], in parent: UIView) {
+        for (index, child) in children.enumerated() {
+            if child.superview !== parent || parent.subviews.indices.contains(index) && parent.subviews[index] !== child {
+                parent.insertSubview(child, at: index)
+            }
+        }
+    }
+
     private func make(_ node: RenderNode) -> MountedNode {
         let host = MountedNode(node: node)
         switch node.type {
         case "Text": leaf(UILabel(), in: host)
+        case "Icon": let icon = UIImageView(); icon.contentMode = .scaleAspectFit; leaf(icon, in: host)
         case "Button": let button = StyledButton(type: .system); button.addAction(UIAction { [weak self, weak host] _ in if let id = host?.node.id { self?.session.dispatch(id: id, event: "press") } }, for: .touchUpInside); button.stateChanged = { [weak host] in if let host { applyStyle(host, host.node) } }; leaf(button, in: host)
+        case "Pressable":
+            let tap = UITapGestureRecognizer(target: self, action: #selector(press(_:)))
+            host.addGestureRecognizer(tap)
         case "TextField":
             let editor = ReloTextField(); let box = InputBox(editor: editor); leaf(box, in: host)
             editor.changed = { [weak self, weak host] in if let id = host?.node.id { self?.session.input(id: id, value: .string($0)) } }; editor.submitted = { [weak self, weak host] in if let id = host?.node.id { self?.session.dispatch(id: id, event: "submit") } }; editor.focusChanged = { [weak host] _ in if let host { applyStyle(host, host.node) } }
@@ -272,7 +350,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             let image = ReloImageView(); image.clipsToBounds = true
             image.requestLayoutReload = { [weak self, weak image, weak host] in guard let self, let image, let host else { return }; self.patchImage(image, node: host.node, host: host) }
             leaf(image, in: host)
-        case "Scroll": let scroll = UIScrollView(); scroll.alwaysBounceVertical = node.props["axis"]?.string != "horizontal"; scroll.alwaysBounceHorizontal = node.props["axis"]?.string == "horizontal"; host.scrollView = scroll; host.addSubview(scroll)
+        case "Scroll": let scroll = PagedScrollView(); scroll.alwaysBounceVertical = node.props["axis"]?.string != "horizontal"; scroll.alwaysBounceHorizontal = node.props["axis"]?.string == "horizontal"; scroll.onPageChange = { [weak self, weak host] index, count in if let id = host?.node.id { self?.session.dispatch(id: id, event: "pageChange", payload: .object(["index": .number(Double(index)), "count": .number(Double(count))])) } }; host.scrollView = scroll; host.addSubview(scroll)
         case "List": leaf(ReloCollectionView(), in: host)
         default:
             if let factory = node.platform as? AnyViewFactory, let decoded = node.decoded {
@@ -281,6 +359,10 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         }
         return host
     }
+    @objc private func press(_ recognizer: UITapGestureRecognizer) {
+        guard let host = recognizer.view as? MountedNode, host.node.props["enabled"]?.bool != false else { return }
+        session.dispatch(id: host.node.id, event: "press")
+    }
     private func leaf(_ content: UIView, in host: MountedNode) { host.content = content; host.addSubview(content) }
 
     private func patchContent(_ host: MountedNode, _ node: RenderNode) {
@@ -288,6 +370,12 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         host.content?.isUserInteractionEnabled = enabled
         (host.content as? UIControl)?.isEnabled = enabled
         if let label = host.content as? UILabel { label.text = node.props["text"]?.string; label.numberOfLines = node.props["maxLines"]?.number.map(Int.init) ?? 0; label.isAccessibilityElement = true }
+        if node.type == "Pressable" { host.isAccessibilityElement = true; host.accessibilityLabel = node.props["label"]?.string; host.accessibilityHint = node.props["accessibilityHint"]?.string; host.accessibilityTraits = .button; host.children.forEach { $0.accessibilityElementsHidden = true } }
+        if node.type == "Icon", let icon = host.content as? UIImageView {
+            let symbol = ["search":"magnifyingglass","heart":"heart","heart.fill":"heart.fill","suitcase":"suitcase.rolling","ski":"figure.skiing.downhill","gift":"gift.fill","tag":"tag.fill","news":"newspaper.fill","shield":"shield.fill","bell":"bell.fill","menu":"line.3.horizontal","back":"chevron.left","more":"ellipsis","check":"checkmark","star":"star.fill","circle":"circle.fill","person":"person.fill"][node.props["name"]?.string ?? ""] ?? "questionmark"
+            icon.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .medium))
+            icon.isAccessibilityElement = node.props["label"]?.string?.isEmpty == false
+        }
         if let button = host.content as? UIButton { button.setTitle(node.props["title"]?.string, for: .normal); button.isEnabled = enabled; button.accessibilityTraits = enabled ? .button : [.button, .notEnabled] }
         if let box = host.content as? InputBox {
             box.label.text = node.props["label"]?.string; box.label.isHidden = box.label.text?.isEmpty != false
@@ -300,11 +388,12 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if let progress = host.content as? UIActivityIndicatorView { node.shown ? progress.startAnimating() : progress.stopAnimating(); progress.accessibilityLabel = node.props["label"]?.string }
         if let separator = host.content, node.type == "Divider" { separator.backgroundColor = owner.theme.color("separator", traits: host.traitCollection) }
         if let image = host.content as? ReloImageView { patchImage(image, node: node, host: host) }
+        if let scroll = host.scrollView as? PagedScrollView { scroll.paging = node.props["paging"]?.bool == true; scroll.boundPage = node.props["page"]?.number.map(Int.init) }
         if let decoded = node.decoded { host.adapter?.update(decoded) }
         applyStyle(host, node)
         if !(host.content is InputBox) {
             host.content?.isAccessibilityElement = ["Text", "Button", "Progress"].contains(node.type) || (node.type == "Image" && node.props["label"]?.string?.isEmpty == false)
-            host.content?.accessibilityLabel = node.props["label"]?.string ?? host.content?.accessibilityLabel
+            host.content?.accessibilityLabel = node.props["label"]?.string ?? (node.type == "Text" ? node.props["text"]?.string : host.content?.accessibilityLabel)
             host.content?.accessibilityHint = node.props["accessibilityHint"]?.string
         }
     }
@@ -345,7 +434,8 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             guard let object = payload.object, Set(object.keys).isSubset(of: ["x", "y"]) else { throw ReloError(code: "invalidArguments", message: "Expected scroll coordinates") }
             let x = object["x"]?.number ?? 0, y = object["y"]?.number ?? 0
             guard x.isFinite, y.isFinite, (0...1_000_000).contains(x), (0...1_000_000).contains(y) else { throw ReloError(code: "invalidArguments", message: "Invalid scroll coordinate") }
-            scroll.setContentOffset(CGPoint(x: x, y: y), animated: false)
+            if let paged = scroll as? PagedScrollView, paged.paging { paged.scrollToNearest(x: x) }
+            else { scroll.setContentOffset(CGPoint(x: x, y: y), animated: false) }
         default: throw ReloError(code: "missingRef", message: "Unsupported command \(name)")
         }
         return .null
@@ -386,10 +476,13 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
         if node.type == "Button", !allTokens.contains(where: { $0.hasPrefix("disabled:bg-") }) { background = theme.color("surface-disabled", traits: host.traitCollection) }
     }
     let shadow = tokens.contains("shadow-sm")
-    host.backgroundColor = background; host.layer.borderColor = border.cgColor; host.layer.borderWidth = borderWidth; host.layer.cornerRadius = radius
+    host.desiredCornerRadius = radius
+    host.backgroundColor = background; host.layer.borderColor = border.cgColor; host.layer.borderWidth = borderWidth; host.layer.cornerRadius = min(radius, host.bounds.width / 2, host.bounds.height / 2)
     host.layer.shadowColor = UIColor.black.cgColor; host.layer.shadowOpacity = shadow ? 0.14 : 0; host.layer.shadowRadius = shadow ? 4 : 0; host.layer.shadowOffset = shadow ? CGSize(width: 0, height: 2) : .zero
     host.clipsToBounds = radius > 0 && !shadow
     if let label = host.content as? UILabel { label.textColor = foreground; label.font = theme.font(font, traits: host.traitCollection, weight: weight); label.adjustsFontForContentSizeCategory = true; label.textAlignment = tokens.contains("text-left") ? .left : tokens.contains("text-right") ? .right : tokens.contains("text-center") ? .center : .natural }
+    if let label = host.content as? UILabel, tokens.contains("line-through"), let value = label.text { label.attributedText = NSAttributedString(string: value, attributes: [.strikethroughStyle: NSUnderlineStyle.single.rawValue, .foregroundColor: foreground]) }
+    if let icon = host.content as? UIImageView, node.type == "Icon" { icon.tintColor = foreground }
     if let button = host.content as? UIButton { button.setTitleColor(foreground, for: .normal); button.titleLabel?.font = theme.font(font, traits: host.traitCollection, weight: weight); button.titleLabel?.adjustsFontForContentSizeCategory = true; var configuration = button.configuration ?? .plain(); configuration.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16); button.configuration = configuration; button.contentHorizontalAlignment = tokens.contains("text-left") ? .leading : tokens.contains("text-right") ? .trailing : .center; if !button.constraints.contains(where: { $0.identifier == "relo-min-touch" }) { let constraint = button.heightAnchor.constraint(greaterThanOrEqualToConstant: 48); constraint.identifier = "relo-min-touch"; constraint.isActive = true } }
     if let box = host.content as? InputBox {
         box.label.textColor = foreground; box.message.textColor = theme.color("danger", traits: host.traitCollection)

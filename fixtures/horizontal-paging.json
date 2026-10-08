@@ -1,0 +1,4 @@
+{
+  "source": "<Scroll axis=\"horizontal\" paging=\"true\" class=\"fill\" on-pageChange.latest=\"emit changed with event\"><Row class=\"w-50 h-25\"><View class=\"w-25 h-25 bg-muted\"/><View class=\"w-25 h-25 bg-accent\"/></Row></Scroll>",
+  "data": {}
+}

@@ -161,4 +161,37 @@ class ViewRendererTest {
             }
         }
     }
+
+    @Test
+    fun horizontalScrollSnapsAndReportsPage() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            lateinit var session: RemoteSession
+            val events = mutableListOf<JsonElement>()
+            scenario.onActivity { activity ->
+                session = ViewRuntime().session(RemoteDocument(
+                    """<Scroll axis="horizontal" paging="true" class="fill" on-pageChange.latest="emit changed with event"><Row class="w-400 h-25"><View class="w-200 h-25"/><View class="w-200 h-25"/></Row></Scroll>"""
+                ))
+                session.onEvent = { name, value -> if (name == "changed") events += value }
+                activity.remote.attach(session, activity, RemoteSizing.Viewport)
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                val scroll = all(activity.remote).filterIsInstance<HorizontalScrollView>().single()
+                assertTrue(scroll.getChildAt(0).width > scroll.width * 2)
+                scroll.fling(5000)
+            }
+            Thread.sleep(750)
+            scenario.onActivity { activity ->
+                val scroll = all(activity.remote).filterIsInstance<HorizontalScrollView>().single()
+                assertEquals(scroll.width, scroll.scrollX)
+                val count = kotlin.math.ceil(scroll.getChildAt(0).width.toDouble() / scroll.width).toInt()
+                assertTrue(events.any { it.jsonObject["index"] == JsonPrimitive(1) && it.jsonObject["count"] == JsonPrimitive(count) })
+                assertTrue(scroll.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null))
+                assertEquals(0, scroll.scrollX)
+                assertTrue(scroll.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null))
+                assertEquals(scroll.width, scroll.scrollX)
+                activity.remote.detach(); session.close()
+            }
+        }
+    }
 }

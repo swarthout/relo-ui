@@ -50,6 +50,28 @@ class RuntimeTest {
     @Test fun structuralValidation(){
         listOf("<Column><Item name='x' key='x'><Text text='x'/></Item></Column>","<Slot/>","<List bind-items='[]'/>","<Text text='x'><Text text='y'/></Text>","<Column typo='1'/>","<Button title='x' on-missing='return'/>","<Text text='a' bind-text=\"'b'\"/>","<Button title='x' on-press.busy='saving'/>").forEach{reject{runtime().session(RemoteDocument(it))}}
     }
+    @Test fun horizontalPagingContract(){
+        val fixture=generateSequence(java.io.File(".").canonicalFile){it.parentFile}
+            .map{java.io.File(it,"fixtures/horizontal-paging.json")}.first{it.isFile}.readText()
+        runtime().session(RemoteDocument.decode(fixture)).close()
+        val source="""<Scroll axis="horizontal" paging="true" on-pageChange="emit changed with event"><Row><Text text="A"/></Row></Scroll>"""
+        val session=runtime().session(RemoteDocument(source))
+        assertEquals(JsonPrimitive(true), node(session,"Scroll").props["paging"])
+        session.close()
+        reject{runtime().session(RemoteDocument("<Scroll paging='true'><Text text='A'/></Scroll>"))}
+        reject{runtime().session(RemoteDocument("<Scroll axis='vertical' paging='true'><Text text='A'/></Scroll>"))}
+    }
+    @Test fun composedMediaPrimitives(){
+        val fixture=generateSequence(java.io.File(".").canonicalFile){it.parentFile}
+            .map{java.io.File(it,"fixtures/composed-media-controls.json")}.first{it.isFile}.readText()
+        val session=runtime().session(RemoteDocument.decode(fixture))
+        assertEquals(JsonPrimitive(0),node(session,"Scroll").props["page"])
+        assertTrue(nodes(session.graph).any{it.type=="Icon"})
+        session.close()
+        reject{runtime().session(RemoteDocument("<Scroll page='0'><Text text='x'/></Scroll>"))}
+        reject{runtime().session(RemoteDocument("<Icon name='unknown'/>"))}
+        reject{runtime().session(RemoteDocument("<Pressable label='x'/>"))}
+    }
     @Test fun preflightChecksHiddenDependenciesButNotUnusedDefinitions(){
         reject{ReloRuntime().session(RemoteDocument("<Column><Map if='false'/></Column>"))}
         ReloRuntime().session(RemoteDocument("<UI><Component name='Unused'><Map/></Component><Text text='ok'/></UI>")).close()

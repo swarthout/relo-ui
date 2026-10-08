@@ -1,0 +1,47 @@
+{
+  "title": "Granlibakken Tahoe",
+  "location": "Hotel in Tahoe City, California",
+  "rating": "5.0 ★★★★★     3 reviews",
+  "summary": "Located on 74 acres of forest near Tahoe City, this mountain resort has its own ski and sled hill, a treetop adventure course, and a day spa.",
+  "aboutTitle": "About Granlibakken Tahoe",
+  "about": "Set on 74 forested acres just outside Tahoe City, this stay offers a variety of lodging styles in a majestic mountain setting. Lake Tahoe and the Truckee River are close by.",
+  "price": "From $268",
+  "photos": [
+    {
+      "id": "p1",
+      "title": "Pool",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/tahoe-pool.png",
+      "badge": null,
+      "saved": false,
+      "counter": "1 / 4"
+    },
+    {
+      "id": "p2",
+      "title": "Lodge",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/tahoe-lodge.png",
+      "badge": null,
+      "saved": false,
+      "counter": "2 / 4"
+    },
+    {
+      "id": "p3",
+      "title": "Guest room",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/tahoe-room.png",
+      "badge": null,
+      "saved": false,
+      "counter": "3 / 4"
+    },
+    {
+      "id": "p4",
+      "title": "Lake Tahoe",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/tahoe-lake.png",
+      "badge": null,
+      "saved": false,
+      "counter": "4 / 4"
+    }
+  ]
+}

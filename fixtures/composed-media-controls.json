@@ -1,0 +1,4 @@
+{
+  "source": "<Column state=\"{page: 0}\"><Scroll axis=\"horizontal\" paging=\"true\" bind-page=\"page\" on-pageChange=\"set page to event.index\"><Row class=\"w-50 h-25\"><View class=\"w-25 h-25 bg-muted\"/><View class=\"w-25 h-25 bg-success\"/></Row></Scroll><Pressable label=\"Show second\" on-press=\"set page to 1\"><Row class=\"gap-2\"><Icon name=\"heart\" class=\"w-5 h-5 text-warning\"/><Text text=\"Old price\" class=\"line-through text-secondary\"/></Row></Pressable></Column>",
+  "data": {}
+}

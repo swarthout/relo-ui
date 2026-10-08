@@ -204,7 +204,12 @@ internal val builtins =
         "Row" to Builtin(common),
         "Column" to Builtin(common),
         "Overlay" to Builtin(common),
-        "Scroll" to Builtin(common + mapOf("axis" to "string"), commands = setOf("scrollTo")),
+        "Pressable" to Builtin(common, required = setOf("label"), events = setOf("press")),
+        "Scroll" to Builtin(
+            common + mapOf("axis" to "string", "paging" to "boolean", "page" to "nonnegativeInteger"),
+            events = setOf("pageChange"),
+            commands = setOf("scrollTo"),
+        ),
         "List" to Builtin(common + mapOf("items" to "list"), setOf("items")),
         "Text" to
             Builtin(common + mapOf("text" to "string", "maxLines" to "integer"), setOf("text")),
@@ -220,6 +225,7 @@ internal val builtins =
         "Progress" to Builtin(common),
         "Divider" to Builtin(common),
         "Image" to Builtin(common + mapOf("source" to "string", "fit" to "string"), setOf("source")),
+        "Icon" to Builtin(common + mapOf("name" to "string"), setOf("name")),
     )
 
 internal fun validateBuiltin(tag: String, props: Map<String, PropValue>): JsonObject {
@@ -230,7 +236,7 @@ internal fun validateBuiltin(tag: String, props: Map<String, PropValue>): JsonOb
         props.mapValues { (name, p) ->
             val type = contract.props[name] ?: fail("Unknown $tag prop: $name")
             val value =
-                if (p.literal && type in setOf("boolean", "integer")) decodeJson(p.value.string())
+                if (p.literal && type in setOf("boolean", "integer", "nonnegativeInteger")) decodeJson(p.value.string())
                 else p.value
             when (type) {
                 "string" -> value.string()
@@ -239,6 +245,10 @@ internal fun validateBuiltin(tag: String, props: Map<String, PropValue>): JsonOb
                     val n = value.number()
                     if (n < 1 || n > Int.MAX_VALUE || n % 1.0 != 0.0)
                         fail("Expected positive integer")
+                }
+                "nonnegativeInteger" -> {
+                    val n = value.number()
+                    if (n < 0 || n > Int.MAX_VALUE || n % 1.0 != 0.0) fail("Expected nonnegative integer")
                 }
                 "list" -> value.list()
                 "nullableString" -> if (value != JsonNull) value.string()
@@ -274,7 +284,12 @@ internal fun validateBuiltin(tag: String, props: Map<String, PropValue>): JsonOb
     values["axis"]?.let {
         if (it.string() !in setOf("vertical", "horizontal")) fail("Unknown scroll axis")
     }
+    if (tag == "Scroll" && values["paging"] == JsonPrimitive(true) &&
+        values["axis"]?.string() != "horizontal")
+        fail("Paging requires horizontal Scroll")
+    if (tag == "Scroll" && values.containsKey("page") && values["paging"] != JsonPrimitive(true)) fail("Page requires paged Scroll")
     values["fit"]?.let { if (it.string() !in setOf("contain", "cover")) fail("Unknown image fit") }
+    if (tag == "Icon" && values["name"]?.string() !in setOf("search", "heart", "heart.fill", "suitcase", "ski", "gift", "tag", "news", "shield", "bell", "menu", "back", "more", "check", "star", "circle", "person")) fail("Unknown icon")
     return JsonObject(values)
 }
 
@@ -306,6 +321,9 @@ internal fun validateClasses(value: String, tag: String) {
             "secondary-foreground",
             "destructive",
             "destructive-foreground",
+            "success",
+            "on-success",
+            "warning",
         )
     var controlStyle: String? = null
     for (full in value.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
@@ -360,6 +378,7 @@ internal fun validateClasses(value: String, tag: String) {
                         "text-left",
                         "text-center",
                         "text-right",
+                        "line-through",
                     ) ||
                 c.matches(Regex("(?:p|px|py|pt|pb|ps|pe|pl|pr)-(?:0|[1-9][0-9]{0,2})(?:\\.5)?")) ||
                 c.removePrefix("font-") in
@@ -376,6 +395,7 @@ internal fun validateClasses(value: String, tag: String) {
                     c.startsWith(it) && c.removePrefix(it) in color
                 }
         if (!valid) fail("Unknown style: $full")
+        if (c == "line-through" && tag != "Text") fail("Line-through requires Text")
         val containerUtility =
             c.startsWith("items-") ||
                 c.startsWith("justify-") ||
