@@ -1,0 +1,5 @@
+<Component name="RcDirectionProvider" props="value='ltr'">
+  <RcDirection bind-value="props.value">
+    <Slot />
+  </RcDirection>
+</Component>

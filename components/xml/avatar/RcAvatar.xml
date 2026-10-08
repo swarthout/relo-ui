@@ -1,0 +1,6 @@
+<Component name="RcAvatar" props="source='', label='', fallback='?'">
+  <Overlay state="{loaded:false}" class="w-10 h-10 rounded-full overflow-hidden bg-rc-muted">
+    <Text show="not loaded" bind-text="props.fallback" class="font-rc-small text-center" />
+    <Image if="props.source != ''" placeholder="none" bind-source="props.source" bind-label="props.label" fit="cover" class="w-10 h-10" on-load="set loaded to event.success" />
+  </Overlay>
+</Component>

@@ -1,0 +1,5 @@
+<Component name="RcTableRow">
+  <Grid semantics="row" class="border border-rc-border py-2">
+    <Slot />
+  </Grid>
+</Component>

@@ -1,0 +1,3 @@
+<Component name="RcComboboxSeparator">
+  <Divider class="bg-rc-border" />
+</Component>

@@ -1,0 +1,15 @@
+<Component name="RcToaster" props="value=[], paused=false, label='Notifications'">
+  <Popup state="{pendingIds:[],revision:0}" mode="notification" side="bottom" bind-value="props.value != []" bind-label="props.label" bind-dismissible="false">
+    <Column class="gap-2">
+      <For each="toast" in="props.value" key="toast.id">
+        <Column show="toast.active" class="rc-surface p-4 gap-2">
+          <Text bind-text="toast.title" live="polite" class="font-rc-small font-medium" />
+          <Text bind-text="toast.description" class="font-rc-small text-rc-muted-foreground" />
+          <RcButton label="Dismiss" variant="ghost" on-press="set pendingIds to pendingIds + [toast.id]; set revision to revision + 1; let version be revision; call uiToast.remove with {value:props.value,ids:pendingIds} into next; if revision == version then set pendingIds to []; emit change with {value:next} end" />
+          <RcNativeTimer bind-value="toast.active" bind-duration="toast.duration" bind-paused="props.paused" on-change="set pendingIds to pendingIds + [toast.id]; set revision to revision + 1; let version be revision; call uiToast.remove with {value:props.value,ids:pendingIds} into next; if revision == version then set pendingIds to []; emit change with {value:next} end" />
+        </Column>
+      </For>
+      <Slot />
+    </Column>
+  </Popup>
+</Component>

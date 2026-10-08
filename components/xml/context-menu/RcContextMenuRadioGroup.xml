@@ -1,0 +1,5 @@
+<Component name="RcContextMenuRadioGroup" props="value=null, label=''">
+  <RcRadioGroup bind-value="props.value" bind-label="props.label" orientation="vertical" on-change="emit change with event">
+    <Slot />
+  </RcRadioGroup>
+</Component>

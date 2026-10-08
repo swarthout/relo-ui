@@ -1,0 +1,15 @@
+<Component name="RcCollapsible" props="value=false, label=''">
+  <Column class="gap-2">
+    <Pressable bind-label="props.label" bind-expanded="props.value" class="rc-item py-2.5" on-press="emit change with {value: not props.value}">
+      <Row class="justify-between items-center gap-2">
+        <Slot name="trigger">
+          <Text bind-text="props.label" class="font-rc-small font-medium" />
+        </Slot>
+        <RcIconChevronDown class="w-4 h-4" />
+      </Row>
+    </Pressable>
+    <Column show="props.value" class="gap-2 pb-2.5">
+      <Slot />
+    </Column>
+  </Column>
+</Component>

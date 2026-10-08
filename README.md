@@ -6,8 +6,12 @@ format and the same Python example backend.
 
 - `android/` contains the Kotlin core, View renderer, Compose host, and examples.
 - `ios/` contains the Swift core, UIKit renderer, SwiftUI host, and examples.
-- `backend/` owns the eight shared example documents, data, images, and services.
+- `backend/` owns shared example documents, data, images, and services.
 - `native-ui-technical-design.md` defines the cross-platform contracts.
 
 See `android-development.md` and `ios/README.md` for platform setup and commands.
 
+[Relo UI Components](components/README.md) provides a copy CLI, editable XML
+components, a neutral theme, and secure Lucide geometry. Its approved
+[design](relo-ui-components-design.md) and [coverage ledger](components/COVERAGE.md)
+track the iOS-first implementation and Android parity work.

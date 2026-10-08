@@ -1,0 +1,5 @@
+<Component name="RcInputOTPGroup">
+  <Row class="gap-0 items-center">
+    <Slot />
+  </Row>
+</Component>

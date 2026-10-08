@@ -20,6 +20,7 @@ android {
 kotlin { jvmToolchain(17); compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) } }
 dependencies {
     implementation(project(":relo-ui"))
+    implementation(project(":relo-ui-components"))
     implementation(libs.fragment)
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
     implementation(libs.coroutines.android)

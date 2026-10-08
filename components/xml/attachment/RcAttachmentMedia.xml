@@ -1,0 +1,5 @@
+<Component name="RcAttachmentMedia">
+  <Row class="items-center justify-center">
+    <Slot />
+  </Row>
+</Component>

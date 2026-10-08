@@ -1,0 +1,5 @@
+<Component name="RcSheetHeader">
+  <Column class="gap-1.5">
+    <Slot />
+  </Column>
+</Component>

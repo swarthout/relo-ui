@@ -1,0 +1,7 @@
+<Component name="RcRadioGroupItem" props="value, selected=false, label='', enabled=true">
+  <Pressable bind-itemValue="props.value" bind-selected="props.selected" bind-label="props.label" bind-enabled="props.enabled" role="radio" class="disabled:opacity-50" on-press="emit press with event">
+    <Overlay class="w-4 h-4 rounded-full border border-rc-input items-center justify-center">
+      <View class="w-2 h-2 rounded-full bg-rc-primary opacity-0 selected:opacity-100" />
+    </Overlay>
+  </Pressable>
+</Component>

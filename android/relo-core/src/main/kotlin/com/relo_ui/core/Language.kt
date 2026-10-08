@@ -102,8 +102,9 @@ internal sealed interface Expr {
             val b=right.eval(read,budget)
             return when(op) {
                 "and","or" -> JsonPrimitive(b.bool())
+                "in" -> JsonPrimitive(when(b) { is JsonArray -> b.any { budget.tick(); equal(a,it) }; is JsonObject -> b.containsKey(a.string()); else -> fail("Membership requires list or record", "expressionError") })
                 "==","!=" -> { budget.tick(a.toString().length+b.toString().length); JsonPrimitive(equal(a,b) == (op=="==")) }
-                "+" -> if(a is JsonPrimitive && a.isString) JsonPrimitive(a.string()+b.string()) else number(a.number()+b.number())
+                "+" -> if(a is JsonArray && b is JsonArray) { if(a.size+b.size>1024)fail("List concatenation limit","limitExceeded");budget.tick(a.size+b.size);JsonArray(a+b) } else if(a is JsonPrimitive && a.isString) JsonPrimitive(a.string()+b.string()) else number(a.number()+b.number())
                 "-" -> number(a.number()-b.number()); "*" -> number(a.number()*b.number())
                 "/" -> { if(b.number()==0.0) fail("Division by zero","expressionError"); number(a.number()/b.number()) }
                 else -> {
@@ -129,7 +130,7 @@ internal class Language(source:String) {
     fun expect(s:String) { if(!accept(s)) fail("Expected '$s' at ${token.offset}, found '${token.text}'") }
     fun name():String { val s=take().text; if(!identifier(s))fail("Expected identifier: $s");return s }
     fun end()=expect("EOF")
-    private val precedence=mapOf("??" to 1,"or" to 2,"and" to 3,"==" to 4,"!=" to 4,"<" to 5,">" to 5,"<=" to 5,">=" to 5,"+" to 6,"-" to 6,"*" to 7,"/" to 7)
+    private val precedence=mapOf("??" to 1,"or" to 2,"and" to 3,"==" to 4,"!=" to 4,"in" to 5,"<" to 5,">" to 5,"<=" to 5,">=" to 5,"+" to 6,"-" to 6,"*" to 7,"/" to 7)
     fun expression(min:Int=1):Expr {
         if(++depth>64) fail("Expression nesting limit","limitExceeded")
         var e=when {

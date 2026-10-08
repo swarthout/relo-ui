@@ -13,6 +13,8 @@ internal constructor(val name: String, internal val decode: (Map<String, PropVal
     var platformAdapter: Any? = null
     internal val events = linkedSetOf<String>()
     internal val commands = linkedSetOf<String>()
+    internal var maximumChildren = 0
+    fun children(maximum: Int): NativeRegistration = apply { if (maximum !in 1..64) invalid = "Native child limit must be 1...64" else maximumChildren = maximum }
     private var invalid: String? = null
 
     fun event(name: String): NativeRegistration = apply {
@@ -188,45 +190,36 @@ internal data class Builtin(
     val commands: Set<String> = emptySet(),
 )
 
-private val common =
-    mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean")
-private val editing =
-    common +
-        mapOf(
-            "value" to "string",
-            "keyboard" to "string",
-            "contentType" to "string",
-            "validationMessage" to "nullableString",
-        )
-internal val builtins =
-    mapOf(
-        "View" to Builtin(common),
-        "Row" to Builtin(common),
-        "Column" to Builtin(common),
-        "Overlay" to Builtin(common),
-        "Pressable" to Builtin(common, required = setOf("label"), events = setOf("press")),
-        "Scroll" to Builtin(
-            common + mapOf("axis" to "string", "paging" to "boolean", "page" to "nonnegativeInteger"),
-            events = setOf("pageChange"),
-            commands = setOf("scrollTo"),
-        ),
-        "List" to Builtin(common + mapOf("items" to "list"), setOf("items")),
-        "Text" to
-            Builtin(common + mapOf("text" to "string", "maxLines" to "integer"), setOf("text")),
-        "Button" to Builtin(common + mapOf("title" to "string"), setOf("title"), setOf("press")),
-        "TextField" to
-            Builtin(
-                editing + mapOf("secure" to "boolean"),
-                events = setOf("change", "submit"),
-                commands = setOf("focus", "blur"),
-            ),
-        "TextArea" to Builtin(editing, events = setOf("change"), commands = setOf("focus", "blur")),
-        "Toggle" to Builtin(common + mapOf("value" to "boolean"), events = setOf("change")),
-        "Progress" to Builtin(common),
-        "Divider" to Builtin(common),
-        "Image" to Builtin(common + mapOf("source" to "string", "fit" to "string"), setOf("source")),
-        "Icon" to Builtin(common + mapOf("name" to "string"), setOf("name")),
-    )
+internal val builtins = mapOf(
+        "View" to Builtin(mapOf("part" to "string", "label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string")),
+        "Row" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string")),
+        "Column" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "columns" to "integer")),
+        "Overlay" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string")),
+        "Pressable" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "role" to "string", "selected" to "boolean", "expanded" to "boolean", "itemValue" to "any", "validationMessage" to "nullableString"), required = setOf("label"), events = setOf("press")),
+        "Scroll" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "axis" to "string", "paging" to "boolean", "page" to "nonnegativeInteger", "follow" to "string", "indicators" to "boolean", "pageExtent" to "string"), events = setOf("pageChange","scroll"), commands = setOf("scrollTo")),
+        "List" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "items" to "list"), required = setOf("items")),
+        "Text" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "text" to "string", "maxLines" to "integer", "target" to "string", "live" to "string"), required = setOf("text")),
+        "Button" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "title" to "string"), required = setOf("title"), events = setOf("press")),
+        "TextField" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "autocorrect" to "boolean", "placeholder" to "string", "presentation" to "string", "description" to "nullableString", "value" to "string", "keyboard" to "string", "contentType" to "string", "validationMessage" to "nullableString", "secure" to "boolean"), events = setOf("change","submit"), commands = setOf("focus","blur")),
+        "TextArea" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "autocorrect" to "boolean", "placeholder" to "string", "presentation" to "string", "description" to "nullableString", "value" to "string", "keyboard" to "string", "contentType" to "string", "validationMessage" to "nullableString"), events = setOf("change"), commands = setOf("focus","blur")),
+        "Toggle" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "value" to "boolean"), events = setOf("change")),
+        "Progress" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string")),
+        "Divider" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "orientation" to "string", "decorative" to "boolean")),
+        "Image" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "source" to "string", "fit" to "string", "placeholder" to "string"), required = setOf("source"), events = setOf("load")),
+        "Icon" to Builtin(mapOf("label" to "nullableString", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "name" to "string", "paths" to "list", "viewBox" to "list", "strokeWidth" to "number", "fill" to "string", "stroke" to "string", "lineCap" to "string", "lineJoin" to "string", "fillRule" to "string")),
+        "Theme" to Builtin(mapOf("tokens" to "record"), required = setOf("tokens")),
+        "Direction" to Builtin(mapOf("value" to "string"), required = setOf("value")),
+        "Grid" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "columns" to "integer", "gap" to "number")),
+        "Popup" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "value" to "boolean", "mode" to "string", "side" to "string", "anchor" to "string", "description" to "string", "dismissible" to "boolean", "detents" to "list", "detent" to "nonnegativeInteger"), required = setOf("value"), events = setOf("change","detentChange")),
+        "Checkable" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "value" to "any", "role" to "string", "validationMessage" to "nullableString"), required = setOf("label","value"), events = setOf("change"), commands = setOf("focus")),
+        "SelectionGroup" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "value" to "any", "mode" to "string", "orientation" to "string", "activation" to "string", "columns" to "integer"), required = setOf("value"), events = setOf("change","activate")),
+        "Range" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "value" to "any", "min" to "number", "max" to "number", "step" to "number"), required = setOf("value","label"), events = setOf("change")),
+        "Meter" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "value" to "any", "min" to "number", "max" to "number")),
+        "Gesture" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "kind" to "string", "duration" to "number"), required = setOf("kind"), events = setOf("gesture")),
+        "Split" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "value" to "number", "min" to "number", "max" to "number", "orientation" to "string"), required = setOf("value","label"), events = setOf("change")),
+        "Scrollbar" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "semantics" to "string", "enabled" to "boolean", "value" to "number", "thumbFraction" to "number", "axis" to "string"), required=setOf("value","thumbFraction"), events=setOf("change")),
+        "RichText" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "runs" to "list", "text" to "string"), events = setOf("link")),
+)
 
 internal fun validateBuiltin(tag: String, props: Map<String, PropValue>): JsonObject {
     val contract = builtins.getValue(tag)
@@ -236,7 +229,7 @@ internal fun validateBuiltin(tag: String, props: Map<String, PropValue>): JsonOb
         props.mapValues { (name, p) ->
             val type = contract.props[name] ?: fail("Unknown $tag prop: $name")
             val value =
-                if (p.literal && type in setOf("boolean", "integer", "nonnegativeInteger")) decodeJson(p.value.string())
+                if (p.literal && type in setOf("boolean", "integer", "nonnegativeInteger", "number")) decodeJson(p.value.string())
                 else p.value
             when (type) {
                 "string" -> value.string()
@@ -250,6 +243,8 @@ internal fun validateBuiltin(tag: String, props: Map<String, PropValue>): JsonOb
                     val n = value.number()
                     if (n < 0 || n > Int.MAX_VALUE || n % 1.0 != 0.0) fail("Expected nonnegative integer")
                 }
+                "number" -> value.number()
+                "record" -> value.record()
                 "list" -> value.list()
                 "nullableString" -> if (value != JsonNull) value.string()
             }
@@ -289,7 +284,8 @@ internal fun validateBuiltin(tag: String, props: Map<String, PropValue>): JsonOb
         fail("Paging requires horizontal Scroll")
     if (tag == "Scroll" && values.containsKey("page") && values["paging"] != JsonPrimitive(true)) fail("Page requires paged Scroll")
     values["fit"]?.let { if (it.string() !in setOf("contain", "cover")) fail("Unknown image fit") }
-    if (tag == "Icon" && values["name"]?.string() !in setOf("search", "heart", "heart.fill", "suitcase", "ski", "gift", "tag", "news", "shield", "bell", "menu", "back", "more", "check", "star", "circle", "person")) fail("Unknown icon")
+    if (tag == "Icon" && values.containsKey("name") && values["name"]?.string() !in setOf("search", "heart", "heart.fill", "suitcase", "ski", "gift", "tag", "news", "shield", "bell", "menu", "back", "more", "check", "star", "circle", "person")) fail("Unknown icon")
+    validatePrimitive(tag, values)
     return JsonObject(values)
 }
 
@@ -332,12 +328,13 @@ internal fun validateClasses(value: String, tag: String) {
         val c = split.last()
         if (
             split.size == 2 &&
-                (split[0] !in setOf("disabled", "invalid", "focused", "pressed") ||
-                    tag !in setOf("Button", "TextField", "TextArea", "Toggle") ||
-                    (split[0] == "invalid" && tag !in setOf("TextField", "TextArea")))
+                (split[0] !in setOf("disabled", "invalid", "focused", "pressed", "selected", "expanded") ||
+                    tag !in setOf("Button", "TextField", "TextArea", "Toggle", "Pressable", "Checkable", "Range", "Split") && split[0] != "selected" ||
+                    (split[0] == "invalid" && tag !in setOf("TextField", "TextArea", "Pressable", "Checkable")))
         )
             fail("Unsupported state style: $full")
         val valid =
+            c.matches(Regex("(?:rc-|text-rc-|bg-rc-|border-rc-|rounded-rc-|font-rc-)[a-z0-9-]+")) || c.matches(Regex("opacity-(?:100|[0-9]{1,2})")) ||
             com.relo_ui.core.layout.LayoutStyle.accepts(c) ||
                 c in
                     setOf(
@@ -378,7 +375,7 @@ internal fun validateClasses(value: String, tag: String) {
                         "text-left",
                         "text-center",
                         "text-right",
-                        "line-through",
+                        "line-through", "underline", "overflow-hidden", "aspect-square", "aspect-video", "animate-spin", "animate-pulse",
                     ) ||
                 c.matches(Regex("(?:p|px|py|pt|pb|ps|pe|pl|pr)-(?:0|[1-9][0-9]{0,2})(?:\\.5)?")) ||
                 c.removePrefix("font-") in
@@ -411,7 +408,7 @@ internal fun validateClasses(value: String, tag: String) {
                         "flex-wrap-reverse",
                         "flex-nowrap",
                     )
-        if (containerUtility && tag !in setOf("Row", "Column"))
+        if (containerUtility && tag !in setOf("Row", "Column", "Grid", "SelectionGroup", "Theme", "Direction", "Gesture", "Split") && !(tag == "Overlay" && (c.startsWith("items-") || c.startsWith("justify-"))))
             fail("Flex container style requires Row or Column: $full")
         if (split.size == 2 && com.relo_ui.core.layout.LayoutStyle.accepts(c))
             fail("Layout cannot depend on control state: $full")

@@ -76,7 +76,8 @@ final class Element: @unchecked Sendable {
         self.tag = tag; self.attributes = attributes; self.children = children; self.site = site; self.location = location
         var expressions: [String: Expression] = [:]
         for (key, source) in attributes where key.hasPrefix("bind-") || ["state", "if", "show", "in"].contains(key) || (key == "key" && ["For","Item"].contains(tag)) {
-            var parser = try ExpressionParser(source); expressions[key] = try parser.parse(); try parser.finish()
+            do { var parser = try ExpressionParser(source); expressions[key] = try parser.parse(); try parser.finish() }
+            catch let error as ReloError { throw ReloError(code: error.code, message: error.message, location: "\(location), \(tag).\(key)") }
         }
         self.expressions = expressions
         var handlers: [String: Handler] = [:]
@@ -104,17 +105,18 @@ func validateClasses(_ value: String, tag: String, enforceApplicability: Bool = 
         let token = parts.last!
         if parts.count == 2 {
             let state = parts[0]
-            guard ["disabled","invalid","focused","pressed"].contains(state), ["Button","TextField","TextArea","Toggle"].contains(tag), state != "invalid" || ["TextField","TextArea"].contains(tag) else { try fail("Unsupported state style: \(full)") }
+            guard ["disabled","invalid","focused","pressed","selected","expanded"].contains(state), (!enforceApplicability || state == "selected" || ["Button","TextField","TextArea","Toggle","Pressable","Checkable","Range"].contains(tag)), state != "invalid" || !enforceApplicability || ["TextField","TextArea","Pressable","Checkable"].contains(tag) else { try fail("Unsupported state style: \(full)") }
         }
         let color = token.split(separator: "-").dropFirst().joined(separator: "-")
         let spacing = token.range(of: #"^p(x|y|t|b|s|e|l|r)?-(0|[1-9][0-9]{0,2})(\.5)?$"#, options: .regularExpression) != nil
-        let valid = LayoutStyle.accepts(token) || controls.contains(token) || spacing || (token.hasPrefix("font-") && fonts.contains(color)) || ((token.hasPrefix("text-") || token.hasPrefix("bg-") || token.hasPrefix("border-")) && colors.contains(color))
+        let extended = token.range(of: #"^(rc-[a-z0-9-]+|(text|bg|border|rounded|font)-rc-[a-z0-9-]+|opacity-(100|[0-9]{1,2})|aspect-(square|video)|overflow-hidden|animate-(pulse|spin)|underline)$"#, options: .regularExpression) != nil
+        let valid = extended || LayoutStyle.accepts(token) || controls.contains(token) || spacing || (token.hasPrefix("font-") && fonts.contains(color)) || ((token.hasPrefix("text-") || token.hasPrefix("bg-") || token.hasPrefix("border-")) && colors.contains(color))
         guard valid else { try fail("Unknown style: \(full)") }
         if token == "line-through", tag != "Text" { try fail("Line-through requires Text") }
         if parts.count == 2, LayoutStyle.accepts(token) { try fail("Layout cannot depend on control state: \(full)") }
         guard enforceApplicability else { continue }
         let containerUtility = token.hasPrefix("items-") || token.hasPrefix("justify-") || token.hasPrefix("content-") || token.hasPrefix("gap-") || ["flex-row","flex-col","flex-row-reverse","flex-col-reverse","flex-wrap","flex-wrap-reverse","flex-nowrap"].contains(token)
-        if containerUtility, !["Row", "Column"].contains(tag) { try fail("Flex container style requires Row or Column: \(full)") }
+        if containerUtility, !(tag == "Overlay" && (token.hasPrefix("items-") || token.hasPrefix("justify-"))), !["Row", "Column", "Grid", "SelectionGroup"].contains(tag) { try fail("Flex container style requires Row or Column: \(full)") }
         if token.hasPrefix("button-") || token.hasPrefix("input-") || token.hasPrefix("toggle-") {
             let family = token.split(separator: "-").first.map(String.init)!
             if (family == "button" && tag != "Button") || (family == "input" && !["TextField","TextArea"].contains(tag)) || (family == "toggle" && tag != "Toggle") { try fail("Inapplicable control style: \(full)") }

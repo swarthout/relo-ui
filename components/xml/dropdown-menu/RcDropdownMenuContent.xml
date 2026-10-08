@@ -1,0 +1,5 @@
+<Component name="RcDropdownMenuContent">
+  <Column class="gap-4">
+    <Slot />
+  </Column>
+</Component>

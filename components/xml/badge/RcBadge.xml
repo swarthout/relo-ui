@@ -1,0 +1,7 @@
+<Component name="RcBadge" props="label='', variant='default'">
+  <Row bind-class="{default:'rc-button-default', secondary:'rc-button-secondary', outline:'rc-button-outline', destructive:'rc-button-destructive'}[props.variant] + ' rounded-full px-2 py-0.5 items-center gap-1'">
+    <Slot>
+      <Text bind-text="props.label" class="font-rc-small font-medium" />
+    </Slot>
+  </Row>
+</Component>

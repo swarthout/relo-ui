@@ -1,0 +1,3 @@
+<Component name="RcIconCheck" props="label=null, strokeWidth=2">
+  <Icon bind-paths="[&quot;M20 6 9 17l-5-5&quot;]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" class="w-6 h-6" />
+</Component>

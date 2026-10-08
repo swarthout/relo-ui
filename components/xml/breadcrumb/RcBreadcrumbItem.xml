@@ -1,0 +1,5 @@
+<Component name="RcBreadcrumbItem">
+  <Row class="items-center gap-1">
+    <Slot />
+  </Row>
+</Component>

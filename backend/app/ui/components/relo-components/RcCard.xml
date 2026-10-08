@@ -1,0 +1,5 @@
+<Component name="RcCard">
+  <Column class="bg-rc-card text-rc-card-foreground border border-rc-border rounded-rc-xl p-4 gap-4">
+    <Slot />
+  </Column>
+</Component>

@@ -1,0 +1,1996 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "reference": {
+    "shadcnCommit": "0132174664c07d41262fb51012d0cc782e458e6c",
+    "preset": "base-nova",
+    "baseColor": "neutral",
+    "lucideCommit": "a04f228cd01185e09c188b7227b9600c08c565ec"
+  },
+  "builtins": [
+    "View",
+    "Row",
+    "Column",
+    "Overlay",
+    "Pressable",
+    "Scroll",
+    "List",
+    "Text",
+    "Button",
+    "TextField",
+    "TextArea",
+    "Toggle",
+    "Progress",
+    "Divider",
+    "Image",
+    "Icon",
+    "Theme",
+    "Direction",
+    "Grid",
+    "Popup",
+    "Checkable",
+    "SelectionGroup",
+    "Range",
+    "Meter",
+    "Gesture",
+    "Split",
+    "Scrollbar",
+    "RichText"
+  ],
+  "nativeComponents": [
+    "RcNativeOTP",
+    "RcNativeTimer"
+  ],
+  "items": {
+    "accordion": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/accordion/RcAccordion.xml",
+        "xml/accordion/RcAccordionContent.xml",
+        "xml/accordion/RcAccordionItem.xml",
+        "xml/accordion/RcAccordionTrigger.xml",
+        "xml/icons/RcIconChevronDown.xml"
+      ],
+      "dependencies": [
+        "collapsible",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcAccordion",
+        "RcAccordionItem",
+        "RcAccordionTrigger",
+        "RcAccordionContent"
+      ]
+    },
+    "alert": {
+      "files": [
+        "xml/alert/RcAlert.xml",
+        "xml/alert/RcAlertAction.xml",
+        "xml/alert/RcAlertDescription.xml",
+        "xml/alert/RcAlertTitle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcAlert",
+        "RcAlertTitle",
+        "RcAlertDescription",
+        "RcAlertAction"
+      ]
+    },
+    "alert-dialog": {
+      "files": [
+        "xml/alert-dialog/RcAlertDialog.xml",
+        "xml/alert-dialog/RcAlertDialogAction.xml",
+        "xml/alert-dialog/RcAlertDialogCancel.xml",
+        "xml/alert-dialog/RcAlertDialogClose.xml",
+        "xml/alert-dialog/RcAlertDialogContent.xml",
+        "xml/alert-dialog/RcAlertDialogDescription.xml",
+        "xml/alert-dialog/RcAlertDialogFooter.xml",
+        "xml/alert-dialog/RcAlertDialogHeader.xml",
+        "xml/alert-dialog/RcAlertDialogMedia.xml",
+        "xml/alert-dialog/RcAlertDialogTitle.xml",
+        "xml/alert-dialog/RcAlertDialogTrigger.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcAlertDialog",
+        "RcAlertDialogContent",
+        "RcAlertDialogHeader",
+        "RcAlertDialogFooter",
+        "RcAlertDialogTitle",
+        "RcAlertDialogDescription",
+        "RcAlertDialogTrigger",
+        "RcAlertDialogClose",
+        "RcAlertDialogAction",
+        "RcAlertDialogCancel",
+        "RcAlertDialogMedia"
+      ]
+    },
+    "aspect-ratio": {
+      "files": [
+        "xml/aspect-ratio/RcAspectRatio.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcAspectRatio"
+      ]
+    },
+    "attachment": {
+      "files": [
+        "xml/attachment/RcAttachment.xml",
+        "xml/attachment/RcAttachmentAction.xml",
+        "xml/attachment/RcAttachmentActions.xml",
+        "xml/attachment/RcAttachmentContent.xml",
+        "xml/attachment/RcAttachmentDescription.xml",
+        "xml/attachment/RcAttachmentFooter.xml",
+        "xml/attachment/RcAttachmentGroup.xml",
+        "xml/attachment/RcAttachmentHeader.xml",
+        "xml/attachment/RcAttachmentMedia.xml",
+        "xml/attachment/RcAttachmentPreview.xml",
+        "xml/attachment/RcAttachmentRemove.xml",
+        "xml/attachment/RcAttachmentTitle.xml",
+        "xml/attachment/RcAttachmentTrigger.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcAttachment",
+        "RcAttachmentHeader",
+        "RcAttachmentContent",
+        "RcAttachmentFooter",
+        "RcAttachmentActions",
+        "RcAttachmentMedia",
+        "RcAttachmentTitle",
+        "RcAttachmentDescription",
+        "RcAttachmentRemove",
+        "RcAttachmentPreview",
+        "RcAttachmentGroup",
+        "RcAttachmentAction",
+        "RcAttachmentTrigger"
+      ]
+    },
+    "avatar": {
+      "files": [
+        "xml/avatar/RcAvatar.xml",
+        "xml/avatar/RcAvatarBadge.xml",
+        "xml/avatar/RcAvatarFallback.xml",
+        "xml/avatar/RcAvatarGroup.xml",
+        "xml/avatar/RcAvatarGroupCount.xml",
+        "xml/avatar/RcAvatarImage.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcAvatar",
+        "RcAvatarImage",
+        "RcAvatarFallback",
+        "RcAvatarGroup",
+        "RcAvatarGroupCount",
+        "RcAvatarBadge"
+      ]
+    },
+    "badge": {
+      "files": [
+        "xml/badge/RcBadge.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcBadge"
+      ]
+    },
+    "breadcrumb": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/breadcrumb/RcBreadcrumb.xml",
+        "xml/breadcrumb/RcBreadcrumbEllipsis.xml",
+        "xml/breadcrumb/RcBreadcrumbItem.xml",
+        "xml/breadcrumb/RcBreadcrumbLink.xml",
+        "xml/breadcrumb/RcBreadcrumbList.xml",
+        "xml/breadcrumb/RcBreadcrumbPage.xml",
+        "xml/breadcrumb/RcBreadcrumbSeparator.xml",
+        "xml/icons/RcIconChevronRight.xml",
+        "xml/icons/RcIconEllipsis.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcBreadcrumb",
+        "RcBreadcrumbList",
+        "RcBreadcrumbItem",
+        "RcBreadcrumbLink",
+        "RcBreadcrumbPage",
+        "RcBreadcrumbSeparator",
+        "RcBreadcrumbEllipsis"
+      ]
+    },
+    "bubble": {
+      "files": [
+        "xml/bubble/RcBubble.xml",
+        "xml/bubble/RcBubbleActions.xml",
+        "xml/bubble/RcBubbleContent.xml",
+        "xml/bubble/RcBubbleDescription.xml",
+        "xml/bubble/RcBubbleFooter.xml",
+        "xml/bubble/RcBubbleGroup.xml",
+        "xml/bubble/RcBubbleHeader.xml",
+        "xml/bubble/RcBubbleMedia.xml",
+        "xml/bubble/RcBubbleReactions.xml",
+        "xml/bubble/RcBubbleTitle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcBubble",
+        "RcBubbleHeader",
+        "RcBubbleContent",
+        "RcBubbleFooter",
+        "RcBubbleActions",
+        "RcBubbleMedia",
+        "RcBubbleTitle",
+        "RcBubbleDescription",
+        "RcBubbleGroup",
+        "RcBubbleReactions"
+      ]
+    },
+    "button": {
+      "files": [
+        "xml/button/RcButton.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcButton"
+      ]
+    },
+    "button-group": {
+      "files": [
+        "xml/button-group/RcButtonGroup.xml",
+        "xml/button-group/RcButtonGroupSeparator.xml",
+        "xml/button-group/RcButtonGroupText.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcButtonGroup",
+        "RcButtonGroupText",
+        "RcButtonGroupSeparator"
+      ]
+    },
+    "calendar": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/calendar/RcCalendar.xml",
+        "xml/calendar/RcCalendarDayButton.xml",
+        "xml/icons/RcIconChevronLeft.xml",
+        "xml/icons/RcIconChevronRight.xml"
+      ],
+      "dependencies": [
+        "button",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcCalendar",
+        "RcCalendarDayButton"
+      ]
+    },
+    "card": {
+      "files": [
+        "xml/card/RcCard.xml",
+        "xml/card/RcCardAction.xml",
+        "xml/card/RcCardContent.xml",
+        "xml/card/RcCardDescription.xml",
+        "xml/card/RcCardFooter.xml",
+        "xml/card/RcCardHeader.xml",
+        "xml/card/RcCardTitle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcCard",
+        "RcCardHeader",
+        "RcCardContent",
+        "RcCardFooter",
+        "RcCardAction",
+        "RcCardTitle",
+        "RcCardDescription"
+      ]
+    },
+    "carousel": {
+      "files": [
+        "xml/carousel/RcCarousel.xml",
+        "xml/carousel/RcCarouselContent.xml",
+        "xml/carousel/RcCarouselItem.xml",
+        "xml/carousel/RcCarouselNext.xml",
+        "xml/carousel/RcCarouselPrevious.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcCarousel",
+        "RcCarouselContent",
+        "RcCarouselItem",
+        "RcCarouselPrevious",
+        "RcCarouselNext"
+      ]
+    },
+    "checkbox": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/checkbox/RcCheckbox.xml",
+        "xml/icons/RcIconCheck.xml",
+        "xml/icons/RcIconMinus.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcCheckbox"
+      ]
+    },
+    "collapsible": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/collapsible/RcCollapsible.xml",
+        "xml/collapsible/RcCollapsibleContent.xml",
+        "xml/collapsible/RcCollapsibleTrigger.xml",
+        "xml/icons/RcIconChevronDown.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcCollapsible",
+        "RcCollapsibleContent",
+        "RcCollapsibleTrigger"
+      ]
+    },
+    "combobox": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/combobox/RcCombobox.xml",
+        "xml/combobox/RcComboboxChip.xml",
+        "xml/combobox/RcComboboxChips.xml",
+        "xml/combobox/RcComboboxChipsInput.xml",
+        "xml/combobox/RcComboboxCollection.xml",
+        "xml/combobox/RcComboboxContent.xml",
+        "xml/combobox/RcComboboxEmpty.xml",
+        "xml/combobox/RcComboboxGroup.xml",
+        "xml/combobox/RcComboboxInput.xml",
+        "xml/combobox/RcComboboxItem.xml",
+        "xml/combobox/RcComboboxLabel.xml",
+        "xml/combobox/RcComboboxList.xml",
+        "xml/combobox/RcComboboxSeparator.xml",
+        "xml/combobox/RcComboboxTrigger.xml",
+        "xml/combobox/RcComboboxValue.xml",
+        "xml/icons/RcIconChevronsUpDown.xml"
+      ],
+      "dependencies": [
+        "command",
+        "input",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcCombobox",
+        "RcComboboxContent",
+        "RcComboboxList",
+        "RcComboboxGroup",
+        "RcComboboxLabel",
+        "RcComboboxEmpty",
+        "RcComboboxTrigger",
+        "RcComboboxItem",
+        "RcComboboxSeparator",
+        "RcComboboxInput",
+        "RcComboboxChipsInput",
+        "RcComboboxChips",
+        "RcComboboxChip",
+        "RcComboboxCollection",
+        "RcComboboxValue"
+      ]
+    },
+    "command": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/command/RcCommand.xml",
+        "xml/command/RcCommandContent.xml",
+        "xml/command/RcCommandDialog.xml",
+        "xml/command/RcCommandDialogClose.xml",
+        "xml/command/RcCommandDialogContent.xml",
+        "xml/command/RcCommandDialogDescription.xml",
+        "xml/command/RcCommandDialogFooter.xml",
+        "xml/command/RcCommandDialogHeader.xml",
+        "xml/command/RcCommandDialogTitle.xml",
+        "xml/command/RcCommandDialogTrigger.xml",
+        "xml/command/RcCommandEmpty.xml",
+        "xml/command/RcCommandGroup.xml",
+        "xml/command/RcCommandInput.xml",
+        "xml/command/RcCommandItem.xml",
+        "xml/command/RcCommandLabel.xml",
+        "xml/command/RcCommandList.xml",
+        "xml/command/RcCommandSeparator.xml",
+        "xml/command/RcCommandShortcut.xml",
+        "xml/command/RcCommandTrigger.xml",
+        "xml/icons/RcIconCheck.xml"
+      ],
+      "dependencies": [
+        "input",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcCommand",
+        "RcCommandContent",
+        "RcCommandList",
+        "RcCommandGroup",
+        "RcCommandLabel",
+        "RcCommandEmpty",
+        "RcCommandTrigger",
+        "RcCommandItem",
+        "RcCommandSeparator",
+        "RcCommandShortcut",
+        "RcCommandInput",
+        "RcCommandDialog",
+        "RcCommandDialogContent",
+        "RcCommandDialogHeader",
+        "RcCommandDialogFooter",
+        "RcCommandDialogTitle",
+        "RcCommandDialogDescription",
+        "RcCommandDialogTrigger",
+        "RcCommandDialogClose"
+      ]
+    },
+    "context-menu": {
+      "files": [
+        "xml/context-menu/RcContextMenu.xml",
+        "xml/context-menu/RcContextMenuArea.xml",
+        "xml/context-menu/RcContextMenuCheckboxItem.xml",
+        "xml/context-menu/RcContextMenuClose.xml",
+        "xml/context-menu/RcContextMenuContent.xml",
+        "xml/context-menu/RcContextMenuDescription.xml",
+        "xml/context-menu/RcContextMenuFooter.xml",
+        "xml/context-menu/RcContextMenuGroup.xml",
+        "xml/context-menu/RcContextMenuHeader.xml",
+        "xml/context-menu/RcContextMenuItem.xml",
+        "xml/context-menu/RcContextMenuLabel.xml",
+        "xml/context-menu/RcContextMenuRadioGroup.xml",
+        "xml/context-menu/RcContextMenuRadioItem.xml",
+        "xml/context-menu/RcContextMenuSeparator.xml",
+        "xml/context-menu/RcContextMenuShortcut.xml",
+        "xml/context-menu/RcContextMenuSub.xml",
+        "xml/context-menu/RcContextMenuSubClose.xml",
+        "xml/context-menu/RcContextMenuSubContent.xml",
+        "xml/context-menu/RcContextMenuSubDescription.xml",
+        "xml/context-menu/RcContextMenuSubFooter.xml",
+        "xml/context-menu/RcContextMenuSubHeader.xml",
+        "xml/context-menu/RcContextMenuSubTitle.xml",
+        "xml/context-menu/RcContextMenuSubTrigger.xml",
+        "xml/context-menu/RcContextMenuTitle.xml",
+        "xml/context-menu/RcContextMenuTrigger.xml"
+      ],
+      "dependencies": [
+        "checkbox",
+        "radio-group",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcContextMenu",
+        "RcContextMenuContent",
+        "RcContextMenuHeader",
+        "RcContextMenuFooter",
+        "RcContextMenuTitle",
+        "RcContextMenuDescription",
+        "RcContextMenuTrigger",
+        "RcContextMenuClose",
+        "RcContextMenuItem",
+        "RcContextMenuLabel",
+        "RcContextMenuShortcut",
+        "RcContextMenuSeparator",
+        "RcContextMenuGroup",
+        "RcContextMenuArea",
+        "RcContextMenuSub",
+        "RcContextMenuSubContent",
+        "RcContextMenuSubHeader",
+        "RcContextMenuSubFooter",
+        "RcContextMenuSubTitle",
+        "RcContextMenuSubDescription",
+        "RcContextMenuSubTrigger",
+        "RcContextMenuSubClose",
+        "RcContextMenuCheckboxItem",
+        "RcContextMenuRadioGroup",
+        "RcContextMenuRadioItem"
+      ]
+    },
+    "date-picker": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/date-picker/RcDatePicker.xml",
+        "xml/icons/RcIconCalendar.xml"
+      ],
+      "dependencies": [
+        "button",
+        "calendar",
+        "popover",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcDatePicker"
+      ]
+    },
+    "dialog": {
+      "files": [
+        "xml/dialog/RcDialog.xml",
+        "xml/dialog/RcDialogClose.xml",
+        "xml/dialog/RcDialogContent.xml",
+        "xml/dialog/RcDialogDescription.xml",
+        "xml/dialog/RcDialogFooter.xml",
+        "xml/dialog/RcDialogHeader.xml",
+        "xml/dialog/RcDialogTitle.xml",
+        "xml/dialog/RcDialogTrigger.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcDialog",
+        "RcDialogContent",
+        "RcDialogHeader",
+        "RcDialogFooter",
+        "RcDialogTitle",
+        "RcDialogDescription",
+        "RcDialogTrigger",
+        "RcDialogClose"
+      ]
+    },
+    "direction": {
+      "files": [
+        "xml/direction/RcDirection.xml",
+        "xml/direction/RcDirectionProvider.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcDirection",
+        "RcDirectionProvider"
+      ]
+    },
+    "drawer": {
+      "files": [
+        "xml/drawer/RcDrawer.xml",
+        "xml/drawer/RcDrawerClose.xml",
+        "xml/drawer/RcDrawerContent.xml",
+        "xml/drawer/RcDrawerDescription.xml",
+        "xml/drawer/RcDrawerFooter.xml",
+        "xml/drawer/RcDrawerHeader.xml",
+        "xml/drawer/RcDrawerSwipeHandle.xml",
+        "xml/drawer/RcDrawerTitle.xml",
+        "xml/drawer/RcDrawerTrigger.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcDrawer",
+        "RcDrawerContent",
+        "RcDrawerHeader",
+        "RcDrawerFooter",
+        "RcDrawerTitle",
+        "RcDrawerDescription",
+        "RcDrawerTrigger",
+        "RcDrawerClose",
+        "RcDrawerSwipeHandle"
+      ]
+    },
+    "dropdown-menu": {
+      "files": [
+        "xml/dropdown-menu/RcDropdownMenu.xml",
+        "xml/dropdown-menu/RcDropdownMenuCheckboxItem.xml",
+        "xml/dropdown-menu/RcDropdownMenuClose.xml",
+        "xml/dropdown-menu/RcDropdownMenuContent.xml",
+        "xml/dropdown-menu/RcDropdownMenuDescription.xml",
+        "xml/dropdown-menu/RcDropdownMenuFooter.xml",
+        "xml/dropdown-menu/RcDropdownMenuGroup.xml",
+        "xml/dropdown-menu/RcDropdownMenuHeader.xml",
+        "xml/dropdown-menu/RcDropdownMenuItem.xml",
+        "xml/dropdown-menu/RcDropdownMenuLabel.xml",
+        "xml/dropdown-menu/RcDropdownMenuRadioGroup.xml",
+        "xml/dropdown-menu/RcDropdownMenuRadioItem.xml",
+        "xml/dropdown-menu/RcDropdownMenuSeparator.xml",
+        "xml/dropdown-menu/RcDropdownMenuShortcut.xml",
+        "xml/dropdown-menu/RcDropdownMenuSub.xml",
+        "xml/dropdown-menu/RcDropdownMenuSubClose.xml",
+        "xml/dropdown-menu/RcDropdownMenuSubContent.xml",
+        "xml/dropdown-menu/RcDropdownMenuSubDescription.xml",
+        "xml/dropdown-menu/RcDropdownMenuSubFooter.xml",
+        "xml/dropdown-menu/RcDropdownMenuSubHeader.xml",
+        "xml/dropdown-menu/RcDropdownMenuSubTitle.xml",
+        "xml/dropdown-menu/RcDropdownMenuSubTrigger.xml",
+        "xml/dropdown-menu/RcDropdownMenuTitle.xml",
+        "xml/dropdown-menu/RcDropdownMenuTrigger.xml"
+      ],
+      "dependencies": [
+        "checkbox",
+        "radio-group",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcDropdownMenu",
+        "RcDropdownMenuContent",
+        "RcDropdownMenuHeader",
+        "RcDropdownMenuFooter",
+        "RcDropdownMenuTitle",
+        "RcDropdownMenuDescription",
+        "RcDropdownMenuTrigger",
+        "RcDropdownMenuClose",
+        "RcDropdownMenuItem",
+        "RcDropdownMenuLabel",
+        "RcDropdownMenuShortcut",
+        "RcDropdownMenuSeparator",
+        "RcDropdownMenuGroup",
+        "RcDropdownMenuSub",
+        "RcDropdownMenuSubContent",
+        "RcDropdownMenuSubHeader",
+        "RcDropdownMenuSubFooter",
+        "RcDropdownMenuSubTitle",
+        "RcDropdownMenuSubDescription",
+        "RcDropdownMenuSubTrigger",
+        "RcDropdownMenuSubClose",
+        "RcDropdownMenuCheckboxItem",
+        "RcDropdownMenuRadioGroup",
+        "RcDropdownMenuRadioItem"
+      ]
+    },
+    "empty": {
+      "files": [
+        "xml/empty/RcEmpty.xml",
+        "xml/empty/RcEmptyActions.xml",
+        "xml/empty/RcEmptyContent.xml",
+        "xml/empty/RcEmptyDescription.xml",
+        "xml/empty/RcEmptyFooter.xml",
+        "xml/empty/RcEmptyHeader.xml",
+        "xml/empty/RcEmptyMedia.xml",
+        "xml/empty/RcEmptyTitle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcEmpty",
+        "RcEmptyHeader",
+        "RcEmptyContent",
+        "RcEmptyFooter",
+        "RcEmptyActions",
+        "RcEmptyMedia",
+        "RcEmptyTitle",
+        "RcEmptyDescription"
+      ]
+    },
+    "field": {
+      "files": [
+        "xml/field/RcField.xml",
+        "xml/field/RcFieldContent.xml",
+        "xml/field/RcFieldDescription.xml",
+        "xml/field/RcFieldError.xml",
+        "xml/field/RcFieldGroup.xml",
+        "xml/field/RcFieldLabel.xml",
+        "xml/field/RcFieldLegend.xml",
+        "xml/field/RcFieldSeparator.xml",
+        "xml/field/RcFieldSet.xml",
+        "xml/field/RcFieldTitle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcField",
+        "RcFieldSet",
+        "RcFieldGroup",
+        "RcFieldContent",
+        "RcFieldLabel",
+        "RcFieldTitle",
+        "RcFieldLegend",
+        "RcFieldDescription",
+        "RcFieldError",
+        "RcFieldSeparator"
+      ]
+    },
+    "form": {
+      "files": [
+        "xml/form/RcForm.xml",
+        "xml/form/RcFormSubmit.xml"
+      ],
+      "dependencies": [
+        "field",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcForm",
+        "RcFormSubmit"
+      ]
+    },
+    "input": {
+      "files": [
+        "xml/input/RcInput.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcInput"
+      ]
+    },
+    "input-group": {
+      "files": [
+        "xml/input-group/RcInputGroup.xml",
+        "xml/input-group/RcInputGroupAddon.xml",
+        "xml/input-group/RcInputGroupButton.xml",
+        "xml/input-group/RcInputGroupInput.xml",
+        "xml/input-group/RcInputGroupText.xml",
+        "xml/input-group/RcInputGroupTextarea.xml"
+      ],
+      "dependencies": [
+        "input",
+        "textarea",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcInputGroup",
+        "RcInputGroupAddon",
+        "RcInputGroupText",
+        "RcInputGroupButton",
+        "RcInputGroupInput",
+        "RcInputGroupTextarea"
+      ]
+    },
+    "input-otp": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/icons/RcIconMinus.xml",
+        "xml/input-otp/RcInputOTP.xml",
+        "xml/input-otp/RcInputOTPGroup.xml",
+        "xml/input-otp/RcInputOTPSeparator.xml",
+        "xml/input-otp/RcInputOTPSlot.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcInputOTP",
+        "RcInputOTPGroup",
+        "RcInputOTPSlot",
+        "RcInputOTPSeparator"
+      ]
+    },
+    "item": {
+      "files": [
+        "xml/item/RcItem.xml",
+        "xml/item/RcItemActions.xml",
+        "xml/item/RcItemContent.xml",
+        "xml/item/RcItemDescription.xml",
+        "xml/item/RcItemFooter.xml",
+        "xml/item/RcItemGroup.xml",
+        "xml/item/RcItemHeader.xml",
+        "xml/item/RcItemMedia.xml",
+        "xml/item/RcItemSeparator.xml",
+        "xml/item/RcItemTitle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcItem",
+        "RcItemHeader",
+        "RcItemContent",
+        "RcItemFooter",
+        "RcItemActions",
+        "RcItemMedia",
+        "RcItemTitle",
+        "RcItemDescription",
+        "RcItemGroup",
+        "RcItemSeparator"
+      ]
+    },
+    "label": {
+      "files": [
+        "xml/label/RcLabel.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcLabel"
+      ]
+    },
+    "marker": {
+      "files": [
+        "xml/marker/RcMarker.xml",
+        "xml/marker/RcMarkerActions.xml",
+        "xml/marker/RcMarkerContent.xml",
+        "xml/marker/RcMarkerDescription.xml",
+        "xml/marker/RcMarkerFooter.xml",
+        "xml/marker/RcMarkerHeader.xml",
+        "xml/marker/RcMarkerIcon.xml",
+        "xml/marker/RcMarkerMedia.xml",
+        "xml/marker/RcMarkerTitle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcMarker",
+        "RcMarkerHeader",
+        "RcMarkerContent",
+        "RcMarkerFooter",
+        "RcMarkerActions",
+        "RcMarkerMedia",
+        "RcMarkerTitle",
+        "RcMarkerDescription",
+        "RcMarkerIcon"
+      ]
+    },
+    "message": {
+      "files": [
+        "xml/message/RcMessage.xml",
+        "xml/message/RcMessageAction.xml",
+        "xml/message/RcMessageActions.xml",
+        "xml/message/RcMessageAvatar.xml",
+        "xml/message/RcMessageContent.xml",
+        "xml/message/RcMessageDescription.xml",
+        "xml/message/RcMessageFooter.xml",
+        "xml/message/RcMessageGroup.xml",
+        "xml/message/RcMessageHeader.xml",
+        "xml/message/RcMessageMedia.xml",
+        "xml/message/RcMessageText.xml",
+        "xml/message/RcMessageTitle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcMessage",
+        "RcMessageHeader",
+        "RcMessageContent",
+        "RcMessageFooter",
+        "RcMessageActions",
+        "RcMessageMedia",
+        "RcMessageTitle",
+        "RcMessageDescription",
+        "RcMessageText",
+        "RcMessageAction",
+        "RcMessageGroup",
+        "RcMessageAvatar"
+      ]
+    },
+    "message-scroller": {
+      "files": [
+        "xml/message-scroller/RcMessageScroller.xml",
+        "xml/message-scroller/RcMessageScrollerButton.xml",
+        "xml/message-scroller/RcMessageScrollerContent.xml",
+        "xml/message-scroller/RcMessageScrollerItem.xml",
+        "xml/message-scroller/RcMessageScrollerProvider.xml",
+        "xml/message-scroller/RcMessageScrollerScrollToBottom.xml",
+        "xml/message-scroller/RcMessageScrollerViewport.xml"
+      ],
+      "dependencies": [
+        "button",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcMessageScroller",
+        "RcMessageScrollerScrollToBottom",
+        "RcMessageScrollerProvider",
+        "RcMessageScrollerContent",
+        "RcMessageScrollerItem",
+        "RcMessageScrollerViewport",
+        "RcMessageScrollerButton"
+      ]
+    },
+    "navigation-menu": {
+      "files": [
+        "xml/navigation-menu/RcNavigationMenu.xml",
+        "xml/navigation-menu/RcNavigationMenuClose.xml",
+        "xml/navigation-menu/RcNavigationMenuContent.xml",
+        "xml/navigation-menu/RcNavigationMenuDescription.xml",
+        "xml/navigation-menu/RcNavigationMenuFooter.xml",
+        "xml/navigation-menu/RcNavigationMenuGroup.xml",
+        "xml/navigation-menu/RcNavigationMenuHeader.xml",
+        "xml/navigation-menu/RcNavigationMenuIndicator.xml",
+        "xml/navigation-menu/RcNavigationMenuItem.xml",
+        "xml/navigation-menu/RcNavigationMenuLabel.xml",
+        "xml/navigation-menu/RcNavigationMenuLink.xml",
+        "xml/navigation-menu/RcNavigationMenuList.xml",
+        "xml/navigation-menu/RcNavigationMenuPositioner.xml",
+        "xml/navigation-menu/RcNavigationMenuSeparator.xml",
+        "xml/navigation-menu/RcNavigationMenuShortcut.xml",
+        "xml/navigation-menu/RcNavigationMenuSub.xml",
+        "xml/navigation-menu/RcNavigationMenuSubClose.xml",
+        "xml/navigation-menu/RcNavigationMenuSubContent.xml",
+        "xml/navigation-menu/RcNavigationMenuSubDescription.xml",
+        "xml/navigation-menu/RcNavigationMenuSubFooter.xml",
+        "xml/navigation-menu/RcNavigationMenuSubHeader.xml",
+        "xml/navigation-menu/RcNavigationMenuSubTitle.xml",
+        "xml/navigation-menu/RcNavigationMenuSubTrigger.xml",
+        "xml/navigation-menu/RcNavigationMenuTitle.xml",
+        "xml/navigation-menu/RcNavigationMenuTrigger.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcNavigationMenu",
+        "RcNavigationMenuContent",
+        "RcNavigationMenuHeader",
+        "RcNavigationMenuFooter",
+        "RcNavigationMenuTitle",
+        "RcNavigationMenuDescription",
+        "RcNavigationMenuTrigger",
+        "RcNavigationMenuClose",
+        "RcNavigationMenuItem",
+        "RcNavigationMenuLabel",
+        "RcNavigationMenuShortcut",
+        "RcNavigationMenuSeparator",
+        "RcNavigationMenuGroup",
+        "RcNavigationMenuSub",
+        "RcNavigationMenuSubContent",
+        "RcNavigationMenuSubHeader",
+        "RcNavigationMenuSubFooter",
+        "RcNavigationMenuSubTitle",
+        "RcNavigationMenuSubDescription",
+        "RcNavigationMenuSubTrigger",
+        "RcNavigationMenuSubClose",
+        "RcNavigationMenuList",
+        "RcNavigationMenuPositioner",
+        "RcNavigationMenuLink",
+        "RcNavigationMenuIndicator"
+      ]
+    },
+    "pagination": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/icons/RcIconEllipsis.xml",
+        "xml/pagination/RcPagination.xml",
+        "xml/pagination/RcPaginationContent.xml",
+        "xml/pagination/RcPaginationEllipsis.xml",
+        "xml/pagination/RcPaginationItem.xml",
+        "xml/pagination/RcPaginationLink.xml",
+        "xml/pagination/RcPaginationNext.xml",
+        "xml/pagination/RcPaginationPrevious.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcPagination",
+        "RcPaginationContent",
+        "RcPaginationItem",
+        "RcPaginationLink",
+        "RcPaginationPrevious",
+        "RcPaginationNext",
+        "RcPaginationEllipsis"
+      ]
+    },
+    "popover": {
+      "files": [
+        "xml/popover/RcPopover.xml",
+        "xml/popover/RcPopoverClose.xml",
+        "xml/popover/RcPopoverContent.xml",
+        "xml/popover/RcPopoverDescription.xml",
+        "xml/popover/RcPopoverFooter.xml",
+        "xml/popover/RcPopoverHeader.xml",
+        "xml/popover/RcPopoverTitle.xml",
+        "xml/popover/RcPopoverTrigger.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcPopover",
+        "RcPopoverContent",
+        "RcPopoverHeader",
+        "RcPopoverFooter",
+        "RcPopoverTitle",
+        "RcPopoverDescription",
+        "RcPopoverTrigger",
+        "RcPopoverClose"
+      ]
+    },
+    "progress": {
+      "files": [
+        "xml/progress/RcProgress.xml",
+        "xml/progress/RcProgressIndicator.xml",
+        "xml/progress/RcProgressLabel.xml",
+        "xml/progress/RcProgressTrack.xml",
+        "xml/progress/RcProgressValue.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcProgress",
+        "RcProgressLabel",
+        "RcProgressValue",
+        "RcProgressTrack",
+        "RcProgressIndicator"
+      ]
+    },
+    "questionnaire": {
+      "files": [
+        "xml/questionnaire/RcQuestionnaire.xml",
+        "xml/questionnaire/RcQuestionnaireActions.xml",
+        "xml/questionnaire/RcQuestionnaireChoice.xml",
+        "xml/questionnaire/RcQuestionnaireChoiceDescription.xml",
+        "xml/questionnaire/RcQuestionnaireChoices.xml",
+        "xml/questionnaire/RcQuestionnaireDescription.xml",
+        "xml/questionnaire/RcQuestionnaireError.xml",
+        "xml/questionnaire/RcQuestionnaireInput.xml",
+        "xml/questionnaire/RcQuestionnaireItem.xml",
+        "xml/questionnaire/RcQuestionnaireNext.xml",
+        "xml/questionnaire/RcQuestionnairePrevious.xml",
+        "xml/questionnaire/RcQuestionnaireProgress.xml",
+        "xml/questionnaire/RcQuestionnaireQuestion.xml",
+        "xml/questionnaire/RcQuestionnaireSkip.xml",
+        "xml/questionnaire/RcQuestionnaireSubmit.xml",
+        "xml/questionnaire/RcQuestionnaireTitle.xml"
+      ],
+      "dependencies": [
+        "checkbox",
+        "input",
+        "progress",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcQuestionnaire",
+        "RcQuestionnaireQuestion",
+        "RcQuestionnaireNext",
+        "RcQuestionnairePrevious",
+        "RcQuestionnaireInput",
+        "RcQuestionnaireChoiceDescription",
+        "RcQuestionnaireDescription",
+        "RcQuestionnaireError",
+        "RcQuestionnaireTitle",
+        "RcQuestionnaireItem",
+        "RcQuestionnaireChoices",
+        "RcQuestionnaireActions",
+        "RcQuestionnaireSkip",
+        "RcQuestionnaireSubmit",
+        "RcQuestionnaireChoice",
+        "RcQuestionnaireProgress"
+      ]
+    },
+    "radio-group": {
+      "files": [
+        "xml/radio-group/RcRadioGroup.xml",
+        "xml/radio-group/RcRadioGroupItem.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcRadioGroup",
+        "RcRadioGroupItem"
+      ]
+    },
+    "resizable": {
+      "files": [
+        "xml/resizable/RcResizable.xml",
+        "xml/resizable/RcResizableHandle.xml",
+        "xml/resizable/RcResizablePanel.xml",
+        "xml/resizable/RcResizablePanelGroup.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcResizable",
+        "RcResizablePanel",
+        "RcResizableHandle",
+        "RcResizablePanelGroup"
+      ]
+    },
+    "scroll-area": {
+      "files": [
+        "xml/scroll-area/RcScrollArea.xml",
+        "xml/scroll-area/RcScrollBar.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcScrollArea",
+        "RcScrollBar"
+      ]
+    },
+    "select": {
+      "files": [
+        "licenses/LUCIDE.txt",
+        "xml/icons/RcIconChevronDown.xml",
+        "xml/select/RcSelect.xml",
+        "xml/select/RcSelectContent.xml",
+        "xml/select/RcSelectEmpty.xml",
+        "xml/select/RcSelectGroup.xml",
+        "xml/select/RcSelectItem.xml",
+        "xml/select/RcSelectLabel.xml",
+        "xml/select/RcSelectList.xml",
+        "xml/select/RcSelectScrollDownButton.xml",
+        "xml/select/RcSelectScrollUpButton.xml",
+        "xml/select/RcSelectSeparator.xml",
+        "xml/select/RcSelectTrigger.xml",
+        "xml/select/RcSelectValue.xml"
+      ],
+      "dependencies": [
+        "command",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSelect",
+        "RcSelectContent",
+        "RcSelectList",
+        "RcSelectGroup",
+        "RcSelectLabel",
+        "RcSelectEmpty",
+        "RcSelectTrigger",
+        "RcSelectItem",
+        "RcSelectSeparator",
+        "RcSelectValue",
+        "RcSelectScrollUpButton",
+        "RcSelectScrollDownButton"
+      ]
+    },
+    "separator": {
+      "files": [
+        "xml/separator/RcSeparator.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSeparator"
+      ]
+    },
+    "sheet": {
+      "files": [
+        "xml/sheet/RcSheet.xml",
+        "xml/sheet/RcSheetClose.xml",
+        "xml/sheet/RcSheetContent.xml",
+        "xml/sheet/RcSheetDescription.xml",
+        "xml/sheet/RcSheetFooter.xml",
+        "xml/sheet/RcSheetHeader.xml",
+        "xml/sheet/RcSheetTitle.xml",
+        "xml/sheet/RcSheetTrigger.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSheet",
+        "RcSheetContent",
+        "RcSheetHeader",
+        "RcSheetFooter",
+        "RcSheetTitle",
+        "RcSheetDescription",
+        "RcSheetTrigger",
+        "RcSheetClose"
+      ]
+    },
+    "sidebar": {
+      "files": [
+        "xml/sidebar/RcSidebar.xml",
+        "xml/sidebar/RcSidebarContent.xml",
+        "xml/sidebar/RcSidebarFooter.xml",
+        "xml/sidebar/RcSidebarGroup.xml",
+        "xml/sidebar/RcSidebarGroupAction.xml",
+        "xml/sidebar/RcSidebarGroupContent.xml",
+        "xml/sidebar/RcSidebarGroupLabel.xml",
+        "xml/sidebar/RcSidebarHeader.xml",
+        "xml/sidebar/RcSidebarInput.xml",
+        "xml/sidebar/RcSidebarInset.xml",
+        "xml/sidebar/RcSidebarMenu.xml",
+        "xml/sidebar/RcSidebarMenuAction.xml",
+        "xml/sidebar/RcSidebarMenuBadge.xml",
+        "xml/sidebar/RcSidebarMenuButton.xml",
+        "xml/sidebar/RcSidebarMenuItem.xml",
+        "xml/sidebar/RcSidebarMenuSkeleton.xml",
+        "xml/sidebar/RcSidebarMenuSub.xml",
+        "xml/sidebar/RcSidebarMenuSubButton.xml",
+        "xml/sidebar/RcSidebarMenuSubItem.xml",
+        "xml/sidebar/RcSidebarProvider.xml",
+        "xml/sidebar/RcSidebarRail.xml",
+        "xml/sidebar/RcSidebarSeparator.xml",
+        "xml/sidebar/RcSidebarTrigger.xml"
+      ],
+      "dependencies": [
+        "input",
+        "skeleton",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSidebar",
+        "RcSidebarHeader",
+        "RcSidebarContent",
+        "RcSidebarFooter",
+        "RcSidebarGroup",
+        "RcSidebarGroupContent",
+        "RcSidebarMenu",
+        "RcSidebarMenuItem",
+        "RcSidebarMenuSub",
+        "RcSidebarProvider",
+        "RcSidebarInset",
+        "RcSidebarGroupLabel",
+        "RcSidebarMenuButton",
+        "RcSidebarTrigger",
+        "RcSidebarMenuAction",
+        "RcSidebarSeparator",
+        "RcSidebarInput",
+        "RcSidebarGroupAction",
+        "RcSidebarMenuSubButton",
+        "RcSidebarRail",
+        "RcSidebarMenuSubItem",
+        "RcSidebarMenuBadge",
+        "RcSidebarMenuSkeleton"
+      ]
+    },
+    "skeleton": {
+      "files": [
+        "xml/skeleton/RcSkeleton.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSkeleton"
+      ]
+    },
+    "slider": {
+      "files": [
+        "xml/slider/RcSlider.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSlider"
+      ]
+    },
+    "sonner": {
+      "files": [
+        "xml/sonner/RcSonner.xml"
+      ],
+      "dependencies": [
+        "theme",
+        "toast"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSonner"
+      ]
+    },
+    "spinner": {
+      "files": [
+        "xml/spinner/RcSpinner.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSpinner"
+      ]
+    },
+    "switch": {
+      "files": [
+        "xml/switch/RcSwitch.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcSwitch"
+      ]
+    },
+    "table": {
+      "files": [
+        "xml/table/RcTable.xml",
+        "xml/table/RcTableBody.xml",
+        "xml/table/RcTableCaption.xml",
+        "xml/table/RcTableCell.xml",
+        "xml/table/RcTableFooter.xml",
+        "xml/table/RcTableHead.xml",
+        "xml/table/RcTableHeader.xml",
+        "xml/table/RcTableRow.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcTable",
+        "RcTableHeader",
+        "RcTableBody",
+        "RcTableFooter",
+        "RcTableRow",
+        "RcTableHead",
+        "RcTableCell",
+        "RcTableCaption"
+      ]
+    },
+    "tabs": {
+      "files": [
+        "xml/tabs/RcTabs.xml",
+        "xml/tabs/RcTabsContent.xml",
+        "xml/tabs/RcTabsList.xml",
+        "xml/tabs/RcTabsTrigger.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcTabs",
+        "RcTabsTrigger",
+        "RcTabsList",
+        "RcTabsContent"
+      ]
+    },
+    "textarea": {
+      "files": [
+        "xml/textarea/RcTextarea.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcTextarea"
+      ]
+    },
+    "theme": {
+      "files": [
+        "licenses/SHADCN.txt",
+        "themes/neutral.json",
+        "xml/theme/RcTheme.xml"
+      ],
+      "dependencies": [],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcTheme"
+      ]
+    },
+    "toast": {
+      "files": [
+        "xml/toast/RcToast.xml",
+        "xml/toast/RcToastAction.xml",
+        "xml/toast/RcToastClose.xml",
+        "xml/toast/RcToastContent.xml",
+        "xml/toast/RcToastDescription.xml",
+        "xml/toast/RcToastProvider.xml",
+        "xml/toast/RcToastTitle.xml",
+        "xml/toast/RcToastViewport.xml",
+        "xml/toast/RcToaster.xml"
+      ],
+      "dependencies": [
+        "button",
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcToast",
+        "RcToastViewport",
+        "RcToastProvider",
+        "RcToastContent",
+        "RcToastTitle",
+        "RcToastDescription",
+        "RcToastAction",
+        "RcToastClose",
+        "RcToaster"
+      ]
+    },
+    "toggle": {
+      "files": [
+        "xml/toggle/RcToggle.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcToggle"
+      ]
+    },
+    "toggle-group": {
+      "files": [
+        "xml/toggle-group/RcToggleGroup.xml",
+        "xml/toggle-group/RcToggleGroupItem.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcToggleGroup",
+        "RcToggleGroupItem"
+      ]
+    },
+    "typography": {
+      "files": [
+        "xml/typography/RcTypographyBlockquote.xml",
+        "xml/typography/RcTypographyCode.xml",
+        "xml/typography/RcTypographyH1.xml",
+        "xml/typography/RcTypographyH2.xml",
+        "xml/typography/RcTypographyH3.xml",
+        "xml/typography/RcTypographyH4.xml",
+        "xml/typography/RcTypographyInlineCode.xml",
+        "xml/typography/RcTypographyLarge.xml",
+        "xml/typography/RcTypographyLead.xml",
+        "xml/typography/RcTypographyList.xml",
+        "xml/typography/RcTypographyMuted.xml",
+        "xml/typography/RcTypographyP.xml",
+        "xml/typography/RcTypographySmall.xml"
+      ],
+      "dependencies": [
+        "theme"
+      ],
+      "minimumCore": "0.2.0",
+      "minimumNative": "0.1.0",
+      "exports": [
+        "RcTypographyH1",
+        "RcTypographyH2",
+        "RcTypographyH3",
+        "RcTypographyH4",
+        "RcTypographyP",
+        "RcTypographyLead",
+        "RcTypographyLarge",
+        "RcTypographySmall",
+        "RcTypographyMuted",
+        "RcTypographyBlockquote",
+        "RcTypographyInlineCode",
+        "RcTypographyList",
+        "RcTypographyCode"
+      ]
+    }
+  },
+  "hashes": {
+    "licenses/LUCIDE.txt": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+    "licenses/SHADCN.txt": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f",
+    "themes/neutral.json": "e7d9607c95adf42e155d25e4b38fc4b90aa931e48a51ca49b618b1a846336d64",
+    "xml/accordion/RcAccordion.xml": "f22f7884dbbc6dea2d28ed0041e0fa40aa4ab9019db77b819dd3a08c351b9e08",
+    "xml/accordion/RcAccordionContent.xml": "9cf6e7dd0be6f66d2d3901b72594404ab6adfe06b19fea6a91f36e1b224a9e1b",
+    "xml/accordion/RcAccordionItem.xml": "ba76a4a7cf704d8ca8cac81c6ae53a21a9c8883555ba348c35b408203c2159a4",
+    "xml/accordion/RcAccordionTrigger.xml": "4f36724653b65dce629569aa895c6b43a4ad55f5303011523c14418d34b4e145",
+    "xml/alert-dialog/RcAlertDialog.xml": "e62df89967cd913ad562f4870ba2852fde385bbaabdec47040f0aa8d304f7741",
+    "xml/alert-dialog/RcAlertDialogAction.xml": "5c5cac51a5e956818c153983e380c280afc988c28a2196431edb592cfaeac745",
+    "xml/alert-dialog/RcAlertDialogCancel.xml": "dca707f896afb046162d79281a7c347f8b08e3fe7a0170cfad30c0bf18921de7",
+    "xml/alert-dialog/RcAlertDialogClose.xml": "26b30240046f41118347b72c72364ec1272d99b081c7397f59475d74ab28c0d8",
+    "xml/alert-dialog/RcAlertDialogContent.xml": "d5ca3f9494d9ed866b32f5d9558ee1c21d43251774d6d4622e220b481d9cbf21",
+    "xml/alert-dialog/RcAlertDialogDescription.xml": "1c1443d134a924c6a2dace550584109aaeb51b1391ee6e252718d00ba89671eb",
+    "xml/alert-dialog/RcAlertDialogFooter.xml": "41dc6d1c03f715ce472f1c5af6d98e086549797857ba012a4c7534ccc1eeac79",
+    "xml/alert-dialog/RcAlertDialogHeader.xml": "714754cda8178d42fad9589840944bef9f1faa3afd4b0a5c6a8dc8039074a2f7",
+    "xml/alert-dialog/RcAlertDialogMedia.xml": "1416d7a6b2dde5f34bedd2d5e7ac94c103069c07eae8d3d4754426c3d5483755",
+    "xml/alert-dialog/RcAlertDialogTitle.xml": "4d2edc3fd439217625907f1c677dac114edda0d0c31beb42e89d209b6e652e33",
+    "xml/alert-dialog/RcAlertDialogTrigger.xml": "5ceba07235bccbb48d1d4f685c7446460889251092e6649c04891f1d80e1f2de",
+    "xml/alert/RcAlert.xml": "92664cdd775096ac873bb1b50fbf56fe367d2f4003acd902a2ab83c5f01d68e8",
+    "xml/alert/RcAlertAction.xml": "4bba63c1eb5f3741a25f8e87098d90b3eba7a5ba008eb9e153b6ad389dfb7959",
+    "xml/alert/RcAlertDescription.xml": "237a34ea5f30840c79500c54c49448953fa34f35d44ded7282c5ccddf53f19a1",
+    "xml/alert/RcAlertTitle.xml": "043b9cfa7b9f238d63b31fcf393eb1c580eda3bc688535e2569b2ad7bd5b0b68",
+    "xml/aspect-ratio/RcAspectRatio.xml": "207133a0b825e7b3cc5a5427388f9cc098729e16ee0d29168a1b2767383546ac",
+    "xml/attachment/RcAttachment.xml": "749d24f7e643a880ddc6cee459a7a10792c12c613456ab87540da6996eb9230e",
+    "xml/attachment/RcAttachmentAction.xml": "997077c969b1c7582134bcc83abf5004c12ffafe1465d9b5adb412939f59cff5",
+    "xml/attachment/RcAttachmentActions.xml": "edce6258816cb798181f1aa5f09d00662c85c16882a23cbbd89799d47cc11798",
+    "xml/attachment/RcAttachmentContent.xml": "da9f53ffc85f2eaca554b0ca435f81922c5c8ded86a29186c77ccd2955573a86",
+    "xml/attachment/RcAttachmentDescription.xml": "6a4bc913c42db69b45951439223824c0a13d32d8b132a8a4e467c2dee6aac342",
+    "xml/attachment/RcAttachmentFooter.xml": "63936fdf02ed8e9355e4a86c48959ad50ec73bfa929b776a0d1398032339cebc",
+    "xml/attachment/RcAttachmentGroup.xml": "f17cef2d32bbbb579b3dd7c3c5619be2722343c3c37ea9b9d8ce72ce1c8ec408",
+    "xml/attachment/RcAttachmentHeader.xml": "ccdfc7ead7def95d521ff905a37665078ccc18d247624ba9c92be2655659e2b9",
+    "xml/attachment/RcAttachmentMedia.xml": "162cab52effb8096bb86138c5ab417f2dea79f29bc2f3010c264186e20bd5e34",
+    "xml/attachment/RcAttachmentPreview.xml": "dc6a03832ee9c603e958f2ca9e06e89e5d88bac556901c23f3b53e6b2d11701a",
+    "xml/attachment/RcAttachmentRemove.xml": "11f48d7eaa1ec6728ac9f6a8fd650a371952179c317298cc84233ebc7ec9d006",
+    "xml/attachment/RcAttachmentTitle.xml": "3e94f599703389e47e423d88439b036fa9a854e43758b5a1795d3233dc2cbe1b",
+    "xml/attachment/RcAttachmentTrigger.xml": "107ecaf84af6c8a4e0dc062848b474b449ae6e2a1dec8c7aa9d41667adc0c3a2",
+    "xml/avatar/RcAvatar.xml": "f1c5f5513d532a15f6b3d5156bd7e9408464dffb4dfc3a478fc8a1f4e8ef6d21",
+    "xml/avatar/RcAvatarBadge.xml": "e8cc7118f5b24ac1563026d77b74a527cf5c8aa06d6e9a796ec8dedc5574f5e0",
+    "xml/avatar/RcAvatarFallback.xml": "415c5f917090a85859a8b917c34f3266e497ffbf6ed4e3833dd978cec56d432c",
+    "xml/avatar/RcAvatarGroup.xml": "d9759dbbd7a6e1bb5af03fb703cc6133613d97927eab2587cc09704b8bb2ced7",
+    "xml/avatar/RcAvatarGroupCount.xml": "e915eb67e021a778e305c73a571b411b852369851afdd640df3475a0b107b458",
+    "xml/avatar/RcAvatarImage.xml": "93f059c19ac34ac46121cfd9063a7324543299fb5245cc1ca08a18367774b407",
+    "xml/badge/RcBadge.xml": "43919c10e274911a99c792f691421609675afd84c218f3cb43c241e4c49613b8",
+    "xml/breadcrumb/RcBreadcrumb.xml": "2409275c77d80561519fb5cdf8fc705552f7fc453232d0df30273545498dcc57",
+    "xml/breadcrumb/RcBreadcrumbEllipsis.xml": "147b8941957cc94fb4d6b206fe0245f5cb3feab53c96c92a91e225eb7790fada",
+    "xml/breadcrumb/RcBreadcrumbItem.xml": "52eacdaffb2dbd148dc27b367d9f6df3b306a16329193f338f31157477be57e0",
+    "xml/breadcrumb/RcBreadcrumbLink.xml": "7576c208581e9fb868de07317f7b9cbfc79087bdc0de1d0bf27c1a47819a74c8",
+    "xml/breadcrumb/RcBreadcrumbList.xml": "f46944d802dce85f71c6330385431f3905d4bfc13b1fb40020dc13268c26bf99",
+    "xml/breadcrumb/RcBreadcrumbPage.xml": "d69f7079809d7f0ca57317024a4fba22684795d8f75347d1ff36529c52e89c55",
+    "xml/breadcrumb/RcBreadcrumbSeparator.xml": "bf3ad244bde6c02a0e91a73bf67470eec89df48754153ccf6224b783df5fa898",
+    "xml/bubble/RcBubble.xml": "7fe2b17f351768309c208486dd9684f0a996e5996fde7f0ab2dd8c23a0dc05c1",
+    "xml/bubble/RcBubbleActions.xml": "f4e8047cde0542b82cefa30109aea53593820c990c2c51ff83e338a261a0df34",
+    "xml/bubble/RcBubbleContent.xml": "ad2e9fe5a211e68e0ce033031072d509a7dbef02b8daf6084a1e04d73d873ed9",
+    "xml/bubble/RcBubbleDescription.xml": "5355e503e9df8fde5d01e3b32e107ebc4c3f1113bcc13a4a1e95f7f77eea0e3b",
+    "xml/bubble/RcBubbleFooter.xml": "be889e1336b35f2ee1c4072e5792a510b3c9a6526f3f6d02144707d3fb448997",
+    "xml/bubble/RcBubbleGroup.xml": "bda3937bd3a8bd2add4877bdf0984f07fc8685b9364efcfc89bc073da459d75a",
+    "xml/bubble/RcBubbleHeader.xml": "03a26a92609d37c1cc776d80dab911a9d69679875b5509b063ba654d6e97c609",
+    "xml/bubble/RcBubbleMedia.xml": "cf5944c07ac455fff43b950b2716692376d62ced0340dcc2b9be921903c28886",
+    "xml/bubble/RcBubbleReactions.xml": "774edde96859cd39ec0a40af47be58abfbeae7a7e48906bb16da481d4022ab04",
+    "xml/bubble/RcBubbleTitle.xml": "70fec398276fdface49bbaa44626e100e7d861201bde56e89306578b279d928f",
+    "xml/button-group/RcButtonGroup.xml": "f1bc9888cd151df913ff0db4a16f06d88f6ef08fe5b448ac3cd85371b4300c92",
+    "xml/button-group/RcButtonGroupSeparator.xml": "ef83ec9240564843246a1dc581abf9a0cf34ee8e44377b395d76eb345a227639",
+    "xml/button-group/RcButtonGroupText.xml": "45111e31a83ac7c871c414c896c013e764ce9e39effb8c264f761411eeaf2cd6",
+    "xml/button/RcButton.xml": "65527f6b2ae63562f958f6917780a53aba9b141ad681fb3cf879a607c4ac99bf",
+    "xml/calendar/RcCalendar.xml": "a1e755e60a6331677e74ed653a6ba81f713cac5ea9196b408867944911406fe1",
+    "xml/calendar/RcCalendarDayButton.xml": "401c72e9ee053fffe03c1a8e511481260b8f5cc40a66bb8c4dbdd35de5570cc4",
+    "xml/card/RcCard.xml": "c0664f56fdd1af7c6ce04277414d546316deb83cf38d3c149db85d230ee0e74a",
+    "xml/card/RcCardAction.xml": "8578f3a47c3b51fe69ac118930ced715ed565e8ecf1da9367d8fc878825b4537",
+    "xml/card/RcCardContent.xml": "044ce22795002ccb1e6f8e6e5f8ee3a9956000622dd64207ed4923b5bf46f1a0",
+    "xml/card/RcCardDescription.xml": "8eade8e748a9f50eb7fe68c3880038652bd01a377436d5ed10d9db7ff357cd69",
+    "xml/card/RcCardFooter.xml": "e6aefa231d3f66b4a28e2b7db18942305aea972b978d19431c088ee99fcf917f",
+    "xml/card/RcCardHeader.xml": "b67ad27fdadea27392a6875529cffc6e9ee5c5cc4f457f3a2cf44e1d36636cf0",
+    "xml/card/RcCardTitle.xml": "2778c152448d4b67c0433b868629fdfc1c98672ab1cce477b2a80757b4124a28",
+    "xml/carousel/RcCarousel.xml": "f2355fee8e19b4d9b8545b913aeed7c42ddef9215f54b2a0a0d34c5b8b2e1197",
+    "xml/carousel/RcCarouselContent.xml": "3d11def8153e3966813be3dc6ee21800d0cfcd811cb42213e8326ce584ec3fd7",
+    "xml/carousel/RcCarouselItem.xml": "be717d4a74d3484a81c5f37027967956fec9c148c799f3df6bbf96838cd33d0d",
+    "xml/carousel/RcCarouselNext.xml": "ca75dbacc9c441272f28a77bfabd764afe92872d50228f2bb91cf691ff4e193e",
+    "xml/carousel/RcCarouselPrevious.xml": "0cfa810b1d84c40ad1b84443cdc32774407b81d191babcb570f8b6940cf1e3af",
+    "xml/checkbox/RcCheckbox.xml": "e704046926e2a668bec0d2c42763caa402a12c569aedfaacffe142d58290c966",
+    "xml/collapsible/RcCollapsible.xml": "99762f003d86936e97c90a9bd0a3bf6cc20de5410791caa56cb32cad03f85c67",
+    "xml/collapsible/RcCollapsibleContent.xml": "d3aefec7eb45f8f6c16ef51610e776e4a15a021e3d274802d22c7cb1ea0c54bd",
+    "xml/collapsible/RcCollapsibleTrigger.xml": "aa6e4a60efe25ff7ad354ec25e6418c6452b616bc7391e59288f6aeb436e7ed8",
+    "xml/combobox/RcCombobox.xml": "f0ff3d33fa0c2da96a453a3d292c5eb7942ebaa1ef0ed6d49dbef96db781972b",
+    "xml/combobox/RcComboboxChip.xml": "3b3a7663f969a2c8c27fa7f98bcd3ebdaa54dbd4f817f5ae7a30d2c7ee57e7a7",
+    "xml/combobox/RcComboboxChips.xml": "ecbc5bb07a887893edc92be354b5be5b1356314f5d18264917ee3253ca5881e4",
+    "xml/combobox/RcComboboxChipsInput.xml": "584e435fcd666b57f309afb4c7d6c12d20ae3211307fdcfe6a3c0545e85f23c6",
+    "xml/combobox/RcComboboxCollection.xml": "afd2121e0000a965dcc96ba8c201a2e14b999b3c0771df306a3fcb4692fee813",
+    "xml/combobox/RcComboboxContent.xml": "02f1f54769b2344a1656a204f9257c712be8baa85b91be4855e88c36b8024ef8",
+    "xml/combobox/RcComboboxEmpty.xml": "9eb28888237f649ff490fd01f3c7855ca3aa5936906955e33e764fe8ea8495c8",
+    "xml/combobox/RcComboboxGroup.xml": "0a5f9358cbf9aa2513e9017ef1bee8b9c463e8c2395f7448d18b05ace6c8acc4",
+    "xml/combobox/RcComboboxInput.xml": "45ebf47f2587d9718a65be497c0cc9fffa9f5fdc40f12556ee8b604b1cfbf54d",
+    "xml/combobox/RcComboboxItem.xml": "cc4876c4350d5eb379cad6e1bbfe70f1967cba4dace434d4623e1daae2d31ff9",
+    "xml/combobox/RcComboboxLabel.xml": "84cbd9ee01ea09213e6e9c1438a3e70d0e4a907fd9e22244e520fc2fea7e46e1",
+    "xml/combobox/RcComboboxList.xml": "eac9407943c557f07d2bc093a5045a7866cf8cf1f9cb5c0c4330536812ba5c08",
+    "xml/combobox/RcComboboxSeparator.xml": "4aa798130a4cdd1dbf66d07a214007e2919b4531ab1885d57ddb58214eb216f6",
+    "xml/combobox/RcComboboxTrigger.xml": "7278c887c1f3271de5a342da7e4aa5061cb2884662a652e89e4ff00e32b13c6c",
+    "xml/combobox/RcComboboxValue.xml": "3ef104758d89ca344e7efeac40eadfc7edc5c31b985b5507bba101e578ff0c27",
+    "xml/command/RcCommand.xml": "cea0db2d8101e1b43157297d00b1c47a45c80dbdefbcd5ab1612a6ba7393cd6d",
+    "xml/command/RcCommandContent.xml": "5e62aa49d713338f23936e180ad511a3882551d0b4b9557c74667d9e015996f4",
+    "xml/command/RcCommandDialog.xml": "b090666262b438198ac506fe8962f8b1fdc74e60e6ef5e2c3da0c643cb2bc839",
+    "xml/command/RcCommandDialogClose.xml": "07b9ff611f70acb93d53935a158887684c411606dda5ecd8adc6a411fad6f667",
+    "xml/command/RcCommandDialogContent.xml": "81b9459e80042f1a32a8190b59da4fe92f8814bb58412a5cd09a7f373482682c",
+    "xml/command/RcCommandDialogDescription.xml": "8ce8a8b05709f2550e506d7b68bc8544e26c4302621561fa79db6b35e656cc56",
+    "xml/command/RcCommandDialogFooter.xml": "5ae118c19abd9e42aa505e65d105278d14cf6f4f7f83305e77cfbb46de02266e",
+    "xml/command/RcCommandDialogHeader.xml": "ad64e76a4d2b3cca4af0c6d714f75297ec0b932251c909650fae34441b99c0ad",
+    "xml/command/RcCommandDialogTitle.xml": "e28aef64fab6185b852d14e7d026fad3e4d39e4b1fd448ea955ef1fa69785f23",
+    "xml/command/RcCommandDialogTrigger.xml": "e530f3f724a0a2c5ca5485c6432213c3eb28d77c855fc42655ae48f106751d37",
+    "xml/command/RcCommandEmpty.xml": "0051c2662077c6c0bf06c573a6fd0a707bf8e09b14680f7b75f67fbe6d22e013",
+    "xml/command/RcCommandGroup.xml": "87279ad0d4140cc97fd8712e289c4b4329e7c92dc4c741049de8f616d6979094",
+    "xml/command/RcCommandInput.xml": "b2cf89fb11542c97b5ba46878b5c10ad4467ce37f4fb885e53dcca19565f8523",
+    "xml/command/RcCommandItem.xml": "44b5403122655bc426cd20f01224d64ee16cc801fe244c569ac9c06840ef13a9",
+    "xml/command/RcCommandLabel.xml": "d0d18712f16aaa7aac0c55393917ff8932520b352836525c4a73a0793b78ceb6",
+    "xml/command/RcCommandList.xml": "1b32328c7020c000cc3e939bf8cec1009b9a626290d765bb8c12fd1d28f11230",
+    "xml/command/RcCommandSeparator.xml": "bc899e2dca6108680336453f190f3789055949aeb28e3f214021a0e626818c91",
+    "xml/command/RcCommandShortcut.xml": "2dfe06cb5f135cd8f73b789f8fdf6a3e29fb392b5d440639b7a4cbaeef196f33",
+    "xml/command/RcCommandTrigger.xml": "ba5be0a14fa5e0e2c61a0e9b261b7cc4efb0366d2319831310ba64fe1314f8cb",
+    "xml/context-menu/RcContextMenu.xml": "99c6da1e2aae0b2a25e933ac897dbb1bb53c62804a1b09e02ab46ccf5ba520cc",
+    "xml/context-menu/RcContextMenuArea.xml": "42de7316c90a83421bcb5ed363c04165a37f22bebafc27dc3701bba4e1217ba0",
+    "xml/context-menu/RcContextMenuCheckboxItem.xml": "52de22da7814dd87d162009164e5b3669365dc643769b1e872bcdbb5b6d75a94",
+    "xml/context-menu/RcContextMenuClose.xml": "ab96e0da688116ee4ad3ce66e387d09c8c3fd50a8435a64f7e651735762394a1",
+    "xml/context-menu/RcContextMenuContent.xml": "e95d5ac09eb272f5f6c2af18b65636f8e925c12dea4320e3d107fe575a5987fc",
+    "xml/context-menu/RcContextMenuDescription.xml": "1b81e2380b2026f81f93aa7dbc621c4b3e56c46b08a2884efba5ecdf5922df25",
+    "xml/context-menu/RcContextMenuFooter.xml": "997c835cccd404b560a12d74567eae7ddd46c61e9db11f3787fae2580c5209fe",
+    "xml/context-menu/RcContextMenuGroup.xml": "8519cb4441d02bed8e0eff2918e097b328b9fd35ce2ed0fd3ea3106d324a1147",
+    "xml/context-menu/RcContextMenuHeader.xml": "16958b2948f77fac23ad422aaff420ee7777f1555384cc692161b7c13b05d2dd",
+    "xml/context-menu/RcContextMenuItem.xml": "2918eafc9a365df63fe98f1148083c002d9423757c3fc45845614ff0e2026bba",
+    "xml/context-menu/RcContextMenuLabel.xml": "a2b3b85064bf0a83f2cc47b6bb67981c0bf3748eb8f0a92070e525d759914964",
+    "xml/context-menu/RcContextMenuRadioGroup.xml": "d1ebb39aea21031f746fc0d002b747d11609cd709858ea7aa177e7f9e98ebff4",
+    "xml/context-menu/RcContextMenuRadioItem.xml": "a79d3db2686afca7dd9ba457272e3d7f55e877b381de7fd26cd03f5d7e39d05d",
+    "xml/context-menu/RcContextMenuSeparator.xml": "35ef32c1160e81ad4a124057c2fc6806cedff326fadd016d4071cc5fed0a8c4b",
+    "xml/context-menu/RcContextMenuShortcut.xml": "531d74154754b79f1b1ac5b356d662561fd6bc3ca285a776f1d1777e8aa4c6cf",
+    "xml/context-menu/RcContextMenuSub.xml": "dac62cf059f8b2e684fc97b07384efaa08184f6456e3c271f166a4173c616901",
+    "xml/context-menu/RcContextMenuSubClose.xml": "c43e085cbf4de4545e326de877e25d27a15eaa1d22f44a71464702baf59e8a45",
+    "xml/context-menu/RcContextMenuSubContent.xml": "30670c46443466960f9994a593826f6654d55021611b43075d9a13e2f4651bd3",
+    "xml/context-menu/RcContextMenuSubDescription.xml": "c0dd8a111dace5e431c1086d3b3abb500cfcd90306653218f0359c03b3403483",
+    "xml/context-menu/RcContextMenuSubFooter.xml": "fcdbeeef17713b0b538ee81fc4eb7755cbae88ea0c8e0f8d193f51e5dd2c7bbb",
+    "xml/context-menu/RcContextMenuSubHeader.xml": "0e869e479fdf53694ca4d964e39d89e765d9d13f4853a69a5a6370381a78cb23",
+    "xml/context-menu/RcContextMenuSubTitle.xml": "69642b56283dafc1c5b75afe0d696c407ce199afd70129531eb797e5da8a3c72",
+    "xml/context-menu/RcContextMenuSubTrigger.xml": "1fcea0d20f87e04962692ac5af28f0f6d00ce9ddc086d45e3e97aab50f590634",
+    "xml/context-menu/RcContextMenuTitle.xml": "5e92c0d1e0f088b862e79d2775538b1a1f51d47994537ae888d5aaf53014ba1e",
+    "xml/context-menu/RcContextMenuTrigger.xml": "6c3f732ff009ac2477a99141bf7927e03a4ebe512821ef7b4d141f105eb51eb0",
+    "xml/date-picker/RcDatePicker.xml": "383bef5b2748a04fc2bcaeead189af74908b65a16537f726647bc225fb53e38f",
+    "xml/dialog/RcDialog.xml": "dd128175a8509f81587bf6a62b6cd99c8ea11e38941aafff26a2d36fc0ecb969",
+    "xml/dialog/RcDialogClose.xml": "8f529a627af620673eddeef6130a3cfe79a0110641c59de617be1322f79a6d58",
+    "xml/dialog/RcDialogContent.xml": "f4826be6bc958aca51a20105d342570c2b946b06a644b3b2db592e9f1755544d",
+    "xml/dialog/RcDialogDescription.xml": "7e900b230bab0d58a6829a04c8f54aeaa12893aa773ac368f4608db67f287c2c",
+    "xml/dialog/RcDialogFooter.xml": "b2be85d18c619a54bc9cd898843bc0e58b29dc2510b34cefc7b234ac913e875a",
+    "xml/dialog/RcDialogHeader.xml": "e0ecf3599016fcc2be37440192bf4635537d71078003650a261a302f7e800f15",
+    "xml/dialog/RcDialogTitle.xml": "a6d10341525f2a9051fba64a4969270cce652e6738c86194030246559902f036",
+    "xml/dialog/RcDialogTrigger.xml": "4227f4bd081abc9ac75c3c2243838de7404389833c8c6e85366e9a07348def07",
+    "xml/direction/RcDirection.xml": "df57a50ee34270c3205809bcd537ff07de097f381339a152a5de8390db47975f",
+    "xml/direction/RcDirectionProvider.xml": "bbbf2002663fae53af68641dfb65b054b093ab3f913cb9c357d30f0593d2c69c",
+    "xml/drawer/RcDrawer.xml": "368e3b526c84da2df4b78d1abad78040f44b7fa32d0fbd42bb4991115a4375b3",
+    "xml/drawer/RcDrawerClose.xml": "edd5d2a87f3d07b023f8279184ee9847ea434c6124e15bc304a12ec2355d90af",
+    "xml/drawer/RcDrawerContent.xml": "4cb4545f00523aab9a732a6461d62ae554bfca397923877a631c8717e64c0ab0",
+    "xml/drawer/RcDrawerDescription.xml": "07572bd933596b12eb9e7803f21ba64edd9eb26f30a7255c43b5c5184660264d",
+    "xml/drawer/RcDrawerFooter.xml": "251245bc0e6f0959a0b0245173af7ba840b8bf9e24ce952f0ddf59a3aa9758f0",
+    "xml/drawer/RcDrawerHeader.xml": "de9f15e074832a1bfcb917ff88df6073106f9a73bf11b0a252ae85b6589e359b",
+    "xml/drawer/RcDrawerSwipeHandle.xml": "e62bac55bdb94125ef300c6d870f2674e2c9ff8d963c47ba384293fef1f34a09",
+    "xml/drawer/RcDrawerTitle.xml": "bb20401adb1d15d762cfa07a769358244cdf1bf909f6e008bcd75db6ab1924be",
+    "xml/drawer/RcDrawerTrigger.xml": "c03d3a01b84edbc9762d1d4ad2a0d1a7a23773012d3a8a8fbb3b0b187f9eb86c",
+    "xml/dropdown-menu/RcDropdownMenu.xml": "a1c28e7e6dc3063cbdade1065a43f90851b921407aebcf2e57847434ac38e58c",
+    "xml/dropdown-menu/RcDropdownMenuCheckboxItem.xml": "6f9f2b95b93c8f1db4bdd0e5e414eddd850acac20b8740a967142838a6ab6c69",
+    "xml/dropdown-menu/RcDropdownMenuClose.xml": "91196eff0e09aab117e84edb04706b4625bd7603ff04d489f8deed1751015705",
+    "xml/dropdown-menu/RcDropdownMenuContent.xml": "9356005eb67ed9b13a5a86757de3afef75e33b43c6245ba932a36a351bf4e296",
+    "xml/dropdown-menu/RcDropdownMenuDescription.xml": "7301616e64eb4432d57f31a7df117167fbfee1df4f62a29c6fb1099ba09303c8",
+    "xml/dropdown-menu/RcDropdownMenuFooter.xml": "56bdefb16885ab80bd77726aae7d848a4632eb32a50667d8696844ab1ee1f1b0",
+    "xml/dropdown-menu/RcDropdownMenuGroup.xml": "c0d6ac7064b3058b20302c92c77b83dc33e91e5db354bf649b7e8c6858ee7285",
+    "xml/dropdown-menu/RcDropdownMenuHeader.xml": "85e1797ab22a44d3a8a222f210da7078a368251e2cf4a11874b63a09f6982288",
+    "xml/dropdown-menu/RcDropdownMenuItem.xml": "c2534d9e3ebc52e53dd902f75503650099402a2113681a5e19d8ca6b497b9e5d",
+    "xml/dropdown-menu/RcDropdownMenuLabel.xml": "370a8424f977316cc93d369ace4023d9a805aab76f041218c3f53569b0ec48b1",
+    "xml/dropdown-menu/RcDropdownMenuRadioGroup.xml": "9b242c7f51fb48ef90b5bea9fd72edaed245c1e93edcc552cfaec129bc8598f8",
+    "xml/dropdown-menu/RcDropdownMenuRadioItem.xml": "119026ab79ead166b9bdb690d16b61ba788ab5c46173bcda204c3df22fb885dc",
+    "xml/dropdown-menu/RcDropdownMenuSeparator.xml": "bb4d3c27ff7bc4af4f838290a0d9f2c9cd25467d37dda3579bfbdb5636e2dad0",
+    "xml/dropdown-menu/RcDropdownMenuShortcut.xml": "16c8591ec27bd8137dc24728fde4ef5132c6a8994d2829fd796eaf1388361f72",
+    "xml/dropdown-menu/RcDropdownMenuSub.xml": "4381bfb7b96c680efa1d4e12ebdb6c6a916c740bdfbba832a0396fbda9043d95",
+    "xml/dropdown-menu/RcDropdownMenuSubClose.xml": "a59363977935ea724490c934ac49683022c3cfef54059fea82399a8f148c2cab",
+    "xml/dropdown-menu/RcDropdownMenuSubContent.xml": "52d61c255b65fa28179db3a8a703521ee00def1abeb5f2a9af4068a35d5d8907",
+    "xml/dropdown-menu/RcDropdownMenuSubDescription.xml": "4ff635f44517db4cf18fbdfffd7f906f945105b0c982ad12e5b0e575fca8f93f",
+    "xml/dropdown-menu/RcDropdownMenuSubFooter.xml": "07eaa41e41df3967f1e2cd9dc02443a0bee5e342797fbaa93d5b3e2580095331",
+    "xml/dropdown-menu/RcDropdownMenuSubHeader.xml": "f05b81a00c93eb65cf1137761a7ce6fc49a723e773c238540b50d1a7e0580e2b",
+    "xml/dropdown-menu/RcDropdownMenuSubTitle.xml": "4cdf06ae54c3122928c7818c48453627b0ac13921a7a559a95f8f77ef5cc2658",
+    "xml/dropdown-menu/RcDropdownMenuSubTrigger.xml": "efeffb1ed8feca05bb12652a6fd05dc379f9916ffd3940c9cc446416ef976716",
+    "xml/dropdown-menu/RcDropdownMenuTitle.xml": "271345588f2560039aaa09934928aa2cb8e1a9c32c6b6ee523d60ac40a6c9865",
+    "xml/dropdown-menu/RcDropdownMenuTrigger.xml": "db010f6b8745d5ec9266fa7aea9c6a5fc7407141bd12a640700097f5a6e64d5c",
+    "xml/empty/RcEmpty.xml": "30838552f64933b95dc2ce9b8737b1647a7a4cad5bbe601ce9780fc824b81f11",
+    "xml/empty/RcEmptyActions.xml": "d99b07ce702d1363f3d07b882b20bdc92199a78f97b4e9e5a32f1871dea1106c",
+    "xml/empty/RcEmptyContent.xml": "5ea85993e53f134ea2c49bff5cdd64e04ba33a3b414a5b5219ad668f1000e644",
+    "xml/empty/RcEmptyDescription.xml": "359b6ee541df0b7d53d8a94fe2634352a4d8cc71ceb6f2879d8f75ff76912d0e",
+    "xml/empty/RcEmptyFooter.xml": "333323a586da3cf8befb6cf5e367191a6ca0689988ea3166c034049d1bcf4cbb",
+    "xml/empty/RcEmptyHeader.xml": "ddb8b3ac17c7fac67d7c15c7e951cf6467796ee950f66ce3a56017e88a4e4543",
+    "xml/empty/RcEmptyMedia.xml": "28267c71e3464b02ce17d5fd96711febffe0fd921b10e4316fb477707ab643ac",
+    "xml/empty/RcEmptyTitle.xml": "522039df826b5f452db13758eb028eb132e3e4eafd44728489b054d990bb5b52",
+    "xml/field/RcField.xml": "2f4b08892deaaa0570d5b2c55ebb68deb44584adc7bb7b6aa1cb8f5daf026553",
+    "xml/field/RcFieldContent.xml": "96d0944d11a013433a99ba3749d4ebb3d80553db25751d066ac21d305a10a180",
+    "xml/field/RcFieldDescription.xml": "2a3e698bd69dc87c6b4fd9b5ea36ea899f05c21c50ec46d236e95adffdc2d1ad",
+    "xml/field/RcFieldError.xml": "ec5c915b9e71b8760f676e4061d6206e54c117e0089c9423fbf3b86fd46e3be6",
+    "xml/field/RcFieldGroup.xml": "88056b08a2d2bc549628ea40de27bb3dfdd424aeb3a9776ea898a0d6574e4ba1",
+    "xml/field/RcFieldLabel.xml": "9de86bde8f2f4c7751267a150f5d8b87ecc505da319c0523486ed7d369c09637",
+    "xml/field/RcFieldLegend.xml": "5fa4350c48a2756c74dd16bdeb2bf9751f1676df08c52dc72c99487c112fa751",
+    "xml/field/RcFieldSeparator.xml": "2612eb8cc828f6596c8ce8268f700989a367cf2ee99c40943655e006c3cf9494",
+    "xml/field/RcFieldSet.xml": "02ed9ad05c0c6d4c3ad70d0a482dfef619f4637c4cf0d9c30ca4d8962f89764f",
+    "xml/field/RcFieldTitle.xml": "59db37a618fad9de49b9cc734cf975341f434d3ae87cd1800404e5a979c1366b",
+    "xml/form/RcForm.xml": "54b7a3b4592ab4209f46e28c21074bb3f63a53ce8a90f8675a2789d612a08863",
+    "xml/form/RcFormSubmit.xml": "cc9c87326769b8f99e8e059482afbff86f279cd964aeae4649e6f90b846b49cf",
+    "xml/icons/RcIconCalendar.xml": "953bc663de0e7b91b6754b2c64c91d907d63756bced8b1965e5bc5e13b940401",
+    "xml/icons/RcIconCheck.xml": "f867bde62358811f6ae970f2702a310577f3c434344e465c9f408caceba55d8f",
+    "xml/icons/RcIconChevronDown.xml": "c5945ce887b155ca2a839cdcbe8a053a9fccead6ffffcdc6ea2ff67365c6a64e",
+    "xml/icons/RcIconChevronLeft.xml": "a50ec6d4d95a1b3435a887b5a23bd9d5a1dfd5f2d1fcec2b2279361012eb4ff3",
+    "xml/icons/RcIconChevronRight.xml": "c9c0d15b9baa9049eb10fdf0736f5a5357f1b0030984f4a0838a731d695d9edb",
+    "xml/icons/RcIconChevronsUpDown.xml": "bee724a87feb1c754174c11e3de0ec61f471d665e99347e035c152759257ab28",
+    "xml/icons/RcIconEllipsis.xml": "002e8f5651b80c074836fd59215271c7df50044e16c69a7807a1d7b862d028d6",
+    "xml/icons/RcIconMinus.xml": "4fbbd35419a91b4a05d58f66249df319392c8f93503d86d51c71c458d0e0df6a",
+    "xml/input-group/RcInputGroup.xml": "17591fba84b012d6155e6d73c6fdc4ea3d27c6d17755cf83b3ee916b42a577c8",
+    "xml/input-group/RcInputGroupAddon.xml": "1c5c6e48a550b421d49283f14c39794111b2049bc9abae9150b30630e3d8ddfd",
+    "xml/input-group/RcInputGroupButton.xml": "229fe5b5c7442f2d2f97eea7cb819eaa39413e0609419ba6a5d0fe2c1d8149d2",
+    "xml/input-group/RcInputGroupInput.xml": "d3bbd174c5836bd9a2ac2509419d9f514ebc9d277ee50f3039a1ed59ff4db7c0",
+    "xml/input-group/RcInputGroupText.xml": "6ec7a4d5df71a69402e56a102cd58c79f8b8eb64089f956cfdfe31075072aaa8",
+    "xml/input-group/RcInputGroupTextarea.xml": "5c51aeba438114a9d195acc181d2475ab1e175e9d33e856d98ca6913fd4d737c",
+    "xml/input-otp/RcInputOTP.xml": "3d79415f3c370b11af961832a4749e253484c428de481bbf5ad287166687febf",
+    "xml/input-otp/RcInputOTPGroup.xml": "c889609ec0cbcf10d7e18f3d0733131bea387cd256971d92cfcecb88f3e2c31a",
+    "xml/input-otp/RcInputOTPSeparator.xml": "70bc0f1767dfe6124e4e1c21a7eddb81783b36255ca1c3f168f66d9fe43cf7f3",
+    "xml/input-otp/RcInputOTPSlot.xml": "1ad82e4085bd9b538e48429a01de7f08bab1de110372be9910370a68c334a284",
+    "xml/input/RcInput.xml": "e46a6cde848bc08ce3df761abbb34a98272cf4bf2a005a74ccc493e4e0971082",
+    "xml/item/RcItem.xml": "e587d03270d54c2f4154abd3be2cb2d1105a75d946059024d74a6114ea758483",
+    "xml/item/RcItemActions.xml": "5d3e10f7030f10c605e17a1e1c0b570a94ba998d2fad18171ca44f7fb205a180",
+    "xml/item/RcItemContent.xml": "06590214dfcb5ac266178bbb7d483da4a62bec5718b9e5fcdf80e374ba0ee804",
+    "xml/item/RcItemDescription.xml": "e7a4bfac0253203767577df624d98e03b7bda03d26b256e5cf4b9f214b2628c4",
+    "xml/item/RcItemFooter.xml": "fa2c9157d115eebb03e077455768929274e77d3266facd62c081f984a824e299",
+    "xml/item/RcItemGroup.xml": "2ec637ab9bb895977a263dab888714f7a5cc1c77de7442f4e1a1cc053a46a089",
+    "xml/item/RcItemHeader.xml": "7bb3bb3f9d156e883291b6634a10735ee4d103b2593713f5d1900dd6dd72eba7",
+    "xml/item/RcItemMedia.xml": "2eb650960f7f7ddffd2932bbd527e79108c10627149dea78d6f7e7b3d3e2d1b6",
+    "xml/item/RcItemSeparator.xml": "fd5303c5c95c32c56da0bc172c45398660553d239530fa29aec009fe55314a3b",
+    "xml/item/RcItemTitle.xml": "360695df58c1af3eebe6e14c79d7077b53df39668baa258cbb49d07592036196",
+    "xml/label/RcLabel.xml": "08358b9b99bd25a847636af2a6951494cc4946141bccf1f2ca12c55f23bce858",
+    "xml/marker/RcMarker.xml": "99d5d98db28b9a96ad1f48ee635238804ce2edcb29ae15ba636dbe0fcf6aacc6",
+    "xml/marker/RcMarkerActions.xml": "10bc3001510d1efdbcaf0cec53b0fcea00b75b8bf58199c458eb7ac988c458c4",
+    "xml/marker/RcMarkerContent.xml": "d683a37c3e49c97b988042c2deb8764952bbf196bdf6bbd7f02e76036ac7befa",
+    "xml/marker/RcMarkerDescription.xml": "66f384e897e31cfb272019ddf36f18e4f163851ab4e9aa0f6685e03a49478a70",
+    "xml/marker/RcMarkerFooter.xml": "cf8b79c79e12e494c9f91b6bed8c3bdeda72b964cb598552395ea5c65a9f3f51",
+    "xml/marker/RcMarkerHeader.xml": "1fc4120fa5b72bd3657f0db5754e9c746bb0b999d7a7fb28d9333cd42f820d6a",
+    "xml/marker/RcMarkerIcon.xml": "bebcbdf96a58da7660cc1731dbad088fd983d905d84afe2f39c82815b75f8e59",
+    "xml/marker/RcMarkerMedia.xml": "68af31fe4b1509a508fd1a45c8733120d337c0eaf8b09a6214990c66eb04aba6",
+    "xml/marker/RcMarkerTitle.xml": "3646f64e481e01bb679e48b7df675265a4533f4e24be04934372673f08549a30",
+    "xml/message-scroller/RcMessageScroller.xml": "2d6710bfd8b598a5283bf9846b5ce3bea8bb14c712f5d31c3ea9b43c93b489ab",
+    "xml/message-scroller/RcMessageScrollerButton.xml": "9e232bcdcef0077fccdc2fa1d0aeb44e2d335867473b856951c370033698ea38",
+    "xml/message-scroller/RcMessageScrollerContent.xml": "f5567f8b8aa66f00951b0b06f92a8267b303ca9fbe11e78c96e1b90cc0eebb0b",
+    "xml/message-scroller/RcMessageScrollerItem.xml": "7e4dd8bff9a5ec79da9215b30a69c056289924ecfa805f9d38140064ca1ae7eb",
+    "xml/message-scroller/RcMessageScrollerProvider.xml": "42530519cf22fc47e034dd4f843c38b214733c95d3ee438bfffd1d715f1ceca7",
+    "xml/message-scroller/RcMessageScrollerScrollToBottom.xml": "9a80de483fc52bb3a1aead8751db24819efebc2b6044a7d7e93b751bc9491d55",
+    "xml/message-scroller/RcMessageScrollerViewport.xml": "efef1978b8903882acb7060c0fe00ecb0b8e198a2c279e6d15a24da193308ca8",
+    "xml/message/RcMessage.xml": "28ec85a81c9c0777608c7a2dcb5cb44a3f6461486449f8a6156447c39c4a5d47",
+    "xml/message/RcMessageAction.xml": "68a680b6602e7547475aec266d676be6d28fca1fe0f4b1c8b8363e57f24215c6",
+    "xml/message/RcMessageActions.xml": "2fc3fcce543125a0295386bfc81b63153375d539a2a02f760c15e95b3fa3559f",
+    "xml/message/RcMessageAvatar.xml": "fe937d608db30fef0c8baca10afa3d67ba434cd5f20c4825ce35ddd18fbcdea1",
+    "xml/message/RcMessageContent.xml": "326da73af0535dd54820513714eb0e91b3226db5d662f2e60a0421ad7dc4d046",
+    "xml/message/RcMessageDescription.xml": "a82aeb3f2be76743d880b54265d01800d7a159a7edffacdd096c8e1ad39465f0",
+    "xml/message/RcMessageFooter.xml": "6aac02eb9894ef3f77a9f4d800eeba9785a806764da579a5e5e7c9d68ec91434",
+    "xml/message/RcMessageGroup.xml": "717a0f8d274a491cd66da1bbecb65b9be0fe12d907d7a272e1d6872d2e261072",
+    "xml/message/RcMessageHeader.xml": "b1bfa258a2ad9f01be48a48d86871622f588f1ea14c025e5c5233af6d6b2be48",
+    "xml/message/RcMessageMedia.xml": "876a822239db4fb1b7a188079f3483a8daca8accc1b1dd763cc49e82e0461e11",
+    "xml/message/RcMessageText.xml": "da86fcd9b83c351a835bc8b16fc3d6afe96990765c537e6c4664381d32540c98",
+    "xml/message/RcMessageTitle.xml": "e89e9a9cb27a9b7d910300e28ed76f5648e24acaba9b61cf8e8011507965b841",
+    "xml/navigation-menu/RcNavigationMenu.xml": "1996da3f1e4ba067a635b2cd470d722b08d523fdd95c7023deea49358799450b",
+    "xml/navigation-menu/RcNavigationMenuClose.xml": "152536ede42f73b96fbde9a24544340e0f4fd84bb90b91dde4f104e5c27525d1",
+    "xml/navigation-menu/RcNavigationMenuContent.xml": "699cc968861d65f2261d407d8c1560a258b985ff7b9ec9a072da12a196a4c408",
+    "xml/navigation-menu/RcNavigationMenuDescription.xml": "189ef4f0e74543d546e38e0cf9daf58bb84a75075d9eb30a6aaf1f01ee4964f2",
+    "xml/navigation-menu/RcNavigationMenuFooter.xml": "d068ac89bad037d0719712a2c3f8846484ed10d85fe934b6c79cd0ef011b05ae",
+    "xml/navigation-menu/RcNavigationMenuGroup.xml": "d445ade4aee36fe2f9c61721fa41edf99d0bbd579234afec8ee7c7944a2ea337",
+    "xml/navigation-menu/RcNavigationMenuHeader.xml": "472d92ca5aacf90117303b41f21733a01e8564d1f7ce7f2572cc265b24f1da13",
+    "xml/navigation-menu/RcNavigationMenuIndicator.xml": "29b2856c31ae6440fbc52caac722c9c9f2f155845a23730ed9e777b8abe4c9bf",
+    "xml/navigation-menu/RcNavigationMenuItem.xml": "a22d6b3c622f96e1fbd9dc2437cba33db1899444de27041e4aa14909e6b8461b",
+    "xml/navigation-menu/RcNavigationMenuLabel.xml": "5125406c4247d52105bbf972efd40f58e96cb26686ad719e7242a205c7473e2d",
+    "xml/navigation-menu/RcNavigationMenuLink.xml": "b42af4a66457cdd8a447fcb5469b83d194eeccbf21f8c6842c12bf798296e670",
+    "xml/navigation-menu/RcNavigationMenuList.xml": "6526a1ad0be864951109ce2eb4a569af123120c8f9f7b76576f7e05dcc2e02d8",
+    "xml/navigation-menu/RcNavigationMenuPositioner.xml": "af9de2879473ae00a4385252c0da0c67e9ce4a1f5b7a0433961119e0a82238b1",
+    "xml/navigation-menu/RcNavigationMenuSeparator.xml": "557d383054c9da3332b4bf074422b664400d79cca1ec33b9cd056533dbfa0bfa",
+    "xml/navigation-menu/RcNavigationMenuShortcut.xml": "d692a92b11b3411d6bf03f4b5107ba7eb04571ae6923b756d055eca2b78cb26b",
+    "xml/navigation-menu/RcNavigationMenuSub.xml": "9a83e3fde9343a78cd450449a94f7b789bc910130e1e44e95fb715ab9e60f12a",
+    "xml/navigation-menu/RcNavigationMenuSubClose.xml": "f63313ce78c672aa617462fb8e7b50bf4c894408b0b2a02ccb986c83361a3007",
+    "xml/navigation-menu/RcNavigationMenuSubContent.xml": "8a52a4fa544e12fe7b679f943814a3a1f89f8e8bdaf49d17330d5605e451914c",
+    "xml/navigation-menu/RcNavigationMenuSubDescription.xml": "25739ed2ca317643aef1bef547a890ab450cbd2a1c637d68cc000e660256b0bd",
+    "xml/navigation-menu/RcNavigationMenuSubFooter.xml": "fa281a8ca633151345f281629acddc323dd40d51cb1dc92c015b04970de1f8df",
+    "xml/navigation-menu/RcNavigationMenuSubHeader.xml": "9232a8248e5c4fea79cd13bc363075c765048ecec75ca64c9c15471b7316cbae",
+    "xml/navigation-menu/RcNavigationMenuSubTitle.xml": "896012e6c506a4483ad1f7c65ba46f5b357008e633a948ef94d87d2c948906c7",
+    "xml/navigation-menu/RcNavigationMenuSubTrigger.xml": "b203daff7cefd3ea70b61bf94f1c227a165d520539e47cff24fadf8168f98427",
+    "xml/navigation-menu/RcNavigationMenuTitle.xml": "0fd1ccdf62851ab0390c7f2210158542c9d929b6b10cab271630b949076552dd",
+    "xml/navigation-menu/RcNavigationMenuTrigger.xml": "a0f18a44d61f4f516dcec91b12f00dd8e2ea93354da83df009b637618f57a61d",
+    "xml/pagination/RcPagination.xml": "1b6d1ef1a7376aed1e40566b222e8b2570a2e85b190b8db7291348d848871480",
+    "xml/pagination/RcPaginationContent.xml": "0d4cbb71514d49acf2f99ec63a8a6bc192583d1534ac1425113104cc9e077ec7",
+    "xml/pagination/RcPaginationEllipsis.xml": "2f36572ecd65cacd479f340a2e1e9e89fdf097616bd62a368faa63260f5e7372",
+    "xml/pagination/RcPaginationItem.xml": "d9ced9a8d5b46546f3288dfc44af3abe91366f560a66fe4e41227786d4815df0",
+    "xml/pagination/RcPaginationLink.xml": "c9b1bf9f7c8a7a6eacb8f5c5dc79edb62813014bbb0005237f1f50aac129c908",
+    "xml/pagination/RcPaginationNext.xml": "dae8835bdcc60855eaef2eb6452476aa8b11f9c6432820a5b82a1d3831d06906",
+    "xml/pagination/RcPaginationPrevious.xml": "da9eab85f3a1b6a0be9c8224c111fc27e87726bf80185194c26775fadb915875",
+    "xml/popover/RcPopover.xml": "962474275be26e75b4c2570b20039cc27b91e41ced6963add7dec08c5045377b",
+    "xml/popover/RcPopoverClose.xml": "bf0c08347689f5afa1ef2caecb1891170832f5bceb84032483fc2bc0cf8b2520",
+    "xml/popover/RcPopoverContent.xml": "1608fe0322b8325e006dd44992a24c5c542129a64c56bb2a1e27b77e2cd18aa5",
+    "xml/popover/RcPopoverDescription.xml": "cf1e4c925449850587bb84789ae34c4d21622ab1ae3c6b7585399790932a7234",
+    "xml/popover/RcPopoverFooter.xml": "18228473b87d219edebb4d0bf7580870503b27a6839845ffe2edf5b02b2d1be0",
+    "xml/popover/RcPopoverHeader.xml": "039bf1df1cd3ea970ab932583d7e30399927d395f3bacbe4a1a719c3263b7ed9",
+    "xml/popover/RcPopoverTitle.xml": "080982bdac461604b03f47af005534066e249ad20a2c8d1ba4d65db459f68663",
+    "xml/popover/RcPopoverTrigger.xml": "795b22cea2fb3a1d7b76688c1157af20973d2703ca9f2a458ff00a3c81293941",
+    "xml/progress/RcProgress.xml": "a2af1c6cb26fca7401173f470aac810f6cda56a0931b84368503a6197d134ead",
+    "xml/progress/RcProgressIndicator.xml": "952da23ad81fa7b51d6a83c0015ae88e63de977af414b97057ab68f438de824f",
+    "xml/progress/RcProgressLabel.xml": "c0e1ea80d165b15c243e6fc68efe7315a588cf7df40e3b821c6f3e7ac9bef8ba",
+    "xml/progress/RcProgressTrack.xml": "191a2ae6f7de385b0cdfa60051529199bc27ab04fce774743e5e1147e8a512ec",
+    "xml/progress/RcProgressValue.xml": "ef1001bd35e084e899c7db11ab4c3372322bb1253fba979dd83c32d3b1a52ebe",
+    "xml/questionnaire/RcQuestionnaire.xml": "61abe0b5cad05565e5ab1a2d6d373d846c915c30c24ffccd59b9f5e70b4d6503",
+    "xml/questionnaire/RcQuestionnaireActions.xml": "00938954d5136c53c5ccd0e02f6b7280e7ffc6a0266e5247211a6554bdc67a09",
+    "xml/questionnaire/RcQuestionnaireChoice.xml": "bf1f196dc1378d30956650359939c30a620c216fd434f5b73e033a42e33092bc",
+    "xml/questionnaire/RcQuestionnaireChoiceDescription.xml": "430e8887b5fed4ffa4aeab9f9a1fb6cc637edd699bf97d6390ced3832afc0e89",
+    "xml/questionnaire/RcQuestionnaireChoices.xml": "0cf633f179675817df6ec10047c7ee3032306ef33ed29d1ff63add3543e22d64",
+    "xml/questionnaire/RcQuestionnaireDescription.xml": "7fb3752d94c76d169014f56119616ed05fc70c9c4df3b213c9f9d09a054ddbc8",
+    "xml/questionnaire/RcQuestionnaireError.xml": "a7b71fb732c238aa584431af0b5e3decd771c9303b6710542aa2ab0aaff52f8c",
+    "xml/questionnaire/RcQuestionnaireInput.xml": "1763049358d547e605cb1a684612c46dfe0e3d8b21b351764ad91a28657a4801",
+    "xml/questionnaire/RcQuestionnaireItem.xml": "67d289ebb94d4c68329e9663423f4516c97ad01a7287cc08ff6cd48e41ae5c07",
+    "xml/questionnaire/RcQuestionnaireNext.xml": "29fd510eec7a888788c49f167cc2873e64b466d55431150229055911c3e97ebc",
+    "xml/questionnaire/RcQuestionnairePrevious.xml": "277934506fed7e561e0d26787033755e745d71ea446cc940692c8fdb31401712",
+    "xml/questionnaire/RcQuestionnaireProgress.xml": "bbf8e111589b187dee4c6edfb68b54aa9c573568916dfc6bdf00b0a01e89a864",
+    "xml/questionnaire/RcQuestionnaireQuestion.xml": "99c0e99b1151bc41523bc216a4fb996eff21e0210f2339f1b05d3bb12693fd93",
+    "xml/questionnaire/RcQuestionnaireSkip.xml": "e289ae59a8d7211d2889067a67618719d9a621adce14b8afd1418910d74ea975",
+    "xml/questionnaire/RcQuestionnaireSubmit.xml": "a40e098c34876e60842cbe654a80204e238d53b4f33d3fcbe6ce6b7519374068",
+    "xml/questionnaire/RcQuestionnaireTitle.xml": "addab6b7915371822ef8b00a13f534471cff06062efe31a2a820927686f0237f",
+    "xml/radio-group/RcRadioGroup.xml": "160e77c78591c6cb1d8bd6037bb0e193c26a2b74ac3b2ae4969d6b46a0799dab",
+    "xml/radio-group/RcRadioGroupItem.xml": "09a53fb2c26468afbc321a947853dacdc605c31ec67dc25ddbcd562bb31b42a2",
+    "xml/resizable/RcResizable.xml": "df1c210dc71a96005dab922a836be993ce3cb2a00518a9e587e882ee75b05675",
+    "xml/resizable/RcResizableHandle.xml": "1e1dc568c134d2f12f994c6988f6e8366243e427885abdee48d2fcde18abe714",
+    "xml/resizable/RcResizablePanel.xml": "33d7bcace986e277f08c9f6fd30d3fdf40dc17cf3c4bfbde3377d65880708839",
+    "xml/resizable/RcResizablePanelGroup.xml": "46d598d1e7b9018b7054c929eec046c00cf713f5f2e9bf8d52f50297752a60ec",
+    "xml/scroll-area/RcScrollArea.xml": "54bf7f572b8805fe267c6637b265306bd90f0cd335b7962ab123129ee5c4b096",
+    "xml/scroll-area/RcScrollBar.xml": "23f1976314880df7ae83c319a6acd480708929542ebb62df5231b5a8bbf54a4c",
+    "xml/select/RcSelect.xml": "2537e0d4681594109fdd720cc3c04dece5fc9e7566c69d8f4b55fd3af423b183",
+    "xml/select/RcSelectContent.xml": "9da0769a227a4e37c0e9b8ed684c7707d6cb6718c3adfbfc2188870933685e8c",
+    "xml/select/RcSelectEmpty.xml": "6fdb20e59dc1c479cbab6ab346965008e53ced25acb89bbe0f0d246f7ae6dd84",
+    "xml/select/RcSelectGroup.xml": "6cbb152f594bb388599346afa0d5975825b0080f4ade3f55e375cad6df4a99c1",
+    "xml/select/RcSelectItem.xml": "23adffaa17115a4086d1e2a96d2a20df3ceac513b86b657ceff593273adbf542",
+    "xml/select/RcSelectLabel.xml": "c25264708b0b64d96dc1a145eb409bc2c24db461e2f936d417ce24c1e907be40",
+    "xml/select/RcSelectList.xml": "84e87d35ebae65965fb312f681bd9c160181fd0e80253611210fa5acb21e01fa",
+    "xml/select/RcSelectScrollDownButton.xml": "65ad7cdb848d1c42a4038b262aba43f53e98a499a9f0c7be5e02089c154054e9",
+    "xml/select/RcSelectScrollUpButton.xml": "8d6553a02703fad9964587b468ea315b9c1b99ee83fedfa3293645481b069606",
+    "xml/select/RcSelectSeparator.xml": "ac0777ceee522ba37a7b00d31a4e38dfec0a1a079fd827e2a1f2c0a8dc5b96bd",
+    "xml/select/RcSelectTrigger.xml": "0871e67984a21d47689b2bbced587bb45a770ba72ec73ac8be800855dfed1b5a",
+    "xml/select/RcSelectValue.xml": "0cc61404767263fe5e99876298f33d8507835f5136a9ffe5c2ca474b28078787",
+    "xml/separator/RcSeparator.xml": "d01e513d98448aa17a6a274f0abf2d3f5e1ee7a9dfc0ed69a385f4be74cb61be",
+    "xml/sheet/RcSheet.xml": "22d60ebe6775a2350490b4dfac5a9263b29fa29db4d448c56d5f8792b787cb60",
+    "xml/sheet/RcSheetClose.xml": "7d507ee7152c51355f0e94299467fd6838a59c6e9daf037320e7aa4f11279023",
+    "xml/sheet/RcSheetContent.xml": "91346824a4c98918b20185ac322071b631ad983518a76cf78078dc73faad3bd9",
+    "xml/sheet/RcSheetDescription.xml": "d8a5b92f0ba7803a024112a6f6cc88e920d1f9fcbb96be2993dcaa9ba0e82b8c",
+    "xml/sheet/RcSheetFooter.xml": "305ef38466fb104cf05f7e737d78ed4e3ccca771beb83fca48d8b9e2d01541af",
+    "xml/sheet/RcSheetHeader.xml": "eee7b0c1b39261d92df955453b207379bb2751191ddb268c084bd29078033506",
+    "xml/sheet/RcSheetTitle.xml": "0091001299705220f5f411ec4dc295f5dff221c34f8f41905123c9db2bfa7f11",
+    "xml/sheet/RcSheetTrigger.xml": "67171f1cc68a8cfe2ff71acc8f958789dad5ddffd731d849231c33f8679d6142",
+    "xml/sidebar/RcSidebar.xml": "e1937d69129b9028cb562e132712aa05eccd463199b4069b8a8b2b0d4b622241",
+    "xml/sidebar/RcSidebarContent.xml": "d67e5d9bac3b3f0397dfbdca90850108679be6b72e65a683340ac06417096c1d",
+    "xml/sidebar/RcSidebarFooter.xml": "5953909d23d41edee2c09969bd0cf8f30a68ab6a27d61d6b9d7f3989004e5db7",
+    "xml/sidebar/RcSidebarGroup.xml": "9edf516a4559fcba3e4c05692ee346527b137754a8392a4e7537f1c59aad5009",
+    "xml/sidebar/RcSidebarGroupAction.xml": "f3043c116827e2e17c4865470ca52ea9977d42f050521d2dbd9ea934f7758299",
+    "xml/sidebar/RcSidebarGroupContent.xml": "651456df159a102694f491bf18bcbf4add0e7341d11cabf0f5d8e7812337f2b9",
+    "xml/sidebar/RcSidebarGroupLabel.xml": "e11b1a2c4ef9f1af11ce92b9663db5ca5fd8f8384094d409c49bd346c66d8e81",
+    "xml/sidebar/RcSidebarHeader.xml": "7f0641474f3d235efeffbb95908388b65b71a88421d4eda04167a0c6bd4ebb33",
+    "xml/sidebar/RcSidebarInput.xml": "952194ddd0672710d40f1a9bf0ae3df8801d42a002cc50dca40bee586e65f35c",
+    "xml/sidebar/RcSidebarInset.xml": "1ce5a2cea936dd6af2318738f9b9c29c2ff02a2b11ee11d9f3b53a3d6b542475",
+    "xml/sidebar/RcSidebarMenu.xml": "4e0e44399d1255b0ba9d2bd56de84f704c73cd5df90e1e2ca7996be9e7662d6f",
+    "xml/sidebar/RcSidebarMenuAction.xml": "2f732d5ad2c648f37bbd33e01087143ae5a049dae94b31f5062617c0cfefb991",
+    "xml/sidebar/RcSidebarMenuBadge.xml": "0c70d04deb07df7c6b99ebaf722cfbb664f36dc83952f265be620c017cc9de9d",
+    "xml/sidebar/RcSidebarMenuButton.xml": "ed6bffc5dbc8a76b228dce475b6eef6dfee88c252c6ca8479f23c148e234dad0",
+    "xml/sidebar/RcSidebarMenuItem.xml": "03c1d54b749495dab52c4b371436c0d6f8a1a5592125fc2fbfbb2a7e5ade6a60",
+    "xml/sidebar/RcSidebarMenuSkeleton.xml": "04d0419cbfba43923541ba4fef42897d88009b85d9ba670b81efdc743f19203a",
+    "xml/sidebar/RcSidebarMenuSub.xml": "585bc6057d7346134ec7b3ab53b7f32498e99994dd9752dd6ad7394a10cc6b85",
+    "xml/sidebar/RcSidebarMenuSubButton.xml": "02e104392a14146cf6fe21bc430d523ce4196535a1fc548ffc3ad0caea5685e8",
+    "xml/sidebar/RcSidebarMenuSubItem.xml": "5fecf5e313a689479767452c478c6eb44cd10520ff288d27205c8dba8b7b492c",
+    "xml/sidebar/RcSidebarProvider.xml": "5f93e123fd885e45c7b262980e349298243007bf16769747fe737a8879762301",
+    "xml/sidebar/RcSidebarRail.xml": "2d8431907c670fb6abf0c1130ddbcd94becfd6d4a1ffa343150533a6c3113199",
+    "xml/sidebar/RcSidebarSeparator.xml": "03a80dffcc2a0f17b1200627f80dfd54e36d8dd2aee54bfb3e05e89565a9eb4a",
+    "xml/sidebar/RcSidebarTrigger.xml": "827dcd31c6938926cf3a4b6f6ae28efb6e457994e3ad6cdda9d7245209f2858c",
+    "xml/skeleton/RcSkeleton.xml": "5891723f651c5951d440730be0fa013418149faf3d4c2b084c11691fb1c67cb3",
+    "xml/slider/RcSlider.xml": "2557fbc8663f48999b53416bd5f995653f01152f9da1682bd1a9ffe57ac32a0a",
+    "xml/sonner/RcSonner.xml": "4592f353d6832fc124aeb18da7bd165eec339ca4dfe4bf855049f207865b964e",
+    "xml/spinner/RcSpinner.xml": "ba55e225cacf46c34816a9bb672381076ec2bfb6850b2070bcf9b053cecb4042",
+    "xml/switch/RcSwitch.xml": "a66ee17cfb40ee2df21bc393c047117cf50cd35bb65c69aab20e252402a76865",
+    "xml/table/RcTable.xml": "98968a1f86525c6ebbe7c19efd9ca88d58969223838de4374e7be7645da386aa",
+    "xml/table/RcTableBody.xml": "767ea77657e5ea30af43202f3e5e30c63582632764846894dfb7654654bbaa4e",
+    "xml/table/RcTableCaption.xml": "f461f8aae276ff50eebee203f24b3f7556b887b839f4ba3db3cfadb2a4006976",
+    "xml/table/RcTableCell.xml": "8656752544d2c52a6176743681494a1ed19419f79986137ab1a331211b0cbc9d",
+    "xml/table/RcTableFooter.xml": "3a3d62bb196d3e12cbbfd97745c8a018f16f6405845d1073558d9eb2c8c85c9a",
+    "xml/table/RcTableHead.xml": "f9c6184a764ab88962aed88215efe7e2ac69a1aca793e1457ae5eb966b491cab",
+    "xml/table/RcTableHeader.xml": "79ad5d28353908b45b05e1bd1842c3750fdead5f2c553a2bc8c982052956d92d",
+    "xml/table/RcTableRow.xml": "d6391cdbe77ca7a2d021525c3d4c6b96858b704bdf518c37f9bbd2e65a4f9e43",
+    "xml/tabs/RcTabs.xml": "ed5d397229dc0aa475832ab521839e91aaed846348445e04a187554f9e6943ea",
+    "xml/tabs/RcTabsContent.xml": "b800e45f130e034e738a7571abce9e93b15597955a9b92e5899f3032ad2d7e66",
+    "xml/tabs/RcTabsList.xml": "1f78cf43a874544837c5d07529be926b57a2aff17e94273672c115d28d8d7bec",
+    "xml/tabs/RcTabsTrigger.xml": "51938007beab005bad3d35b221dba050d0f0693076d9ed43fdfac445aaaefc06",
+    "xml/textarea/RcTextarea.xml": "cbe0754dfbe54812b2a8c538f8cfa37926cf2e273f28f58958de1e2e1f56cca2",
+    "xml/theme/RcTheme.xml": "42fe1f95b7697a8505cbc5d0735e7b067ebf6fd653602a8a71c9fb0cf69f8184",
+    "xml/toast/RcToast.xml": "823454fb0a7f96bcc134b39e6d9a210134d2650c0707ed6f361cb1aaea2079e3",
+    "xml/toast/RcToastAction.xml": "bd0af585ac1dfc70361bdd03006b554299ea6807521d571b2f2df80dcb8bf780",
+    "xml/toast/RcToastClose.xml": "f61e8edab41798fb9d75bbf28de792ac0a15495b0bbc896144b17a8c27ec91a6",
+    "xml/toast/RcToastContent.xml": "a899f46efee8d604936a2003a30df1265aff5d807710231214fea9ec86cb93b3",
+    "xml/toast/RcToastDescription.xml": "64660bb15c8652c4dd0d92ff0fcbe991e29c20b057025a369b6a0cbf76ef2de5",
+    "xml/toast/RcToastProvider.xml": "be0e1b09d6416b2a14829593608fc8fbc0be591ad5b28a7ef5a5958b2cdf08f9",
+    "xml/toast/RcToastTitle.xml": "51a5321611f68647ae6f2341fc7237ccaff3fca008270e85a35044492ddc4205",
+    "xml/toast/RcToastViewport.xml": "ec939e215ac3383a020eb3098ffc2a4cc97fa899e648d96c8c4c6a67555bd1b1",
+    "xml/toast/RcToaster.xml": "fca652bc256c4a830d87bec3148745853e6ed6ffbafe3edb02990a7b3ad8f41c",
+    "xml/toggle-group/RcToggleGroup.xml": "aa9f6532a798ff938c4f82a98d6415002f56da906b3679b3b3317bf787ca6b89",
+    "xml/toggle-group/RcToggleGroupItem.xml": "0981d152b9c453c07556ac7a4499bb4a200b88c849a7d7039c2f2766d2c52fc8",
+    "xml/toggle/RcToggle.xml": "2aeb0fa747be1fb93c84c94b243fb3352e2c76673419b04198a966ebb458acf3",
+    "xml/typography/RcTypographyBlockquote.xml": "b450ba2ea113250ca99e60b6ca2a68ce158cea4578fd84537f70fdc4d1c3d04c",
+    "xml/typography/RcTypographyCode.xml": "9bce926864b0dedb17ed444430b95fca6c187660544d4e12fd67b532df22fa9b",
+    "xml/typography/RcTypographyH1.xml": "0fdf6f8fdd5771f3ed1523c1ea0685bbd8512c0a79d64b7df19fc8a1cfe24967",
+    "xml/typography/RcTypographyH2.xml": "b2e70d83f515ec5b10cec40b6490bdd68b3f650eb4a8acbf2b85dcadf3b367ab",
+    "xml/typography/RcTypographyH3.xml": "eabb5424b0ef51628212dbf19a67c2ee6e69ce24917b6f0daae41c7763bc855a",
+    "xml/typography/RcTypographyH4.xml": "7bd78cd8624747aec7f2ff37ee4ccafe87b3c2179f7d276c73d507ea83c2fcce",
+    "xml/typography/RcTypographyInlineCode.xml": "c72433cf215a1b257570940b64c43b4e9f5ca7eeb0208519b31476fd6db4968b",
+    "xml/typography/RcTypographyLarge.xml": "ec77e291ee234181a3469388b8b2a54220665a21d4a8293fa126979be79646f9",
+    "xml/typography/RcTypographyLead.xml": "86179c01d91ffd6d9eace0f8f20d49d349774b8e4d6c5aa94bd97b3c1e2dca18",
+    "xml/typography/RcTypographyList.xml": "a9865a374ceb20c9819de34aa947dfe85c078130c1e53644d8c7113caeff5e06",
+    "xml/typography/RcTypographyMuted.xml": "ebca6f4c9ffbc0499686966114b85c95004c25173a590243c3994738ebc7753a",
+    "xml/typography/RcTypographyP.xml": "1beaf653c98d6f1a396ea69b59a8236200349cff8f965888ac6acb42cc675132",
+    "xml/typography/RcTypographySmall.xml": "c767a6c3fee7241839e21a2af8febb4e6990d4598c522e55ab8fdd3dc166d7a8"
+  },
+  "lucideHash": "78d0948bde19cf7adff170606b3e1b5123892910194c1ded7a30f7e06f19bfd1"
+}

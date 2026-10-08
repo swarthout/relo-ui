@@ -1,0 +1,3 @@
+<Component name="RcAttachmentTitle" props="text=''">
+  <Text bind-text="props.text" class="font-rc-small font-medium" />
+</Component>
