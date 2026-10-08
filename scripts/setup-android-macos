@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] || {
+  echo 'This setup supports Apple Silicon macOS.' >&2; exit 1;
+}
+
+brew install openjdk@17 python@3.12
+brew list --cask android-commandlinetools >/dev/null 2>&1 || brew install --cask android-commandlinetools
+source "$(dirname "$0")/android-env.sh"
+
+# The Homebrew tools bootstrap the project-local SDK. Subsequent commands use 19.0.
+set +o pipefail
+yes | "$(brew --prefix)/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > "$RELO_ROOT/artifacts/android/licenses.log"
+set -o pipefail
+"$(brew --prefix)/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+  'cmdline-tools;19.0' 'platform-tools' 'platforms;android-36' \
+  'build-tools;35.0.0' 'emulator' \
+  'system-images;android-24;default;arm64-v8a' \
+  'system-images;android-36;google_apis;arm64-v8a'
+
+for api in 24 36; do
+  if [[ ! -f "$ANDROID_AVD_HOME/relo-api$api.ini" ]]; then
+    tag=default
+    if [[ "$api" == 36 ]]; then tag=google_apis; fi
+    printf 'no\n' | avdmanager create avd --name "relo-api$api" \
+      --package "system-images;android-$api;$tag;arm64-v8a" --device pixel_2
+  fi
+done
+
+scripts/android build
+scripts/android test
+echo 'Android setup complete. Run scripts/android doctor, then start an emulator.'

@@ -273,6 +273,18 @@ private class Renderer(
         )
             view.contentDescription = listOfNotNull(label, hint).joinToString(". ").ifEmpty { null }
         when (node.type) {
+            "Scroll" -> {
+                if (view is PagedHorizontalScrollView) {
+                    view.onPageChange = { index, count ->
+                        emit(node.id, "pageChange", buildJsonObject {
+                            put("index", index)
+                            put("count", count)
+                        })
+                    }
+                    view.paging = node.props["paging"]?.jsonPrimitive?.boolean == true
+                    view.boundPage = node.props["page"]?.jsonPrimitive?.int
+                }
+            }
             "Text" -> {
                 val text = view as TextView
                 val value = node.props.getValue("text").jsonPrimitive.content
@@ -285,6 +297,24 @@ private class Renderer(
                 button.isAllCaps = false
                 button.minHeight = button.dp(48f)
                 button.setOnClickListener { emit(node.id, "press", JsonObject(emptyMap())) }
+            }
+            "Pressable" -> {
+                view.minimumWidth = view.dp(48f)
+                view.minimumHeight = view.dp(48f)
+                view.isClickable = enabled
+                view.isFocusable = enabled
+                (view as ViewGroup).descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                view.setOnClickListener { emit(node.id, "press", JsonObject(emptyMap())) }
+                view.contentDescription = label
+            }
+            "Icon" -> {
+                val icon = view as TextView
+                icon.text = mapOf("search" to "⌕", "heart" to "♡", "heart.fill" to "♥", "suitcase" to "▣", "ski" to "⛷", "gift" to "▣", "tag" to "◆", "news" to "▤", "shield" to "⬟", "bell" to "♟", "menu" to "☰", "back" to "‹", "more" to "•••", "check" to "✓", "star" to "★", "circle" to "●", "person" to "●")[node.props.getValue("name").jsonPrimitive.content] ?: "?"
+                icon.textSize = 20f
+                icon.gravity = android.view.Gravity.CENTER
+                icon.contentDescription = label
+                icon.importantForAccessibility = if (label.isNullOrBlank()) View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_YES
             }
             "Toggle" -> {
                 val toggle = view as Switch
@@ -414,7 +444,7 @@ private class Renderer(
                 )
                     entry.native.update(node.decoded!!)
         }
-        if (node.type in setOf("View", "Row", "Column", "Overlay", "Scroll")) {
+        if (node.type in setOf("View", "Row", "Column", "Overlay", "Scroll", "Pressable")) {
             val group = view as ViewGroup
             val children = node.children.map { build(it, used) }
             for (index in group.childCount - 1 downTo 0) if (group.getChildAt(index) !in children)
@@ -463,10 +493,11 @@ private class Renderer(
                     "Column" -> FlexViewGroup(context, false)
                     "Row" -> FlexViewGroup(context, true)
                     "View",
-                    "Overlay" -> FrameLayout(context)
+                    "Overlay",
+                    "Pressable" -> FrameLayout(context)
                     "Scroll" ->
                         if (node.props["axis"]?.jsonPrimitive?.content == "horizontal")
-                            HorizontalScrollView(context)
+                            PagedHorizontalScrollView(context)
                         else ScrollView(context)
                     "Text" -> TextView(context)
                     "Button" -> StyledButton(context)
@@ -476,6 +507,7 @@ private class Renderer(
                     "Progress" -> ProgressBar(context).apply { isIndeterminate = true }
                     "Divider" -> View(context)
                     "Image" -> RemoteImageView(context)
+                    "Icon" -> TextView(context)
                     "List" ->
                         RecyclerView(context).apply {
                             layoutManager = LinearLayoutManager(context)
@@ -508,6 +540,7 @@ private class Renderer(
             }
         }
         (e.view as? RemoteImageView)?.release()
+        (e.view as? PagedHorizontalScrollView)?.release()
         e.list?.release()
         e.native?.release()
         if (e.view is InputBox) e.view.input.onCommitted = null
@@ -555,7 +588,9 @@ private class Renderer(
                         throw ReloError("invalidArguments", "Invalid scroll coordinate")
                     return view.dp(v.toFloat())
                 }
-                view.scrollTo(coordinate("x"), coordinate("y"))
+                if (view is PagedHorizontalScrollView && view.paging)
+                    view.scrollToPageNear(coordinate("x"))
+                else view.scrollTo(coordinate("x"), coordinate("y"))
             }
             else -> throw ReloError("missingRef", "Unsupported command")
         }

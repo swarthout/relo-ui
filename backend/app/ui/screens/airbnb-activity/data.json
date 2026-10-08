@@ -1,0 +1,33 @@
+{
+  "title": "Top of the Rock tickets",
+  "summary": "Explore three floors of fine NYC views with timed-entry tickets to New York’s iconic Top of the Rock. Gaze out over Central Park, the Empire State Building, and more.",
+  "photos": [
+    {
+      "id": "a1",
+      "title": "City view",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-3.jpg",
+      "badge": null,
+      "saved": false,
+      "counter": "1 / 3"
+    },
+    {
+      "id": "a2",
+      "title": "New York",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-1.jpg",
+      "badge": null,
+      "saved": false,
+      "counter": "2 / 3"
+    },
+    {
+      "id": "a3",
+      "title": "Skyline",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-2.jpg",
+      "badge": null,
+      "saved": false,
+      "counter": "3 / 3"
+    }
+  ]
+}

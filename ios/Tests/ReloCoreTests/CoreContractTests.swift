@@ -10,6 +10,29 @@ final class CoreContractTests: XCTestCase {
         XCTAssertThrowsError(try RemoteDocument.decode(#"{"source":"<Text text='x' />","entry":"old"}"#))
         XCTAssertThrowsError(try RemoteDocument.decode(#"{"source":"<Text text='x' />","data":[]}"#))
     }
+    @MainActor func testHorizontalPagingContract() throws {
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("../fixtures/horizontal-paging.json")
+        let fixtureSession = try ReloRuntime().session(document: RemoteDocument.decode(Data(contentsOf: fixture)))
+        fixtureSession.close()
+        let source = #"<Scroll axis="horizontal" paging="true" on-pageChange="emit changed with event"><Row><Text text="A" /></Row></Scroll>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        XCTAssertEqual(session.graph.props["paging"], .bool(true))
+        session.close()
+        XCTAssertThrowsError(try ReloRuntime().session(document: RemoteDocument(source: #"<Scroll paging="true"><Text text="A" /></Scroll>"#)))
+        XCTAssertThrowsError(try ReloRuntime().session(document: RemoteDocument(source: #"<Scroll axis="vertical" paging="true"><Text text="A" /></Scroll>"#)))
+    }
+    @MainActor func testComposedMediaPrimitives() throws {
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("../fixtures/composed-media-controls.json")
+        let session = try ReloRuntime().session(document: RemoteDocument.decode(Data(contentsOf: fixture)))
+        XCTAssertEqual(flattened(session.graph).first { $0.type == "Scroll" }?.props["page"], .number(0))
+        XCTAssertNotNil(flattened(session.graph).first { $0.type == "Icon" })
+        session.close()
+        XCTAssertThrowsError(try ReloRuntime().session(document: RemoteDocument(source: #"<Scroll page="0"><Text text="x"/></Scroll>"#)))
+        XCTAssertThrowsError(try ReloRuntime().session(document: RemoteDocument(source: #"<Icon name="unknown"/>"#)))
+        XCTAssertThrowsError(try ReloRuntime().session(document: RemoteDocument(source: #"<Pressable label="x"/>"#)))
+    }
     func testStrictJSONRejectsDuplicateKeysAndSurrogates() {
         XCTAssertThrowsError(try StrictJSON.decode(#"{"a":1,"a":2}"#))
         XCTAssertThrowsError(try StrictJSON.decode(#""\uD800""#))

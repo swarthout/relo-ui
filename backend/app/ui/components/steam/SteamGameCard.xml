@@ -1,0 +1,13 @@
+<Component name="SteamGameCard" props="game,mode">
+  <Pressable bind-label="props.game.title" class="bg-card rounded-sm" on-press="emit selected with {id: props.game.id}">
+    <Column>
+      <Image bind-source="props.game.image" bind-label="props.game.title" fit="cover" class="w-58 h-39" />
+      <Text bind-text="props.game.title" class="font-callout font-bold text-foreground px-2" maxLines="1" />
+      <Row class="gap-2 items-center bg-muted">
+        <Text bind-text="props.game.discount" class="bg-success text-on-success font-callout font-bold p-1" />
+        <Text bind-text="props.game.oldPrice" class="text-secondary line-through font-caption" />
+        <Text bind-text="props.game.price" class="text-foreground font-caption" />
+      </Row>
+    </Column>
+  </Pressable>
+</Component>

@@ -1,0 +1,9 @@
+<Component name="SteamShelf" props="mode,items">
+  <Scroll axis="horizontal" class="h-52">
+    <Row class="gap-3 px-4">
+      <For each="game" in="props.items" key="game.id">
+        <SteamGameCard bind-game="game" bind-mode="props.mode" on-selected="emit selected with event" />
+      </For>
+    </Row>
+  </Scroll>
+</Component>

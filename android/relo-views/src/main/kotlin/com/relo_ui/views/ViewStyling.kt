@@ -3,6 +3,7 @@ package com.relo_ui.views
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
@@ -204,6 +205,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
         view.setTextColor(foreground)
         view.gravity = alignment
         view.includeFontPadding = false
+        view.paintFlags = if ("line-through" in active) view.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG else view.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
         if (!button && !input) view.setLineSpacing(view.dp(3f).toFloat(), 1f)
         if (input) view.setHintTextColor(color("muted-foreground"))
     }
@@ -226,7 +228,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
             }
         view.backgroundTintList = null
         view.background =
-            if (button)
+            if (button || node.type == "Pressable")
                 RippleDrawable(
                     ColorStateList.valueOf(color("foreground") and 0x00ffffff or 0x18000000),
                     shape,

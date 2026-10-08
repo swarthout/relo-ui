@@ -1,0 +1,106 @@
+{
+  "categories": [
+    {
+      "id": "culture",
+      "title": "Cultural tours",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-2.jpg",
+      "badge": null,
+      "saved": false
+    },
+    {
+      "id": "landmarks",
+      "title": "Landmarks",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-3.jpg",
+      "badge": null,
+      "saved": false
+    },
+    {
+      "id": "food",
+      "title": "Food tours",
+      "subtitle": "",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-1.jpg",
+      "badge": null,
+      "saved": false
+    }
+  ],
+  "activities": [
+    {
+      "id": "edge",
+      "title": "Step onto Edge sky deck",
+      "subtitle": "From $44 / guest · ★ 4.67",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-1.jpg",
+      "badge": "Trending",
+      "saved": false
+    },
+    {
+      "id": "rock",
+      "title": "Top of the Rock tickets",
+      "subtitle": "From $43 / guest · ★ 4.59",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-3.jpg",
+      "badge": "Trending",
+      "saved": false
+    },
+    {
+      "id": "empire",
+      "title": "Empire State Building",
+      "subtitle": "From $46 / guest · ★ 4.85",
+      "image": "http://127.0.0.1:8080/images/airbnb/nyc-2.jpg",
+      "badge": "Guest favorite",
+      "saved": false
+    }
+  ],
+  "stays": [
+    {
+      "id": "granlibakken",
+      "title": "Granlibakken Tahoe",
+      "subtitle": "$268 for 2 nights · ★ 5.0",
+      "image": "http://127.0.0.1:8080/images/airbnb/tahoe-pool.png",
+      "badge": null,
+      "saved": false
+    },
+    {
+      "id": "tahoe-cabin",
+      "title": "Cabin in Tahoe City",
+      "subtitle": "$575 for 2 nights · ★ 4.89",
+      "image": "http://127.0.0.1:8080/images/airbnb/tahoe-lodge.png",
+      "badge": "Guest favorite",
+      "saved": false
+    },
+    {
+      "id": "lake-retreat",
+      "title": "Lakeside retreat",
+      "subtitle": "$442 for 2 nights · ★ 4.92",
+      "image": "http://127.0.0.1:8080/images/airbnb/tahoe-lake.png",
+      "badge": null,
+      "saved": false
+    }
+  ],
+  "banff": [
+    {
+      "id": "banff-cabin",
+      "title": "Cabin in Banff",
+      "subtitle": "$193 for 2 nights · ★ 4.76",
+      "image": "http://127.0.0.1:8080/images/airbnb/tahoe-room.png",
+      "badge": "Guest favorite",
+      "saved": false
+    },
+    {
+      "id": "tiny-home",
+      "title": "Tiny home in Banff",
+      "subtitle": "$528 for 2 nights · ★ 4.99",
+      "image": "http://127.0.0.1:8080/images/airbnb/1056.jpg",
+      "badge": "Guest favorite",
+      "saved": false
+    },
+    {
+      "id": "mountain-lodge",
+      "title": "Mountain lodge",
+      "subtitle": "$370 for 2 nights · ★ 4.86",
+      "image": "http://127.0.0.1:8080/images/airbnb/1051.jpg",
+      "badge": null,
+      "saved": false
+    }
+  ]
+}

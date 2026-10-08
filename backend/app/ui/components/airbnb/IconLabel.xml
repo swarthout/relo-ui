@@ -1,0 +1,6 @@
+<Component name="IconLabel" props="title,symbol">
+  <Row class="gap-2 items-center">
+    <Icon bind-name="props.symbol" class="w-4 h-4" />
+    <Text bind-text="props.title" class="font-body" />
+  </Row>
+</Component>

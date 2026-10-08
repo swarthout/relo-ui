@@ -33,7 +33,8 @@ internal fun validateDocument(document:RemoteDocument,components:Map<String,Nati
             if(e.tag in builtins)e.attributes["class"]?.let{validateClasses(it,e.tag)}
             if(e.tag=="List") {
                 if(e.children.size !in 1..2 || e.children[0].tag!="Item" || (e.children.size==2&&e.children[1].tag!="Empty"))fail("List requires Item and optional Empty")
-            }else if(e.tag in builtins && e.tag !in setOf("View","Row","Column","Overlay","Scroll") && e.children.isNotEmpty())fail("${e.tag} is a leaf")
+            }else if(e.tag in builtins && e.tag !in setOf("View","Row","Column","Overlay","Scroll","Pressable") && e.children.isNotEmpty())fail("${e.tag} is a leaf")
+            if(e.tag=="Pressable" && e.children.size!=1)fail("Pressable requires one child")
             if(e.tag in document.definitions) {
                 val d=document.definitions.getValue(e.tag)
                 val filled=mutableSetOf<String>()

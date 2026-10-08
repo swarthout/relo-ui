@@ -67,5 +67,76 @@
       "SaveHotel",
       "HotelMap"
     ]
+  },
+  {
+    "id": "airbnb-explore",
+    "title": "Airbnb-style Explore",
+    "description": "Editorial feed, horizontal photo cards, saved stays and experiences",
+    "components": [
+      "airbnb/IconAction",
+      "airbnb/IconLabel",
+      "airbnb/PhotoCard",
+      "airbnb/PhotoTile",
+      "airbnb/PhotoCarousel",
+      "airbnb/BookingBar"
+    ]
+  },
+  {
+    "id": "airbnb-stay",
+    "title": "Airbnb-style stay",
+    "description": "Photo paging, rich details and fixed booking bar",
+    "components": [
+      "airbnb/IconAction",
+      "airbnb/IconLabel",
+      "airbnb/PhotoCard",
+      "airbnb/PhotoTile",
+      "airbnb/PhotoCarousel",
+      "airbnb/BookingBar"
+    ]
+  },
+  {
+    "id": "airbnb-activity",
+    "title": "Airbnb-style activity",
+    "description": "Experience details and ticket flow",
+    "components": [
+      "airbnb/IconAction",
+      "airbnb/IconLabel",
+      "airbnb/PhotoCard",
+      "airbnb/PhotoTile",
+      "airbnb/PhotoCarousel",
+      "airbnb/BookingBar"
+    ]
+  },
+  {
+    "id": "airbnb-saved",
+    "title": "Airbnb-style wishlists",
+    "description": "Backend-persisted saved homes and experiences",
+    "components": [
+      "airbnb/IconAction",
+      "airbnb/IconLabel",
+      "airbnb/PhotoCard",
+      "airbnb/PhotoTile",
+      "airbnb/PhotoCarousel",
+      "airbnb/BookingBar"
+    ]
+  },
+  {
+    "id": "steam-home",
+    "title": "Steam-style Store",
+    "description": "Dark storefront, featured games, discounts and recommendations",
+    "components": [
+      "steam/SteamSaleBanner",
+      "steam/SteamGameCard",
+      "steam/SteamShelf"
+    ]
+  },
+  {
+    "id": "steam-game",
+    "title": "Steam-style game detail",
+    "description": "Media gallery, reviews, wishlist and purchase details",
+    "components": [
+      "steam/SteamMedia",
+      "steam/SteamPurchase"
+    ]
   }
 ]

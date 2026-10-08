@@ -95,8 +95,8 @@ final class Element: @unchecked Sendable {
 }
 
 func validateClasses(_ value: String, tag: String, enforceApplicability: Bool = true) throws {
-    let colors: Set<String> = ["primary","secondary","disabled","background","surface","accent","on-accent","danger","on-danger","surface-disabled","separator","foreground","muted","muted-foreground","card","card-foreground","border","input","ring","accent-foreground","primary-foreground","secondary-foreground","destructive","destructive-foreground"]
-    let controls: Set<String> = ["button-prominent","button-plain","button-bordered","input-outlined","input-filled","toggle-default","border","border-0","border-2","rounded-none","rounded-sm","rounded-md","rounded-lg","rounded-xl","rounded-2xl","rounded-card","rounded-control","rounded-full","shadow-sm","shadow-none","font-medium","font-semibold","font-bold","font-normal","text-left","text-right","text-center"]
+    let colors: Set<String> = ["primary","secondary","disabled","background","surface","accent","on-accent","danger","on-danger","surface-disabled","separator","foreground","muted","muted-foreground","card","card-foreground","border","input","ring","accent-foreground","primary-foreground","secondary-foreground","destructive","destructive-foreground","success","on-success","warning"]
+    let controls: Set<String> = ["button-prominent","button-plain","button-bordered","input-outlined","input-filled","toggle-default","border","border-0","border-2","rounded-none","rounded-sm","rounded-md","rounded-lg","rounded-xl","rounded-2xl","rounded-card","rounded-control","rounded-full","shadow-sm","shadow-none","font-medium","font-semibold","font-bold","font-normal","text-left","text-right","text-center","line-through"]
     let fonts: Set<String> = ["large-title","title","headline","body","callout","caption","button"]
     var controlStyle: String?
     for full in value.split(whereSeparator: { $0.isWhitespace }).map(String.init) {
@@ -110,6 +110,7 @@ func validateClasses(_ value: String, tag: String, enforceApplicability: Bool = 
         let spacing = token.range(of: #"^p(x|y|t|b|s|e|l|r)?-(0|[1-9][0-9]{0,2})(\.5)?$"#, options: .regularExpression) != nil
         let valid = LayoutStyle.accepts(token) || controls.contains(token) || spacing || (token.hasPrefix("font-") && fonts.contains(color)) || ((token.hasPrefix("text-") || token.hasPrefix("bg-") || token.hasPrefix("border-")) && colors.contains(color))
         guard valid else { try fail("Unknown style: \(full)") }
+        if token == "line-through", tag != "Text" { try fail("Line-through requires Text") }
         if parts.count == 2, LayoutStyle.accepts(token) { try fail("Layout cannot depend on control state: \(full)") }
         guard enforceApplicability else { continue }
         let containerUtility = token.hasPrefix("items-") || token.hasPrefix("justify-") || token.hasPrefix("content-") || token.hasPrefix("gap-") || ["flex-row","flex-col","flex-row-reverse","flex-col-reverse","flex-wrap","flex-wrap-reverse","flex-nowrap"].contains(token)
