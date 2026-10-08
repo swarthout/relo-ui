@@ -1,24 +1,12 @@
-<Column class="fill bg-background">
-  <Column class="p-5 gap-2">
-    <Text text="Wishlists" class="font-title font-bold" />
-    <Text text="Places and experiences you’ve saved" class="font-body text-secondary" />
+<ReferenceTheme bind-tokens="data.theme" class="fill">
+  <Column state="{tripState:{open:false,items:[]}}" class="fill">
+    <Scroll class="flex-1"><Column class="gap-5 py-5">
+      <Text bind-text="data.ui.wishlists" class="font-rc-h1 font-bold px-5" />
+      <Column if="data.stays == [] and data.activities == []" class="px-5 gap-3"><RcAlert><Text bind-text="data.ui.emptySaved" /></RcAlert><RcButton bind-label="data.ui.explore" class="rounded-full h-11" on-press="navigate 'explore'" /></Column>
+      <Column if="data.stays != []" class="gap-2"><Text bind-text="data.ui.savedHomes" class="font-rc-title font-semibold px-5" /><PhotoCarousel bind-items="data.stays" bind-ui="data.ui" on-selected="navigate 'stay' with event" on-favorite="call favorites.save with event" /></Column>
+      <Column if="data.activities != []" class="gap-2"><Text bind-text="data.ui.savedExperiences" class="font-rc-title font-semibold px-5" /><PhotoCarousel bind-items="data.activities" bind-ui="data.ui" on-selected="navigate 'activity' with event" on-favorite="call favorites.save with event" /></Column>
+    </Column></Scroll>
+    <AirbnbTabs bind-ui="data.ui" value="saved" on-change="if event.value == 'explore' then navigate 'explore' else if event.value == 'trips' then call demo.snapshot with {} into result; set tripState to {open:true,items:result.bookings} end end" />
+    <AirbnbTrips model="tripState.open" bind-ui="data.ui" bind-items="tripState.items" on-updated="set tripState.items to event.bookings" />
   </Column>
-  <Scroll class="flex-1">
-    <Column class="gap-5 pb-6">
-      <Text text="Saved stays" class="font-headline px-5" />
-      <Text if="data.stays == []" text="Tap a heart on any stay to save it here." class="font-body text-secondary px-5" />
-      <PhotoCarousel if="data.stays != []" mode="cards" bind-items="data.stays" on-selected="navigate 'stay' with event"
-                     on-favorite="call favorites.save with event" />
-      <Text text="Saved experiences" class="font-headline px-5" />
-      <Text if="data.activities == []" text="Tap a heart on an experience to save it here." class="font-body text-secondary px-5" />
-      <PhotoCarousel if="data.activities != []" mode="cards" bind-items="data.activities" on-selected="navigate 'activity' with event"
-                     on-favorite="call favorites.save with event" />
-    </Column>
-  </Scroll>
-  <Divider />
-  <Row class="justify-around bg-surface px-3 py-2">
-    <IconAction title="Explore" symbol="search" variant="tab" on-press="navigate 'explore'" />
-    <IconAction title="Wishlists" symbol="heart" variant="tab" selected="true" on-press="emit tab with 'saved'" />
-    <IconAction title="Trips" symbol="suitcase" variant="tab" on-press="navigate 'trips'" />
-  </Row>
-</Column>
+</ReferenceTheme>

@@ -1,0 +1,15 @@
+<Component name="AirbnbTabs" props="ui,value='explore'">
+  <RcTabs class="w-full" bind-value="props.value" bind-label="props.ui.explore" on-change="emit change with event">
+  <RcTabsList class="w-full bg-rc-background rounded-none py-1 justify-around">
+    <RcTabsTrigger value="explore" bind-selected="props.value == 'explore'" bind-label="props.ui.explore" class="flex-1">
+      <Column class="items-center gap-1"><RcIconSearch class="w-6 h-6" /><Text bind-text="props.ui.explore" class="font-caption" /></Column>
+    </RcTabsTrigger>
+    <RcTabsTrigger value="saved" bind-selected="props.value == 'saved'" bind-label="props.ui.wishlists" class="flex-1">
+      <Column class="items-center gap-1"><RcIconHeart class="w-6 h-6" /><Text bind-text="props.ui.wishlists" class="font-caption" /></Column>
+    </RcTabsTrigger>
+    <RcTabsTrigger value="trips" bind-label="props.ui.trips" class="flex-1">
+      <Column class="items-center gap-1"><RcIconLuggage class="w-6 h-6" /><Text bind-text="props.ui.trips" class="font-caption" /></Column>
+    </RcTabsTrigger>
+  </RcTabsList>
+  </RcTabs>
+</Component>

@@ -1,28 +1,12 @@
-<Component name="PhotoCarousel" props="mode,items">
-  <Column>
-    <Scroll if="props.mode == 'cards'" axis="horizontal" class="h-72">
-      <Row class="gap-3 px-5">
-        <For each="photo" in="props.items" key="photo.id">
-          <PhotoCard bind-item="photo" on-selected="emit selected with event" on-favorite="emit favorite with event" />
-        </For>
-      </Row>
-    </Scroll>
-    <Scroll if="props.mode == 'tiles'" axis="horizontal" class="h-40">
-      <Row class="gap-3 px-5">
-        <For each="photo" in="props.items" key="photo.id">
-          <PhotoTile bind-item="photo" on-selected="emit selected with event" />
-        </For>
-      </Row>
-    </Scroll>
-    <Column if="props.mode == 'hero'" state="{page: 0}">
-      <Scroll axis="horizontal" paging="true" bind-page="page" class="h-82" on-pageChange.latest="set page to event.index">
-        <Row>
-          <For each="photo" in="props.items" key="photo.id">
-            <Image bind-source="photo.image" bind-label="photo.title" fit="cover" class="w-100 h-82" />
-          </For>
-        </Row>
-      </Scroll>
-      <Text bind-text="props.items[page].counter" class="w-full font-caption text-secondary text-right px-4" />
-    </Column>
-  </Column>
+<Component name="PhotoCarousel" props="items,ui,tiles=false">
+  <Scroll axis="horizontal" class="h-64">
+    <Row class="gap-3 px-5">
+      <For each="photo" in="props.items" key="photo.id">
+        <PhotoCard if="not props.tiles" bind-item="photo" bind-ui="props.ui" on-selected="emit selected with event" on-favorite="emit favorite with event" />
+        <RcButton if="props.tiles" bind-label="photo.title" variant="ghost" class="w-28 h-36 p-0" on-press="emit selected with {id:photo.targetId,route:photo.route}">
+          <Column class="gap-2"><Image bind-source="photo.image" bind-label="photo.title" fit="cover" class="w-28 h-28 rounded-rc-xl" /><Text bind-text="photo.title" class="font-rc-small font-medium" /></Column>
+        </RcButton>
+      </For>
+    </Row>
+  </Scroll>
 </Component>

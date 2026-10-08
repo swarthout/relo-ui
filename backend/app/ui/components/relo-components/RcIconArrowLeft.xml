@@ -1,0 +1,3 @@
+<Component name="RcIconArrowLeft" props="label=null, strokeWidth=2">
+  <Icon bind-paths="[&quot;m12 19-7-7 7-7&quot;,&quot;M19 12H5&quot;]" bind-viewBox="[0,0,24,24]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6" />
+</Component>

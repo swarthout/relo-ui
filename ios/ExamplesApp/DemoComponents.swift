@@ -49,11 +49,8 @@ final class IllustratedMapView: UIView {
 }
 
 @MainActor func registerDemoComponents(_ runtime: ReloUI, screen: String) {
-    if screen.hasPrefix("components-") { ReloUIComponents.install(into: runtime) }
+    if screen.hasPrefix("components-") || screen.hasPrefix("airbnb-") || screen.hasPrefix("steam-") { ReloUIComponents.install(into: runtime) }
     if screen == "map" || screen == "shared-hotel-details" { runtime.viewComponent("Map") { _ in MapAdapter() }.command("fit") { adapter, value in try adapter.fit(value); return [String: String]() } }
     if screen == "shared-explore" || screen == "shared-hotel-details" { _ = runtime.viewComponent("NativeRating") { _ in RatingAdapter() } }
-    if screen.hasPrefix("steam-") {
-        _ = runtime.viewComponent("SteamChrome") { emit in SteamChromeAdapter(emit: emit) }
-            .event("back").event("search").event("menu").event("store").event("community")
-    }
+
 }

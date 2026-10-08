@@ -1,0 +1,40 @@
+<Component name="SteamCart" props="value=false,ui,snapshot">
+  <RcSheet bind-value="props.value" bind-title="props.ui.cart" side="bottom" on-change="emit change with event">
+    <Column state="{agreed:false,busy:false,error:null,receipt:null}" class="gap-3">
+      <Column if="receipt == null" class="gap-3">
+        <Text if="props.snapshot.cart == []" bind-text="props.ui.emptyCart" />
+        <Scroll class="h-48">
+          <Column class="gap-3">
+            <For each="game" in="props.snapshot.cart" key="game.id">
+              <RcCard class="gap-2 p-3">
+                <Row class="gap-3">
+                  <Image bind-source="game.image" bind-label="game.title" fit="cover" class="w-24 h-16" />
+                  <Column class="flex-1 gap-1">
+                    <Text bind-text="game.title" class="font-rc-small font-semibold" />
+                    <Text bind-text="game.price" class="text-rc-accent-foreground" />
+                  </Column>
+                </Row>
+                <RcButton bind-label="props.ui.removeCart" variant="outline" on-press="call demo.cart with {id:game.id,operation:'remove'} into result; emit updated with result" />
+              </RcCard>
+            </For>
+          </Column>
+        </Scroll>
+        <Text if="props.snapshot.cart != []" bind-text="props.ui.total + ': ' + props.snapshot.total" class="font-rc-title font-bold" />
+        <Row if="props.snapshot.cart != []" class="gap-3 items-center">
+          <RcCheckbox model="agreed" bind-label="props.ui.terms" />
+          <Text bind-text="props.ui.terms" class="font-rc-small flex-1" />
+        </Row>
+        <Text if="error != null" bind-text="props.ui.error" class="text-rc-destructive" />
+        <RcButton if="props.snapshot.cart != []" bind-label="props.ui.confirm" bind-enabled="agreed and not busy" class="h-11" on-press="try call demo.checkout with {agreed:agreed,revision:props.snapshot.revision} into result; emit purchased with result; set receipt to result catch failure set error to failure end" on-press.busy="busy" />
+      </Column>
+      <RcAlert if="receipt != null" class="gap-3">
+        <RcIconCheck class="w-8 h-8 text-success" />
+        <Text bind-text="props.ui.purchaseSuccess" class="font-rc-title font-bold" />
+        <Text bind-text="props.ui.reference + ': ' + receipt.id" />
+        <Text bind-text="props.ui.total + ': ' + receipt.total" />
+        <Text bind-text="props.ui.purchaseNotice" class="font-rc-small text-rc-muted-foreground" />
+      </RcAlert>
+      <RcButton bind-label="props.ui.close" variant="outline" on-press="emit change with {value:false}" />
+    </Column>
+  </RcSheet>
+</Component>
