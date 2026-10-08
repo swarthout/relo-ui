@@ -1,18 +1,615 @@
 {
   "featured": [
-    {"id":"forza","title":"Forza Horizon 6","image":"http://127.0.0.1:8080/images/steam/racer.jpg","discount":"-20%","oldPrice":"$69.99","price":"$55.99"},
-    {"id":"talos","title":"The Talos Principle 2","image":"http://127.0.0.1:8080/images/steam/mountains.jpg","discount":"-90%","oldPrice":"$29.99","price":"$2.99"},
-    {"id":"stellar","title":"Stellar Frontier","image":"http://127.0.0.1:8080/images/steam/space.jpg","discount":"-70%","oldPrice":"$49.99","price":"$14.99"}
+    {
+      "id": "forza",
+      "title": "Forza Horizon 6",
+      "image": "http://127.0.0.1:8080/images/steam/racer.jpg",
+      "discount": "-20%",
+      "oldPrice": "$69.99",
+      "price": "$55.99",
+      "category": "racing",
+      "priceCents": 5599,
+      "developer": "Playground Games",
+      "publisher": "Xbox Game Studios",
+      "released": "May 18, 2026",
+      "description": "Discover breathtaking landscapes, hundreds of remarkable cars, and an open-world driving adventure built for the road ahead.",
+      "tags": [
+        {
+          "id": "racing",
+          "label": "Racing"
+        }
+      ]
+    },
+    {
+      "id": "talos",
+      "title": "The Talos Principle 2",
+      "image": "http://127.0.0.1:8080/images/steam/mountains.jpg",
+      "discount": "-90%",
+      "oldPrice": "$29.99",
+      "price": "$2.99",
+      "category": "adventure",
+      "priceCents": 299,
+      "developer": "Independent studio",
+      "publisher": "Demo catalog",
+      "released": "Available now",
+      "description": "Explore a new world in this featured game from the sample storefront.",
+      "tags": [
+        {
+          "id": "adventure",
+          "label": "Adventure"
+        }
+      ]
+    },
+    {
+      "id": "stellar",
+      "title": "Stellar Frontier",
+      "image": "http://127.0.0.1:8080/images/steam/space.jpg",
+      "discount": "-70%",
+      "oldPrice": "$49.99",
+      "price": "$14.99",
+      "category": "space",
+      "priceCents": 1499,
+      "developer": "Independent studio",
+      "publisher": "Demo catalog",
+      "released": "Available now",
+      "description": "Explore a new world in this featured game from the sample storefront.",
+      "tags": [
+        {
+          "id": "space",
+          "label": "Space"
+        }
+      ]
+    }
   ],
   "discounts": [
-    {"id":"talos","title":"The Talos Principle 2","image":"http://127.0.0.1:8080/images/steam/mountains.jpg","discount":"-90%","oldPrice":"$29.99","price":"$2.99"},
-    {"id":"stellar","title":"Stellar Frontier","image":"http://127.0.0.1:8080/images/steam/space.jpg","discount":"-70%","oldPrice":"$49.99","price":"$14.99"},
-    {"id":"nightdrive","title":"Night Drive","image":"http://127.0.0.1:8080/images/steam/car-road.jpg","discount":"-40%","oldPrice":"$39.99","price":"$23.99"},
-    {"id":"wildwood","title":"Wildwood","image":"http://127.0.0.1:8080/images/steam/forest.jpg","discount":"-33%","oldPrice":"$19.99","price":"$13.39"}
+    {
+      "id": "talos",
+      "title": "The Talos Principle 2",
+      "image": "http://127.0.0.1:8080/images/steam/mountains.jpg",
+      "discount": "-90%",
+      "oldPrice": "$29.99",
+      "price": "$2.99",
+      "category": "adventure",
+      "priceCents": 299,
+      "developer": "Independent studio",
+      "publisher": "Demo catalog",
+      "released": "Available now",
+      "description": "Explore a new world in this featured game from the sample storefront.",
+      "tags": [
+        {
+          "id": "adventure",
+          "label": "Adventure"
+        }
+      ]
+    },
+    {
+      "id": "stellar",
+      "title": "Stellar Frontier",
+      "image": "http://127.0.0.1:8080/images/steam/space.jpg",
+      "discount": "-70%",
+      "oldPrice": "$49.99",
+      "price": "$14.99",
+      "category": "space",
+      "priceCents": 1499,
+      "developer": "Independent studio",
+      "publisher": "Demo catalog",
+      "released": "Available now",
+      "description": "Explore a new world in this featured game from the sample storefront.",
+      "tags": [
+        {
+          "id": "space",
+          "label": "Space"
+        }
+      ]
+    },
+    {
+      "id": "nightdrive",
+      "title": "Night Drive",
+      "image": "http://127.0.0.1:8080/images/steam/car-road.jpg",
+      "discount": "-40%",
+      "oldPrice": "$39.99",
+      "price": "$23.99",
+      "category": "racing",
+      "priceCents": 2399,
+      "developer": "Independent studio",
+      "publisher": "Demo catalog",
+      "released": "Available now",
+      "description": "Explore a new world in this featured game from the sample storefront.",
+      "tags": [
+        {
+          "id": "racing",
+          "label": "Racing"
+        }
+      ]
+    },
+    {
+      "id": "wildwood",
+      "title": "Wildwood",
+      "image": "http://127.0.0.1:8080/images/steam/forest.jpg",
+      "discount": "-33%",
+      "oldPrice": "$19.99",
+      "price": "$13.39",
+      "category": "adventure",
+      "priceCents": 1339,
+      "developer": "Independent studio",
+      "publisher": "Demo catalog",
+      "released": "Available now",
+      "description": "Explore a new world in this featured game from the sample storefront.",
+      "tags": [
+        {
+          "id": "adventure",
+          "label": "Adventure"
+        }
+      ]
+    }
   ],
   "recommended": [
-    {"id":"forza","title":"Forza Horizon 6","image":"http://127.0.0.1:8080/images/steam/car-road.jpg","discount":"-20%","oldPrice":"$69.99","price":"$55.99"},
-    {"id":"wildwood","title":"Wildwood","image":"http://127.0.0.1:8080/images/steam/forest.jpg","discount":"-33%","oldPrice":"$19.99","price":"$13.39"},
-    {"id":"stellar","title":"Stellar Frontier","image":"http://127.0.0.1:8080/images/steam/city.jpg","discount":"-70%","oldPrice":"$49.99","price":"$14.99"}
+    {
+      "id": "forza",
+      "title": "Forza Horizon 6",
+      "image": "http://127.0.0.1:8080/images/steam/car-road.jpg",
+      "discount": "-20%",
+      "oldPrice": "$69.99",
+      "price": "$55.99",
+      "category": "racing",
+      "priceCents": 5599,
+      "developer": "Playground Games",
+      "publisher": "Xbox Game Studios",
+      "released": "May 18, 2026",
+      "description": "Discover breathtaking landscapes, hundreds of remarkable cars, and an open-world driving adventure built for the road ahead.",
+      "tags": [
+        {
+          "id": "racing",
+          "label": "Racing"
+        }
+      ]
+    },
+    {
+      "id": "wildwood",
+      "title": "Wildwood",
+      "image": "http://127.0.0.1:8080/images/steam/forest.jpg",
+      "discount": "-33%",
+      "oldPrice": "$19.99",
+      "price": "$13.39",
+      "category": "adventure",
+      "priceCents": 1339,
+      "developer": "Independent studio",
+      "publisher": "Demo catalog",
+      "released": "Available now",
+      "description": "Explore a new world in this featured game from the sample storefront.",
+      "tags": [
+        {
+          "id": "adventure",
+          "label": "Adventure"
+        }
+      ]
+    },
+    {
+      "id": "stellar",
+      "title": "Stellar Frontier",
+      "image": "http://127.0.0.1:8080/images/steam/city.jpg",
+      "discount": "-70%",
+      "oldPrice": "$49.99",
+      "price": "$14.99",
+      "category": "space",
+      "priceCents": 1499,
+      "developer": "Independent studio",
+      "publisher": "Demo catalog",
+      "released": "Available now",
+      "description": "Explore a new world in this featured game from the sample storefront.",
+      "tags": [
+        {
+          "id": "space",
+          "label": "Space"
+        }
+      ]
+    }
+  ],
+  "theme": {
+    "colors": {
+      "rc-background": {
+        "light": "#171D25",
+        "dark": "#171D25"
+      },
+      "rc-foreground": {
+        "light": "#F5F7F8",
+        "dark": "#F5F7F8"
+      },
+      "rc-card": {
+        "light": "#25394C",
+        "dark": "#25394C"
+      },
+      "rc-card-foreground": {
+        "light": "#F5F7F8",
+        "dark": "#F5F7F8"
+      },
+      "rc-popover": {
+        "light": "#202B38",
+        "dark": "#202B38"
+      },
+      "rc-popover-foreground": {
+        "light": "#F5F7F8",
+        "dark": "#F5F7F8"
+      },
+      "rc-primary": {
+        "light": "#A4D007",
+        "dark": "#A4D007"
+      },
+      "rc-primary-foreground": {
+        "light": "#182B0A",
+        "dark": "#182B0A"
+      },
+      "rc-secondary": {
+        "light": "#2A475E",
+        "dark": "#2A475E"
+      },
+      "rc-secondary-foreground": {
+        "light": "#67C1F5",
+        "dark": "#67C1F5"
+      },
+      "rc-muted": {
+        "light": "#202B38",
+        "dark": "#202B38"
+      },
+      "rc-muted-foreground": {
+        "light": "#A5B3BF",
+        "dark": "#A5B3BF"
+      },
+      "rc-accent": {
+        "light": "#67C1F526",
+        "dark": "#67C1F526"
+      },
+      "rc-accent-foreground": {
+        "light": "#67C1F5",
+        "dark": "#67C1F5"
+      },
+      "rc-destructive": {
+        "light": "#E7000B",
+        "dark": "#FF6467"
+      },
+      "rc-border": {
+        "light": "#FFFFFF26",
+        "dark": "#FFFFFF26"
+      },
+      "rc-input": {
+        "light": "#FFFFFF40",
+        "dark": "#FFFFFF40"
+      },
+      "rc-ring": {
+        "light": "#67C1F5",
+        "dark": "#67C1F5"
+      },
+      "rc-destructive-surface": {
+        "light": "#E7000B1A",
+        "dark": "#FF646733"
+      },
+      "rc-sidebar": {
+        "light": "#FAFAFA",
+        "dark": "#171717"
+      },
+      "rc-sidebar-foreground": {
+        "light": "#0A0A0A",
+        "dark": "#FAFAFA"
+      },
+      "rc-photo-button": {
+        "light": "#182431B3",
+        "dark": "#182431B3"
+      },
+      "rc-photo-tint": {
+        "light": "#00000000",
+        "dark": "#00000000"
+      },
+      "rc-photo-counter": {
+        "light": "#182C35B3",
+        "dark": "#182C35B3"
+      },
+      "rc-photo-ink": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-sale-panel": {
+        "light": "#431D15CC",
+        "dark": "#431D15CC"
+      },
+      "rc-sale-ink": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "success": {
+        "light": "#A4D007",
+        "dark": "#A4D007"
+      },
+      "rc-on-photo": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "rc-success-surface": {
+        "light": "#31451A",
+        "dark": "#31451A"
+      }
+    },
+    "radii": {
+      "rc-sm": 6,
+      "rc-md": 3,
+      "rc-lg": 4,
+      "rc-xl": 4
+    },
+    "fonts": {
+      "rc-small": 14,
+      "rc-body": 16,
+      "rc-title": 21,
+      "rc-h1": 26,
+      "rc-h2": 21,
+      "rc-h3": 20,
+      "rc-h4": 18,
+      "rc-code": 14,
+      "rc-sale": 44
+    },
+    "recipes": {
+      "rc-surface": {
+        "base": {
+          "background": "rc-popover",
+          "foreground": "rc-popover-foreground",
+          "borderColor": "rc-border",
+          "borderWidth": 1,
+          "radius": "rc-xl"
+        }
+      },
+      "rc-button-default": {
+        "base": {
+          "foreground": "rc-primary-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-primary"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-secondary": {
+        "base": {
+          "foreground": "rc-secondary-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-secondary"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-outline": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-background",
+          "borderColor": "rc-border",
+          "borderWidth": 1
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-ghost": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-destructive": {
+        "base": {
+          "foreground": "rc-destructive",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium",
+          "background": "rc-destructive-surface"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-button-link": {
+        "base": {
+          "foreground": "rc-primary",
+          "radius": "rc-md",
+          "font": "rc-small",
+          "weight": "medium"
+        },
+        "pressed": {
+          "opacity": 0.8
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-input": {
+        "base": {
+          "background": "rc-background",
+          "foreground": "rc-foreground",
+          "borderColor": "rc-input",
+          "borderWidth": 1,
+          "radius": "rc-md",
+          "font": "rc-small"
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "invalid": {
+          "borderColor": "rc-destructive",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-choice": {
+        "base": {
+          "background": "rc-background",
+          "foreground": "rc-foreground",
+          "borderColor": "rc-input",
+          "borderWidth": 1,
+          "radius": "rc-sm"
+        },
+        "selected": {
+          "background": "rc-primary",
+          "foreground": "rc-primary-foreground"
+        },
+        "focused": {
+          "borderColor": "rc-ring",
+          "borderWidth": 2
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      },
+      "rc-item": {
+        "base": {
+          "foreground": "rc-foreground",
+          "radius": "rc-sm",
+          "font": "rc-small"
+        },
+        "selected": {
+          "background": "rc-accent",
+          "foreground": "rc-accent-foreground"
+        },
+        "focused": {
+          "background": "rc-accent"
+        },
+        "disabled": {
+          "opacity": 0.5
+        }
+      }
+    }
+  },
+  "ui": {
+    "back": "Back",
+    "close": "Close",
+    "search": "Search games",
+    "searchTitle": "Search the store",
+    "searchPlaceholder": "Title or category",
+    "searchSubmit": "Search",
+    "searchResults": "Search results",
+    "emptyResults": "No matching games. Try another search.",
+    "store": "Store",
+    "wishlists": "Wishlist",
+    "library": "Library",
+    "cart": "Cart",
+    "menu": "Menu",
+    "brand": "STEAM",
+    "all": "All games",
+    "filter": "Category",
+    "emptySaved": "Your wishlist is empty. Add games from the store.",
+    "emptyLibrary": "Your library is empty. Complete a demo checkout to add a game.",
+    "emptyCart": "Your cart is empty. Discover a game in the store.",
+    "addWishlist": "Add to your wishlist",
+    "removeWishlist": "On your wishlist ✓",
+    "addCart": "Add to cart",
+    "removeCart": "Remove",
+    "checkout": "Continue to checkout",
+    "checkoutTitle": "Review your purchase",
+    "terms": "I agree to the demo purchase terms",
+    "confirm": "Complete demo purchase",
+    "purchaseSuccess": "Purchase complete",
+    "purchaseNotice": "Demo purchase only. No payment has been taken.",
+    "reference": "Order",
+    "total": "Total",
+    "done": "Done",
+    "developer": "Developer",
+    "publisher": "Publisher",
+    "released": "Released",
+    "tags": "TAGS",
+    "reviews": "REVIEWS",
+    "features": "FEATURES",
+    "buyPrefix": "Buy ",
+    "cartSuccess": "Added to your cart",
+    "calendarPrevious": "Previous month",
+    "calendarNext": "Next month",
+    "gallery": "Game screenshots",
+    "photoPrefix": "Screenshot ",
+    "heroPrefix": "Game screenshot ",
+    "loading": "Loading",
+    "error": "Something went wrong. Please try again.",
+    "termsError": "Agree to the demo purchase terms to continue.",
+    "resultPrefix": "View ",
+    "inLibrary": "In your library"
+  },
+  "copy": {
+    "saleTitle": "AUTUMN\nSALE",
+    "saleNote": "ON NOW THROUGH OCT 8 AT 10 AM PT",
+    "deepTitle": "Featured Deep Discounts",
+    "deepNote": "Especially great deals on some of the all-time greats",
+    "recommendedTitle": "Recommended Based on the Games You Play",
+    "recommendedNote": "Discover something new for your library",
+    "browse": "Browse by Category",
+    "queue": "Explore your discovery queue",
+    "wishlistTitle": "Your wishlist",
+    "libraryTitle": "Your library"
+  },
+  "saleImage": "http://127.0.0.1:8080/images/steam/forest.jpg",
+  "categories": [
+    {
+      "id": "all",
+      "label": "All games"
+    },
+    {
+      "id": "racing",
+      "label": "Racing"
+    },
+    {
+      "id": "adventure",
+      "label": "Adventure"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    }
   ]
 }

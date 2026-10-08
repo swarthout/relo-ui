@@ -1,0 +1,5 @@
+<Component name="ReferenceTheme" props="tokens">
+  <Theme bind-tokens="props.tokens">
+    <Column class="fill bg-rc-background text-rc-foreground"><Slot /></Column>
+  </Theme>
+</Component>

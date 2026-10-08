@@ -46,7 +46,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     required init?(coder: NSCoder) { fatalError() }
     @objc private func editingChanged() { if !applying { changed?(text ?? "") } }
     func setRemoteText(_ value: String) { guard markedTextRange == nil, text != value else { return }; applying = true; text = value; applying = false }
-    func textFieldShouldReturn(_ textField: UITextField) -> Bool { submitted?(); return true }
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool { textField.resignFirstResponder(); submitted?(); return true }
     func textFieldDidBeginEditing(_ textField: UITextField) { focusChanged?(true) }
     func textFieldDidEndEditing(_ textField: UITextField) { focusChanged?(false) }
 }
@@ -248,6 +248,9 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let hit = super.hitTest(point, with: event)
         if chrome != nil, bounds.contains(point), node.props["enabled"]?.bool != false, let box = content as? InputBox, box.editorOnly, hit === self || hit === chrome { return box.editor }
+        // Decorative overlay layers must not swallow gestures aimed at a
+        // sibling carousel or photo. Interactive descendants still win.
+        if hit === self, ["Row", "Column", "Overlay", "View", "Text", "Icon", "Image", "Divider"].contains(node.type) { return nil }
         return hit
     }
     var minimumTouch: CGFloat { node.type == "Pressable" && chrome == nil ? 48 : 44 }
@@ -333,7 +336,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             if isTarget { basis = max(Double(child.minimumTouch), basis) }
             let min = max(isTarget ? Double(child.minimumTouch) : 0, (horizontal ? childStyle.minWidth : childStyle.minHeight)?.resolve(mainFinite ? Double(mainLimit) : nil) ?? 0)
             let max = (horizontal ? childStyle.maxWidth : childStyle.maxHeight)?.resolve(mainFinite ? Double(mainLimit) : nil) ?? .infinity
-            return .init(basis: basis, grow: childStyle.grow, shrink: childStyle.shrink, minMain: min, maxMain: max, align: childStyle.alignSelf)
+            return .init(basis: basis, grow: childStyle.grow, shrink: childStyle.shrink, minMain: min, maxMain: max, align: flexAlignment(child, horizontal: horizontal))
         }
         var config = FlexLayout.Config(); config.mainLimit = mainFinite ? Double(mainLimit) : nil; config.crossLimit = crossFinite ? Double(crossLimit) : nil
         config.exactMain = mainFinite && ((horizontal ? style.width : style.height) != nil || style.grow > 0); config.exactCross = crossFinite && ((horizontal ? style.height : style.width) != nil)
@@ -345,6 +348,14 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             let measured = visible[index].sizeThatFits(proposal); return Double(horizontal ? measured.height : measured.width)
         }
         return horizontal ? CGSize(width: result.mainSize, height: result.crossSize) : CGSize(width: result.crossSize, height: result.mainSize)
+    }
+
+    private func flexAlignment(_ child: MountedNode, horizontal: Bool) -> FlexAlign? {
+        let explicitCross = horizontal ? child.style.height : child.style.width
+        // Match Android: stretch fills an automatic cross size, but must not
+        // replace an explicit width/height (including percentage dimensions).
+        if explicitCross != nil, (child.style.alignSelf ?? style.align) == .stretch { return .start }
+        return child.style.alignSelf
     }
 
     override func layoutSubviews() {
@@ -419,11 +430,13 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         let items = visible.map { child -> FlexLayout.Item in
             let measured = child.sizeThatFits(CGSize(width: horizontal ? .greatestFiniteMagnitude : area.width, height: horizontal ? area.height : .greatestFiniteMagnitude))
             let natural = horizontal ? measured.width : measured.height
-            let basis = child.style.basis?.resolve(Double(horizontal ? area.width : area.height)) ?? Double(natural)
             let mainLimit = Double(horizontal ? area.width : area.height)
+            let basis = child.style.basis?.resolve(mainLimit)
+                ?? (horizontal ? child.style.width : child.style.height)?.resolve(mainLimit)
+                ?? Double(natural)
             let minimum = max(["Pressable", "Checkable", "TextField", "TextArea"].contains(child.node.type) ? Double(child.minimumTouch) : 0, (horizontal ? child.style.minWidth : child.style.minHeight)?.resolve(mainLimit) ?? 0)
             let maximum = (horizontal ? child.style.maxWidth : child.style.maxHeight)?.resolve(mainLimit) ?? .infinity
-            return .init(basis: basis, grow: child.style.grow, shrink: child.style.shrink, minMain: minimum, maxMain: maximum, align: child.style.alignSelf)
+            return .init(basis: basis, grow: child.style.grow, shrink: child.style.shrink, minMain: minimum, maxMain: maximum, align: flexAlignment(child, horizontal: horizontal))
         }
         var config = FlexLayout.Config(); config.mainLimit = Double(horizontal ? area.width : area.height); config.crossLimit = Double(horizontal ? area.height : area.width); config.exactMain = true; config.exactCross = true; config.wrap = style.wrap
         let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft

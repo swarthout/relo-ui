@@ -1,0 +1,5 @@
+<Component name="RcTabsList">
+  <Row class="bg-rc-muted rounded-rc-lg p-1 gap-1">
+    <Slot />
+  </Row>
+</Component>

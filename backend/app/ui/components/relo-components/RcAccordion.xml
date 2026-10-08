@@ -1,0 +1,11 @@
+<Component name="RcAccordion" props="value=null, mode='single', required=false, items=[]">
+  <Column class="gap-0">
+    <Slot>
+      <For each="item" in="props.items" key="item.id">
+        <RcAccordionItem bind-value="item.id" bind-expanded="(props.mode == 'single' and props.value == item.id) or (props.mode == 'multiple' and item.id in props.value)" bind-label="item.label" bind-enabled="item.enabled ?? true" on-change="call uiSelection.change with {value:props.value,item:item.id,mode:props.mode,required:props.required} into next; emit change with {value:next}">
+          <Text bind-text="item.content" class="font-rc-small" />
+        </RcAccordionItem>
+      </For>
+    </Slot>
+  </Column>
+</Component>

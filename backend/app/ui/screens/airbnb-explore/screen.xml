@@ -1,44 +1,62 @@
-<Column class="fill bg-background">
-  <Scroll class="flex-1">
-    <Column class="gap-5 pb-6">
-      <Column class="gap-2 p-4 bg-muted">
-        <IconAction title="Start your search" symbol="search" variant="search" on-press="navigate 'search'" />
-        <Row class="gap-2">
-          <Button title="All" class="w-20 shrink-0 bg-surface border rounded-full shadow-sm" on-press="emit category with 'all'" />
-          <Button title="Homes" class="w-24 shrink-0 bg-surface border rounded-full shadow-sm" on-press="emit category with 'homes'" />
-          <Button title="Experiences" class="w-36 shrink-0 bg-surface border rounded-full shadow-sm" on-press="navigate 'activity'" />
-        </Row>
+<ReferenceTheme bind-tokens="data.theme" class="fill">
+  <Column state="{searchOpen:false,tripState:{open:false,items:[]},category:'all',searchBusy:false,searchState:{items:[],searched:false,error:null}}" class="fill">
+    <Scroll class="flex-1">
+      <Column class="gap-5 pb-6">
+        <Column class="gap-3 px-5 py-3 bg-rc-muted">
+          <RcButton bind-label="data.ui.search" variant="outline" class="h-14 rounded-full shadow-sm" on-press="set searchOpen to true">
+            <RcIconSearch class="w-5 h-5" />
+            <Text bind-text="data.ui.search" class="font-rc-body font-semibold" />
+          </RcButton>
+          <RcTabs class="w-full" model="category" bind-label="data.ui.filter">
+            <RcTabsList class="w-full bg-rc-muted rounded-full">
+              <For each="option" in="data.filters" key="option.id">
+                <RcTabsTrigger bind-value="option.id" bind-selected="category == option.id" bind-label="option.label" class="flex-1 rounded-full bg-rc-background">
+                  <Column class="items-center gap-1">
+                    <RcIconGlobe if="option.id == 'all'" class="w-6 h-6" />
+                    <RcIconHouse if="option.id == 'stay'" class="w-6 h-6" />
+                    <RcIconTicket if="option.id == 'activity'" class="w-6 h-6" />
+                    <Text bind-text="option.label" class="font-rc-small text-center" />
+                  </Column>
+                </RcTabsTrigger>
+              </For>
+            </RcTabsList>
+          </RcTabs>
+        </Column>
+        <Column class="px-5">
+          <RcCard class="gap-2 shadow-sm">
+            <Text bind-text="data.copy.nextTrip" class="font-rc-title font-semibold" />
+            <Text bind-text="data.copy.tripSummary" class="font-rc-small text-rc-muted-foreground" />
+          </RcCard>
+        </Column>
+        <Column if="category != 'stay'" class="gap-2">
+          <Text bind-text="data.copy.categories" class="font-rc-title font-semibold px-5" />
+          <PhotoCarousel bind-items="data.categories" bind-ui="data.ui" bind-tiles="true" class="h-40" on-selected="navigate 'activity' with event" />
+        </Column>
+        <Column if="category != 'stay'" class="px-5">
+          <RcCard class="gap-3 shadow-sm">
+            <Text bind-text="data.copy.ticketsTitle" class="font-rc-title font-semibold" />
+            <RcButton bind-label="data.copy.ticketsAction" variant="secondary" class="rounded-full" on-press="navigate 'activity' with {id:'rock'}">
+              <RcIconTicket class="w-5 h-5" />
+              <Text bind-text="data.copy.ticketsAction" />
+            </RcButton>
+          </RcCard>
+        </Column>
+        <Column if="category != 'stay'" class="gap-2">
+          <Text bind-text="data.copy.activities" class="font-rc-title font-semibold px-5" />
+          <PhotoCarousel bind-items="data.activities" bind-ui="data.ui" on-selected="navigate 'activity' with event" on-favorite="call favorites.save with event" />
+        </Column>
+        <Column if="category != 'activity'" class="gap-2">
+          <Text bind-text="data.copy.stays" class="font-rc-title font-semibold px-5" />
+          <PhotoCarousel bind-items="data.stays" bind-ui="data.ui" on-selected="navigate 'stay' with event" on-favorite="call favorites.save with event" />
+        </Column>
+        <Column if="category != 'activity'" class="gap-2">
+          <Text bind-text="data.copy.banff" class="font-rc-title font-semibold px-5" />
+          <PhotoCarousel bind-items="data.banff" bind-ui="data.ui" on-selected="navigate 'stay' with event" on-favorite="call favorites.save with event" />
+        </Column>
       </Column>
-      <Column class="px-5 gap-2">
-        <Text text="Your next trip" class="font-headline" />
-        <Text text="New York City · Oct 3 – Nov 7 · 2 guests" class="font-callout text-secondary" />
-      </Column>
-      <Column class="gap-2">
-        <Text text="Explore experiences in New York City" class="font-headline px-5" />
-        <PhotoCarousel mode="tiles" bind-items="data.categories" on-selected="navigate 'activity' with event" />
-      </Column>
-      <Button title="Get tickets to New York City’s top attractions  →" class="bg-muted rounded-2xl text-left" on-press="navigate 'activity'" />
-      <Column class="gap-2">
-        <Text text="Popular experiences in New York City" class="font-headline px-5" />
-        <PhotoCarousel mode="cards" bind-items="data.activities" on-selected="navigate 'activity' with event"
-                       on-favorite="call favorites.save with event" />
-      </Column>
-      <Column class="gap-2">
-        <Text text="Stay in Sunnyside–Tahoe City" class="font-headline px-5" />
-        <PhotoCarousel mode="cards" bind-items="data.stays" on-selected="navigate 'stay' with event"
-                       on-favorite="call favorites.save with event" />
-      </Column>
-      <Column class="gap-2">
-        <Text text="Check out homes in Banff" class="font-headline px-5" />
-        <PhotoCarousel mode="cards" bind-items="data.banff" on-selected="navigate 'stay' with event"
-                       on-favorite="call favorites.save with event" />
-      </Column>
-    </Column>
-  </Scroll>
-  <Divider />
-  <Row class="justify-around bg-surface px-3 py-2">
-    <IconAction title="Explore" symbol="search" variant="tab" selected="true" on-press="emit tab with 'explore'" />
-    <IconAction title="Wishlists" symbol="heart" variant="tab" on-press="navigate 'saved'" />
-    <IconAction title="Trips" symbol="suitcase" variant="tab" on-press="navigate 'trips'" />
-  </Row>
-</Column>
+    </Scroll>
+    <AirbnbTabs bind-ui="data.ui" on-change="if event.value == 'saved' then navigate 'saved' else if event.value == 'trips' then call demo.snapshot with {} into result; set tripState to {open:true,items:result.bookings} end end" />
+    <AirbnbSearch model="searchOpen" bind-ui="data.ui" bind-filters="data.filters" bind-results="searchState.items" bind-searched="searchState.searched" bind-error="searchState.error" bind-busy="searchBusy" on-search.busy="searchBusy" on-search="try call demo.search with event into result; set searchState to {items:result.items,searched:true,error:null} catch failure set searchState to {items:[],searched:true,error:failure} end" />
+    <AirbnbTrips model="tripState.open" bind-ui="data.ui" bind-items="tripState.items" on-updated="set tripState.items to event.bookings" />
+  </Column>
+</ReferenceTheme>

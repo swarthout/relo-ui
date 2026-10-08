@@ -1,11 +1,11 @@
-<Component name="RcCalendar" props="page, value=null, locale='en_US', weekStart=0, mode='single', today=null, min=null, max=null">
+<Component name="RcCalendar" props="page, value=null, locale='en_US', weekStart=0, mode='single', today=null, min=null, max=null, previousLabel='Previous month', nextLabel='Next month'">
   <Column state="{monthPage:props.page}" bind-key="props.page.month ?? 'initial'" class="p-2 gap-2">
     <Row class="items-center justify-between">
-      <RcButton label="Previous month" bind-enabled="monthPage.canPrevious ?? true" variant="ghost" size="icon" on-press="call uiCalendar.page with {month:monthPage.previousMonth, locale:props.locale, weekStart:props.weekStart, today:props.today, min:props.min, max:props.max} into result; set monthPage to result">
+      <RcButton bind-label="props.previousLabel" bind-enabled="monthPage.canPrevious ?? true" variant="ghost" size="icon" on-press="call uiCalendar.page with {month:monthPage.previousMonth, locale:props.locale, weekStart:props.weekStart, today:props.today, min:props.min, max:props.max} into result; set monthPage to result">
         <RcIconChevronLeft class="w-4 h-4" />
       </RcButton>
       <Text bind-text="monthPage.title" class="font-rc-small font-medium" />
-      <RcButton label="Next month" bind-enabled="monthPage.canNext ?? true" variant="ghost" size="icon" on-press="call uiCalendar.page with {month:monthPage.nextMonth, locale:props.locale, weekStart:props.weekStart, today:props.today, min:props.min, max:props.max} into result; set monthPage to result">
+      <RcButton bind-label="props.nextLabel" bind-enabled="monthPage.canNext ?? true" variant="ghost" size="icon" on-press="call uiCalendar.page with {month:monthPage.nextMonth, locale:props.locale, weekStart:props.weekStart, today:props.today, min:props.min, max:props.max} into result; set monthPage to result">
         <RcIconChevronRight class="w-4 h-4" />
       </RcButton>
     </Row>

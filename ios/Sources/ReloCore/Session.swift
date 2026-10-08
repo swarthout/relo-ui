@@ -18,7 +18,16 @@ private struct Stage {
 private struct Invocation: Hashable { let id: String, event: String }
 private struct QueuedEvent { let id: String, event: String, payload: JSONValue }
 private enum Flow: Error { case returned }
-private final class ExecutionBudget { var value = Budget() }
+private final class ExecutionBudget {
+    var value = Budget()
+    var accountedCallbackTime: Duration
+    init(callbackTime: Duration) { accountedCallbackTime = callbackTime }
+    func reconcile(callbackTime: Duration) {
+        value.excludeCallbackTime(callbackTime - accountedCallbackTime)
+        accountedCallbackTime = callbackTime
+    }
+    func resume(callbackTime: Duration) { value = Budget(); accountedCallbackTime = callbackTime }
+}
 
 @MainActor public final class RemoteSession {
     public private(set) var data: JSONRecord
@@ -33,6 +42,7 @@ private final class ExecutionBudget { var value = Budget() }
     private var tasks: [Invocation: Task<Void, Never>] = [:], generations: [Invocation: Int] = [:], queue: [QueuedEvent] = [], draining = false
     private var outputs: [@MainActor () -> Void] = [], outputDrainScheduled = false
     private var attachmentInvocations = Set<Invocation>()
+    private var rendererCallbackTime: Duration = .zero
     private weak var attachment: AnyObject?
     private var detachCallback: (() -> Void)?, renderCallback: ((RenderNode) -> Void)?, command: (@MainActor @Sendable (String, String, JSONValue) async throws -> JSONValue)?
     private var bindingCancels: [@MainActor () -> Void] = []
@@ -115,7 +125,7 @@ private final class ExecutionBudget { var value = Budget() }
         tasks[key] = Task { [weak self] in
             guard let self else { return }
             do {
-                try await self.execute(handler.statements, environment: target.environment, event: event.payload, locals: [:], key: key, generation: generation, cleanup: false, evaluationBudget: ExecutionBudget())
+                try await self.execute(handler.statements, environment: target.environment, event: event.payload, locals: [:], key: key, generation: generation, cleanup: false, evaluationBudget: ExecutionBudget(callbackTime: self.rendererCallbackTime))
             } catch is CancellationError {} catch Flow.returned {} catch { self.report(error) }
             guard self.generations[key] == generation else { return }
             self.tasks[key] = nil
@@ -126,10 +136,11 @@ private final class ExecutionBudget { var value = Budget() }
     private func execute(_ statements: [Statement], environment: Environment, event: JSONValue, locals initial: [String: JSONValue], key: Invocation, generation: Int, cleanup: Bool, evaluationBudget: ExecutionBudget) async throws {
         var locals = initial
         func current() throws { if Task.isCancelled || isClosed || generations[key] != generation || targets[key.id] == nil { throw CancellationError() } }
-        func evaluate(_ expression: Expression) throws -> JSONValue { try expression.evaluate(read: { name in if name == "event" { return event }; if let value = locals[name] { return value }; return try self.read(name: name, environment: environment) }, budget: &evaluationBudget.value) }
+        func evaluate(_ expression: Expression) throws -> JSONValue { evaluationBudget.reconcile(callbackTime: rendererCallbackTime); return try expression.evaluate(read: { name in if name == "event" { return event }; if let value = locals[name] { return value }; return try self.read(name: name, environment: environment) }, budget: &evaluationBudget.value) }
         func bind(_ name: String, _ value: JSONValue) throws { guard locals[name] == nil, environment.values[name] == nil, !environment.scopes.contains(where: { states[$0]?[name] != nil }) else { try fail("Local shadows scope: \(name)") }; locals[name] = value }
         for statement in statements {
             if !cleanup { try current() }
+            evaluationBudget.reconcile(callbackTime: rendererCallbackTime)
             try evaluationBudget.value.tick()
             switch statement {
             case .simple(let kind, let name, let expression, let into):
@@ -141,6 +152,7 @@ private final class ExecutionBudget { var value = Budget() }
                     guard !cleanup else { try fail("Call forbidden during cancellation") }
                     let payload = try evaluate(expression!); try flush()
                     let result: JSONValue
+                    do {
                     if name.hasPrefix("refs.") {
                         let pieces = name.split(separator: ".").map(String.init), ref = "\(environment.refScope)/\(pieces[1])"
                         guard let id = refs[ref], let command else { try fail("Ref unavailable", "missingRef") }
@@ -148,7 +160,11 @@ private final class ExecutionBudget { var value = Budget() }
                         do { result = try await withTimeout { try await command(id, pieces[2], payload) }; attachmentInvocations.remove(key) }
                         catch { attachmentInvocations.remove(key); throw error }
                     } else { guard let action = actions[name] else { try fail("Missing action: \(name)") }; result = try await withTimeout { try await action(payload) } }
-                    try current(); evaluationBudget.value = Budget(); if let into { try bind(into, result) }
+                    } catch {
+                        evaluationBudget.resume(callbackTime: rendererCallbackTime)
+                        throw error
+                    }
+                    try current(); evaluationBudget.resume(callbackTime: rendererCallbackTime); if let into { try bind(into, result) }
                 case .emit:
                     guard !cleanup else { try fail("Emit forbidden during cancellation") }
                     let value = try evaluate(expression!), boundary = boundaries[environment.boundary]
@@ -324,7 +340,15 @@ private final class ExecutionBudget { var value = Budget() }
         return Stage(graph: try resolveAnchors(nodes[0]), states: nextStates, targets: nextTargets, boundaries: nextBoundaries, refs: nextRefs, busy: nextBusy)
     }
 
-    private func commit(_ stage: Stage) { let removed = Set(targets.keys).subtracting(stage.targets.keys); for key in Array(tasks.keys) where removed.contains(key.id) { generations[key, default: 0] += 1; tasks[key]?.cancel(); tasks[key] = nil }; graph = stage.graph; states = stage.states; targets = stage.targets; boundaries = stage.boundaries; refs = stage.refs; busy = stage.busy; renderCallback?(graph) }
+    private func commit(_ stage: Stage) { let removed = Set(targets.keys).subtracting(stage.targets.keys); for key in Array(tasks.keys) where removed.contains(key.id) { generations[key, default: 0] += 1; tasks[key]?.cancel(); tasks[key] = nil }; graph = stage.graph; states = stage.states; targets = stage.targets; boundaries = stage.boundaries; refs = stage.refs; busy = stage.busy
+        if let renderCallback {
+            let start = ContinuousClock.now, previous = rendererCallbackTime
+            renderCallback(graph)
+            // A trusted callback may reenter the session. Count its inclusive
+            // duration once, rather than charging nested callbacks twice.
+            rendererCallbackTime += start.duration(to: .now) - (rendererCallbackTime - previous)
+        }
+    }
     private func flush() throws { let stage = try prepare(document: document, data: data, oldStates: states); commit(stage) }
     private func bindingChanged() { guard !isClosed else { return }; do { try flush() } catch { report(error) } }
     private func enqueueOutput(_ output: @escaping @MainActor () -> Void) {
