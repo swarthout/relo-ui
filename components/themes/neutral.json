@@ -1,0 +1,287 @@
+{
+  "colors": {
+    "rc-background": {
+      "light": "#FFFFFF",
+      "dark": "#0A0A0A"
+    },
+    "rc-foreground": {
+      "light": "#0A0A0A",
+      "dark": "#FAFAFA"
+    },
+    "rc-card": {
+      "light": "#FFFFFF",
+      "dark": "#171717"
+    },
+    "rc-card-foreground": {
+      "light": "#0A0A0A",
+      "dark": "#FAFAFA"
+    },
+    "rc-popover": {
+      "light": "#FFFFFF",
+      "dark": "#171717"
+    },
+    "rc-popover-foreground": {
+      "light": "#0A0A0A",
+      "dark": "#FAFAFA"
+    },
+    "rc-primary": {
+      "light": "#171717",
+      "dark": "#E5E5E5"
+    },
+    "rc-primary-foreground": {
+      "light": "#FAFAFA",
+      "dark": "#171717"
+    },
+    "rc-secondary": {
+      "light": "#F5F5F5",
+      "dark": "#262626"
+    },
+    "rc-secondary-foreground": {
+      "light": "#171717",
+      "dark": "#FAFAFA"
+    },
+    "rc-muted": {
+      "light": "#F5F5F5",
+      "dark": "#262626"
+    },
+    "rc-muted-foreground": {
+      "light": "#737373",
+      "dark": "#A3A3A3"
+    },
+    "rc-accent": {
+      "light": "#F5F5F5",
+      "dark": "#404040"
+    },
+    "rc-accent-foreground": {
+      "light": "#171717",
+      "dark": "#FAFAFA"
+    },
+    "rc-destructive": {
+      "light": "#E7000B",
+      "dark": "#FF6467"
+    },
+    "rc-border": {
+      "light": "#E5E5E5",
+      "dark": "#FFFFFF1A"
+    },
+    "rc-input": {
+      "light": "#E5E5E5",
+      "dark": "#FFFFFF26"
+    },
+    "rc-ring": {
+      "light": "#A3A3A3",
+      "dark": "#737373"
+    },
+    "rc-destructive-surface": {
+      "light": "#E7000B1A",
+      "dark": "#FF646733"
+    },
+    "rc-sidebar": {
+      "light": "#FAFAFA",
+      "dark": "#171717"
+    },
+    "rc-sidebar-foreground": {
+      "light": "#0A0A0A",
+      "dark": "#FAFAFA"
+    }
+  },
+  "radii": {
+    "rc-sm": 6,
+    "rc-md": 8,
+    "rc-lg": 10,
+    "rc-xl": 14
+  },
+  "fonts": {
+    "rc-small": 14,
+    "rc-body": 16,
+    "rc-title": 18,
+    "rc-h1": 36,
+    "rc-h2": 30,
+    "rc-h3": 24,
+    "rc-h4": 20,
+    "rc-code": 14
+  },
+  "recipes": {
+    "rc-surface": {
+      "base": {
+        "background": "rc-popover",
+        "foreground": "rc-popover-foreground",
+        "borderColor": "rc-border",
+        "borderWidth": 1,
+        "radius": "rc-xl"
+      }
+    },
+    "rc-button-default": {
+      "base": {
+        "foreground": "rc-primary-foreground",
+        "radius": "rc-md",
+        "font": "rc-small",
+        "weight": "medium",
+        "background": "rc-primary"
+      },
+      "pressed": {
+        "opacity": 0.8
+      },
+      "focused": {
+        "borderColor": "rc-ring",
+        "borderWidth": 2
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    },
+    "rc-button-secondary": {
+      "base": {
+        "foreground": "rc-secondary-foreground",
+        "radius": "rc-md",
+        "font": "rc-small",
+        "weight": "medium",
+        "background": "rc-secondary"
+      },
+      "pressed": {
+        "opacity": 0.8
+      },
+      "focused": {
+        "borderColor": "rc-ring",
+        "borderWidth": 2
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    },
+    "rc-button-outline": {
+      "base": {
+        "foreground": "rc-foreground",
+        "radius": "rc-md",
+        "font": "rc-small",
+        "weight": "medium",
+        "background": "rc-background",
+        "borderColor": "rc-border",
+        "borderWidth": 1
+      },
+      "pressed": {
+        "opacity": 0.8
+      },
+      "focused": {
+        "borderColor": "rc-ring",
+        "borderWidth": 2
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    },
+    "rc-button-ghost": {
+      "base": {
+        "foreground": "rc-foreground",
+        "radius": "rc-md",
+        "font": "rc-small",
+        "weight": "medium"
+      },
+      "pressed": {
+        "opacity": 0.8
+      },
+      "focused": {
+        "borderColor": "rc-ring",
+        "borderWidth": 2
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    },
+    "rc-button-destructive": {
+      "base": {
+        "foreground": "rc-destructive",
+        "radius": "rc-md",
+        "font": "rc-small",
+        "weight": "medium",
+        "background": "rc-destructive-surface"
+      },
+      "pressed": {
+        "opacity": 0.8
+      },
+      "focused": {
+        "borderColor": "rc-ring",
+        "borderWidth": 2
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    },
+    "rc-button-link": {
+      "base": {
+        "foreground": "rc-primary",
+        "radius": "rc-md",
+        "font": "rc-small",
+        "weight": "medium"
+      },
+      "pressed": {
+        "opacity": 0.8
+      },
+      "focused": {
+        "borderColor": "rc-ring",
+        "borderWidth": 2
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    },
+    "rc-input": {
+      "base": {
+        "background": "rc-background",
+        "foreground": "rc-foreground",
+        "borderColor": "rc-input",
+        "borderWidth": 1,
+        "radius": "rc-md",
+        "font": "rc-small"
+      },
+      "focused": {
+        "borderColor": "rc-ring",
+        "borderWidth": 2
+      },
+      "invalid": {
+        "borderColor": "rc-destructive",
+        "borderWidth": 2
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    },
+    "rc-choice": {
+      "base": {
+        "background": "rc-background",
+        "foreground": "rc-foreground",
+        "borderColor": "rc-input",
+        "borderWidth": 1,
+        "radius": "rc-sm"
+      },
+      "selected": {
+        "background": "rc-primary",
+        "foreground": "rc-primary-foreground"
+      },
+      "focused": {
+        "borderColor": "rc-ring",
+        "borderWidth": 2
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    },
+    "rc-item": {
+      "base": {
+        "foreground": "rc-foreground",
+        "radius": "rc-sm",
+        "font": "rc-small"
+      },
+      "selected": {
+        "background": "rc-accent",
+        "foreground": "rc-accent-foreground"
+      },
+      "focused": {
+        "background": "rc-accent"
+      },
+      "disabled": {
+        "opacity": 0.5
+      }
+    }
+  }
+}

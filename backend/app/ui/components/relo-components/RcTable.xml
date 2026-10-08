@@ -1,0 +1,5 @@
+<Component name="RcTable" props="columns=3, label=''">
+  <Column semantics="table" bind-columns="props.columns" bind-label="props.label" class="gap-0">
+    <Slot />
+  </Column>
+</Component>

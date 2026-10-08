@@ -1,0 +1,12 @@
+<Component name="RcSwitch" props="value=false, label='', enabled=true, validationMessage=null">
+  <Checkable bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" bind-validationMessage="props.validationMessage" role="switch" class="disabled:opacity-50" on-change="emit change with event">
+    <Overlay>
+      <Row if="not props.value" class="bg-rc-input rounded-full w-8 h-5 p-0.5 justify-start">
+        <View class="w-4 h-4 rounded-full bg-rc-background" />
+      </Row>
+      <Row if="props.value" class="bg-rc-primary rounded-full w-8 h-5 p-0.5 justify-end">
+        <View class="w-4 h-4 rounded-full bg-rc-background" />
+      </Row>
+    </Overlay>
+  </Checkable>
+</Component>

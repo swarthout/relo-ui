@@ -1,0 +1,5 @@
+<Component name="RcButtonGroup">
+  <Row class="items-center gap-0">
+    <Slot />
+  </Row>
+</Component>

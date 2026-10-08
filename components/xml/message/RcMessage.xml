@@ -1,0 +1,5 @@
+<Component name="RcMessage" props="align='start'">
+  <Row bind-class="'gap-2 font-rc-small ' + {'start':'flex-row','end':'flex-row-reverse'}[props.align]">
+    <Slot />
+  </Row>
+</Component>

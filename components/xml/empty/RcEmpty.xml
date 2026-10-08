@@ -1,0 +1,5 @@
+<Component name="RcEmpty">
+  <Column class="items-center justify-center p-6 gap-3">
+    <Slot />
+  </Column>
+</Component>

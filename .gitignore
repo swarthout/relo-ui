@@ -14,3 +14,10 @@ artifacts/
 __pycache__/
 *.pyc
 .venv/
+
+components/.build/
+components/.swiftpm/
+
+components/build/
+components/*.egg-info/
+components/android/build/

@@ -21,6 +21,13 @@ internal interface StatefulStyle {
     var refreshStyle: (() -> Unit)?
 }
 
+internal class StyledControlFrame(context: android.content.Context) : android.widget.FrameLayout(context), StatefulStyle {
+    override var refreshStyle: (() -> Unit)? = null
+    override fun drawableStateChanged() { super.drawableStateChanged(); refreshStyle?.invoke() }
+}
+
+// Framework widget: the renderer also supports hosts without an AppCompat theme.
+@android.annotation.SuppressLint("AppCompatCustomView")
 internal class StyledButton(context: android.content.Context) : Button(context), StatefulStyle {
     override var refreshStyle: (() -> Unit)? = null
 
@@ -91,6 +98,8 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
             ?.isNotEmpty() == true
     val states =
         listOf(
+            "selected" to view.isSelected,
+            "expanded" to (node.props["expanded"] == JsonPrimitive(true)),
             "pressed" to view.isPressed,
             "focused" to view.hasFocus(),
             "invalid" to invalid,
@@ -173,7 +182,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
                     if (font in setOf("large-title", "title", "headline", "button")) Typeface.BOLD
                     else Typeface.NORMAL
             }
-            token.startsWith("rounded-") -> radius = theme.radii[name] ?: radii.getValue(name)
+            token.startsWith("rounded-") -> radius = theme.radii[name] ?: radii[name] ?: 0f
             token == "shadow-sm" -> elevation = 1f
             token == "shadow-none" -> elevation = 0f
             token.matches(spacing) -> {
@@ -200,12 +209,13 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
             background = color("surface-disabled")
     }
     if (view is TextView) {
-        view.textSize = theme.fontSizes[font] ?: fontSizes.getValue(font)
+        view.textSize = theme.fontSizes[font] ?: fontSizes[font] ?: 14f
         view.setTypeface(Typeface.create("sans-serif", weight))
         view.setTextColor(foreground)
         view.gravity = alignment
         view.includeFontPadding = false
         view.paintFlags = if ("line-through" in active) view.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG else view.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+        view.paintFlags = if ("underline" in active) view.paintFlags or Paint.UNDERLINE_TEXT_FLAG else view.paintFlags and Paint.UNDERLINE_TEXT_FLAG.inv()
         if (!button && !input) view.setLineSpacing(view.dp(3f).toFloat(), 1f)
         if (input) view.setHintTextColor(color("muted-foreground"))
     }
@@ -244,5 +254,8 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
         view.minimumHeight = view.dp(48f)
         view.stateListAnimator = null
     }
+    view.alpha = (active.lastOrNull {it.startsWith("opacity-")}?.substringAfter('-')?.toFloatOrNull()?.div(100)) ?: 1f
+    if (view is PathIconView) { view.color=foreground;view.invalidate() }
+    if (view is android.view.ViewGroup) view.clipChildren = "overflow-hidden" in active
     view.tag = node.id
 }

@@ -31,6 +31,7 @@ public struct NativeRegistration: @unchecked Sendable {
     public let name: String
     let decode: @MainActor ([String: PropValue]) throws -> Any
     var events: Set<String> = [], commands: Set<String> = [], platform: Any?
+    var maximumChildren: Int = 0
 }
 
 @MainActor public protocol RegistrationSnapshotting: AnyObject {
@@ -40,6 +41,9 @@ public struct NativeRegistration: @unchecked Sendable {
 public struct RenderNode: @unchecked Sendable {
     public let id: String, type: String, props: [String: JSONValue], classes: String, shown: Bool, children: [RenderNode], ref: String?
     public let decoded: Any?, platform: Any?
+    public var theme: DocumentTheme = .init()
+    public var presentationAnchor: String?
+    public var labelTarget: String?
     public init(id: String, type: String, props: [String: JSONValue], decoded: Any?, platform: Any? = nil, classes: String, shown: Bool, children: [RenderNode], ref: String? = nil) {
         self.id = id; self.type = type; self.props = props; self.decoded = decoded; self.platform = platform; self.classes = classes; self.shown = shown; self.children = children; self.ref = ref
     }
@@ -81,6 +85,11 @@ public struct RenderNode: @unchecked Sendable {
     init(runtime: ReloRuntime, name: String, active: Bool) { self.runtime = runtime; self.name = name; self.active = active }
     @discardableResult public func event(_ event: String) -> Self { mutate(event, command: false); return self }
     @discardableResult public func command(_ command: String) -> Self { mutate(command, command: true); return self }
+    @discardableResult public func children(maximum: Int) -> Self {
+        guard active, var registration = runtime.components[name] else { return self }
+        guard (1...64).contains(maximum) else { runtime.setupErrors.append("Native child limit must be 1...64"); return self }
+        registration.maximumChildren = maximum; runtime.components[name] = registration; return self
+    }
     public func platform(_ value: Any) { guard active, var registration = runtime.components[name] else { return }; registration.platform = value; runtime.components[name] = registration }
     private func mutate(_ value: String, command: Bool) {
         guard active else { return }
@@ -93,28 +102,41 @@ public struct RenderNode: @unchecked Sendable {
 private func validAction(_ name: String) -> Bool { let pieces = name.split(separator: "."); return pieces.count == 2 && pieces.allSatisfy { validIdentifier(String($0)) && !reserved.contains(String($0)) } }
 
 struct BuiltinContract { let props: [String: String], required: Set<String>, events: Set<String>, commands: Set<String> }
-private let commonProps = ["label": "string", "accessibilityHint": "string", "enabled": "boolean"]
-private let editingProps = commonProps.merging(["value":"string","keyboard":"string","contentType":"string","validationMessage":"nullableString"], uniquingKeysWith: { _, b in b })
+private let commonProps = ["label": "string", "accessibilityHint": "string", "enabled": "boolean", "semantics":"string"]
+private let editingProps = commonProps.merging(["autocorrect":"boolean", "placeholder":"string", "presentation":"string", "description":"nullableString", "value":"string","keyboard":"string","contentType":"string","validationMessage":"nullableString"], uniquingKeysWith: { _, b in b })
 let builtinContracts: [String: BuiltinContract] = [
-    "View": .init(props: commonProps, required: [], events: [], commands: []),
+    "View": .init(props: commonProps.merging(["part":"string"], uniquingKeysWith: { _, b in b }), required: [], events: [], commands: []),
     "Row": .init(props: commonProps, required: [], events: [], commands: []),
-    "Column": .init(props: commonProps, required: [], events: [], commands: []),
+    "Column": .init(props: commonProps.merging(["columns":"integer"], uniquingKeysWith: { _, b in b }), required: [], events: [], commands: []),
     "Overlay": .init(props: commonProps, required: [], events: [], commands: []),
-    "Pressable": .init(props: commonProps, required: ["label"], events: ["press"], commands: []),
-    "Scroll": .init(props: commonProps.merging(["axis":"string","paging":"boolean","page":"nonnegativeInteger"], uniquingKeysWith: {_,b in b}), required: [], events: ["pageChange"], commands: ["scrollTo"]),
+    "Pressable": .init(props: commonProps.merging(["role":"string", "selected":"boolean", "expanded":"boolean", "itemValue":"any", "validationMessage":"nullableString"], uniquingKeysWith: { _, b in b }), required: ["label"], events: ["press"], commands: []),
+    "Scroll": .init(props: commonProps.merging(["axis":"string","paging":"boolean","page":"nonnegativeInteger", "follow":"string", "indicators":"boolean", "pageExtent":"string"], uniquingKeysWith: {_,b in b}), required: [], events: ["pageChange", "scroll"], commands: ["scrollTo"]),
     "List": .init(props: commonProps.merging(["items":"list"], uniquingKeysWith: {_,b in b}), required: ["items"], events: [], commands: []),
-    "Text": .init(props: commonProps.merging(["text":"string","maxLines":"integer"], uniquingKeysWith: {_,b in b}), required: ["text"], events: [], commands: []),
+    "Text": .init(props: commonProps.merging(["text":"string","maxLines":"integer", "target":"string", "live":"string"], uniquingKeysWith: {_,b in b}), required: ["text"], events: [], commands: []),
     "Button": .init(props: commonProps.merging(["title":"string"], uniquingKeysWith: {_,b in b}), required: ["title"], events: ["press"], commands: []),
     "TextField": .init(props: editingProps.merging(["secure":"boolean"], uniquingKeysWith: {_,b in b}), required: [], events: ["change","submit"], commands: ["focus","blur"]),
     "TextArea": .init(props: editingProps, required: [], events: ["change"], commands: ["focus","blur"]),
     "Toggle": .init(props: commonProps.merging(["value":"boolean"], uniquingKeysWith: {_,b in b}), required: [], events: ["change"], commands: []),
     "Progress": .init(props: commonProps, required: [], events: [], commands: []),
-    "Divider": .init(props: commonProps, required: [], events: [], commands: []),
-    "Image": .init(props: commonProps.merging(["source":"string","fit":"string"], uniquingKeysWith: {_,b in b}), required: ["source"], events: [], commands: []),
-    "Icon": .init(props: commonProps.merging(["name":"string"], uniquingKeysWith: {_,b in b}), required: ["name"], events: [], commands: []),
+    "Divider": .init(props: commonProps.merging(["orientation":"string", "decorative":"boolean"], uniquingKeysWith: { _, b in b }), required: [], events: [], commands: []),
+    "Image": .init(props: commonProps.merging(["source":"string","fit":"string", "placeholder":"string"], uniquingKeysWith: {_,b in b}), required: ["source"], events: ["load"], commands: []),
+    "Icon": .init(props: commonProps.merging(["label":"nullableString", "name":"string", "paths":"list", "viewBox":"list", "strokeWidth":"number", "fill":"string", "stroke":"string", "lineCap":"string", "lineJoin":"string", "fillRule":"string"], uniquingKeysWith: {_,b in b}), required: [], events: [], commands: []),
+    "Theme": .init(props: ["tokens":"record"], required: ["tokens"], events: [], commands: []),
+    "Direction": .init(props: ["value":"string"], required: ["value"], events: [], commands: []),
+    "Grid": .init(props: commonProps.merging(["columns":"integer", "gap":"number"], uniquingKeysWith: {_,b in b}), required: [], events: [], commands: []),
+    "Popup": .init(props: commonProps.merging(["value":"boolean", "mode":"string", "side":"string", "anchor":"string", "description":"string", "dismissible":"boolean", "detents":"list", "detent":"nonnegativeInteger"], uniquingKeysWith: {_,b in b}), required: ["value"], events: ["change", "detentChange"], commands: []),
+    "Checkable": .init(props: commonProps.merging(["value":"any", "role":"string", "validationMessage":"nullableString"], uniquingKeysWith: {_,b in b}), required: ["label", "value"], events: ["change"], commands: ["focus"]),
+    "SelectionGroup": .init(props: commonProps.merging(["value":"any", "mode":"string", "orientation":"string", "activation":"string", "columns":"integer"], uniquingKeysWith: {_,b in b}), required: ["value"], events: ["change", "activate"], commands: []),
+    "Range": .init(props: commonProps.merging(["value":"any", "min":"number", "max":"number", "step":"number"], uniquingKeysWith: {_,b in b}), required: ["value", "label"], events: ["change"], commands: []),
+    "Meter": .init(props: commonProps.merging(["value":"any", "min":"number", "max":"number"], uniquingKeysWith: {_,b in b}), required: [], events: [], commands: []),
+    "Gesture": .init(props: commonProps.merging(["kind":"string", "duration":"number"], uniquingKeysWith: {_,b in b}), required: ["kind"], events: ["gesture"], commands: []),
+    "Split": .init(props: commonProps.merging(["value":"number", "min":"number", "max":"number", "orientation":"string"], uniquingKeysWith: {_,b in b}), required: ["value", "label"], events: ["change"], commands: []),
+    "Scrollbar": .init(props: commonProps.merging(["value":"number", "thumbFraction":"number", "axis":"string"], uniquingKeysWith: {_,b in b}), required: ["value", "thumbFraction"], events: ["change"], commands: []),
+    "RichText": .init(props: commonProps.merging(["runs":"list", "text":"string"], uniquingKeysWith: {_,b in b}), required: [], events: ["link"], commands: []),
+
 ]
 
-func validateBuiltin(_ tag: String, _ props: [String: PropValue]) throws -> [String: JSONValue] {
+@MainActor func validateBuiltin(_ tag: String, _ props: [String: PropValue]) throws -> [String: JSONValue] {
     guard let contract = builtinContracts[tag] else { try fail("Unknown component: \(tag)") }
     guard contract.required.isSubset(of: props.keys) else { try fail("Missing required \(tag) prop") }
     var values: [String: JSONValue] = [:]
@@ -123,14 +145,16 @@ func validateBuiltin(_ tag: String, _ props: [String: PropValue]) throws -> [Str
         var value = prop.value
         if prop.literal, type == "boolean" {
             guard let string = value.string, string == "true" || string == "false" else { try fail("Expected literal boolean: \(name)") }; value = .bool(string == "true")
-        } else if prop.literal, ["integer", "nonnegativeInteger"].contains(type) {
-            guard let string = value.string, let number = Double(string), number.rounded() == number else { try fail("Expected integer") }; value = .number(number)
+        } else if prop.literal, ["integer", "nonnegativeInteger", "number"].contains(type) {
+            guard let string = value.string, let number = Double(string), number.isFinite, type == "number" || number.rounded() == number else { try fail("Expected integer") }; value = .number(number)
         }
         switch type {
         case "string": guard value.string != nil else { try fail("Expected string") }
         case "boolean": guard value.bool != nil else { try fail("Expected boolean") }
         case "integer": guard let number = value.number, number >= 1, number <= Double(Int32.max), number.rounded() == number else { try fail("Expected positive integer") }
         case "nonnegativeInteger": guard let number = value.number, number >= 0, number <= Double(Int32.max), number.rounded() == number else { try fail("Expected nonnegative integer") }
+        case "number": guard value.number?.isFinite == true else { try fail("Expected finite number") }
+        case "record": guard value.object != nil else { try fail("Expected record") }
         case "list": guard value.array != nil else { try fail("Expected list") }
         case "nullableString": guard value == .null || value.string != nil else { try fail("Expected nullable string") }
         default: break
@@ -144,6 +168,7 @@ func validateBuiltin(_ tag: String, _ props: [String: PropValue]) throws -> [Str
     if tag == "Scroll", values["paging"] == .bool(true), values["axis"]?.string != "horizontal" { try fail("Paging requires horizontal Scroll") }
     if tag == "Scroll", values["page"] != nil, values["paging"] != .bool(true) { try fail("Page requires paged Scroll") }
     if let fit = values["fit"]?.string, !["contain","cover"].contains(fit) { try fail("Unknown image fit") }
+    try validatePrimitive(tag, values)
     if tag == "Icon", let name = values["name"]?.string, !["search","heart","heart.fill","suitcase","ski","gift","tag","news","shield","bell","menu","back","more","check","star","circle","person"].contains(name) { try fail("Unknown icon") }
     return values
 }

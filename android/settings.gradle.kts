@@ -9,3 +9,6 @@ rootProject.name = "ReloUI-Android"
 include(":relo-core", ":relo-views", ":relo-compose", ":relo-ui", ":smoke-app")
 
 include(":examples-app")
+
+include(":relo-ui-components")
+project(":relo-ui-components").projectDir = file("../components/android")

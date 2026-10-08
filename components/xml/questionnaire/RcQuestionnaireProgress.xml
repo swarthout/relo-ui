@@ -1,0 +1,3 @@
+<Component name="RcQuestionnaireProgress" props="value=0">
+  <RcProgress bind-value="props.value" />
+</Component>

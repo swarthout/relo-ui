@@ -1,0 +1,5 @@
+<Component name="RcAvatarBadge">
+  <Row class="rounded-full bg-rc-primary p-0.5">
+    <Slot />
+  </Row>
+</Component>

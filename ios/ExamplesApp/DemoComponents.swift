@@ -1,4 +1,5 @@
 import UIKit
+import ReloUIComponents
 import ReloUI
 
 struct MapProps: Codable, Equatable { let latitude, longitude, latitudeDelta, longitudeDelta: Double }
@@ -48,6 +49,7 @@ final class IllustratedMapView: UIView {
 }
 
 @MainActor func registerDemoComponents(_ runtime: ReloUI, screen: String) {
+    if screen.hasPrefix("components-") { ReloUIComponents.install(into: runtime) }
     if screen == "map" || screen == "shared-hotel-details" { runtime.viewComponent("Map") { _ in MapAdapter() }.command("fit") { adapter, value in try adapter.fit(value); return [String: String]() } }
     if screen == "shared-explore" || screen == "shared-hotel-details" { _ = runtime.viewComponent("NativeRating") { _ in RatingAdapter() } }
     if screen.hasPrefix("steam-") {

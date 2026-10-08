@@ -1,0 +1,3 @@
+<Component name="RcTypographyLarge" props="text=''">
+  <Text bind-text="props.text" class="font-rc-title font-semibold" />
+</Component>

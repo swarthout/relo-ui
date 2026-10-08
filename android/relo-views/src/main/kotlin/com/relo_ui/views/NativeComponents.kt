@@ -14,7 +14,11 @@ interface NativeViewAdapter<P : Any> {
     fun update(props: P)
 
     fun release() {}
+
+    fun setVisible(visible: Boolean) {}
 }
+
+interface NativeContainerViewAdapter<P : Any> : NativeViewAdapter<P> { val childContainer: android.view.ViewGroup }
 
 internal interface ViewFactory {
     fun create(context: Context, emit: (String, JsonElement) -> Unit): NativeViewAdapter<Any>
@@ -33,6 +37,8 @@ internal constructor(
 ) : ViewFactory {
     private val commands =
         mutableMapOf<String, suspend (NativeViewAdapter<P>, JsonElement) -> JsonElement>()
+
+    fun hostingChildren(maximum: Int): NativeComponent<P> = apply { registration.children(maximum) }
 
     fun event(name: String): NativeComponent<P> = apply { registration.event(name) }
 
@@ -79,4 +85,15 @@ open class ViewRuntime : ReloRuntime(Dispatchers.Main.immediate) {
 enum class RemoteSizing {
     Content,
     Viewport,
+}
+
+/** Bounded geometry markers for child-hosting adapters; never execute behavior. */
+fun nativeLayoutParts(root: View, name: String): List<View> {
+    val result = mutableListOf<View>()
+    fun visit(view: View) {
+        if(view.visibility!=View.VISIBLE || result.size>=64)return
+        if(view.getTag(R.id.relo_layout_part)==name)result+=view
+        else if(view is android.view.ViewGroup)for(index in 0 until view.childCount)visit(view.getChildAt(index))
+    }
+    visit(root);return result
 }

@@ -1,0 +1,3 @@
+<Component name="RcAttachmentPreview" props="source, label=''">
+  <Image bind-source="props.source" bind-label="props.label" fit="cover" class="w-16 h-16 rounded-rc-md" />
+</Component>

@@ -1,0 +1,5 @@
+<Component name="RcAttachmentGroup">
+  <Row class="gap-2">
+    <Slot />
+  </Row>
+</Component>
