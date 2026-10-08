@@ -1,0 +1,5 @@
+<Component name="RcResizablePanel">
+  <Column class="flex-1 gap-2">
+    <Slot />
+  </Column>
+</Component>

@@ -1,0 +1,3 @@
+<Component name="RcScrollBar" props="axis='vertical', value=0, thumbFraction=1, label='Scroll position'">
+  <Scrollbar bind-axis="props.axis" bind-value="props.value" bind-thumbFraction="props.thumbFraction" bind-label="props.label" bind-class="{vertical:'w-11 h-full',horizontal:'h-11 w-full'}[props.axis] + ' text-rc-border rounded-full'" on-change="emit change with event" />
+</Component>

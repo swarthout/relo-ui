@@ -1,0 +1,11 @@
+<Component name="RcDatePicker" props="page, value=null, label='Pick a date', mode='single'">
+  <Column state="{open:false}">
+    <RcButton ref="trigger" bind-label="props.label" variant="outline" on-press="set open to true">
+      <RcIconCalendar class="w-4 h-4" />
+      <Text bind-text="props.label" class="font-rc-small" />
+    </RcButton>
+    <RcPopover model="open" anchor="trigger" title="Choose date">
+      <RcCalendar bind-value="props.value" bind-page="props.page" bind-mode="props.mode" on-change="emit change with event; if props.mode != 'range' or event.value['end'] != null then set open to false end" />
+    </RcPopover>
+  </Column>
+</Component>

@@ -1,0 +1,20 @@
+<Component name="RcCommand" props="value=null, items=[], label='Choose', placeholder='Search', searchable=true">
+  <Column state="{query:'', matches:props.items}" class="rc-surface p-1 gap-1">
+    <TextField if="props.searchable" presentation="editor" bind-label="props.label" bind-placeholder="props.placeholder" model="query" class="border-0 p-2" on-change.latest="call uiQuery.match with {query:event.value, items:props.items} into result; set matches to result" />
+    <SelectionGroup bind-value="props.value" mode="single" orientation="vertical" bind-label="props.label" class="gap-0" on-change="emit change with event">
+      <For each="option" in="matches" key="option.id">
+        <Pressable bind-label="option.label" bind-itemValue="option.id" bind-selected="props.value == option.id" bind-enabled="option.enabled ?? true" class="rc-item px-2 py-1.5" on-press="emit selected with {value:option.id,label:option.label}">
+          <Row class="gap-2 items-center">
+            <Text bind-text="option.label" class="font-rc-small" />
+            <RcIconCheck show="props.value == option.id" class="w-4 h-4" />
+          </Row>
+        </Pressable>
+      </For>
+    </SelectionGroup>
+    <Column if="matches == []" class="p-4">
+      <Slot name="empty">
+        <Text text="No results" class="font-rc-small text-rc-muted-foreground text-center" />
+      </Slot>
+    </Column>
+  </Column>
+</Component>

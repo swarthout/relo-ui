@@ -1,0 +1,9 @@
+<Component name="RcPopoverClose" props="label='', variant='default', size='default', enabled=true">
+  <Pressable bind-label="props.label" bind-enabled="props.enabled" role="button" bind-class="{default: 'rc-button-default', secondary: 'rc-button-secondary', outline: 'rc-button-outline', ghost: 'rc-button-ghost', destructive: 'rc-button-destructive', link: 'rc-button-link'}[props.variant] + ' ' + {default: 'h-8 px-2.5', xs: 'h-6 px-2', sm: 'h-7 px-2.5', lg: 'h-9 px-2.5', icon: 'w-8 h-8 p-2', iconXs: 'w-6 h-6 p-1', iconSm: 'w-7 h-7 p-1.5', iconLg: 'w-9 h-9 p-2'}[props.size]" on-press="emit press with event">
+    <Row class="items-center justify-center gap-2">
+      <Slot>
+        <Text bind-text="props.label" class="font-rc-small font-medium" />
+      </Slot>
+    </Row>
+  </Pressable>
+</Component>

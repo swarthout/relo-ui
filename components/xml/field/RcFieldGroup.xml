@@ -1,0 +1,5 @@
+<Component name="RcFieldGroup">
+  <Column class="gap-6">
+    <Slot />
+  </Column>
+</Component>

@@ -12,12 +12,16 @@ settings:
 packages:
   ReloUI:
     path: .
+  ReloUIComponents:
+    path: ../components
 targets:
   ExamplesApp:
     type: application
     platform: iOS
     sources: [ExamplesApp]
     dependencies:
+      - package: ReloUIComponents
+        product: ReloUIComponents
       - package: ReloUI
         product: ReloUI
       - package: ReloUI
@@ -55,6 +59,8 @@ targets:
     platform: iOS
     sources: [Tests/ReloUIKitTests]
     dependencies:
+      - package: ReloUIComponents
+        product: ReloUIComponents
       - package: ReloUI
         product: ReloUIKit
       - package: ReloUI

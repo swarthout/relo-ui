@@ -1,7 +1,7 @@
 # ReloUI: technical design
 
-Status: implementation proposal, revision 15
-Date: 6 October 2026
+Status: implementation proposal, revision 16
+Date: 8 October 2026
 Scope: Android first; Android View/Jetpack Compose implementation, with UIKit/SwiftUI integration design
 Product: Relo; top-level Swift package/product: `ReloUI`
 
@@ -1718,3 +1718,129 @@ Acceptance must include the same settings source in View and Compose hosts, reco
 
 - Multi-file source maps: define file/attribute span mapping for diagnostics; prefer release-scoped sidecars over increasing ordinary response size. The example records component origins only.
 - Registered client-bundled template definitions: decide whether a separate runtime registration API is needed beyond compiling bundled documents. Keep duplicate-name rejection and avoid implicit remote/local overrides; self-contained downloaded documents need no such API.
+
+## 22. Portable component primitives (revision 16)
+
+The approved [Relo UI Components design](relo-ui-components-design.md) adds generic
+primitives to core while copied library definitions and specialized services live
+in `components/`. These are additive format-1 features; older clients reject
+unsupported tags during preflight. The copy registry declares minimum core and
+native support versions. iOS is the first Components implementation; Android
+must use the same XML and portable geometry contracts.
+
+`Theme tokens` accepts bounded colors (hex RGBA with light/dark variants), radii,
+font sizes, and finite named recipes. It hosts one subtree. Tokens inherit into
+filled slots and presentation content. Recipes expand before explicit invocation
+utilities, so user overrides retain precedence. Dictionaries cannot contain CSS,
+expressions, selectors, URLs, or executable code. Missing scoped tokens fail
+preflight. `Direction value` scopes LTR/RTL. `Grid columns` (1–32) provides equal
+tracks and measured rows. `aspect-square`, `aspect-video`, `overflow-hidden`,
+opacity, underline, and reduced-motion-aware pulse/spin extend style utilities.
+
+`Icon` retains portable named symbols and adds mutually exclusive `paths`, an
+array of SVG path strings. Geometry mode supports M/L/H/V/C/S/Q/T/A/Z, relative
+forms, bounded arc normalization, a four-number `viewBox`, stroke width, and
+closed paint/cap/join/fill-rule enums. It accepts no SVG document, resource URL,
+HTML, scripts, transforms, filters, fonts, or arbitrary attributes. Limits are
+64 paths, 16 KiB input, 2,048 normalized segments, 32 KiB canonical geometry,
+finite coordinates within ±4,096, and finite positive view-box dimensions.
+Parsing completes in core before mounting. Native rendering consumes commands,
+clips to the icon bounds, and never invokes a general SVG engine. Multiple paint
+layers are XML composition, not broader SVG capability.
+
+`Pressable` adds semantic role, selected/expanded state and selection `itemValue`.
+`Checkable` hosts one subtree and supplies boolean/mixed value, checkbox/radio/
+switch/toggle role, change and focus. `SelectionGroup` supplies controlled single/
+multiple values, item membership and keyboard coordination. `Range` supplies one
+or two ordered stepped numeric values with bounded min/max; `Meter` supplies
+numeric or indeterminate progress. Editors add placeholder, editor-only
+presentation and description while retaining native editing buffers. `Divider`
+adds orientation and decorative semantics. `Image.load` reports completion with
+`{success}`; renderer patches must not synthesize editing/change events.
+
+`Popup` hosts one retained subtree with controlled `value`, modal/anchored/edge
+mode, side, local anchor, label, description and dismissal policy. It emits
+`change {value:false}` as a request; application state owns visibility. Native
+presentation remains attachment-owned, using UIKit containment. `Gesture`
+provides long press or drag phases and local translation, never arbitrary native
+callbacks. `RichText` accepts bounded text runs with boolean emphasis/code flags
+and optional https/mailto links; it emits link intent instead of opening URLs.
+
+Template `model` forwards the controlled value before the change handler runs.
+Invocation `bind-class` joins explicit root overrides. Both use existing lexical
+scope and event boundaries; slot fills keep caller data/state, with callee theme.
+
+Revision 16 also adds bounded list/record membership (`value in list`, `key in
+record`), manual/automatic SelectionGroup activation, vertical Scroll follow-end,
+keyed anchor restoration and scroll intent events, edge-based scroll commands,
+and the three-child controlled `Split` layout (panel, handle, panel). Split uses
+percentages constrained by min/max; drag, keyboard and accessible adjustment emit
+controlled changes. Custom native containers explicitly opt into 1–64 children;
+leaf registrations remain leaves. Core owns child identity/lifecycle; UIKit
+adapters expose only the child host they lay out. OTP uses this to keep its slot
+chrome in XML while one native buffer draws characters/caret above it.
+
+Transparent `on-change="emit change with event"` template forwarding propagates
+synchronously through controlled-value boundaries. Model assignment still
+precedes explicit application handlers. This prevents older queued edits from
+patching a newer native editing buffer. Other scripts retain ordinary task,
+latest/busy, cancellation and action semantics. Failed render preparation retains the last valid graph. Script state remains
+committed, following the Android baseline; a subsequent valid assignment can
+recover the surface.
+
+
+The completed revision-16 implementations use the same contracts on Android and
+iOS. `SelectionGroup mode="focus"` coordinates roving focus without replacing
+explicit item selection; `activate {value,label}` is its activation intent.
+Grid orientation uses bounded `columns` to navigate calendar rows. Native controls
+retain minimum touch targets while XML chrome can match compact reference sizes.
+
+Common `semantics` is a closed set: none, heading, table, row, cell, columnHeader,
+rowHeader. `Column semantics="table" columns` scopes equal tracks to descendant
+Grid rows, including templates and fills. Renderers expose native table/cell and
+header relationships. `Text target` resolves a local/immediate caller ref to an
+editor label association; it does not resolve arbitrary native objects.
+`Text live` accepts off/polite/assertive for announcements without focus changes.
+
+`Popup mode="notification"` is nonmodal and passes outside touches through.
+Vertical edge surfaces accept 1–8 strictly ascending fractional `detents` in
+[0.1,1], a controlled zero-based `detent`, and `detentChange {value}`. Visibility
+and detent events remain requests; the caller owns the state. Keyboard and
+attachment lifecycle remain native presentation responsibilities.
+
+`Scroll pageExtent="viewport"` requires horizontal paging and gives each page
+exactly one viewport of width. These pages report logical indices in RTL;
+ordinary scroll-coordinate commands retain physical coordinates. Scroll intent
+includes `{offset,atEnd,content,viewport}` in logical points/dp. `Scrollbar` is a
+controlled standalone geometry primitive with `axis`, value in [0,1], positive
+`thumbFraction` <=1, and numeric change intent. XML connects it to Scroll using
+metrics and `scrollTo`; there is no cross-view native scrollbar registration.
+
+`View part` is an inert lower-case layout marker, at most 64 ASCII letters/digits/
+hyphens. Child-hosting adapters can discover up to 64 matching visible platform
+views through `nativeLayoutParts`; this exposes geometry without execution or
+arbitrary native lookup. OTP uses markers to align characters with custom XML
+slot layouts. Leaf registrations remain leaves. All renderer-created children
+still belong to the attachment and are dismantled by it.
+
+
+Revision 16 also permits bounded list concatenation with `+` (at most 1,024
+result items), charged to the expression budget. This lets XML accumulate pending
+notification dismissal IDs before an asynchronous reducer call. A local revision
+check discards stale results, so simultaneous expirations remove the combined set
+without restoring dismissed rows. This changes neither ordinary task scheduling
+nor model-before-handler semantics.
+
+Controlled `emit change` across a non-root template boundary also propagates
+synchronously after its expression is evaluated, before the emitting script
+continues. Other emissions retain the ordinary output queue. A changed model can
+remove the emitting instance, in which case its remaining work is canceled by the
+existing lifecycle rules. This prevents a completed reducer result from sitting
+in an output queue while a newer request reads the old controlled value.
+
+
+Document preparation additionally caps path icons at 16,384 normalized segments
+and 512 KiB of combined source/canonical geometry across all instances, including
+repeated cached geometry. Segment work is charged to the evaluation budget.
+Exceeding these limits retains the previous graph; caches cannot bypass the
+per-document rendering budget.

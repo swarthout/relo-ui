@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "relo-ui-components"
+version = "0.1.0"
+description = "Copy editable ReloUI XML components and Lucide icons"
+requires-python = ">=3.10"
+
+[project.scripts]
+relo-components = "relo_components.cli:main"
+
+[tool.setuptools]
+packages = ["relo_components", "relo_component_data"]
+
+[tool.setuptools.package-dir]
+relo_components = "cli/relo_components"
+relo_component_data = "."
+
+[tool.setuptools.package-data]
+relo_component_data = ["registry/*.json", "xml/**/*.xml", "themes/*.json", "licenses/*.txt"]

@@ -41,7 +41,7 @@ abstract class ScreenViewModel(
     protected val repository: DemoRepository,
     routes: Set<String> = emptySet(),
 ) : ViewModel() {
-    protected val runtime = ReloUI()
+    protected val runtime = ReloUI().also { com.relo_ui.components.ReloUIComponents.install(it) }
     private val mutableState = MutableStateFlow<ScreenState>(ScreenState.Loading)
     val state = mutableState.asStateFlow()
     private val eventChannel = Channel<ScreenEvent>(Channel.BUFFERED)

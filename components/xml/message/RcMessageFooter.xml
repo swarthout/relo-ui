@@ -1,0 +1,5 @@
+<Component name="RcMessageFooter">
+  <Row class="gap-2 items-center">
+    <Slot />
+  </Row>
+</Component>

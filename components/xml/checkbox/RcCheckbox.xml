@@ -1,0 +1,9 @@
+<Component name="RcCheckbox" props="value=false, label='', enabled=true, validationMessage=null">
+  <Checkable bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" bind-validationMessage="props.validationMessage" role="checkbox" class="disabled:opacity-50" on-change="emit change with event">
+    <Overlay class="w-4 h-4 rounded-rc-sm border border-rc-input">
+      <View if="props.value == true" class="w-4 h-4 bg-rc-primary rounded-rc-sm" />
+      <RcIconCheck show="props.value == true" class="w-4 h-4 text-rc-primary-foreground" />
+      <RcIconMinus show="props.value == null" class="w-4 h-4" />
+    </Overlay>
+  </Checkable>
+</Component>

@@ -1,0 +1,5 @@
+<Component name="RcAttachment">
+  <Column class="border border-rc-border rounded-rc-lg p-3 gap-2">
+    <Slot />
+  </Column>
+</Component>

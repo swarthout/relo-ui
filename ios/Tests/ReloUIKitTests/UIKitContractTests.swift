@@ -3,6 +3,9 @@ import XCTest
 
 #if canImport(UIKit)
 import UIKit
+#if canImport(ReloUIComponents)
+import ReloUIComponents
+#endif
 #endif
 
 final class UIKitContractTests: XCTestCase {
@@ -98,6 +101,111 @@ final class UIKitContractTests: XCTestCase {
         for pressable in pressables { XCTAssertEqual(pressable.backgroundColor, surface); XCTAssertGreaterThanOrEqual(pressable.frame.height, 48) }
         controller.detach(); session.close()
     }
+
+    @MainActor func testSecureGeometryPatchesStableIcon() throws {
+        let source = #"<Icon if="data.visible" bind-paths="data.paths" class="w-6 h-6"/>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source, data: ["visible": .bool(true), "paths": .array([.string("M0 0L24 24")])]))
+        let controller = RemoteViewController(session: session); controller.loadViewIfNeeded()
+        XCTAssertEqual(descendants(controller.view).compactMap { $0 as? PathIconView }.count, 1)
+        let old = session.graph.id
+        try session.updateData(["visible": .bool(true), "paths": .array([.string("M24 0L0 24")])])
+        XCTAssertEqual(old, session.graph.id)
+        XCTAssertEqual(descendants(controller.view).compactMap { $0 as? PathIconView }.first?.geometry, try IconGeometry.parse(["M24 0L0 24"]))
+        controller.detach(); session.close()
+    }
+
+    @MainActor func testPopupRetainsEditorAndReturnsFocusThroughTemplateAnchor() throws {
+        let source = #"<UI><Component name="Action"><Pressable label="Open"><Text text="Open"/></Pressable></Component><Component name="Surface" props="value, anchor"><Popup mode="anchored" bind-anchor="props.anchor" bind-value="props.value"><TextField value="draft" label="Draft"/></Popup></Component><Column><Action ref="anchor"/><Surface bind-value="data.open" anchor="anchor"/></Column></UI>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source, data: ["open": .bool(false)]))
+        let controller = RemoteViewController(session: session); controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
+        try session.updateData(["open": .bool(true)])
+        controller.view.layoutIfNeeded()
+        let editor = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UITextField }.first)
+        XCTAssertEqual(controller.children.count, 1)
+        try session.updateData(["open": .bool(false)])
+        XCTAssertTrue(controller.children.isEmpty)
+        try session.updateData(["open": .bool(true)])
+        let reopened = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UITextField }.first)
+        XCTAssertTrue(editor === reopened)
+        controller.detach(); session.close(); XCTAssertTrue(controller.children.isEmpty)
+    }
+
+    @MainActor func testSplitAndRangeExposeControlledAdjustment() async throws {
+        let source = #"<Column state="{size:50}"><Split model="size" label="Panel size" class="h-40"><Text text="First"/><Column/><Text text="Second"/></Split><Range label="Range" bind-value="[20,80]"/></Column>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session); controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 400, height: 400); controller.view.layoutIfNeeded()
+        let handle = try XCTUnwrap(descendants(controller.view).first { $0.accessibilityLabel == "Panel size" })
+        XCTAssertTrue(handle.accessibilityTraits.contains(.adjustable)); handle.accessibilityIncrement()
+        XCTAssertEqual(session.graph.children.first?.props["value"], .number(51))
+        let range = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? RangeControl }.first)
+        range.layoutIfNeeded(); XCTAssertEqual(range.first.frame, range.second.frame)
+        XCTAssertEqual(range.sizeThatFits(CGSize(width: 300, height: 100)).height, 44)
+        controller.detach(); session.close()
+    }
+
+    @MainActor func testRadioSelectionPropagatesToXMLIndicatorAndGroupOrientation() throws {
+        let source = #"<Column state="{choice:'a'}"><SelectionGroup model="choice" orientation="horizontal"><Pressable itemValue="a" role="radio" label="Alpha"><View class="w-2 h-2 opacity-0 selected:opacity-100"/></Pressable><Pressable itemValue="b" role="radio" label="Beta"><View class="w-2 h-2 opacity-0 selected:opacity-100"/></Pressable></SelectionGroup></Column>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session); controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 400, height: 200); controller.view.layoutIfNeeded()
+        let alpha = try XCTUnwrap(descendants(controller.view).first { $0.accessibilityLabel == "Alpha" })
+        let beta = try XCTUnwrap(descendants(controller.view).first { $0.accessibilityLabel == "Beta" })
+        XCTAssertTrue(alpha.accessibilityTraits.contains(.selected)); XCTAssertFalse(beta.accessibilityTraits.contains(.selected))
+        XCTAssertEqual(alpha.frame.minY, beta.frame.minY, accuracy: 1)
+        XCTAssertTrue(beta.accessibilityActivate())
+        XCTAssertEqual(session.graph.children[0].props["value"], .string("b"))
+        XCTAssertFalse(alpha.accessibilityTraits.contains(.selected)); XCTAssertTrue(beta.accessibilityTraits.contains(.selected))
+        XCTAssertEqual(beta.subviews.last?.alpha, 1)
+        controller.detach(); session.close()
+    }
+
+    @MainActor func testTableTracksLabelReferencesAndViewportPages() throws {
+        let source = #"<Column class="fill"><Column semantics="table" columns="3" class="w-full"><Grid semantics="row"><Text semantics="columnHeader" text="Name"/><Text semantics="columnHeader" text="Email"/><Text semantics="columnHeader" text="Role"/></Grid><Grid semantics="row"><Text semantics="rowHeader" text="Ada"/><Text semantics="cell" text="ada@example.com"/><Text semantics="cell" text="Admin"/></Grid></Column><Text text="Account name" target="editor"/><TextField ref="editor" value="Ada" presentation="editor"/><Scroll axis="horizontal" paging="true" pageExtent="viewport" page="1" class="h-32"><Row><Column label="Page one" class="h-32"><Text text="One"/></Column><Column label="Page two" class="h-32"><Text text="Two"/></Column></Row></Scroll></Column>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session); controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 600); controller.view.layoutIfNeeded()
+        let table = try XCTUnwrap(descendants(controller.view).first { $0.accessibilityContainerType == .dataTable } as? UIAccessibilityContainerDataTable)
+        XCTAssertEqual(table.accessibilityRowCount(), 2); XCTAssertEqual(table.accessibilityColumnCount(), 3)
+        let cell = try XCTUnwrap(table.accessibilityDataTableCellElement(forRow: 1, column: 2))
+        XCTAssertEqual(cell.accessibilityColumnRange().location, 2)
+        XCTAssertEqual(table.accessibilityHeaderElements?(forColumn: 2)?.count, 1)
+        let editor = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UITextField }.first)
+        XCTAssertEqual(editor.accessibilityLabel, "Account name")
+        let scroll = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UIScrollView }.first)
+        XCTAssertEqual(scroll.contentSize.width, scroll.bounds.width * 2, accuracy: 1)
+        XCTAssertEqual(scroll.contentOffset.x, scroll.bounds.width, accuracy: 1)
+        controller.detach(); session.close()
+    }
+
+    @MainActor func testScrollbarAndRichTextFallbackAreControlled() throws {
+        let session = try ReloRuntime().session(document: RemoteDocument(source: #"<Column state="{position:0.5}"><Scrollbar model="position" thumbFraction="0.25" label="Position" class="w-11 h-40"/><RichText text="Plain message" bind-runs="[]"/></Column>"#))
+        let controller = RemoteViewController(session: session); controller.loadViewIfNeeded()
+        let control = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? ScrollbarView }.first)
+        control.accessibilityIncrement(); XCTAssertEqual(session.graph.children[0].props["value"]?.number ?? 0, 0.55, accuracy: 0.001)
+        XCTAssertEqual(descendants(controller.view).compactMap { $0 as? RichTextView }.first?.text, "Plain message")
+        controller.detach(); session.close()
+    }
+
+    #if canImport(ReloUIComponents)
+    @MainActor func testOTPUsesOneNativeBufferAndTimerExpiresOnlyOnce() async throws {
+        let runtime = ViewRuntime(); ReloUIComponents.install(into: runtime)
+        let source = #"<Column state="{code:''}"><RcNativeOTP model="code" label="Code" bind-length="4"><Row><View part="otp-slot" class="w-8 h-8"/><View part="otp-slot" class="w-8 h-8"/><View part="otp-slot" class="w-8 h-8"/><View part="otp-slot" class="w-8 h-8"/></Row></RcNativeOTP><RcNativeTimer bind-value="true" bind-duration="100" bind-paused="data.paused" on-change="emit expired"/></Column>"#
+        let session = try runtime.session(document: RemoteDocument(source: source, data: ["paused": .bool(true)]))
+        var expirations = 0; session.onEvent = { name, _ in if name == "expired" { expirations += 1 } }
+        let controller = RemoteViewController(session: session); controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 400, height: 200); controller.view.layoutIfNeeded()
+        let buffer = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UITextField }.first)
+        XCTAssertEqual(descendants(controller.view).compactMap { $0 as? UITextField }.count, 1)
+        XCTAssertEqual(buffer.textContentType, .oneTimeCode)
+        XCTAssertEqual(nativeLayoutParts(in: controller.view, named: "otp-slot").count, 4)
+        XCTAssertEqual(buffer.delegate?.textField?(buffer, shouldChangeCharactersIn: NSRange(location: 0, length: 0), replacementString: "12-34"), false)
+        XCTAssertEqual(buffer.text, "1234"); XCTAssertEqual(session.graph.children[0].props["value"], .string("1234"))
+        try await Task.sleep(for: .milliseconds(150)); XCTAssertEqual(expirations, 0)
+        try session.updateData(["paused": .bool(false)])
+        try await Task.sleep(for: .milliseconds(200)); XCTAssertEqual(expirations, 1)
+        try session.updateData(["paused": .bool(false)])
+        try await Task.sleep(for: .milliseconds(150)); XCTAssertEqual(expirations, 1)
+        controller.detach(); session.close()
+    }
+
+    #endif
 
     @MainActor private func descendants(_ root: UIView) -> [UIView] {
         [root] + root.subviews.flatMap(descendants)

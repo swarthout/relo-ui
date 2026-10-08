@@ -1,0 +1,3 @@
+<Component name="RcTypographyInlineCode" props="text=''">
+  <Text bind-text="props.text" class="font-rc-code bg-rc-muted rounded-rc-sm px-1" />
+</Component>

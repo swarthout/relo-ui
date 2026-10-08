@@ -5,6 +5,11 @@ import android.os.Build
 import android.os.Looper
 import android.text.Editable
 import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ClickableSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.text.TextWatcher
 import android.view.*
 import android.view.inputmethod.*
@@ -118,6 +123,8 @@ private data class EditingSnapshot(val text: String, val start: Int, val end: In
 
 private val snapshots = WeakHashMap<RemoteSession, MutableMap<String, EditingSnapshot>>()
 
+// Framework widget: the renderer also supports hosts without an AppCompat theme.
+@android.annotation.SuppressLint("AppCompatCustomView")
 private class ReloInput(context: Context, val multiline: Boolean) :
     EditText(context), StatefulStyle {
     override var refreshStyle: (() -> Unit)? = null
@@ -221,8 +228,14 @@ private class Renderer(
 ) {
     private val entries = linkedMapOf<String, Entry>()
     private var retained = emptySet<String>()
+    private var tableInfo = emptyMap<String, Triple<Int,Int,Boolean>>()
+    private var tableSizes = emptyMap<String,Pair<Int,Int>>()
 
     fun render(node: RenderNode) {
+        val cells=linkedMapOf<String,Triple<Int,Int,Boolean>>();val sizes=linkedMapOf<String,Pair<Int,Int>>()
+        fun elements(n:RenderNode,semantics:Set<String>):List<RenderNode> = if(n.props.string("semantics") in semantics)listOf(n)else n.children.flatMap {elements(it,semantics)}
+        fun tables(n:RenderNode){if(n.props.string("semantics")=="table"){val rows=n.children.flatMap {elements(it,setOf("row"))};rows.forEachIndexed {row, r->r.children.flatMap {elements(it,setOf("cell","columnHeader","rowHeader"))}.forEachIndexed {column,c->cells[c.id]=Triple(row,column,c.props.string("semantics")!="cell")}};sizes[n.id]=rows.size to n.props.number("columns",3.0).toInt()};n.children.forEach(::tables)}
+        tables(node);tableInfo=cells;tableSizes=sizes
         val used = mutableSetOf<String>()
         val view = build(node, used)
         if (root.childCount != 1 || root.getChildAt(0) !== view) {
@@ -236,6 +249,7 @@ private class Renderer(
         }
         entries.keys.filter { it !in used }.toList().forEach { dispose(it) }
         retained = used
+        for(entry in entries.values){val target=entry.node?.labelTarget?.let {shared[it]?.view};if(target!=null){val editor=(target as? InputBox)?.input?:target;entry.view.labelFor=editor.id;entry.view.setOnClickListener {editor.requestFocus();(editor.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(editor,InputMethodManager.SHOW_IMPLICIT)}}}
         root.requestLayout()
     }
 
@@ -243,7 +257,16 @@ private class Renderer(
         if (!session.isClosed) session.dispatch(id, name, payload)
     }
 
-    private fun build(node: RenderNode, used: MutableSet<String>): View {
+    private fun motion(entry: Entry, node: RenderNode, visible: Boolean) {
+        val tokens=node.classes.split(Regex("\\s+"));val kind=if("animate-spin" in tokens)"spin"else if("animate-pulse" in tokens)"pulse"else ""
+        val enabled=if(Build.VERSION.SDK_INT>=26)android.animation.ValueAnimator.areAnimatorsEnabled()else android.provider.Settings.Global.getFloat(root.context.contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0
+        if(kind.isEmpty()||!visible||!enabled){entry.motion?.cancel();entry.motion?.removeAllUpdateListeners();entry.motion=null;entry.motionKind="";entry.view.rotation=0f;return}
+        if(entry.motionKind!=kind||entry.motionBase!=entry.view.alpha){entry.motion?.cancel();entry.motion?.removeAllUpdateListeners();entry.motionKind=kind;entry.motionBase=entry.view.alpha
+            val animator=android.animation.ValueAnimator.ofFloat(0f,1f);animator.duration=if(kind=="spin")1000 else 2000;animator.repeatCount=android.animation.ValueAnimator.INFINITE;animator.interpolator=android.view.animation.LinearInterpolator();val base=entry.motionBase;animator.addUpdateListener {val fraction=it.animatedValue as Float;if(kind=="spin")entry.view.rotation=fraction*360 else entry.view.alpha=base*(.75f+.25f*kotlin.math.cos(fraction*2*kotlin.math.PI).toFloat())};entry.motion=animator;animator.start()
+        }
+        if(!images.started)entry.motion?.pause()else entry.motion?.resume()
+    }
+    private fun build(node: RenderNode, used: MutableSet<String>, selection: RenderNode? = null, inherited: String = "", visible: Boolean = true, parentSelected: Boolean = false): View {
         used += node.id
         val entry =
             entries[node.id]
@@ -252,40 +275,53 @@ private class Renderer(
                     shared[node.id] = it
                 }
         val view = entry.view
+        entry.selectionID=selection?.id
         val enabled = node.props["enabled"]?.jsonPrimitive?.boolean ?: true
+        val scopedTheme=theme().merging(view.context,node.theme)
+        val selected=if(node.props.containsKey("itemValue")&&selection!=null)if(selection.props.string("mode")=="focus")node.props.flag("selected") else if(selection.props.string("mode")=="multiple")(selection.props["value"] as? JsonArray)?.contains(node.props["itemValue"])==true else selection.props["value"]==node.props["itemValue"] else node.props.flag("selected")||node.type=="Checkable"&&node.props.flag("value")||parentSelected
+        view.isSelected=selected
+        entry.native?.setVisible(visible&&node.shown&&images.started)
+        (view as? FollowScrollView)?.capture()
         view.isEnabled = enabled
         if (!node.shown && view.visibility != View.GONE) {
             view.clearFocus()
             (view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
                 .hideSoftInputFromWindow(view.windowToken, 0)
         }
+        view.setTag(R.id.relo_layout_part,node.props["part"]?.jsonPrimitive?.content)
         view.visibility = if (node.shown) View.VISIBLE else View.GONE
         view.importantForAccessibility =
             if (node.shown) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
             else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        applyStyle(view, node, theme())
+        applyStyle(view, node.copy(classes = inherited + " " + node.classes), scopedTheme)
+        motion(entry,node,visible&&node.shown)
         val label = node.props["label"]?.jsonPrimitive?.content
         val hint = node.props["accessibilityHint"]?.jsonPrimitive?.content
         if (
-            (label != null || hint != null || entry.native == null) &&
+            (label != null || hint != null || entry.native == null &&
                 (view !is ViewGroup ||
-                    node.type !in setOf("View", "Row", "Column", "Overlay", "Scroll", "List"))
+                    node.type !in setOf("View", "Row", "Column", "Overlay", "Scroll", "List")))
         )
             view.contentDescription = listOfNotNull(label, hint).joinToString(". ").ifEmpty { null }
         when (node.type) {
             "Scroll" -> {
+                if(view is FollowScrollView){view.follow=node.props.string("follow")=="end";view.onScroll={offset,end,content,viewport->emit(node.id,"scroll",buildJsonObject {put("offset",offset);put("atEnd",end);put("content",content);put("viewport",viewport)})}}
+                view.isVerticalScrollBarEnabled=node.props.flag("indicators",true);view.isHorizontalScrollBarEnabled=node.props.flag("indicators",true)
                 if (view is PagedHorizontalScrollView) {
+                    view.onScroll={offset,end,content,viewport->emit(node.id,"scroll",buildJsonObject {put("offset",offset);put("atEnd",end);put("content",content);put("viewport",viewport)})}
                     view.onPageChange = { index, count ->
                         emit(node.id, "pageChange", buildJsonObject {
                             put("index", index)
                             put("count", count)
                         })
                     }
+                    view.viewportPages=node.props.string("pageExtent")=="viewport"
                     view.paging = node.props["paging"]?.jsonPrimitive?.boolean == true
                     view.boundPage = node.props["page"]?.jsonPrimitive?.int
                 }
             }
             "Text" -> {
+                view.accessibilityLiveRegion=when(node.props.string("live")){"polite"->View.ACCESSIBILITY_LIVE_REGION_POLITE;"assertive"->View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE;else->View.ACCESSIBILITY_LIVE_REGION_NONE}
                 val text = view as TextView
                 val value = node.props.getValue("text").jsonPrimitive.content
                 if (text.text.toString() != value) text.text = value
@@ -298,23 +334,41 @@ private class Renderer(
                 button.minHeight = button.dp(48f)
                 button.setOnClickListener { emit(node.id, "press", JsonObject(emptyMap())) }
             }
-            "Pressable" -> {
+            "Pressable", "Checkable" -> {
                 view.minimumWidth = view.dp(48f)
                 view.minimumHeight = view.dp(48f)
                 view.isClickable = enabled
-                view.isFocusable = enabled
+                fun options(n:RenderNode):List<RenderNode> = (if(n.props.containsKey("itemValue")&&n.props.flag("enabled",true)&&n.shown)listOf(n)else emptyList())+n.children.flatMap(::options)
+                val focused=selection?.let {group->shared.values.firstOrNull {it.selectionID==group.id&&it.view.isFocused}?.node?.id}
+                val preferred=focused?:selection?.let {group->val choices=options(group);choices.firstOrNull {it.props["itemValue"]==group.props["value"]}?.id?:choices.firstOrNull()?.id}
+                view.isFocusable = enabled && (selection==null||preferred==node.id)
+                view.isFocusableInTouchMode=view.isFocusable
                 (view as ViewGroup).descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
                 view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                view.setOnClickListener { emit(node.id, "press", JsonObject(emptyMap())) }
+                view.setOnClickListener {
+                    if(node.type=="Checkable") emit(node.id,"change",buildJsonObject {put("value",!node.props.flag("value"))})
+                    else {emit(node.id,"press",JsonObject(emptyMap()));if(selection!=null&&node.props.containsKey("itemValue")){val value=node.props.getValue("itemValue");if(selection.props.string("mode")=="focus"){emit(selection.id,"activate",buildJsonObject {put("value",value);put("label",node.props["label"]?:JsonPrimitive(""))});return@setOnClickListener};val next=if(selection.props.string("mode")=="multiple"){val values=(selection.props["value"] as? JsonArray)?.toMutableList()?:mutableListOf();if(value in values)values.remove(value)else values.add(value);JsonArray(values)}else value;emit(selection.id,"change",buildJsonObject {put("value",next)})}}
+                }
+                view.setOnKeyListener { _,key,event ->
+                    if(event.action!=KeyEvent.ACTION_DOWN||selection==null)false else {
+                        fun members(n:RenderNode):List<RenderNode> = if(n!==selection&&n.type=="SelectionGroup")emptyList()else (if((n.props.containsKey("itemValue")||selection.props.string("mode")=="focus"&&n.type=="Checkable")&&n.props.flag("enabled",true)&&n.shown)listOf(n)else emptyList())+n.children.flatMap(::members)
+                        val rows=members(selection);val index=rows.indexOfFirst {it.id==node.id};val grid=selection.props.string("orientation")=="grid";val horizontal=selection.props.string("orientation","horizontal")=="horizontal"||grid;val rtl=view.layoutDirection==View.LAYOUT_DIRECTION_RTL
+                        val direction=when(key){KeyEvent.KEYCODE_DPAD_RIGHT->if(horizontal)if(rtl)-1 else 1 else 0;KeyEvent.KEYCODE_DPAD_LEFT->if(horizontal)if(rtl)1 else -1 else 0;KeyEvent.KEYCODE_DPAD_DOWN->if(grid)selection.props.number("columns",1.0).toInt()else if(!horizontal)1 else 0;KeyEvent.KEYCODE_DPAD_UP->if(grid)-selection.props.number("columns",1.0).toInt()else if(!horizontal)-1 else 0;else->0}
+                        val destination=when{rows.isEmpty()->null;key==KeyEvent.KEYCODE_MOVE_HOME->rows.first();key==KeyEvent.KEYCODE_MOVE_END->rows.last();direction!=0&&index>=0->rows[(index+direction+rows.size)%rows.size];event.unicodeChar>32->{val character=event.unicodeChar.toChar().toString();(rows.drop(index+1)+rows.take(index+1)).firstOrNull {it.props.string("label").startsWith(character,true)}};else->null}
+                        if(destination==null)false else {shared.values.filter {it.selectionID==selection.id}.forEach {it.view.isFocusable=it.node?.id==destination.id;it.view.isFocusableInTouchMode=it.view.isFocusable};shared[destination.id]?.view?.requestFocus();if(selection.props.string("activation","automatic")=="automatic"&&selection.props.string("mode")!="focus")emit(selection.id,"change",buildJsonObject {put("value",destination.props.getValue("itemValue"))});true}
+                    }
+                }
                 view.contentDescription = label
             }
             "Icon" -> {
+                if(view is PathIconView) { view.update(node); view.contentDescription=label; view.importantForAccessibility=if(label.isNullOrBlank())View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_YES } else {
                 val icon = view as TextView
                 icon.text = mapOf("search" to "⌕", "heart" to "♡", "heart.fill" to "♥", "suitcase" to "▣", "ski" to "⛷", "gift" to "▣", "tag" to "◆", "news" to "▤", "shield" to "⬟", "bell" to "♟", "menu" to "☰", "back" to "‹", "more" to "•••", "check" to "✓", "star" to "★", "circle" to "●", "person" to "●")[node.props.getValue("name").jsonPrimitive.content] ?: "?"
                 icon.textSize = 20f
                 icon.gravity = android.view.Gravity.CENTER
                 icon.contentDescription = label
                 icon.importantForAccessibility = if (label.isNullOrBlank()) View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                }
             }
             "Toggle" -> {
                 val toggle = view as Switch
@@ -331,11 +385,12 @@ private class Renderer(
                 val box = view as InputBox
                 val input = box.input
                 box.label.text = label ?: ""
-                box.label.visibility = if (label == null) View.GONE else View.VISIBLE
+                box.label.visibility = if (label.isNullOrEmpty() || node.props.string("presentation")=="editor") View.GONE else View.VISIBLE
                 box.contentDescription = null
                 input.contentDescription =
                     listOfNotNull(label, hint).joinToString(". ").ifEmpty { null }
                 input.isEnabled = enabled
+                input.hint=node.props.string("placeholder")
                 val secure = node.props["secure"]?.jsonPrimitive?.boolean ?: false
                 val keyboard = node.props["keyboard"]?.jsonPrimitive?.content ?: "default"
                 val inputType =
@@ -349,7 +404,7 @@ private class Renderer(
                         else -> InputType.TYPE_CLASS_TEXT
                     } or
                         (if (node.type == "TextArea") InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0) or
-                        (if (secure) InputType.TYPE_TEXT_VARIATION_PASSWORD else 0)
+                        (if (secure) InputType.TYPE_TEXT_VARIATION_PASSWORD else 0) or (if(!node.props.flag("autocorrect",true))InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS else 0)
                 if (input.inputType != inputType) input.inputType = inputType
                 if (Build.VERSION.SDK_INT >= 26) {
                     val content = node.props["contentType"]?.jsonPrimitive?.content ?: "none"
@@ -408,14 +463,23 @@ private class Renderer(
                             true
                         } else false
                     }
-                applyStyle(box.label, node.copy(classes = "font-caption text-secondary"), theme())
-                applyStyle(input, node, theme())
+                applyStyle(box.label, node.copy(classes = "font-caption text-secondary"), scopedTheme)
+                applyStyle(input, node.copy(classes=inherited + " " + node.classes), scopedTheme)
             }
+            "Scrollbar" -> { (view as ScrollbarView).update(node.props);view.color=scopedTheme.color(view.context,"rc-border");view.change={value->emit(node.id,"change",buildJsonObject {put("value",value)})} }
+            "Range" -> { (view as RangeView).update(node.props);view.change={value->emit(node.id,"change",buildJsonObject {put("value",value)})} }
+            "Meter" -> { val meter=view as ProgressBar;meter.isIndeterminate=node.props["value"]==null||node.props["value"]==JsonNull;meter.max=10000;if(!meter.isIndeterminate)meter.progress=((node.props.number("value")-node.props.number("min"))/(node.props.number("max",100.0)-node.props.number("min"))*10000).toInt();meter.progressTintList=android.content.res.ColorStateList.valueOf(scopedTheme.color(view.context,"rc-primary")) }
+            "Grid" -> { (view as EqualGrid).columns=node.props.number("columns",1.0).toInt();view.gap=view.dp(node.props.number("gap",LayoutStyle.parse(node.classes).gapX.toDouble()).toFloat()) }
+            "Split" -> { (view as SplitView).props=node.props;view.change={value->emit(node.id,"change",buildJsonObject {put("value",value)})} }
+            "Popup" -> { (view as PopupHost).requestDetent={index->emit(node.id,"detentChange",buildJsonObject {put("value",index)})};view.anchor=node.presentationAnchor?.let {shared[it]?.view};view.requestClose={emit(node.id,"change",buildJsonObject {put("value",false)})};view.update(node.props) }
+            "Direction" -> {view.layoutDirection=if(node.props.string("value")=="rtl")View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR}
+            "Gesture" -> { (view as GestureView).update(node.props);view.gesture={phase,x,y->emit(node.id,"gesture",buildJsonObject {put("phase",phase);put("x",x);put("y",y)})} }
+            "RichText" -> {val text=view as TextView;val builder=SpannableStringBuilder();val runs=(node.props["runs"] as? JsonArray)?.takeIf {it.isNotEmpty()}?:JsonArray(listOf(buildJsonObject {put("text",node.props["text"]?:JsonPrimitive(""))}));for(run in runs){val record=run.jsonObject;val start=builder.length;builder.append(record.string("text"));val end=builder.length;if(record.flag("bold")||record.flag("italic"))builder.setSpan(StyleSpan(if(record.flag("bold"))android.graphics.Typeface.BOLD else android.graphics.Typeface.ITALIC),start,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);if(record.flag("code"))builder.setSpan(TypefaceSpan("monospace"),start,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);record["url"]?.let {url->builder.setSpan(object:ClickableSpan(){override fun onClick(widget:View){emit(node.id,"link",buildJsonObject {put("url",url)})}},start,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)}};text.text=builder;text.movementMethod=android.text.method.LinkMovementMethod.getInstance()}
             "Progress" -> {
                 view.contentDescription = label ?: "Loading"
             }
             "Divider" -> {
-                view.setBackgroundColor(theme().color(view.context, "separator"))
+                if(node.classes.split(Regex("\\s+")).none {it.startsWith("bg-")})view.setBackgroundColor(scopedTheme.color(view.context, "separator"))
                 view.minimumHeight = view.dp(1f)
             }
             "Image" -> {
@@ -428,7 +492,9 @@ private class Renderer(
                 image.importantForAccessibility =
                     if (label.isNullOrBlank()) View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     else View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                (image as RemoteImageView).bind(
+                (image as RemoteImageView).drawPlaceholder=node.props.string("placeholder")!="none"
+                image.onLoad={success->emit(node.id,"load",buildJsonObject {put("success",success)})}
+                image.bind(
                     node.props.getValue("source").jsonPrimitive.content,
                     images.loader,
                     images.started,
@@ -437,16 +503,12 @@ private class Renderer(
             "List" -> {
                 (entry.list!!).update(node.children)
             }
-            else ->
-                if (
-                    entry.native != null &&
-                        (entry.node?.props != node.props || entry.node?.decoded != node.decoded)
-                )
-                    entry.native.update(node.decoded!!)
+            else -> Unit
         }
-        if (node.type in setOf("View", "Row", "Column", "Overlay", "Scroll", "Pressable")) {
-            val group = view as ViewGroup
-            val children = node.children.map { build(it, used) }
+        if (node.type in setOf("View", "Row", "Column", "Overlay", "Scroll", "Pressable", "Theme", "Direction", "Grid", "Popup", "Checkable", "SelectionGroup", "Gesture", "Split") || entry.native is NativeContainerViewAdapter<*>) {
+            val group = (entry.native as? NativeContainerViewAdapter<*>)?.childContainer ?: (view as? PopupHost)?.childrenHost ?: view as ViewGroup
+            val inheritedStyle=(inherited+" "+node.classes).split(Regex("\\s+")).filter {it.startsWith("text-")||it.startsWith("font-")}.joinToString(" ")
+            val children = node.children.map { build(it, used, if(node.type=="SelectionGroup")node else selection,inheritedStyle,visible&&node.shown&&(node.type!="Popup"||node.props.flag("value")),selected) }
             for (index in group.childCount - 1 downTo 0) if (group.getChildAt(index) !in children)
                 group.removeViewAt(index)
             children.forEachIndexed { index, child ->
@@ -460,6 +522,7 @@ private class Renderer(
                             FlexViewGroup.Params(LayoutStyle.parse(childNode.classes))
                         is ScrollView -> FrameLayout.LayoutParams(-1, -2)
                         is HorizontalScrollView -> FrameLayout.LayoutParams(-2, -1)
+                        is EqualGrid, is SplitView -> ViewGroup.LayoutParams(-1,-2)
                         else ->
                             FrameLayout.LayoutParams(
                                 if (fill || flex) -1 else if (node.type == "Overlay") -2 else -1,
@@ -477,8 +540,13 @@ private class Renderer(
                     child.layoutParams = lp
                 }
             }
-            if (group is FlexViewGroup) group.style = LayoutStyle.parse(node.classes)
+            if (group is FlexViewGroup) group.style = LayoutStyle.parse(node.classes).also {if(node.type=="SelectionGroup")it.horizontal=node.props.string("orientation","horizontal")=="horizontal"}
         }
+        if(entry.native!=null&&(entry.node?.props!=node.props||entry.node?.decoded!=node.decoded))entry.native.update(node.decoded!!)
+        val position=tableInfo[node.id];val table=tableSizes[node.id];val semantics=node.props.string("semantics");val control=node.type in setOf("Pressable","Checkable")
+        if(position!=null||table!=null||semantics=="heading"||control) {
+            view.accessibilityDelegate=object:View.AccessibilityDelegate(){override fun onInitializeAccessibilityNodeInfo(host:View,info:android.view.accessibility.AccessibilityNodeInfo){super.onInitializeAccessibilityNodeInfo(host,info);if(control){info.className=if(node.type=="Checkable"||node.props.string("role")=="radio")"android.widget.CompoundButton"else"android.widget.Button";info.isCheckable=node.type=="Checkable"||node.props.string("role")=="radio";info.isChecked=selected;info.isSelected=selected};if(table!=null)info.collectionInfo=android.view.accessibility.AccessibilityNodeInfo.CollectionInfo.obtain(table.first,table.second,false);if(position!=null)info.collectionItemInfo=android.view.accessibility.AccessibilityNodeInfo.CollectionItemInfo.obtain(position.first,1,position.second,1,position.third);if(Build.VERSION.SDK_INT>=28&&semantics in setOf("heading","columnHeader","rowHeader"))info.isHeading=true}}
+        } else view.accessibilityDelegate=null
         entry.node = node
         return view
     }
@@ -490,15 +558,24 @@ private class Renderer(
         val view =
             native?.view
                 ?: when (node.type) {
-                    "Column" -> FlexViewGroup(context, false)
+                    "Column", "SelectionGroup" -> FlexViewGroup(context, node.props.string("orientation")=="horizontal")
                     "Row" -> FlexViewGroup(context, true)
                     "View",
                     "Overlay",
-                    "Pressable" -> FrameLayout(context)
+                    "Pressable", "Checkable" -> StyledControlFrame(context)
+                    "Theme", "Direction" -> FrameLayout(context)
+                    "Gesture" -> GestureView(context)
+                    "Grid" -> EqualGrid(context)
+                    "Split" -> SplitView(context)
+                    "Popup" -> PopupHost(context)
+                    "Scrollbar" -> ScrollbarView(context)
+                    "Range" -> RangeView(context)
+                    "Meter" -> ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal)
+                    "RichText" -> TextView(context)
                     "Scroll" ->
                         if (node.props["axis"]?.jsonPrimitive?.content == "horizontal")
                             PagedHorizontalScrollView(context)
-                        else ScrollView(context)
+                        else FollowScrollView(context)
                     "Text" -> TextView(context)
                     "Button" -> StyledButton(context)
                     "Toggle" -> StyledSwitch(context)
@@ -507,7 +584,7 @@ private class Renderer(
                     "Progress" -> ProgressBar(context).apply { isIndeterminate = true }
                     "Divider" -> View(context)
                     "Image" -> RemoteImageView(context)
-                    "Icon" -> TextView(context)
+                    "Icon" -> if(node.props.containsKey("paths"))PathIconView(context)else TextView(context)
                     "List" ->
                         RecyclerView(context).apply {
                             layoutManager = LinearLayoutManager(context)
@@ -516,6 +593,7 @@ private class Renderer(
                     else ->
                         throw ReloError("invalidArguments", "Missing View adapter: ${node.type}")
                 }
+        if(view.id==View.NO_ID)view.id=View.generateViewId()
         return Entry(view, native, factory).also {
             if (view is RecyclerView) {
                 it.list = Rows(view, session, theme, images, shared)
@@ -539,17 +617,19 @@ private class Renderer(
                     )
             }
         }
+        (e.view as? PopupHost)?.release()
         (e.view as? RemoteImageView)?.release()
         (e.view as? PagedHorizontalScrollView)?.release()
         e.list?.release()
         e.native?.release()
+        e.motion?.cancel();e.motion?.removeAllUpdateListeners();e.motion=null
         if (e.view is InputBox) e.view.input.onCommitted = null
         (e.view.parent as? ViewGroup)?.removeView(e.view)
         if (shared[id] === e) shared.remove(id)
     }
 
     fun refreshImages() {
-        shared.values.forEach { (it.view as? RemoteImageView)?.setStarted(images.started) }
+        shared.values.forEach { (it.view as? RemoteImageView)?.setStarted(images.started);it.native?.setVisible(images.started&&it.view.isShown);if(images.started)it.motion?.resume()else it.motion?.pause() }
     }
 
     fun release() {
@@ -580,7 +660,7 @@ private class Renderer(
                 val args =
                     payload as? JsonObject
                         ?: throw ReloError("invalidArguments", "Expected scroll coordinates")
-                if (args.keys.any { it !in setOf("x", "y") })
+                if (args.keys.any { it !in setOf("x", "y", "edge") })
                     throw ReloError("invalidArguments", "Unknown scroll argument")
                 fun coordinate(n: String): Int {
                     val v = args[n]?.jsonPrimitive?.double ?: 0.0
@@ -588,7 +668,8 @@ private class Renderer(
                         throw ReloError("invalidArguments", "Invalid scroll coordinate")
                     return view.dp(v.toFloat())
                 }
-                if (view is PagedHorizontalScrollView && view.paging)
+                if(args["edge"]!=null){if(args.string("edge") !in setOf("start","end"))throw ReloError("invalidArguments","Unknown scroll edge");if(view is ScrollView)view.scrollTo(0,if(args.string("edge")=="end")maxOf(0,(view.getChildAt(0)?.height?:0)-view.height)else 0)else if(view is HorizontalScrollView)view.scrollTo(if(args.string("edge")=="end")maxOf(0,(view.getChildAt(0)?.width?:0)-view.width)else 0,0)}
+                else if (view is PagedHorizontalScrollView && view.paging)
                     view.scrollToPageNear(coordinate("x"))
                 else view.scrollTo(coordinate("x"), coordinate("y"))
             }
@@ -604,6 +685,10 @@ private class Entry(
     val factory: ViewFactory?,
 ) {
     var node: RenderNode? = null
+    var selectionID: String? = null
+    var motion: android.animation.ValueAnimator? = null
+    var motionKind=""
+    var motionBase=1f
     var list: Rows? = null
 }
 

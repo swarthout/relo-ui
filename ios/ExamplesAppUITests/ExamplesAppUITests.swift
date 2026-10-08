@@ -1,6 +1,17 @@
 import XCTest
 
 @MainActor final class ExamplesAppUITests: XCTestCase {
+    func testComponentsControlsEditAndPresent() {
+        let app = XCUIApplication(); app.launchArguments = ["--screen", "components-controls"]; app.launch()
+        XCTAssertTrue(app.staticTexts["Create an account"].waitForExistence(timeout: 8))
+        let input = app.textFields["Name"]; XCTAssertTrue(input.exists); input.tap(); input.typeText("Ada\n")
+        let proceed = app.buttons["Continue"]; XCTAssertTrue(proceed.waitForExistence(timeout: 3)); proceed.tap()
+        XCTAssertTrue(app.staticTexts["Welcome"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.textFields["Name in dialog"].value as? String, "Ada")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Relo components dialog"; shot.lifetime = .keepAlways; add(shot)
+        app.buttons["Done"].tap(); XCTAssertFalse(app.staticTexts["Welcome"].exists)
+    }
+
     func testGalleryShowsAllExamples() {
         let app = XCUIApplication(); app.launch()
         XCTAssertTrue(app.navigationBars["ReloUI examples"].waitForExistence(timeout: 8))

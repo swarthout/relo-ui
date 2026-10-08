@@ -138,7 +138,12 @@ indirect enum Expression: Sendable {
             case "??": return b
             case "and", "or": guard case .bool(let value) = b else { try fail("Expected boolean", "expressionError") }; return .bool(value)
             case "==", "!=": return .bool(JSONValue.exactEqual(a, b) == (op == "=="))
+            case "in":
+                if let values = b.array { for value in values { try budget.tick(); if JSONValue.exactEqual(a, value) { return .bool(true) } }; return .bool(false) }
+                if let object = b.object, let key = a.string { return .bool(object[key] != nil) }
+                try fail("Membership requires a list or string-keyed record", "expressionError")
             case "+":
+                if let x = a.array, let y = b.array { guard x.count + y.count <= 1024 else { try fail("List concatenation limit", "limitExceeded") }; try budget.tick(x.count + y.count); return .array(x + y) }
                 if case .string(let x) = a, case .string(let y) = b { return .string(x + y) }
                 return try numeric(a, b, +)
             case "-": return try numeric(a, b, -)
@@ -175,7 +180,7 @@ struct ExpressionParser {
     private mutating func logicalOr() throws -> Expression { try binary(next: { try $0.logicalAnd() }, words: ["or"]) }
     private mutating func logicalAnd() throws -> Expression { try binary(next: { try $0.equality() }, words: ["and"]) }
     private mutating func equality() throws -> Expression { try binary(next: { try $0.comparison() }, operators: ["==", "!="]) }
-    private mutating func comparison() throws -> Expression { try binary(next: { try $0.sum() }, operators: ["<", "<=", ">", ">="]) }
+    private mutating func comparison() throws -> Expression { try binary(next: { try $0.sum() }, operators: ["<", "<=", ">", ">="], words: ["in"]) }
     private mutating func sum() throws -> Expression { try binary(next: { try $0.product() }, operators: ["+", "-"]) }
     private mutating func product() throws -> Expression { try binary(next: { try $0.unary() }, operators: ["*", "/"]) }
 

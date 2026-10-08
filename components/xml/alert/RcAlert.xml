@@ -1,0 +1,5 @@
+<Component name="RcAlert">
+  <Column class="border border-rc-border rounded-rc-lg p-4 gap-1 text-rc-foreground">
+    <Slot />
+  </Column>
+</Component>

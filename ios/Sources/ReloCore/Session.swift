@@ -5,6 +5,9 @@ private struct Environment {
     var scopes: [String]
     var boundary: String
     var refScope: String
+    var theme = DocumentTheme()
+    var parentRefScope: String?
+    var gridColumns: JSONValue?
 }
 private struct Target { let element: Element; let environment: Environment }
 private struct Boundary { let caller: String?; let root: Bool }
@@ -90,11 +93,17 @@ private final class ExecutionBudget { var value = Budget() }
                 guard let value = event.payload.object?["value"] else { try fail("change requires value") }
                 if ["TextField", "TextArea"].contains(target.element.tag), value.string == nil { try fail("Editor change requires a string") }
                 if target.element.tag == "Toggle", value.bool == nil { try fail("Toggle change requires a boolean") }
-                try assign(path: model, value: value, environment: target.environment)
-                try flush()
+                try assignAndFlush(path: model, value: value, environment: target.environment)
             } catch { report(error); return }
         }
         guard let handler = target.element.handlers[event.event] else { return }
+        // A transparent controlled-value forwarding boundary must not queue stale edits behind
+        // an asynchronous task. Preserve the same model-before-handler order across XML wrappers.
+        if event.event == "change", handler.busy == nil, handler.statements.count == 1,
+           case .simple(.emit, "change", .some(.name("event")), nil) = handler.statements[0],
+           let boundary = boundaries[target.environment.boundary], !boundary.root, let caller = boundary.caller {
+            dispatch(id: caller, event: "change", payload: event.payload); return
+        }
         let key = Invocation(id: event.id, event: event.event)
         if tasks[key] != nil {
             guard handler.latest else { return }
@@ -126,8 +135,8 @@ private final class ExecutionBudget { var value = Budget() }
             case .simple(let kind, let name, let expression, let into):
                 switch kind {
                 case .letValue: try bind(name, try evaluate(expression!))
-                case .set: try assign(path: name, value: try evaluate(expression!), environment: environment, cleanup: cleanup); try flush()
-                case .toggle: guard case .bool(let value) = try readPath(name, environment: environment) else { try fail("Expected boolean") }; try assign(path: name, value: .bool(!value), environment: environment, cleanup: cleanup); try flush()
+                case .set: try assignAndFlush(path: name, value: try evaluate(expression!), environment: environment, cleanup: cleanup)
+                case .toggle: guard case .bool(let value) = try readPath(name, environment: environment) else { try fail("Expected boolean") }; try assignAndFlush(path: name, value: .bool(!value), environment: environment, cleanup: cleanup)
                 case .call:
                     guard !cleanup else { try fail("Call forbidden during cancellation") }
                     let payload = try evaluate(expression!); try flush()
@@ -143,7 +152,13 @@ private final class ExecutionBudget { var value = Budget() }
                 case .emit:
                     guard !cleanup else { try fail("Emit forbidden during cancellation") }
                     let value = try evaluate(expression!), boundary = boundaries[environment.boundary]
-                    enqueueOutput { [weak self] in guard let self, let boundary else { return }; if boundary.root { self.onEvent?(name, value) } else if let caller = boundary.caller { self.dispatch(id: caller, event: name, payload: value) } }
+                    if name == "change", let boundary, !boundary.root, let caller = boundary.caller {
+                        // Commit controlled values before this script continues; deferred
+                        // output could overwrite a later native edit or queue reduction.
+                        dispatch(id: caller, event: name, payload: value)
+                    } else {
+                        enqueueOutput { [weak self] in guard let self, let boundary else { return }; if boundary.root { self.onEvent?(name, value) } else if let caller = boundary.caller { self.dispatch(id: caller, event: name, payload: value) } }
+                    }
                 case .navigate, .present:
                     guard !cleanup, let navigation else { try fail("Route unavailable", "routeUnavailable") }
                     let payload = try evaluate(expression!); try flush()
@@ -169,7 +184,7 @@ private final class ExecutionBudget { var value = Budget() }
     }
 
     private func prepare(document: RemoteDocument, data: JSONRecord, oldStates: [String: JSONRecord]) throws -> Stage {
-        var nextStates: [String: JSONRecord] = [:], nextTargets: [String: Target] = [:], nextBoundaries: [String: Boundary] = [:], nextRefs: [String: String] = [:], nextBusy: [String: String] = [:], count = 0, budget = Budget()
+        var nextStates: [String: JSONRecord] = [:], nextTargets: [String: Target] = [:], nextBoundaries: [String: Boundary] = [:], nextRefs: [String: String] = [:], nextBusy: [String: String] = [:], count = 0, iconSegments = 0, iconBytes = 0, budget = Budget()
         let rootEnvironment = Environment(values: ["data": .object(data)], scopes: [], boundary: "root", refScope: "root")
         nextBoundaries["root"] = Boundary(caller: nil, root: true)
 
@@ -190,7 +205,7 @@ private final class ExecutionBudget { var value = Budget() }
                 return result
             }
             if element.tag == "Slot" {
-                let name = element.attributes["name"] ?? "default"; if let fill = fills[name] { return try fill.children.flatMap { try expand($0, fill.environment, parent, fills: fill.inheritedFills) } }
+                let name = element.attributes["name"] ?? "default"; if let fill = fills[name] { var slotEnvironment = fill.environment; slotEnvironment.theme = outer.theme; slotEnvironment.gridColumns = outer.gridColumns; return try fill.children.flatMap { try expand($0, slotEnvironment, parent, fills: fill.inheritedFills) } }
                 return try element.children.flatMap { try expand($0, outer, parent) }
             }
             let directiveKey: String?
@@ -208,33 +223,51 @@ private final class ExecutionBudget { var value = Budget() }
             if let definition = document.definitions[element.tag] {
                 var props: [String: JSONValue] = [:]
                 for (name, defaultValue) in definition.props {
-                    if let bound = element.expressions["bind-\(name)"] { props[name] = try evaluate(bound, environment) }
+                    if name == "value", let model = element.attributes["model"] { props[name] = try readPath(model, environment: environment, store: nextStates) }
+                    else if let bound = element.expressions["bind-\(name)"] { props[name] = try evaluate(bound, environment) }
                     else if let literal = element.attributes[name] { props[name] = .string(literal) }
                     else if let defaultValue { var defaultBudget = Budget(); props[name] = try defaultValue.evaluate(read: { _ in try fail("Template defaults must be constant") }, budget: &defaultBudget) }
                     else { try fail("Missing required prop: \(name)") }
                 }
-                let supplied = Set(element.attributes.keys.filter { !$0.hasPrefix("on-") && !$0.hasPrefix("bind-") && !["class","key","if","show","state","ref"].contains($0) })
+                let supplied = Set(element.attributes.keys.filter { !$0.hasPrefix("on-") && !$0.hasPrefix("bind-") && !["class","key","if","show","state","ref","model"].contains($0) })
                 guard supplied.isSubset(of: Set(definition.props.map(\.0))) else { try fail("Unknown template prop") }
                 var componentFills: [String: FillContent] = [:], ordinary: [Element] = []
                 for child in element.children { if child.tag == "Fill", let slot = child.attributes["slot"] { componentFills[slot] = FillContent(children: child.children, environment: environment, inheritedFills: fills) } else { ordinary.append(child) } }
                 if !ordinary.isEmpty { componentFills["default"] = FillContent(children: ordinary, environment: environment, inheritedFills: fills) }
                 nextTargets[id] = Target(element: element, environment: environment)
-                let inner = Environment(values: ["props": .object(JSONRecord(props)), "data": outer.values["data"] ?? .object([:])], scopes: [], boundary: id, refScope: id)
+                var inner = Environment(values: ["props": .object(JSONRecord(props)), "data": outer.values["data"] ?? .object([:])], scopes: [], boundary: id, refScope: id)
+                inner.gridColumns = environment.gridColumns; inner.theme = environment.theme; inner.parentRefScope = environment.refScope
                 nextBoundaries[id] = Boundary(caller: id, root: root)
                 let componentShown: Bool
                 if let expression = element.expressions["show"] { guard case .bool(let value) = try evaluate(expression, environment) else { try fail("show requires boolean") }; componentShown = value } else { componentShown = true }
-                return try expand(definition.root, inner, "\(id)/component", fills: componentFills, extraClass: [element.attributes["class"], extraClass].compactMap{$0}.joined(separator: " "), root: root).map { RenderNode(id: $0.id, type: $0.type, props: $0.props, decoded: $0.decoded, platform: $0.platform, classes: $0.classes, shown: componentShown && $0.shown, children: $0.children, ref: $0.ref) }
+                let invocationClass = try element.expressions["bind-class"].map { try evaluate($0, environment).string ?? { throw ReloError(message: "bind-class requires string") }() }
+                let expanded = try expand(definition.root, inner, "\(id)/component", fills: componentFills, extraClass: [element.attributes["class"], invocationClass, extraClass].compactMap{$0}.joined(separator: " "), root: root).map { var node = $0; node = RenderNode(id: node.id, type: node.type, props: node.props, decoded: node.decoded, platform: node.platform, classes: node.classes, shown: componentShown && node.shown, children: node.children, ref: node.ref); node.theme = $0.theme; return node }
+                if let ref = element.attributes["ref"], let node = expanded.first { let refKey = "\(environment.refScope)/\(ref)"; guard nextRefs[refKey] == nil else { try fail("Duplicate ref") }; nextRefs[refKey] = node.id }
+                return expanded
             }
             var props: [String: PropValue] = [:]
             for (attribute, literal) in element.attributes {
                 if attribute.hasPrefix("bind-") && !["bind-class","bind-key"].contains(attribute) { props[String(attribute.dropFirst(5))] = PropValue(value: try evaluate(element.expressions[attribute]!, environment), literal: false) }
-                else if !attribute.hasPrefix("on-") && !["class","state","model","if","show","ref","key","each","in"].contains(attribute) { props[attribute] = PropValue(value: .string(literal), literal: true) }
+                else if !attribute.hasPrefix("on-") && !["class","bind-class","bind-key","state","model","if","show","ref","key","each","in"].contains(attribute) { props[attribute] = PropValue(value: .string(literal), literal: true) }
             }
             if let model = element.attributes["model"] {
                 let value = try readPath(model, environment: environment, store: nextStates); props["value"] = PropValue(value: value, literal: false)
             }
+            if element.tag == "Grid", props["columns"] == nil { props["columns"] = PropValue(value: environment.gridColumns ?? .number(1)) }
             let values: [String: JSONValue], decoded: Any?, platform: Any?
-            if builtinContracts[element.tag] != nil { values = try validateBuiltin(element.tag, props); decoded = nil; platform = nil }
+            if builtinContracts[element.tag] != nil {
+                values = try validateBuiltin(element.tag, props); platform = nil
+                if element.tag == "Icon", let paths = values["paths"]?.array {
+                    let geometry = try IconGeometry.cached(paths.compactMap(\.string))
+                    iconSegments += geometry.commands.count
+                    iconBytes += paths.compactMap(\.string).reduce(0) { $0 + $1.utf8.count } + geometry.commands.reduce(0) { $0 + 8 + $1.values.count * 8 }
+                    guard iconSegments <= 16_384, iconBytes <= 524_288 else { try fail("Document icon geometry limit", "limitExceeded") }
+                    try budget.tick(geometry.commands.count); decoded = geometry
+                    for _ in 0..<(geometry.commands.count + paths.reduce(0, { $0 + ($1.string?.utf8.count ?? 0) }) / 8) { try budget.tick() }
+                } else { decoded = nil }
+                if values["semantics"]?.string == "table" { environment.gridColumns = values["columns"] ?? .number(3) }
+                if element.tag == "Theme", let tokens = values["tokens"]?.object { environment.theme = try environment.theme.merging(tokens) }
+            }
             else if let registration = components[element.tag] { decoded = try registration.decode(props); values = props.mapValues(\.value); platform = registration.platform }
             else { try fail("Unknown component: \(element.tag)") }
             let shown: Bool
@@ -253,12 +286,19 @@ private final class ExecutionBudget { var value = Budget() }
                 if items.isEmpty, let empty = element.children.first(where: { $0.tag == "Empty" }) { children = try empty.children.flatMap { try expand($0, environment, id, fills: fills) } }
                 else { var seen = Set<String>(), result: [RenderNode] = []; for value in items { guard !environment.values.keys.contains(variable), !environment.scopes.contains(where: { nextStates[$0]?[variable] != nil }) else { try fail("Item variable shadows scope") }; var itemEnv = environment; itemEnv.values[variable] = value; let itemKey = try key(evaluate(keyExpression, itemEnv)); guard seen.insert(itemKey).inserted else { try fail("Duplicate list key") }; itemEnv.refScope = "\(environment.refScope)/list\(element.site)/\(itemKey)"; result += try item.children.flatMap { try expand($0, itemEnv, "\(id)/item/\(itemKey)", fills: fills) } }; children = result }
             } else { children = try element.children.filter { !structural.contains($0.tag) || $0.tag == "For" || $0.tag == "Slot" }.flatMap { try expand($0, environment, id, fills: fills) } }
+            if let registration = components[element.tag], children.count > registration.maximumChildren { try fail("Native child limit exceeded", "limitExceeded") }
+            if element.tag == "Split", children.count != 3 { try fail("Split requires two panels and one handle") }
             if element.tag == "View", children.count > 1 { try fail("View accepts at most one subtree") }
-            if element.tag == "Scroll", children.count != 1 { try fail("Scroll requires one subtree") }
+            if ["Scroll", "Theme", "Direction", "Popup", "Checkable", "Gesture"].contains(element.tag), children.count != 1 { try fail("Scroll requires one subtree") }
             let dynamicClass: String?
-            if let expression = element.expressions["bind-class"] { guard let value = try evaluate(expression, environment).string else { try fail("bind-class requires string") }; dynamicClass = value; try validateDynamicClasses(value, tag: element.tag) } else { dynamicClass = nil }
-            let classes = [element.attributes["class"], dynamicClass, extraClass].compactMap{$0}.filter{!$0.isEmpty}.joined(separator: " ")
-            return [RenderNode(id: id, type: element.tag, props: values, decoded: decoded, platform: platform, classes: classes, shown: shown, children: children, ref: element.attributes["ref"])]
+            if let expression = element.expressions["bind-class"] { guard let value = try evaluate(expression, environment).string else { try fail("bind-class requires string") }; dynamicClass = value } else { dynamicClass = nil }
+            let authoredClasses = [element.attributes["class"], dynamicClass, extraClass].compactMap{$0}.filter{!$0.isEmpty}.joined(separator: " ")
+            try environment.theme.validateTokens(authoredClasses)
+            let classes = try environment.theme.expand(authoredClasses, control: ["Button", "Pressable", "Checkable", "TextField", "TextArea", "Toggle", "Range"].contains(element.tag))
+            try environment.theme.validateTokens(classes)
+            try validateClasses(classes, tag: element.tag)
+            let node = RenderNode(id: id, type: element.tag, props: values, decoded: decoded, platform: platform, classes: classes, shown: shown, children: children, ref: element.attributes["ref"])
+            var themed = node; themed.theme = environment.theme; return [themed]
         }
         let nodes = try expand(document.root, rootEnvironment, "root", root: true); guard nodes.count == 1 else { try fail("Document requires one rendered root") }
         let retained = try StrictJSON.encode(JSONValue.object([
@@ -266,7 +306,22 @@ private final class ExecutionBudget { var value = Budget() }
             "states": .object(JSONRecord(nextStates.mapValues { .object($0) })),
         ])).count
         guard retained <= 8 * 1024 * 1024 else { try fail("Retained value limit", "limitExceeded") }
-        return Stage(graph: nodes[0], states: nextStates, targets: nextTargets, boundaries: nextBoundaries, refs: nextRefs, busy: nextBusy)
+        func resolveAnchors(_ original: RenderNode) throws -> RenderNode {
+            var node = RenderNode(id: original.id, type: original.type, props: original.props, decoded: original.decoded, platform: original.platform, classes: original.classes, shown: original.shown, children: try original.children.map(resolveAnchors), ref: original.ref)
+            node.theme = original.theme
+            if node.type == "Popup", let name = node.props["anchor"]?.string, let target = nextTargets[node.id] {
+                let scopes = [target.environment.refScope, target.environment.parentRefScope].compactMap { $0 }
+                node.presentationAnchor = scopes.compactMap { nextRefs[$0 + "/" + name] }.first
+                if node.props["value"] == .bool(true), node.presentationAnchor == nil { try fail("Popup anchor unavailable", "missingRef") }
+            }
+            if node.type == "Text", let name = node.props["target"]?.string, !name.isEmpty, let target = nextTargets[node.id] {
+                let scopes = [target.environment.refScope, target.environment.parentRefScope].compactMap { $0 }
+                node.labelTarget = scopes.compactMap { nextRefs[$0 + "/" + name] }.first
+                guard node.labelTarget != nil else { try fail("Label target unavailable", "missingRef") }
+            }
+            return node
+        }
+        return Stage(graph: try resolveAnchors(nodes[0]), states: nextStates, targets: nextTargets, boundaries: nextBoundaries, refs: nextRefs, busy: nextBusy)
     }
 
     private func commit(_ stage: Stage) { let removed = Set(targets.keys).subtracting(stage.targets.keys); for key in Array(tasks.keys) where removed.contains(key.id) { generations[key, default: 0] += 1; tasks[key]?.cancel(); tasks[key] = nil }; graph = stage.graph; states = stage.states; targets = stage.targets; boundaries = stage.boundaries; refs = stage.refs; busy = stage.busy; renderCallback?(graph) }
@@ -299,6 +354,9 @@ private final class ExecutionBudget { var value = Budget() }
         let pieces = path.split(separator: ".").map(String.init); var value = try read(name: pieces[0], environment: environment, store: store)
         for piece in pieces.dropFirst() { guard case .object(let object) = value else { try fail("Invalid state path") }; value = object[piece] ?? .null }
         return value
+    }
+    private func assignAndFlush(path: String, value: JSONValue, environment: Environment, cleanup: Bool = false) throws {
+        try assign(path: path, value: value, environment: environment, cleanup: cleanup); try flush()
     }
     private func assign(path: String, value: JSONValue, environment: Environment, allowBusy: Bool = false, cleanup: Bool = false) throws {
         let pieces = path.split(separator: ".").map(String.init); guard let first = pieces.first else { try fail("Invalid path") }
@@ -347,8 +405,8 @@ private final class ExecutionBudget { var value = Budget() }
                 if builtinContracts[element.tag] != nil, let classes = element.attributes["class"] { try validateClasses(classes, tag: element.tag) }
                 if element.tag == "List" { guard (1...2).contains(element.children.count), element.children.first?.tag == "Item", element.children.count != 2 || element.children[1].tag == "Empty" else { try fail("List requires Item and optional Empty", location: element.location) } }
                 else if element.tag == "Scroll" { guard element.children.count == 1 else { try fail("Scroll requires one subtree", location: element.location) } }
-                else if builtinContracts[element.tag] != nil, !["View","Row","Column","Overlay","Pressable"].contains(element.tag), !element.children.isEmpty { try fail("\(element.tag) is a leaf", location: element.location) }
-                if element.tag == "Pressable", element.children.count != 1 { try fail("Pressable requires one child", location: element.location) }
+                else if builtinContracts[element.tag] != nil, !["View","Row","Column","Overlay","Pressable","Theme","Direction","Grid","Split","Popup","Checkable","SelectionGroup","Gesture"].contains(element.tag), !element.children.isEmpty { try fail("\(element.tag) is a leaf", location: element.location) }
+                if ["Pressable", "Theme", "Direction", "Popup", "Checkable", "Gesture"].contains(element.tag), element.children.count != 1 { try fail("Pressable requires one child", location: element.location) }
                 if let template = document.definitions[element.tag] {
                     var filled = Set<String>()
                     for child in element.children where child.tag == "Fill" { guard let slot = child.attributes["slot"], filled.insert(slot).inserted else { try fail("Duplicate or missing fill", location: child.location) } }
@@ -366,14 +424,21 @@ private final class ExecutionBudget { var value = Budget() }
 
         var visiting = Set<String>()
         func refs(in root: Element) throws -> [String: String] { var result: [String: String] = [:]; try walk(root) { node in if let ref = node.attributes["ref"] { guard result[ref] == nil else { try fail("Duplicate ref: \(ref)") }; result[ref] = node.tag } }; return result }
+        func commands(for tag: String) -> Set<String> {
+            if let contract = builtinContracts[tag] { return contract.commands }
+            if let component = components[tag] { return component.commands }
+            var current = tag, seen = Set<String>()
+            while let definition = document.definitions[current], seen.insert(current).inserted { current = definition.root.tag; if let contract = builtinContracts[current] { return contract.commands }; if let component = components[current] { return component.commands } }
+            return []
+        }
         func validateStatements(_ statements: [Statement], refs: [String: String]) throws {
             for statement in statements {
                 switch statement {
                 case .simple(.call, let name, _, _):
                     if name.hasPrefix("refs.") {
                         let parts = name.split(separator: ".").map(String.init); guard parts.count == 3, let target = refs[parts[1]] else { try fail("Unknown ref: \(name)") }
-                        let commands = builtinContracts[target]?.commands ?? components[target]?.commands ?? []
-                        guard commands.contains(parts[2]) else { try fail("Unsupported command: \(name)") }
+                        let available = commands(for: target)
+                        guard available.contains(parts[2]) else { try fail("Unsupported command: \(name)") }
                     } else if actions[name] == nil { try fail("Missing action: \(name)") }
                 case .simple(let kind, let route, _, _) where kind == .navigate || kind == .present:
                     if navigation == nil { try fail("Missing navigation") }; if navigation?.supports(route: route) == false { try fail("Unsupported route: \(route)", "routeUnavailable") }
@@ -385,15 +450,15 @@ private final class ExecutionBudget { var value = Budget() }
             }
         }
         func reachable(_ element: Element, refs availableRefs: [String: String]) throws {
-            var localRefs = availableRefs
+            let localRefs = availableRefs
             if let definition = document.definitions[element.tag] {
                 guard visiting.insert(element.tag).inserted else { try fail("Recursive component: \(element.tag)", location: element.location) }
-                localRefs = try refs(in: definition.root); try reachable(definition.root, refs: localRefs); visiting.remove(element.tag)
+                let definitionRefs = try refs(in: definition.root); try reachable(definition.root, refs: definitionRefs); visiting.remove(element.tag)
             } else if builtinContracts[element.tag] == nil && components[element.tag] == nil && !structural.contains(element.tag) { try fail("Missing component: \(element.tag)", location: element.location) }
             if let registration = components[element.tag] {
                 for event in element.handlers.keys where !registration.events.contains(event) { try fail("Unsupported native event: \(event)", location: element.location) }
                 if element.attributes["model"] != nil, !registration.events.contains("change") { try fail("Native component does not support model", location: element.location) }
-                guard element.children.isEmpty else { try fail("Custom native components are leaves", location: element.location) }
+                guard element.children.count <= registration.maximumChildren else { try fail("Native child contract exceeded", location: element.location) }
             }
             for handler in element.handlers.values { try validateStatements(handler.statements, refs: localRefs) }
             let pattern = try NSRegularExpression(pattern: #"\bhost\.([A-Za-z_][A-Za-z0-9_]*)"#)
