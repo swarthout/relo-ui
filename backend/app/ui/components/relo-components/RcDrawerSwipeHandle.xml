@@ -1,5 +1,0 @@
-<Component name="RcDrawerSwipeHandle">
-  <Row class="items-center justify-center py-2">
-    <Slot />
-  </Row>
-</Component>
