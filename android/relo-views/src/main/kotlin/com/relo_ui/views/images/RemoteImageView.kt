@@ -16,6 +16,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /** One materialized image owns one request. Logical sessions never retain image targets. */
+// Framework widget: the renderer also supports hosts without an AppCompat theme.
+@android.annotation.SuppressLint("AppCompatCustomView")
 internal class RemoteImageView(context: Context) : ImageView(context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
@@ -26,6 +28,8 @@ internal class RemoteImageView(context: Context) : ImageView(context) {
     private var started = false
     private var released = false
     private var failed = false
+    var drawPlaceholder = true
+    var onLoad: ((Boolean) -> Unit)? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     init {
@@ -54,6 +58,7 @@ internal class RemoteImageView(context: Context) : ImageView(context) {
         stop()
         source = null
         loader = null
+        onLoad = null
         scope.cancel()
     }
 
@@ -123,6 +128,7 @@ internal class RemoteImageView(context: Context) : ImageView(context) {
 
     private fun complete(current: Long, bitmap: Bitmap?) {
         if (current != generation || released || !started || !isAttachedToWindow || !isShown) return
+        onLoad?.invoke(bitmap != null)
         if (bitmap != null) setImageBitmap(bitmap)
         else {
             failed = true
@@ -140,6 +146,7 @@ internal class RemoteImageView(context: Context) : ImageView(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
+        if (!drawPlaceholder && drawable == null) return
         if (drawable == null) {
             val theme = RemoteTheme()
             paint.color = theme.color(context, "muted")

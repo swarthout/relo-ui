@@ -1,0 +1,105 @@
+<RcTheme class="fill">
+  <Scroll class="flex-1" indicators="false">
+    <Column state="{name:'', agreed:false, enabled:true, amount:35, expanded:false, open:false, toast:false, tab:'account',choice:'team', date:null, code:'', messages:[],panelSize:50}" class="p-4 gap-4">
+      <RcTypographyH2 text="Relo UI Components" />
+      <RcTypographyMuted text="Editable XML · neutral theme · Lucide icons" />
+      <RcCard>
+        <RcCardHeader>
+          <RcCardTitle text="Create an account" />
+          <RcCardDescription text="Your details stay in the native editing buffer." />
+        </RcCardHeader>
+        <RcField>
+          <RcFieldLabel text="Name" />
+          <RcInput label="Name" placeholder="Your name" model="name" ref="nameInput" bind-autocorrect="false" on-submit="call refs.nameInput.blur with {} into result" />
+        </RcField>
+        <Row class="items-center gap-2">
+          <RcCheckbox label="Accept terms" model="agreed" />
+          <RcLabel text="Accept terms" />
+        </Row>
+        <Row class="items-center gap-2">
+          <RcSwitch label="Notifications" model="enabled" />
+          <RcLabel text="Notifications" />
+        </Row>
+        <RcSlider label="Monthly budget" model="amount" />
+        <RcButton label="Continue" on-press="set open to true">
+          <RcIconCheck class="w-4 h-4" />
+          <Text text="Continue" />
+        </RcButton>
+      </RcCard>
+      <Row class="gap-2 flex-wrap">
+        <RcButton label="Default" />
+        <RcButton label="Outline" variant="outline" />
+        <RcButton label="Secondary" variant="secondary" />
+        <RcButton label="Delete" variant="destructive" />
+      </Row>
+      <RcCollapsible label="How is this built?" model="expanded">
+        <RcTypographyP text="These components are copied XML definitions over Relo UI primitives." />
+      </RcCollapsible>
+      <RcButton label="Show notification" variant="outline" on-press="set toast to true" />
+      <RcToast model="toast" title="Saved" description="Your preferences have been updated." />
+      <RcDialog model="open" title="Welcome" description="This presentation is owned by this remote view.">
+        <RcInput label="Name in dialog" model="name" bind-autocorrect="false" />
+        <Fill slot="footer">
+          <RcButton label="Done" on-press="set open to false" />
+        </Fill>
+      </RcDialog>
+      <Column class="gap-4">
+        <RcCard>
+          <RcCardTitle text="Choose a plan" />
+          <RcSelect label="Plan" model="choice" bind-items="[{id:'personal',label:'Personal'},{id:'team',label:'Team'},{id:'enterprise',label:'Enterprise'}]" />
+          <RcTypographyMuted text="Arrow keys, typeahead, and disabled items use the same selection primitive." />
+        </RcCard>
+        <RcCard>
+          <RcCardTitle text="Verification code" />
+          <RcInputOTP model="code" label="Verification code" bind-length="4" />
+          <RcTypographyMuted text="Paste or autofill one code into the native editing buffer." />
+        </RcCard>
+        <RcCard>
+          <RcCardTitle text="Team members" />
+          <RcTable bind-columns="3">
+            <RcTableHeader>
+              <RcTableRow>
+                <RcTableHead text="Name" />
+                <RcTableHead text="Email" />
+                <RcTableHead text="Role" />
+              </RcTableRow>
+            </RcTableHeader>
+            <RcTableBody>
+              <RcTableRow>
+                <RcTableCell text="Ada" />
+                <RcTableCell text="ada@example.com" />
+                <RcTableCell text="Admin" />
+              </RcTableRow>
+              <RcTableRow>
+                <RcTableCell text="Grace" />
+                <RcTableCell text="grace@example.com" />
+                <RcTableCell text="Member" />
+              </RcTableRow>
+            </RcTableBody>
+          </RcTable>
+        </RcCard>
+        <RcCard>
+          <RcCardTitle text="Pick a date" />
+          <RcCalendar model="date" bind-page="{&quot;month&quot;:&quot;2026-10&quot;,&quot;title&quot;:&quot;October 2026&quot;,&quot;previousMonth&quot;:&quot;2026-09&quot;,&quot;nextMonth&quot;:&quot;2026-11&quot;,&quot;canPrevious&quot;:true,&quot;canNext&quot;:true,&quot;weekdays&quot;:[{&quot;id&quot;:&quot;0&quot;,&quot;label&quot;:&quot;Sun&quot;},{&quot;id&quot;:&quot;1&quot;,&quot;label&quot;:&quot;Mon&quot;},{&quot;id&quot;:&quot;2&quot;,&quot;label&quot;:&quot;Tue&quot;},{&quot;id&quot;:&quot;3&quot;,&quot;label&quot;:&quot;Wed&quot;},{&quot;id&quot;:&quot;4&quot;,&quot;label&quot;:&quot;Thu&quot;},{&quot;id&quot;:&quot;5&quot;,&quot;label&quot;:&quot;Fri&quot;},{&quot;id&quot;:&quot;6&quot;,&quot;label&quot;:&quot;Sat&quot;}],&quot;days&quot;:[{&quot;id&quot;:&quot;2026-09-27&quot;,&quot;date&quot;:&quot;2026-09-27&quot;,&quot;text&quot;:&quot;27&quot;,&quot;label&quot;:&quot;Sunday, September 27, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-09-28&quot;,&quot;date&quot;:&quot;2026-09-28&quot;,&quot;text&quot;:&quot;28&quot;,&quot;label&quot;:&quot;Monday, September 28, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-09-29&quot;,&quot;date&quot;:&quot;2026-09-29&quot;,&quot;text&quot;:&quot;29&quot;,&quot;label&quot;:&quot;Tuesday, September 29, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-09-30&quot;,&quot;date&quot;:&quot;2026-09-30&quot;,&quot;text&quot;:&quot;30&quot;,&quot;label&quot;:&quot;Wednesday, September 30, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-01&quot;,&quot;date&quot;:&quot;2026-10-01&quot;,&quot;text&quot;:&quot;1&quot;,&quot;label&quot;:&quot;Thursday, October 01, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-02&quot;,&quot;date&quot;:&quot;2026-10-02&quot;,&quot;text&quot;:&quot;2&quot;,&quot;label&quot;:&quot;Friday, October 02, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-03&quot;,&quot;date&quot;:&quot;2026-10-03&quot;,&quot;text&quot;:&quot;3&quot;,&quot;label&quot;:&quot;Saturday, October 03, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-04&quot;,&quot;date&quot;:&quot;2026-10-04&quot;,&quot;text&quot;:&quot;4&quot;,&quot;label&quot;:&quot;Sunday, October 04, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-05&quot;,&quot;date&quot;:&quot;2026-10-05&quot;,&quot;text&quot;:&quot;5&quot;,&quot;label&quot;:&quot;Monday, October 05, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-06&quot;,&quot;date&quot;:&quot;2026-10-06&quot;,&quot;text&quot;:&quot;6&quot;,&quot;label&quot;:&quot;Tuesday, October 06, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-07&quot;,&quot;date&quot;:&quot;2026-10-07&quot;,&quot;text&quot;:&quot;7&quot;,&quot;label&quot;:&quot;Wednesday, October 07, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-08&quot;,&quot;date&quot;:&quot;2026-10-08&quot;,&quot;text&quot;:&quot;8&quot;,&quot;label&quot;:&quot;Thursday, October 08, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-09&quot;,&quot;date&quot;:&quot;2026-10-09&quot;,&quot;text&quot;:&quot;9&quot;,&quot;label&quot;:&quot;Friday, October 09, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-10&quot;,&quot;date&quot;:&quot;2026-10-10&quot;,&quot;text&quot;:&quot;10&quot;,&quot;label&quot;:&quot;Saturday, October 10, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-11&quot;,&quot;date&quot;:&quot;2026-10-11&quot;,&quot;text&quot;:&quot;11&quot;,&quot;label&quot;:&quot;Sunday, October 11, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-12&quot;,&quot;date&quot;:&quot;2026-10-12&quot;,&quot;text&quot;:&quot;12&quot;,&quot;label&quot;:&quot;Monday, October 12, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-13&quot;,&quot;date&quot;:&quot;2026-10-13&quot;,&quot;text&quot;:&quot;13&quot;,&quot;label&quot;:&quot;Tuesday, October 13, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-14&quot;,&quot;date&quot;:&quot;2026-10-14&quot;,&quot;text&quot;:&quot;14&quot;,&quot;label&quot;:&quot;Wednesday, October 14, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-15&quot;,&quot;date&quot;:&quot;2026-10-15&quot;,&quot;text&quot;:&quot;15&quot;,&quot;label&quot;:&quot;Thursday, October 15, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-16&quot;,&quot;date&quot;:&quot;2026-10-16&quot;,&quot;text&quot;:&quot;16&quot;,&quot;label&quot;:&quot;Friday, October 16, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-17&quot;,&quot;date&quot;:&quot;2026-10-17&quot;,&quot;text&quot;:&quot;17&quot;,&quot;label&quot;:&quot;Saturday, October 17, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-18&quot;,&quot;date&quot;:&quot;2026-10-18&quot;,&quot;text&quot;:&quot;18&quot;,&quot;label&quot;:&quot;Sunday, October 18, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-19&quot;,&quot;date&quot;:&quot;2026-10-19&quot;,&quot;text&quot;:&quot;19&quot;,&quot;label&quot;:&quot;Monday, October 19, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-20&quot;,&quot;date&quot;:&quot;2026-10-20&quot;,&quot;text&quot;:&quot;20&quot;,&quot;label&quot;:&quot;Tuesday, October 20, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-21&quot;,&quot;date&quot;:&quot;2026-10-21&quot;,&quot;text&quot;:&quot;21&quot;,&quot;label&quot;:&quot;Wednesday, October 21, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-22&quot;,&quot;date&quot;:&quot;2026-10-22&quot;,&quot;text&quot;:&quot;22&quot;,&quot;label&quot;:&quot;Thursday, October 22, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-23&quot;,&quot;date&quot;:&quot;2026-10-23&quot;,&quot;text&quot;:&quot;23&quot;,&quot;label&quot;:&quot;Friday, October 23, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-24&quot;,&quot;date&quot;:&quot;2026-10-24&quot;,&quot;text&quot;:&quot;24&quot;,&quot;label&quot;:&quot;Saturday, October 24, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-25&quot;,&quot;date&quot;:&quot;2026-10-25&quot;,&quot;text&quot;:&quot;25&quot;,&quot;label&quot;:&quot;Sunday, October 25, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-26&quot;,&quot;date&quot;:&quot;2026-10-26&quot;,&quot;text&quot;:&quot;26&quot;,&quot;label&quot;:&quot;Monday, October 26, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-27&quot;,&quot;date&quot;:&quot;2026-10-27&quot;,&quot;text&quot;:&quot;27&quot;,&quot;label&quot;:&quot;Tuesday, October 27, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-28&quot;,&quot;date&quot;:&quot;2026-10-28&quot;,&quot;text&quot;:&quot;28&quot;,&quot;label&quot;:&quot;Wednesday, October 28, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-29&quot;,&quot;date&quot;:&quot;2026-10-29&quot;,&quot;text&quot;:&quot;29&quot;,&quot;label&quot;:&quot;Thursday, October 29, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-30&quot;,&quot;date&quot;:&quot;2026-10-30&quot;,&quot;text&quot;:&quot;30&quot;,&quot;label&quot;:&quot;Friday, October 30, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-10-31&quot;,&quot;date&quot;:&quot;2026-10-31&quot;,&quot;text&quot;:&quot;31&quot;,&quot;label&quot;:&quot;Saturday, October 31, 2026&quot;,&quot;outside&quot;:false,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-11-01&quot;,&quot;date&quot;:&quot;2026-11-01&quot;,&quot;text&quot;:&quot;1&quot;,&quot;label&quot;:&quot;Sunday, November 01, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-11-02&quot;,&quot;date&quot;:&quot;2026-11-02&quot;,&quot;text&quot;:&quot;2&quot;,&quot;label&quot;:&quot;Monday, November 02, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-11-03&quot;,&quot;date&quot;:&quot;2026-11-03&quot;,&quot;text&quot;:&quot;3&quot;,&quot;label&quot;:&quot;Tuesday, November 03, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-11-04&quot;,&quot;date&quot;:&quot;2026-11-04&quot;,&quot;text&quot;:&quot;4&quot;,&quot;label&quot;:&quot;Wednesday, November 04, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-11-05&quot;,&quot;date&quot;:&quot;2026-11-05&quot;,&quot;text&quot;:&quot;5&quot;,&quot;label&quot;:&quot;Thursday, November 05, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-11-06&quot;,&quot;date&quot;:&quot;2026-11-06&quot;,&quot;text&quot;:&quot;6&quot;,&quot;label&quot;:&quot;Friday, November 06, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false},{&quot;id&quot;:&quot;2026-11-07&quot;,&quot;date&quot;:&quot;2026-11-07&quot;,&quot;text&quot;:&quot;7&quot;,&quot;label&quot;:&quot;Saturday, November 07, 2026&quot;,&quot;outside&quot;:true,&quot;disabled&quot;:false,&quot;today&quot;:false}]}" />
+          <RcTypographyMuted bind-text="date ?? 'No date selected'" />
+        </RcCard>
+        <RcCard>
+          <RcCardTitle text="Scroll and resize" />
+          <RcScrollArea class="h-40">
+            <RcTypographyP text="The scrollbar is editable XML over a generic controlled primitive." />
+            <View class="h-80 bg-rc-muted rounded-rc-md" />
+            <RcTypographyP text="End of scroll area" />
+          </RcScrollArea>
+          <RcResizablePanelGroup model="panelSize" class="h-32" label="Panel width">
+            <Fill slot="first">
+              <RcTypographyP text="First panel" />
+            </Fill>
+            <Fill slot="second">
+              <RcTypographyP text="Second panel" />
+            </Fill>
+          </RcResizablePanelGroup>
+        </RcCard>
+      </Column>
+    </Column>
+  </Scroll>
+</RcTheme>

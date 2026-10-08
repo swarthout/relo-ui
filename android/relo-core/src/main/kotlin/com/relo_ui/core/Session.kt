@@ -5,11 +5,11 @@ import kotlinx.serialization.json.*
 import kotlin.coroutines.coroutineContext
 
 /** Immutable, evaluated native node. No Android objects are stored in a logical session. */
-data class RenderNode(val id:String,val type:String,val props:JsonObject,val decoded:Any?,val classes:String,val shown:Boolean,val children:List<RenderNode>,val ref:String?=null)
-internal data class Environment(val values:Map<String,JsonElement>,val scopes:List<String>,val boundary:String,val refScope:String)
+data class RenderNode(val id:String,val type:String,val props:JsonObject,val decoded:Any?,val classes:String,val shown:Boolean,val children:List<RenderNode>,val ref:String?=null,val theme:DocumentTheme=DocumentTheme(),val presentationAnchor:String?=null,val labelTarget:String?=null)
+internal data class Environment(val values:Map<String,JsonElement>,val scopes:List<String>,val boundary:String,val refScope:String,val theme:DocumentTheme=DocumentTheme(),val parentRefScope:String?=null,val gridColumns:JsonElement?=null)
 internal data class Target(val element:Element,val env:Environment)
 internal data class Boundary(val caller:String?,val root:Boolean)
-internal data class FillContent(val children:List<Element>,val env:Environment)
+internal data class FillContent(val children:List<Element>,val env:Environment,val inheritedFills:Map<String,FillContent> = emptyMap())
 private class Returned:RuntimeException()
 
 class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocument) : AutoCloseable {
@@ -63,14 +63,14 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
     private data class Stage(val graph:RenderNode,val states:LinkedHashMap<String,JsonObject>,val targets:Map<String,Target>,val boundaries:Map<String,Boundary>,val refs:Map<String,String>,val busy:Map<Pair<String,String>,String>)
     private fun prepare(doc:RemoteDocument,data:JsonObject,old:Map<String,JsonObject>):Stage {
         val budget=Budget();val next=linkedMapOf<String,JsonObject>();val infos=linkedMapOf<String,Target>();val bounds=linkedMapOf("root" to Boundary(null,true));val refMap=linkedMapOf<String,String>();val busy=linkedMapOf<Pair<String,String>,String>()
-        var count=0
+        var count=0;var iconSegments=0;var iconBytes=0
         fun eval(e:Expr,env:Environment)=e.eval({read(env,it,next)},budget)
         fun key(v:JsonElement):String = when {v is JsonPrimitive&&v.isString->"s${v.content.length}:${v.content}";v is JsonPrimitive&&v.doubleOrNull!=null->"n${v.number()}";else->fail("Key must be string or number")}
         fun expand(e:Element,outer:Environment,parent:String,fills:Map<String,FillContent> = emptyMap(),extraClass:String="",root:Boolean=false):List<RenderNode> {
             budget.tick();if(++count>10_000)fail("Instance limit","limitExceeded")
             if(e.tag=="Slot") {
                 val content=fills[e.attributes["name"]?:"default"]
-                return (content?.children?:e.children).flatMap{expand(it,content?.env?:outer,"$parent/slot${e.site}",fills)}
+                return (content?.children?:e.children).flatMap{expand(it,content?.env?.copy(theme=outer.theme,gridColumns=outer.gridColumns)?:outer,"$parent/slot${e.site}",content?.inheritedFills?:fills)}
             }
             if(e.tag=="For") {
                 val variable=e.attributes.getValue("each");if(outer.scopes.any{next[it]?.containsKey(variable)==true}||variable in outer.values)fail("Item variable shadows scope")
@@ -98,29 +98,53 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
             if(definition!=null) {
                 val resolved=linkedMapOf<String,JsonElement>();for((name,default)in definition.props)resolved[name]=props[name]?.value?:default?.eval({fail("Nonconstant default")},budget)?:fail("Missing template prop $name")
                 bounds[id]=Boundary(id,root)
-                val childEnv=Environment(mapOf("props" to JsonObject(resolved)),emptyList(),id,id)
-                val supplied=linkedMapOf<String,FillContent>();e.children.filter{it.tag=="Fill"}.forEach{supplied[it.attributes.getValue("slot")]=FillContent(it.children,env)}
-                val default=e.children.filter{it.tag!="Fill"};if(default.isNotEmpty())supplied["default"]=FillContent(default,env)
-                return expand(definition.root,childEnv,"$id/component",supplied,classes).map{it.copy(shown=shown&&it.shown)}
+                val childEnv=Environment(mapOf("props" to JsonObject(resolved)),emptyList(),id,id,env.theme,env.refScope,env.gridColumns)
+                val supplied=linkedMapOf<String,FillContent>();e.children.filter{it.tag=="Fill"}.forEach{supplied[it.attributes.getValue("slot")]=FillContent(it.children,env,fills)}
+                val default=e.children.filter{it.tag!="Fill"};if(default.isNotEmpty())supplied["default"]=FillContent(default,env,fills)
+                val rendered=expand(definition.root,childEnv,"$id/component",supplied,classes).map{it.copy(shown=shown&&it.shown)}
+                e.attributes["ref"]?.let {ref->if(rendered.size!=1)fail("Template ref requires one native root");val k="${env.refScope}/$ref";if(refMap.put(k,rendered.single().id)!=null)fail("Duplicate ref")}
+                return rendered
             }
-            validateClasses(classes,e.tag)
             val native=components[e.tag]
             val decoded=try{native?.decode?.invoke(props)}catch(error:ReloError){throw error}catch(error:Exception){fail("Invalid ${e.tag} props")}
+            if(e.tag=="Grid"&&"columns" !in props)props["columns"]=PropValue(env.gridColumns?:JsonPrimitive(1))
             val values=if(native==null)validateBuiltin(e.tag,props)else JsonObject(props.mapValues{it.value.value})
+            if(values["semantics"]==JsonPrimitive("table"))env=env.copy(gridColumns=values["columns"]?:JsonPrimitive(3))
+            if(e.tag=="Theme")env=env.copy(theme=env.theme.merging(values.getValue("tokens").record()))
+            env.theme.validateTokens(classes)
+            val expandedClasses=env.theme.expand(classes,e.tag in setOf("Pressable","Button","TextField","TextArea","Toggle","Checkable","Range","Split"))
+            env.theme.validateTokens(expandedClasses);validateClasses(expandedClasses,e.tag)
             e.attributes["ref"]?.let{ref->val k="${env.refScope}/$ref";if(refMap.put(k,id)!=null)fail("Duplicate ref: $ref")}
             val children=if(e.tag=="List") {
                 val item=e.children[0];val variable=item.attributes.getValue("name");val seen=mutableSetOf<String>();val entries=values.getValue("items").list()
                 if(entries.isEmpty())e.children.getOrNull(1)?.children?.flatMap{expand(it,env,"$id/empty",fills)}?:emptyList()
                 else entries.flatMap{value->if(variable in reserved||env.scopes.any{next[it]?.containsKey(variable)==true}||variable in env.values)fail("Item variable shadows scope");val itemEnv=env.copy(values=env.values+(variable to value));val k=key(eval(expression(item.attributes.getValue("key")),itemEnv));if(!seen.add(k))fail("Duplicate list key");expand(item.children.single(),itemEnv.copy(refScope="${env.refScope}/list${e.site}/$k"),"$id/item/$k",fills)}
             }else e.children.flatMap{expand(it,env,id,fills)}
-            if(e.tag=="View"&&children.size>1||e.tag=="Scroll"&&children.size!=1)fail("Invalid child count for ${e.tag}")
-            return listOf(RenderNode(id,e.tag,values,decoded,classes,shown,children,e.attributes["ref"]))
+            if(e.tag=="View"&&children.size>1||e.tag in setOf("Scroll","Theme","Direction","Popup","Checkable","Gesture")&&children.size!=1||e.tag=="Split"&&children.size!=3)fail("Invalid child count for ${e.tag}")
+            if(native!=null&&children.size>native.maximumChildren)fail("Native child limit")
+            val geometry=if(e.tag=="Icon"&&"paths" in values) {
+                val paths=values.getValue("paths").list().map {it.string()}
+                val result=IconGeometry.cached(paths)
+                iconSegments+=result.commands.size;iconBytes+=paths.sumOf {it.toByteArray(Charsets.UTF_8).size}+result.commands.sumOf {8+it.values.size*8}
+                if(iconSegments>16384||iconBytes>524288)fail("Document icon geometry limit","limitExceeded")
+                budget.tick(result.commands.size);result
+            }else null
+            return listOf(RenderNode(id,e.tag,values,decoded?:geometry,expandedClasses,shown,children,e.attributes["ref"],env.theme))
         }
         val roots=expand(doc.root,Environment(mapOf("data" to data),emptyList(),"root","root"),"root",root=true)
         if(roots.size!=1)fail("Document root must render exactly one node")
         val total=next.values.sumOf{it.toString().length}+data.toString().length
         if(total>8*1024*1024)fail("Retained value limit","limitExceeded")
-        return Stage(roots.single(),next,infos,bounds,refMap,busy)
+        fun anchors(node:RenderNode):RenderNode {
+            val target=infos[node.id]
+            val anchor=if(node.type=="Popup"&&node.props["mode"]==JsonPrimitive("anchored"))listOfNotNull(target?.env?.refScope,target?.env?.parentRefScope).firstNotNullOfOrNull {refMap["$it/${node.props["anchor"]?.string()}"]}else null
+            if(node.type=="Popup"&&node.props["mode"]==JsonPrimitive("anchored")&&node.props["value"]==JsonPrimitive(true)&&anchor==null)fail("Popup anchor unavailable","missingRef")
+            val name=(node.props["target"] as? JsonPrimitive)?.content?.takeIf {it.isNotEmpty()}
+            val labelTarget=if(node.type=="Text"&&name!=null)listOfNotNull(target?.env?.refScope,target?.env?.parentRefScope).firstNotNullOfOrNull {refMap["$it/$name"]}else null
+            if(node.type=="Text"&&name!=null&&labelTarget==null)fail("Label target unavailable","missingRef")
+            return node.copy(children=node.children.map(::anchors),presentationAnchor=anchor,labelTarget=labelTarget)
+        }
+        return Stage(anchors(roots.single()),next,infos,bounds,refMap,busy)
     }
     private fun commit(stage:Stage,publish:Boolean=true) {
         val removed=targets.keys-stage.targets.keys
@@ -182,12 +206,20 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         fun patch(record:JsonObject,index:Int):JsonObject {val key=parts[index];if(key !in record)fail("Cannot create state field");return JsonObject(record+(key to if(index==parts.lastIndex)value else patch(record.getValue(key).record(),index+1)))}
         states[state]=patch(states.getValue(state),0)
     }
+    private fun assignAndFlush(env:Environment,path:String,value:JsonElement,cleanup:Boolean=false) {
+        assign(env,path,value,cleanup);flush()
+    }
     private fun start(id:String,event:String,payload:JsonElement) {
         val target=targets[id]?:return
         val contract=builtins[target.element.tag]
         if(contract!=null&&event !in contract.events)fail("Unsupported event")
-        if(event=="change")target.element.attributes["model"]?.let{path->val obj=payload.record();val value=obj["value"]?:fail("change requires value");when(target.element.tag){"TextField","TextArea"->value.string();"Toggle"->value.bool()};assign(target.env,path,value);flush()}
+        if(event=="change")target.element.attributes["model"]?.let{path->val obj=payload.record();val value=obj["value"]?:fail("change requires value");when(target.element.tag){"TextField","TextArea"->value.string();"Toggle"->value.bool()};assignAndFlush(target.env,path,value)}
         val handler=target.element.handlers[event]?:return
+        val passthrough=handler.statements.singleOrNull()
+        if(event=="change"&&handler.busy==null&&passthrough?.kind=="emit"&&passthrough.name=="change"&&passthrough.value==Expr.Name("event")) {
+            val boundary=boundaries[target.env.boundary]
+            if(boundary!=null&&!boundary.root&&boundary.caller!=null){enqueue(boundary.caller,event,payload);return}
+        }
         val jobKey="$id/$event"
         if(jobs[jobKey]?.isActive==true){if(!handler.latest)return;generations[jobKey]=(generations[jobKey]?:0)+1;jobs.remove(jobKey)?.cancel()}
         if(jobs.size>=64)fail("Pending invocation limit","limitExceeded")
@@ -209,7 +241,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
                         "if"->execute(if(evaluate(s.value!!,locals).bool())s.body else s.alternative,locals,cleanup)
                         "return"->throw Returned()
                         "try"->{var canceled=false;try{execute(s.body,locals,cleanup)}catch(e:CancellationException){canceled=true;throw e}catch(e:Returned){throw e}catch(e:Exception){if(s.name.isEmpty())throw e;execute(s.alternative,locals+(s.name to (e as? ReloError?:ReloError("unavailable","Host operation failed")).value()),cleanup)}finally{if(!isClosed&&!destroying&&id in targets)execute(s.cleanup,locals,cleanup||canceled)}}
-                        "emit"->{if(cleanup)fail("Emit forbidden during cancellation");val value=evaluate(s.value!!,locals);val boundary=boundaries[env().boundary]?:return;if(outputs.size>=64)fail("Event queue limit","limitExceeded");outputs.add{if(boundary.root)onEvent?.invoke(s.name,value)else boundary.caller?.let{enqueue(it,s.name,value)}}}
+                        "emit"->{if(cleanup)fail("Emit forbidden during cancellation");val value=evaluate(s.value!!,locals);val boundary=boundaries[env().boundary]?:return;if(s.name=="change"&&!boundary.root&&boundary.caller!=null)enqueue(boundary.caller,s.name,value)else{if(outputs.size>=64)fail("Event queue limit","limitExceeded");outputs.add{if(boundary.root)onEvent?.invoke(s.name,value)else boundary.caller?.let{enqueue(it,s.name,value)}}}}
                         else->{if(cleanup)fail("Async operation forbidden during cancellation");val value=s.value?.let{evaluate(it,locals)}?:JsonObject(emptyMap());flush();current()
                             val result=try{withTimeout(30_000){when(s.kind){
                                 "call"->if(s.name.startsWith("refs.")){val p=s.name.split('.');val targetId=refs["${env().refScope}/${p[1]}"]?:fail("Ref unavailable","missingRef");val invoke=command?:fail("Surface detached","missingRef");invoke(targetId,p[2],value)}else actions.getValue(s.name)(value)

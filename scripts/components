@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+export PYTHONPATH="$repo_root/components/cli${PYTHONPATH:+:$PYTHONPATH}"
+python="${RELO_PYTHON:-python3}"
+if [[ -z "${RELO_PYTHON:-}" ]] && command -v python3.12 >/dev/null; then python="python3.12"; fi
+exec "$python" -m relo_components.cli "$@"

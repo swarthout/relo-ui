@@ -1,0 +1,5 @@
+<Component name="RcContextMenuContent">
+  <Column class="gap-4">
+    <Slot />
+  </Column>
+</Component>

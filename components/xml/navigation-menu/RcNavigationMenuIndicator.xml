@@ -1,0 +1,5 @@
+<Component name="RcNavigationMenuIndicator">
+  <View class="bg-rc-primary h-1">
+    <Slot />
+  </View>
+</Component>

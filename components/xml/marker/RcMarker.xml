@@ -1,0 +1,7 @@
+<Component name="RcMarker" props="variant='default'">
+  <Row bind-class="'gap-2 items-center font-rc-small text-rc-muted-foreground ' + {default:'',separator:'',border:'border border-rc-border pb-2'}[props.variant]">
+    <Divider if="props.variant == 'separator'" class="flex-1 bg-rc-border" />
+    <Slot />
+    <Divider if="props.variant == 'separator'" class="flex-1 bg-rc-border" />
+  </Row>
+</Component>

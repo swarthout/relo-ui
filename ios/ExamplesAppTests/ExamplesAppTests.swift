@@ -7,12 +7,12 @@ final class ExamplesAppTests: XCTestCase {
     func testCatalogAndETagReuse() async throws {
         let repository = DemoRepository(sessionID: "ios-catalog-\(UUID().uuidString)")
         let first = try await repository.get("/examples"), second = try await repository.get("/examples")
-        XCTAssertEqual(first, second); XCTAssertEqual(first.object?["examples"]?.array?.count, 14)
+        XCTAssertEqual(first, second); XCTAssertEqual(first.object?["examples"]?.array?.count, 15)
     }
 
     @MainActor func testAllUnmodifiedEnvelopesCreateSessions() async throws {
         let repository = DemoRepository(sessionID: "ios-mount-\(UUID().uuidString)")
-        let screens = ["settings", "map", "social-feed", "ecommerce", "travel-hotels", "ai-chat", "shared-explore", "shared-hotel-details", "airbnb-explore", "airbnb-stay", "airbnb-activity", "airbnb-saved", "steam-home", "steam-game"]
+        let screens = ["settings", "map", "social-feed", "ecommerce", "travel-hotels", "ai-chat", "shared-explore", "shared-hotel-details", "airbnb-explore", "airbnb-stay", "airbnb-activity", "airbnb-saved", "steam-home", "steam-game", "components-controls"]
         for screen in screens {
             let owner = FeatureViewController(screen: screen, title: screen, repository: repository)
             let model = FeatureModel(screen: screen, repository: repository)

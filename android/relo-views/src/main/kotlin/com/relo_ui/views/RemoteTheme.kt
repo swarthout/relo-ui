@@ -9,6 +9,16 @@ data class RemoteTheme(
     val fontSizes: Map<String, Float> = emptyMap(),
     val radii: Map<String, Float> = emptyMap(),
 ) {
+    fun merging(context: Context, theme: com.relo_ui.core.DocumentTheme): RemoteTheme {
+        val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val resolved = theme.colors.mapValues { (_, value) ->
+            val variants = value as kotlinx.serialization.json.JsonObject
+            val text = (variants[if(dark) "dark" else "light"] ?: variants.values.first()) as kotlinx.serialization.json.JsonPrimitive
+            val hex = text.content.removePrefix("#")
+            if(hex.length==8) ((hex.takeLast(2)+hex.take(6)).toLong(16)).toInt() else android.graphics.Color.parseColor(text.content)
+        }
+        return copy(colors=colors+resolved, radii=radii+theme.radii.mapValues { (_,v)->(v as kotlinx.serialization.json.JsonPrimitive).content.toFloat() }, fontSizes=fontSizes+theme.fonts.mapValues { (_,v)->(v as kotlinx.serialization.json.JsonPrimitive).content.toFloat() })
+    }
     fun color(context: Context, name: String): Int {
         colors[name]?.let {
             return it

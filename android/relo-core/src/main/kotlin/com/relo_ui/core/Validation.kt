@@ -33,8 +33,8 @@ internal fun validateDocument(document:RemoteDocument,components:Map<String,Nati
             if(e.tag in builtins)e.attributes["class"]?.let{validateClasses(it,e.tag)}
             if(e.tag=="List") {
                 if(e.children.size !in 1..2 || e.children[0].tag!="Item" || (e.children.size==2&&e.children[1].tag!="Empty"))fail("List requires Item and optional Empty")
-            }else if(e.tag in builtins && e.tag !in setOf("View","Row","Column","Overlay","Scroll","Pressable") && e.children.isNotEmpty())fail("${e.tag} is a leaf")
-            if(e.tag=="Pressable" && e.children.size!=1)fail("Pressable requires one child")
+            }else if(e.tag in builtins && e.tag !in setOf("View","Row","Column","Overlay","Scroll","Pressable","Theme","Direction","Popup","Checkable","SelectionGroup","Grid","Gesture","Split") && e.children.isNotEmpty())fail("${e.tag} is a leaf")
+            if(e.tag in setOf("Pressable","Theme","Direction","Popup","Checkable","Gesture") && e.children.size!=1)fail("Pressable requires one child")
             if(e.tag in document.definitions) {
                 val d=document.definitions.getValue(e.tag)
                 val filled=mutableSetOf<String>()
@@ -67,14 +67,15 @@ internal fun validateDocument(document:RemoteDocument,components:Map<String,Nati
         if(e.tag in components) {
             val c=components.getValue(e.tag)
             if(e.handlers.keys.any{it !in c.events}||("model" in e.attributes&&"change" !in c.events))fail("Unsupported native event")
-            if(e.children.isNotEmpty())fail("Custom native components are leaves")
+            if(e.children.size>c.maximumChildren)fail("Native child contract exceeded")
         }
         e.handlers.values.forEach{h->walkStatements(h.statements){s->
             if(s.kind=="call") {
                 if(s.name.startsWith("refs.")){
                     val parts=s.name.split('.');if(parts.size!=3)fail("Invalid ref command")
                     val target=localRefs[parts[1]]?:fail("Unknown ref: ${parts[1]}")
-                    val commands=builtins[target]?.commands?:components[target]?.commands?:emptySet()
+                    fun commands(tag:String,seen:Set<String> = emptySet()):Set<String> = builtins[tag]?.commands?:components[tag]?.commands?:if(tag in seen)emptySet()else document.definitions[tag]?.let {commands(it.root.tag,seen+tag)}?:emptySet()
+                    val commands=commands(target)
                     if(parts[2] !in commands)fail("Unsupported command: ${s.name}")
                 }else if(s.name !in actions)fail("Missing action: ${s.name}")
             }

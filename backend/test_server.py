@@ -15,7 +15,7 @@ class BackendTests(unittest.TestCase):
         self.store = DemoStore()
 
     def test_all_documents(self):
-        self.assertEqual(14, len(self.store.documents))
+        self.assertEqual(15, len(self.store.documents))
         for slug, _, _ in EXAMPLES:
             doc = self.store.document(slug, "a")
             self.assertIsInstance(doc["source"], str)
@@ -191,7 +191,7 @@ class HttpTests(unittest.TestCase):
 
     def test_index_and_missing_route(self):
         with urlopen(self.base + "/examples") as response:
-            self.assertEqual(14, len(json.load(response)["examples"]))
+            self.assertEqual(15, len(json.load(response)["examples"]))
         with self.assertRaises(HTTPError) as error:
             urlopen(self.base + "/ui/nope")
         self.assertEqual(404, error.exception.code)

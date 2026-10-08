@@ -3,6 +3,18 @@
 #if canImport(UIKit)
 import UIKit
 
+/// Geometry markers for child-hosting native adapters. Parts contain no behavior.
+@MainActor public protocol NativeLayoutPart { var layoutPart: String? { get } }
+@MainActor public func nativeLayoutParts(in root: UIView, named name: String) -> [UIView] {
+    var result: [UIView] = []
+    func visit(_ view: UIView) {
+        guard !view.isHidden, result.count < 64 else { return }
+        if (view as? NativeLayoutPart)?.layoutPart == name { result.append(view) }
+        else { view.subviews.forEach(visit) }
+    }
+    visit(root); return result
+}
+
 public enum RemoteSizing: Sendable, Equatable { case content, viewport }
 
 @MainActor public protocol NativeViewAdapter: AnyObject {
@@ -12,11 +24,18 @@ public enum RemoteSizing: Sendable, Equatable { case content, viewport }
     func update(_ props: Props)
     func sizeThatFits(_ proposal: CGSize) -> CGSize?
     func dismantle()
+    func setVisible(_ visible: Bool)
 }
 public extension NativeViewAdapter {
     static func validate(_ props: Props) throws {}
     func sizeThatFits(_ proposal: CGSize) -> CGSize? { nil }
     func dismantle() {}
+    func setVisible(_ visible: Bool) {}
+}
+
+/// Explicit opt-in: the renderer owns child identity/lifecycle; the adapter lays out its child host.
+@MainActor public protocol NativeContainerViewAdapter: NativeViewAdapter {
+    var childContainer: UIView { get }
 }
 
 @MainActor protocol AnyViewFactory: AnyObject {
@@ -26,11 +45,13 @@ public extension NativeViewAdapter {
 
 @MainActor final class AnyNativeAdapter {
     let base: AnyObject, view: UIView
-    private let updateValue: (Any) -> Void, measureValue: (CGSize) -> CGSize?, dismantleValue: () -> Void
-    init<A: NativeViewAdapter>(_ adapter: A) { base = adapter; view = adapter.view; updateValue = { adapter.update($0 as! A.Props) }; measureValue = adapter.sizeThatFits; dismantleValue = adapter.dismantle }
+    let childContainer: UIView?
+    private let updateValue: (Any) -> Void, measureValue: (CGSize) -> CGSize?, dismantleValue: () -> Void, visibilityValue: (Bool) -> Void
+    init<A: NativeViewAdapter>(_ adapter: A) { base = adapter; view = adapter.view; childContainer = (adapter as? any NativeContainerViewAdapter)?.childContainer; updateValue = { adapter.update($0 as! A.Props) }; measureValue = adapter.sizeThatFits; dismantleValue = adapter.dismantle; visibilityValue = adapter.setVisible }
     func update(_ props: Any) { updateValue(props) }
     func sizeThatFits(_ proposal: CGSize) -> CGSize? { measureValue(proposal) }
     func dismantle() { dismantleValue() }
+    func setVisible(_ visible: Bool) { visibilityValue(visible) }
 }
 
 @MainActor final class ViewFactory<A: NativeViewAdapter>: AnyViewFactory, RegistrationSnapshotting {
@@ -54,6 +75,10 @@ public extension NativeViewAdapter {
     @discardableResult public func command<I: Decodable, O: Encodable>(_ name: String, _ operation: @escaping @MainActor (A, I) async throws -> O) -> Self {
         builder.command(name); factory.commands[name] = { adapter, payload in try .encode(try await operation(adapter, try payload.decode(I.self))) }; return self
     }
+}
+
+public extension ViewComponent where A: NativeContainerViewAdapter {
+    @discardableResult func hostingChildren(maximum: Int = 64) -> Self { builder.children(maximum: maximum); return self }
 }
 
 @MainActor open class ViewRuntime: ReloRuntime {

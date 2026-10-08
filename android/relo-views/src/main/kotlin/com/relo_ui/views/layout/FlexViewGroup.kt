@@ -11,6 +11,7 @@ import kotlin.math.roundToInt
 /** Android measurement bridge; distribution and placement live in the JVM-only engine. */
 internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewGroup(context) {
     var style = LayoutStyle()
+    var pageWidth: Int? = null
     private var placements = emptyList<Pair<View, FlexLayout.Box>>()
     private val density
         get() = resources.displayMetrics.density
@@ -23,6 +24,11 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
     override fun generateDefaultLayoutParams(): LayoutParams = Params(LayoutStyle())
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        pageWidth?.let { page ->
+            val visible=(0 until childCount).map(::getChildAt).filter {it.visibility!=GONE}
+            visible.forEach {it.measure(MeasureSpec.makeMeasureSpec(page,MeasureSpec.EXACTLY),heightMeasureSpec)}
+            setMeasuredDimension(page*visible.size,resolveSize(visible.maxOfOrNull {it.measuredHeight}?:0,heightMeasureSpec));return
+        }
         val widthLimit = limit(widthMeasureSpec, paddingLeft + paddingRight)
         val heightLimit = limit(heightMeasureSpec, paddingTop + paddingBottom)
         val mainLimit = if (horizontal) widthLimit else heightLimit
@@ -42,7 +48,7 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
                             ?: if (stretchWidth) itemCrossLimit else null)
                         ?.let { if (horizontal) it else constrainCross(it, childStyle, crossLimit) }
                 val height =
-                    childStyle.height?.resolve(heightLimit)?.let {
+                    (childStyle.height?.resolve(heightLimit) ?: childStyle.aspect?.let {ratio->width?.div(ratio)})?.let {
                         if (horizontal) constrainCross(it, childStyle, crossLimit) else it
                     }
                 val initialWidth = spec(width, if (horizontal) widthLimit else itemCrossLimit)
@@ -115,7 +121,7 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
                 val child = visible[index]
                 val childStyle = styles[index]
                 val explicit =
-                    (if (horizontal) childStyle.height else childStyle.width)?.resolve(crossLimit)
+                    (if (horizontal) childStyle.height else childStyle.width)?.resolve(crossLimit) ?: childStyle.aspect?.let {ratio->if(horizontal)main/ratio else main*ratio}
                 // Columns stretch to a known width before measuring text height.
                 val itemCrossLimit = availableCross(childStyle, crossLimit)
                 val cross =
@@ -175,6 +181,7 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        pageWidth?.let {page->val visible=(0 until childCount).map(::getChildAt).filter {it.visibility!=GONE};visible.forEachIndexed {i,child->val x=(if(layoutDirection==View.LAYOUT_DIRECTION_RTL)visible.size-1-i else i)*page;child.layout(x,0,x+page,height)};return}
         placements.forEach { (child, box) ->
             val x = if (horizontal) box.main else box.cross
             val y = if (horizontal) box.cross else box.main

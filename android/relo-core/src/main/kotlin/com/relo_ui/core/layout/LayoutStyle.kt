@@ -23,6 +23,7 @@ data class LayoutStyle(
     var basis: Length? = null,
     var width: Length? = null,
     var height: Length? = null,
+    var aspect: Float? = null,
     var minWidth: Length? = null,
     var minHeight: Length? = null,
     var maxWidth: Length? = null,
@@ -74,6 +75,8 @@ data class LayoutStyle(
 
         private fun applyToken(style: LayoutStyle, token: String): Boolean {
             when (token) {
+                "aspect-square" -> style.aspect = 1f
+                "aspect-video" -> style.aspect = 16f / 9f
                 "fill" -> {
                     style.width = Length.Fraction(1f)
                     style.height = Length.Fraction(1f)

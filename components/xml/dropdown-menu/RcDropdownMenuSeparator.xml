@@ -1,0 +1,3 @@
+<Component name="RcDropdownMenuSeparator">
+  <Divider class="bg-rc-border" />
+</Component>

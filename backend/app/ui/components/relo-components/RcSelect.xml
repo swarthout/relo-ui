@@ -1,0 +1,17 @@
+<Component name="RcSelect" props="value=null, valueLabel=null, items=[], label='Choose', placeholder='Select an option', enabled=true">
+  <Column state="{open:false, chosen:{id:props.value,label:props.valueLabel}}" class="gap-1">
+    <Pressable ref="trigger" bind-label="props.label" bind-enabled="props.enabled" bind-expanded="open" class="rc-button-outline px-3 h-8" on-press="set open to not open">
+      <Row class="items-center justify-between gap-2">
+        <Text if="chosen.id == props.value and chosen.label != null" bind-text="chosen.label" class="font-rc-small" />
+        <Text if="(chosen.id != props.value or chosen.label == null) and (props.valueLabel != null or props.value == null or props.items == [])" bind-text="props.valueLabel ?? props.placeholder" class="font-rc-small text-rc-muted-foreground" />
+        <For each="option" in="props.items" key="option.id">
+          <Text if="option.id == props.value and props.valueLabel == null and (chosen.id != props.value or chosen.label == null)" bind-text="option.label" class="font-rc-small" />
+        </For>
+        <RcIconChevronDown class="w-4 h-4" />
+      </Row>
+    </Pressable>
+    <Popup mode="anchored" anchor="trigger" model="open" bind-label="props.label">
+      <RcCommand bind-value="props.value" bind-items="props.items" bind-label="props.label" bind-searchable="false" on-change="emit change with event; set open to false" on-selected="set chosen to {id:event.value,label:event.label}" />
+    </Popup>
+  </Column>
+</Component>

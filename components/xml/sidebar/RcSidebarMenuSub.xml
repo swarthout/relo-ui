@@ -1,0 +1,5 @@
+<Component name="RcSidebarMenuSub">
+  <Column class="ps-4 gap-1">
+    <Slot />
+  </Column>
+</Component>

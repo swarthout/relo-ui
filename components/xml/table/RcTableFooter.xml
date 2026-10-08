@@ -1,0 +1,5 @@
+<Component name="RcTableFooter">
+  <Column class="bg-rc-muted gap-0">
+    <Slot />
+  </Column>
+</Component>

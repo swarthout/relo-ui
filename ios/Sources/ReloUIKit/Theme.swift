@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import UIKit
+import ReloCore
 
 public struct RemoteTheme: @unchecked Sendable {
     public var colors: [String: UIColor]
@@ -8,6 +9,23 @@ public struct RemoteTheme: @unchecked Sendable {
     public init(colors: [String: UIColor] = [:], fontSizes: [String: CGFloat] = [:], radii: [String: CGFloat] = [:]) {
         self.colors = colors; self.fontSizes = fontSizes; self.radii = radii
     }
+    public func merging(_ scope: DocumentTheme) -> RemoteTheme {
+        var result = self
+        for (name, value) in scope.colors {
+            guard let variants = value.object else { continue }
+            func rgba(_ source: String) -> UIColor {
+                let text = String(source.dropFirst()), number = UInt64(text, radix: 16) ?? 0
+                let rgb = text.count == 8 ? number >> 8 : number
+                return UIColor(red: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: text.count == 8 ? CGFloat(number & 255) / 255 : 1)
+            }
+            let light = rgba(variants["light"]?.string ?? variants["dark"]!.string!), dark = rgba(variants["dark"]?.string ?? variants["light"]!.string!)
+            result.colors[name] = UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light }
+        }
+        for (name, radius) in scope.radii { result.radii[name] = radius.number.map { CGFloat($0) } }
+        for (name, size) in scope.fonts { result.fontSizes[name] = size.number.map { CGFloat($0) } }
+        return result
+    }
+
     public func color(_ name: String, traits: UITraitCollection) -> UIColor {
         if let color = colors[name] { return color }
         let dark = traits.userInterfaceStyle == .dark
