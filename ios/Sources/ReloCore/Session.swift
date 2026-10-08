@@ -347,7 +347,8 @@ private final class ExecutionBudget { var value = Budget() }
                 if builtinContracts[element.tag] != nil, let classes = element.attributes["class"] { try validateClasses(classes, tag: element.tag) }
                 if element.tag == "List" { guard (1...2).contains(element.children.count), element.children.first?.tag == "Item", element.children.count != 2 || element.children[1].tag == "Empty" else { try fail("List requires Item and optional Empty", location: element.location) } }
                 else if element.tag == "Scroll" { guard element.children.count == 1 else { try fail("Scroll requires one subtree", location: element.location) } }
-                else if builtinContracts[element.tag] != nil, !["View","Row","Column","Overlay"].contains(element.tag), !element.children.isEmpty { try fail("\(element.tag) is a leaf", location: element.location) }
+                else if builtinContracts[element.tag] != nil, !["View","Row","Column","Overlay","Pressable"].contains(element.tag), !element.children.isEmpty { try fail("\(element.tag) is a leaf", location: element.location) }
+                if element.tag == "Pressable", element.children.count != 1 { try fail("Pressable requires one child", location: element.location) }
                 if let template = document.definitions[element.tag] {
                     var filled = Set<String>()
                     for child in element.children where child.tag == "Fill" { guard let slot = child.attributes["slot"], filled.insert(slot).inserted else { try fail("Duplicate or missing fill", location: child.location) } }

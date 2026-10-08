@@ -10,7 +10,7 @@
 | Resource ceilings | source/depth/instance/value/work/time/queue checks | limit tests |
 | Typed actions and native props | strict Codable bridge with literal origin | native-props tests |
 | View/Row/Column/Overlay and flex utilities | patched native hierarchy and portable flex engine | geometry tests |
-| Scroll and `scrollTo` | one-subtree `UIScrollView` | renderer tests |
+| Scroll, horizontal paging, `pageChange`, and `scrollTo` | one-subtree `UIScrollView` with native page snapping | renderer tests |
 | Keyed List | `UICollectionView` cells with retained keyed logical nodes | list/lifecycle tests |
 | Text/Button/editors/toggle/divider/progress | native UIKit controls | demo/UI tests |
 | Image | bounded async ImageIO loader, memory cache, stale generations | image tests |

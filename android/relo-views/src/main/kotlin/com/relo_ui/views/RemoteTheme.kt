@@ -56,6 +56,9 @@ data class RemoteTheme(
                     "destructive-foreground" to 0xffffffff,
                     "surface-disabled" to muted,
                     "disabled" to secondary,
+                    "success" to (if (dark) 0xffa4d33b else 0xff4c7b12),
+                    "on-success" to 0xff102000,
+                    "warning" to (if (dark) 0xffff9959 else 0xffc14d19),
                 )
                 .mapValues { it.value.toInt() }
         }

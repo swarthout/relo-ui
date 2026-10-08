@@ -1,5 +1,29 @@
 # Android development
 
+## Apple Silicon macOS setup
+
+Run `scripts/setup-android-macos` on an Apple Silicon Mac. It installs Homebrew
+OpenJDK 17, Python 3.12 for the shared example backend, and Android command-line
+tools. The project-local SDK then gets platform tools, API 36/build tools 35,
+the emulator, and ARM64 system images for API 24 and API 36. Gradle is downloaded
+by the checked wrapper. The script creates `relo-api24` and `relo-api36`, then
+builds and runs unit tests. `scripts/android` uses launchd for the emulator and
+the existing shared backend launch agent on macOS.
+
+```bash
+scripts/android doctor
+scripts/android start relo-api36 --window
+scripts/android launch
+scripts/android instrumented
+scripts/android examples
+scripts/android examples-test
+scripts/android stop
+```
+
+Android Studio is optional for editing; the command-line workflow contains all
+tools needed to build, test, and run the apps. The Linux installation history
+below applies to the original x86_64 machine.
+
 Android is the first implementation platform. The shared document format and
 behavior contracts remain in [the technical design](native-ui-technical-design.md).
 Setup date: 13 September 2026, Linux x86_64 (CachyOS), Ryzen 7 5800X, 32 GiB RAM.

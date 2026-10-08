@@ -64,6 +64,47 @@ class DemoStore:
                     raise ServiceError("Unknown hotel", "unavailable", 404)
                 # Both demo properties use a map region near Lisbon.
                 result["data"]["hotel"].update(deepcopy(hotel))
+            if slug == "airbnb-explore":
+                for section in ("stays", "banff", "activities"):
+                    for item in result["data"][section]:
+                        item["saved"] = session["favorites"].get(item["id"], {}).get("saved", False)
+            if slug == "airbnb-saved":
+                showcase = self.documents["airbnb-explore"]["data"]
+                all_stays = showcase["stays"] + showcase["banff"]
+                for section, source in (("stays", all_stays), ("activities", showcase["activities"])):
+                    result["data"][section] = [
+                        dict(item, saved=True) for item in source
+                        if session["favorites"].get(item["id"], {}).get("saved", False)
+                    ]
+            if slug == "airbnb-stay" and resource_id:
+                source = self.documents["airbnb-explore"]["data"]
+                item = next((value for value in source["stays"] + source["banff"] if value["id"] == resource_id), None)
+                if item is None:
+                    raise ServiceError("Unknown stay", "unavailable", 404)
+                result["data"]["title"] = item["title"]
+                result["data"]["price"] = item["subtitle"].split(" · ")[0]
+                result["data"]["photos"][0]["image"] = item["image"]
+            if slug == "airbnb-activity" and resource_id:
+                source = self.documents["airbnb-explore"]["data"]["activities"]
+                item = next((value for value in source if value["id"] == resource_id), None)
+                if item is None:
+                    raise ServiceError("Unknown activity", "unavailable", 404)
+                result["data"]["title"] = item["title"]
+                result["data"]["photos"][0]["image"] = item["image"]
+            if slug == "steam-game" and resource_id:
+                home = self.documents["steam-home"]["data"]
+                items = home["featured"] + home["discounts"] + home["recommended"]
+                item = next((value for value in items if value["id"] == resource_id), None)
+                if item is None:
+                    raise ServiceError("Unknown game", "unavailable", 404)
+                game = result["data"]["game"]
+                game.update({name: item[name] for name in ("id", "title", "image", "discount", "oldPrice", "price")})
+                result["data"]["media"][0]["image"] = item["image"]
+                if resource_id != "forza":
+                    game["developer"] = "Independent studio"
+                    game["publisher"] = "Steam demo catalog"
+                    game["released"] = "Available now"
+                    game["description"] = "Explore this featured game from the Steam-style example storefront. Images and product details are sample content."
             return result
 
     def chat_state(self, session):

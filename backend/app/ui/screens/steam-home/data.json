@@ -1,0 +1,18 @@
+{
+  "featured": [
+    {"id":"forza","title":"Forza Horizon 6","image":"http://127.0.0.1:8080/images/steam/racer.jpg","discount":"-20%","oldPrice":"$69.99","price":"$55.99"},
+    {"id":"talos","title":"The Talos Principle 2","image":"http://127.0.0.1:8080/images/steam/mountains.jpg","discount":"-90%","oldPrice":"$29.99","price":"$2.99"},
+    {"id":"stellar","title":"Stellar Frontier","image":"http://127.0.0.1:8080/images/steam/space.jpg","discount":"-70%","oldPrice":"$49.99","price":"$14.99"}
+  ],
+  "discounts": [
+    {"id":"talos","title":"The Talos Principle 2","image":"http://127.0.0.1:8080/images/steam/mountains.jpg","discount":"-90%","oldPrice":"$29.99","price":"$2.99"},
+    {"id":"stellar","title":"Stellar Frontier","image":"http://127.0.0.1:8080/images/steam/space.jpg","discount":"-70%","oldPrice":"$49.99","price":"$14.99"},
+    {"id":"nightdrive","title":"Night Drive","image":"http://127.0.0.1:8080/images/steam/car-road.jpg","discount":"-40%","oldPrice":"$39.99","price":"$23.99"},
+    {"id":"wildwood","title":"Wildwood","image":"http://127.0.0.1:8080/images/steam/forest.jpg","discount":"-33%","oldPrice":"$19.99","price":"$13.39"}
+  ],
+  "recommended": [
+    {"id":"forza","title":"Forza Horizon 6","image":"http://127.0.0.1:8080/images/steam/car-road.jpg","discount":"-20%","oldPrice":"$69.99","price":"$55.99"},
+    {"id":"wildwood","title":"Wildwood","image":"http://127.0.0.1:8080/images/steam/forest.jpg","discount":"-33%","oldPrice":"$19.99","price":"$13.39"},
+    {"id":"stellar","title":"Stellar Frontier","image":"http://127.0.0.1:8080/images/steam/city.jpg","discount":"-70%","oldPrice":"$49.99","price":"$14.99"}
+  ]
+}

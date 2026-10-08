@@ -28,6 +28,18 @@ Set `IOS_SIMULATOR_NAME` or `IOS_SIMULATOR_UDID` to override the iPhone 18 Pro. 
 
 Smoke compatibility commands are `smoke-build`, `smoke-test`, and `smoke-launch`. Canonical demo commands are `examples`, `examples-test`, and `examples-screenshots`.
 
+The Airbnb-style stress example is available in the ExamplesApp gallery as
+**Airbnb-style Explore**. For a direct simulator launch, run the example backend
+and launch `com.reloui.examples --screen airbnb-explore`. The related screens
+(`airbnb-stay`, `airbnb-activity`, and `airbnb-saved`) are also gallery entries.
+
+The Steam-style dark storefront is available as `--screen steam-home`; select a
+featured game to open `steam-game`. The game page supports swipeable media,
+wishlist state through the demo backend, and a sample purchase action.
+Both experiences use server-defined cards, media, icon actions, and purchase or
+booking panels built from shared primitives. Steam's app navigation chrome
+remains native. Wishlists use the example backend's session-scoped favorites service.
+
 ## Host API sketch
 
 ```swift

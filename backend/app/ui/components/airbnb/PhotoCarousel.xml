@@ -1,0 +1,28 @@
+<Component name="PhotoCarousel" props="mode,items">
+  <Column>
+    <Scroll if="props.mode == 'cards'" axis="horizontal" class="h-72">
+      <Row class="gap-3 px-5">
+        <For each="photo" in="props.items" key="photo.id">
+          <PhotoCard bind-item="photo" on-selected="emit selected with event" on-favorite="emit favorite with event" />
+        </For>
+      </Row>
+    </Scroll>
+    <Scroll if="props.mode == 'tiles'" axis="horizontal" class="h-40">
+      <Row class="gap-3 px-5">
+        <For each="photo" in="props.items" key="photo.id">
+          <PhotoTile bind-item="photo" on-selected="emit selected with event" />
+        </For>
+      </Row>
+    </Scroll>
+    <Column if="props.mode == 'hero'" state="{page: 0}">
+      <Scroll axis="horizontal" paging="true" bind-page="page" class="h-82" on-pageChange.latest="set page to event.index">
+        <Row>
+          <For each="photo" in="props.items" key="photo.id">
+            <Image bind-source="photo.image" bind-label="photo.title" fit="cover" class="w-100 h-82" />
+          </For>
+        </Row>
+      </Scroll>
+      <Text bind-text="props.items[page].counter" class="w-full font-caption text-secondary text-right px-4" />
+    </Column>
+  </Column>
+</Component>

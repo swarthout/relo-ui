@@ -2,7 +2,11 @@
 # Source from any working directory. Tooling and caches stay in the workspace.
 RELO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 export RELO_ROOT
-export JAVA_HOME="$RELO_ROOT/.android-dev/jdk"
+if [[ "$(uname -s)" == Darwin ]]; then
+  export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
+else
+  export JAVA_HOME="$RELO_ROOT/.android-dev/jdk"
+fi
 export ANDROID_HOME="$RELO_ROOT/.android-dev/sdk"
 export ANDROID_USER_HOME="$RELO_ROOT/.android-dev/user"
 export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"

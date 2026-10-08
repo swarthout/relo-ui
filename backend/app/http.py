@@ -47,13 +47,23 @@ def handler(store):
                 key = self.headers.get("X-Demo-Session", "default")
                 if path.startswith("/images/"):
                     name = path.removeprefix("/images/")
-                    if name not in {"coast.png", "hotel.png", "mug.png", "bag.png"}:
+                    is_demo_photo = name.startswith("airbnb/") and name.removeprefix("airbnb/") in {
+                        "1018.jpg", "1015.jpg", "1016.jpg", "1036.jpg", "1040.jpg",
+                        "1043.jpg", "1050.jpg", "1051.jpg", "1056.jpg", "1067.jpg",
+                        "nyc-1.jpg", "nyc-2.jpg", "nyc-3.jpg",
+                        "tahoe-pool.png", "tahoe-lodge.png", "tahoe-room.png", "tahoe-lake.png",
+                    }
+                    is_steam_photo = name.startswith("steam/") and name.removeprefix("steam/") in {
+                        "racer.jpg", "car-road.jpg", "mountains.jpg", "forest.jpg",
+                        "space.jpg", "controller.jpg", "city.jpg", "adventure.jpg",
+                    }
+                    if name not in {"coast.png", "hotel.png", "mug.png", "bag.png"} and not (is_demo_photo or is_steam_photo):
                         raise ServiceError("Not found", "unavailable", 404)
                     body = (
                         Path(__file__).parent / "static" / "images" / name
                     ).read_bytes()
                     self.send_response(200)
-                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Type", "image/jpeg" if name.endswith(".jpg") else "image/png")
                     self.send_header("Content-Length", str(len(body)))
                     self.send_header("Cache-Control", "public, max-age=3600")
                     self.end_headers()
