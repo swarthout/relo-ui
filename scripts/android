@@ -19,6 +19,18 @@ case "$command" in
     ;;
   build) gradle assembleDebug :smoke-app:assembleDebugAndroidTest "$@" ;;
   test) gradle :relo-core:test testDebugUnitTest "$@" ;;
+  rust-test)
+    "$RELO_ROOT/scripts/rust" bindings
+    "$RELO_ROOT/android/gradlew" -p "$RELO_ROOT/rust/tests/kotlin" \
+      --project-cache-dir "$RELO_ROOT/artifacts/rust/kotlin/gradle-cache" --console=plain run "$@"
+    ;;
+  rust-build)
+    if ! command -v cargo >/dev/null; then source "$HOME/.cargo/env"; fi
+    export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+    [[ -d "$ANDROID_NDK_HOME" ]] || { echo 'Install NDK 28.2.13676358 with sdkmanager first.' >&2; exit 1; }
+    (cd "$RELO_ROOT/rust" && cargo ndk --platform 24 -t arm64-v8a -t armeabi-v7a -t x86_64 -t x86 \
+      -o "$RELO_ROOT/artifacts/rust/android/jniLibs" build --locked -p relo-ffi "$@")
+    ;;
   lint) gradle lintDebug "$@" ;;
   release) gradle :smoke-app:assembleRelease "$@" ;;
   gradle) gradle "$@" ;;
@@ -169,6 +181,8 @@ PY
 Usage: scripts/android <command>
   doctor                      Check JDK, SDK, acceleration, AVDs and devices
   build | test | lint | release
+  rust-build                  Cross-compile the experimental Rust library (API 24)
+  rust-test                   Run generated Kotlin bindings on the host JVM
   examples | examples-test | examples-screenshots | backend-start | backend-stop | package
   start [relo-api36|relo-api24] [--window]
   wait | stop | devices

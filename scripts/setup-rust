@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+if ! command -v rustup >/dev/null && [[ -f "$HOME/.cargo/env" ]]; then source "$HOME/.cargo/env"; fi
+if ! command -v rustup >/dev/null; then
+  mkdir -p "$repo_root/artifacts/rust/setup"
+  curl --proto '=https' --tlsv1.2 --fail --silent --show-error https://sh.rustup.rs \
+    -o "$repo_root/artifacts/rust/setup/rustup-init.sh"
+  sh "$repo_root/artifacts/rust/setup/rustup-init.sh" -y --profile minimal --default-toolchain none
+  source "$HOME/.cargo/env"
+fi
+channel="$(sed -n 's/^channel = "\([^"]*\)"/\1/p' "$repo_root/rust/rust-toolchain.toml")"
+rustup toolchain install "$channel" --profile minimal --component rustfmt --component clippy
+rustup target add --toolchain "$channel" \
+  aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios \
+  aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+cd "$repo_root/rust"
+if [[ "$(cargo ndk --version 2>/dev/null || true)" != 'cargo-ndk 4.1.2' ]]; then
+  cargo install cargo-ndk --version 4.1.2 --locked
+fi
+echo 'Rust is ready. Mobile SDK/NDK prerequisites are documented in rust/README.md.'

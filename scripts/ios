@@ -46,6 +46,23 @@ case "$command" in
   build) build_scheme ExamplesApp build "$@"; build_scheme SmokeApp build "$@" ;;
   test) backend_start; (cd "$ios_root" && swift test); build_scheme ExamplesApp test -parallel-testing-enabled NO "$@" ;;
   core-test) (cd "$ios_root" && swift test "$@") ;;
+  rust-test)
+    "$repo_root/scripts/rust" bindings
+    bindings="$repo_root/artifacts/rust/bindings/swift"
+    cp "$repo_root/rust/tests/swift_bindings.swift" "$bindings/main.swift"
+    swiftc -I "$bindings" -Xcc -fmodule-map-file="$bindings/ReloRustInternalFFI.modulemap" \
+      "$bindings/ReloRustInternal.swift" "$bindings/main.swift" \
+      -L "$repo_root/rust/target/debug" -lrelo_ffi \
+      -Xlinker -rpath -Xlinker "$repo_root/rust/target/debug" -o "$bindings/smoke"
+    "$bindings/smoke" "$repo_root/fixtures/rust-core/validation.json"
+    ;;
+  rust-build)
+    if ! command -v cargo >/dev/null; then source "$HOME/.cargo/env"; fi
+    export IPHONEOS_DEPLOYMENT_TARGET=16.0
+    for target in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
+      (cd "$repo_root/rust" && cargo build --locked -p relo-ffi --target "$target" "$@")
+    done
+    ;;
   chat-validator)
     (cd "$ios_root" && swift build --product relo-chat-validate "$@")
     bin_path="$(cd "$ios_root" && swift build --show-bin-path)"
@@ -164,6 +181,7 @@ PY
     echo "Usage: scripts/ios {doctor|generate|build|test|start|launch|screenshot|stop}"
     echo "       scripts/ios {backend-start|backend-status|backend-stop|examples|examples-test|examples-screenshots}"
     echo "       scripts/ios {smoke-build|smoke-test|smoke-launch|core-test|components-test}"
+    echo "       scripts/ios {rust-test|rust-build}"
     echo "       scripts/ios {chat-setup|chat-validator|chat-test|chat-eval|chat-live-test|chat-latency-test}"
     echo "       scripts/ios test-attachments RESULT.xcresult OUTPUT_DIRECTORY"
     ;;
