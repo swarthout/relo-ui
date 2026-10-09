@@ -23,7 +23,14 @@ final class SharedLayoutTests:XCTestCase {
     }
     func testNativeMeasurementAndLegacyDifferential() {
         for count in [0,1,2,8,32] {for reverse in [false,true] {for wrap in [false,true] {
-            let items=(0..<count).map {i in FlexLayout.Item(basis:Double(20+i%5*5),grow:Double(i%3),shrink:1,minMain:Double(i%2*5),maxMain:Double(40+i%5*10),align:i%2==0 ? .center:nil)}
+            let items: [FlexLayout.Item] = (0..<count).map { i in
+                let basis: Double = Double(20 + (i % 5) * 5)
+                let grow: Double = Double(i % 3)
+                let minimum: Double = Double((i % 2) * 5)
+                let maximum: Double = Double(40 + (i % 5) * 10)
+                let alignment: FlexAlign? = i % 2 == 0 ? .center : nil
+                return FlexLayout.Item(basis: basis, grow: grow, shrink: 1, minMain: minimum, maxMain: maximum, align: alignment)
+            }
             var c=FlexLayout.Config();c.mainLimit=120;c.exactMain=true;c.crossLimit=180;c.exactCross=true;c.mainGap=3;c.crossGap=4;c.wrap=wrap;c.reverseMain=reverse;c.reverseCross=reverse
             let measure:(Int,Double)->Double={i,size in Double(10+i%3)*100/max(1,size)}
             let native=FlexLayout.legacyLayout(items:items,config:c,measureCross:measure)
