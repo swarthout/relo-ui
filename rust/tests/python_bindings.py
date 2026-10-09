@@ -26,3 +26,8 @@ for case in cases:
     assert result.returncode == (0 if report.valid else 1), case["name"]
     assert binding == cli, case["name"]
 print(f"Python UniFFI/CLI parity: {len(cases)} cases passed")
+portable = json.loads(relo_ffi.validate_portable_document(json.dumps({"source": "<Column><Map if='false'/><Button title='Save' on-press='call app.save'/></Column>"})))
+assert portable["valid"] and portable["requirements"]["components"] == ["Map"]
+assert portable["requirements"]["actions"] == ["app.save"] and not portable["complete"]
+bad = json.loads(relo_ffi.validate_portable_document(json.dumps({"source": "<Button title='Save' on-press='bad command'/>"})))
+assert not bad["valid"]
