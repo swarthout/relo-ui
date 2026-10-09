@@ -11,6 +11,7 @@ android/.kotlin/
 android/**/build/
 android/local.properties
 artifacts/
+rust/target/
 __pycache__/
 *.pyc
 .venv/

@@ -1,0 +1,9 @@
+[bindings.kotlin]
+package_name = "com.relo_ui.internal.rust"
+generate_immutable_records = true
+
+[bindings.swift]
+module_name = "ReloRustInternal"
+
+[bindings.python]
+cdylib_name = "relo_ffi"

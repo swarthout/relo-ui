@@ -11,6 +11,10 @@ format and the same Python example backend.
 
 See `android-development.md` and `ios/README.md` for platform setup and commands.
 
+The proposed shared Rust/UniFFI migration is described in
+[rust-sharing-plan.md](rust-sharing-plan.md); the isolated validation proof of
+concept and toolchain commands are in [rust/README.md](rust/README.md).
+
 [Relo UI Components](components/README.md) provides a copy CLI, editable XML
 components, a neutral theme, and secure Lucide geometry. Its approved
 [design](relo-ui-components-design.md) and [coverage ledger](components/COVERAGE.md)
