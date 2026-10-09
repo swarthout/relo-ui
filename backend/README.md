@@ -1,5 +1,10 @@
 # Relo example backend
 
+The optional [interactive AI chat extension](../docs/ai-chat.md) uses LangGraph,
+GPT-6 Luna with low reasoning, SQLite persistence and a real ReloCore UI/script
+verifier. Run `scripts/ios chat-setup` to install its dependencies and executable.
+The rest of the example server remains usable with the standard library.
+
 Run from any working directory with Python 3.12 or newer:
 
 ```bash
@@ -70,8 +75,10 @@ in the HTTP response.
 | `GET /api/chat-state` | Complete conversation snapshot during simulated streaming |
 
 GET responses have ETags and private caching partitioned by demo session. Actions
-return JSON results or structured error responses. Chat and maps remain local
-demos; there are no external providers or credentials.
+return JSON results or structured error responses. The original chat stream and
+map screen are local demos. The optional AI extension calls OpenAI from the
+backend and exposes `/api/assistant/conversations`, `/api/assistant/snapshot`,
+`/api/assistant/chrome`, and the `assistant.*` actions documented in the AI guide.
 
 ## Changing a screen
 

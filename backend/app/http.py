@@ -82,6 +82,8 @@ def handler(store):
                             for identifier, title, description in EXAMPLES
                         ]
                     }
+                elif path.startswith("/api/assistant/"):
+                    value = store.assistant.get(path.removeprefix("/api/assistant/"), key, parse_qs(urlparse(self.path).query))
                 elif path.startswith("/ui/"):
                     query = parse_qs(urlparse(self.path).query)
                     resource_id = query.get("id", [None])[0]

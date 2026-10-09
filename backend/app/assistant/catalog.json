@@ -1,0 +1,378 @@
+{
+  "products": [
+    {
+      "id": "daypack",
+      "name": "Everyday Daypack",
+      "category": "travel",
+      "price": 48,
+      "summary": "Lightweight 18L bag with a padded laptop sleeve.",
+      "features": [
+        "18 liters",
+        "Recycled fabric",
+        "Laptop sleeve"
+      ],
+      "image": "https://picsum.photos/id/1011/640/480",
+      "variants": [
+        {
+          "id": "sage",
+          "label": "Sage"
+        },
+        {
+          "id": "charcoal",
+          "label": "Charcoal"
+        }
+      ],
+      "imageLabel": "Walking outdoors \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "weekender",
+      "name": "Weekend Carryall",
+      "category": "travel",
+      "price": 78,
+      "summary": "Roomy overnight bag with a separate shoe pocket.",
+      "features": [
+        "32 liters",
+        "Shoe pocket",
+        "Cabin friendly"
+      ],
+      "image": "https://picsum.photos/id/1018/640/480",
+      "variants": [
+        {
+          "id": "sand",
+          "label": "Sand"
+        },
+        {
+          "id": "navy",
+          "label": "Navy"
+        }
+      ],
+      "imageLabel": "Weekend landscape \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "bottle",
+      "name": "Trail Bottle",
+      "category": "travel",
+      "price": 24,
+      "summary": "Insulated 600ml bottle for commuting and day hikes.",
+      "features": [
+        "600ml",
+        "Leak resistant",
+        "Cold for 12 hours"
+      ],
+      "variants": [
+        {
+          "id": "mint",
+          "label": "Mint"
+        },
+        {
+          "id": "steel",
+          "label": "Steel"
+        }
+      ],
+      "image": "https://picsum.photos/id/82/640/480",
+      "imageLabel": "Travel inspiration \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "mug",
+      "name": "Morning Ceramic Mug",
+      "category": "home",
+      "price": 18,
+      "summary": "A comfortable 350ml ceramic mug with a soft matte glaze.",
+      "features": [
+        "350ml",
+        "Dishwasher safe",
+        "Matte glaze"
+      ],
+      "image": "https://picsum.photos/id/30/640/480",
+      "variants": [
+        {
+          "id": "oat",
+          "label": "Oat"
+        },
+        {
+          "id": "ocean",
+          "label": "Ocean"
+        }
+      ],
+      "imageLabel": "Coffee mug \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "coffee-kit",
+      "name": "Slow Morning Coffee Kit",
+      "category": "home",
+      "price": 54,
+      "summary": "Pour-over dripper, reusable filter and ceramic mug.",
+      "features": [
+        "Reusable filter",
+        "Three-piece set",
+        "Gift box"
+      ],
+      "image": "https://picsum.photos/id/1060/640/480",
+      "variants": [
+        {
+          "id": "cream",
+          "label": "Cream"
+        },
+        {
+          "id": "blue",
+          "label": "Blue"
+        }
+      ],
+      "imageLabel": "Coffee preparation \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "earbuds",
+      "name": "Pocket Wireless Earbuds",
+      "category": "electronics",
+      "price": 59,
+      "summary": "Compact earbuds for calls, commuting and casual listening.",
+      "features": [
+        "6-hour battery",
+        "USB-C case",
+        "Splash resistant"
+      ],
+      "variants": [
+        {
+          "id": "black",
+          "label": "Black"
+        },
+        {
+          "id": "white",
+          "label": "White"
+        }
+      ],
+      "image": "https://picsum.photos/id/0/640/480",
+      "imageLabel": "Desk accessories \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "charger",
+      "name": "Compact USB-C Charger",
+      "category": "electronics",
+      "price": 29,
+      "summary": "A 35W travel charger with two USB-C ports.",
+      "features": [
+        "35 watts",
+        "Two ports",
+        "Folding plug"
+      ],
+      "variants": [
+        {
+          "id": "white",
+          "label": "White"
+        }
+      ],
+      "image": "https://picsum.photos/id/180/640/480",
+      "imageLabel": "Workspace \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "notebook",
+      "name": "Daily Notes Set",
+      "category": "stationery",
+      "price": 16,
+      "summary": "Three lay-flat notebooks for plans, ideas and lists.",
+      "features": [
+        "Three notebooks",
+        "Dotted pages",
+        "Recycled paper"
+      ],
+      "variants": [
+        {
+          "id": "earth",
+          "label": "Earth tones"
+        },
+        {
+          "id": "bright",
+          "label": "Bright colors"
+        }
+      ],
+      "image": "https://picsum.photos/id/24/640/480",
+      "imageLabel": "Notebook inspiration \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "tote",
+      "name": "Market Canvas Tote",
+      "category": "travel",
+      "price": 22,
+      "summary": "A sturdy cotton tote with an inside pocket for small essentials.",
+      "features": [
+        "Cotton canvas",
+        "Inside pocket",
+        "Machine washable"
+      ],
+      "image": "https://picsum.photos/id/250/640/480",
+      "variants": [
+        {
+          "id": "natural",
+          "label": "Natural"
+        },
+        {
+          "id": "olive",
+          "label": "Olive"
+        }
+      ],
+      "imageLabel": "Everyday essentials \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "lamp",
+      "name": "Warm Desk Light",
+      "category": "home",
+      "price": 42,
+      "summary": "A compact dimmable desk light for a cozy workspace.",
+      "features": [
+        "Three brightness levels",
+        "Warm white",
+        "USB powered"
+      ],
+      "variants": [
+        {
+          "id": "cream",
+          "label": "Cream"
+        },
+        {
+          "id": "black",
+          "label": "Black"
+        }
+      ],
+      "image": "https://picsum.photos/id/42/640/480",
+      "imageLabel": "Cozy workspace \u00b7 illustrative placeholder photo"
+    }
+  ],
+  "places": [
+    {
+      "id": "juniper",
+      "name": "Juniper Kitchen",
+      "city": "San Francisco",
+      "kind": "restaurant",
+      "latitude": 37.7598,
+      "longitude": -122.421,
+      "detail": "Demo \u00b7 Vegetarian-friendly Californian \u00b7 $$",
+      "tags": [
+        "vegetarian",
+        "casual",
+        "dinner"
+      ],
+      "priceLabel": "$$",
+      "image": "https://picsum.photos/id/292/640/480",
+      "imageLabel": "Restaurant setting \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "cedar",
+      "name": "Cedar & Rice",
+      "city": "San Francisco",
+      "kind": "restaurant",
+      "latitude": 37.765,
+      "longitude": -122.424,
+      "detail": "Demo \u00b7 Japanese bowls and small plates \u00b7 $$",
+      "tags": [
+        "vegetarian",
+        "japanese",
+        "lunch"
+      ],
+      "priceLabel": "$$",
+      "image": "https://picsum.photos/id/431/640/480",
+      "imageLabel": "Restaurant interior \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "citrus",
+      "name": "Citrus Table",
+      "city": "San Francisco",
+      "kind": "restaurant",
+      "latitude": 37.754,
+      "longitude": -122.414,
+      "detail": "Demo \u00b7 Mediterranean sharing plates \u00b7 $$$",
+      "tags": [
+        "mediterranean",
+        "vegetarian",
+        "dinner"
+      ],
+      "priceLabel": "$$$",
+      "image": "https://picsum.photos/id/225/640/480",
+      "imageLabel": "Dining inspiration \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "garden",
+      "name": "Garden Courtyard",
+      "city": "Lisbon",
+      "kind": "stay",
+      "latitude": 38.714,
+      "longitude": -9.139,
+      "detail": "Demo \u00b7 Quiet courtyard stay \u00b7 $120/night",
+      "tags": [
+        "quiet",
+        "central",
+        "breakfast"
+      ],
+      "priceLabel": "$120/night",
+      "image": "https://picsum.photos/id/164/640/480",
+      "imageLabel": "Courtyard inspiration \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "river",
+      "name": "Riverside Rooms",
+      "city": "Lisbon",
+      "kind": "stay",
+      "latitude": 38.708,
+      "longitude": -9.145,
+      "detail": "Demo \u00b7 Riverside guesthouse \u00b7 $96/night",
+      "tags": [
+        "river",
+        "budget",
+        "walkable"
+      ],
+      "priceLabel": "$96/night",
+      "image": "https://picsum.photos/id/188/640/480",
+      "imageLabel": "Guesthouse inspiration \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "viewpoint",
+      "name": "Old Town Viewpoint",
+      "city": "Lisbon",
+      "kind": "attraction",
+      "latitude": 38.717,
+      "longitude": -9.131,
+      "detail": "Demo \u00b7 Scenic stop on a walking itinerary \u00b7 Free",
+      "tags": [
+        "views",
+        "walking",
+        "outdoor"
+      ],
+      "priceLabel": "Free",
+      "image": "https://picsum.photos/id/1040/640/480",
+      "imageLabel": "Walking destination \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "market",
+      "name": "Harbor Food Hall",
+      "city": "Lisbon",
+      "kind": "restaurant",
+      "latitude": 38.707,
+      "longitude": -9.147,
+      "detail": "Demo \u00b7 Food hall with vegetarian stalls \u00b7 $$",
+      "tags": [
+        "vegetarian",
+        "casual",
+        "lunch"
+      ],
+      "priceLabel": "$$",
+      "image": "https://picsum.photos/id/493/640/480",
+      "imageLabel": "Dining destination \u00b7 illustrative placeholder photo"
+    },
+    {
+      "id": "square",
+      "name": "Riverside Square",
+      "city": "Lisbon",
+      "kind": "attraction",
+      "latitude": 38.708,
+      "longitude": -9.136,
+      "detail": "Demo \u00b7 Open square beside the river \u00b7 Free",
+      "tags": [
+        "walking",
+        "outdoor",
+        "river"
+      ],
+      "priceLabel": "Free",
+      "image": "https://picsum.photos/id/1076/640/480",
+      "imageLabel": "Riverside destination \u00b7 illustrative placeholder photo"
+    }
+  ]
+}

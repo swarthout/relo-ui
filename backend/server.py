@@ -11,8 +11,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--assistant-fixtures", action="store_true", help="Enable deterministic chat fixtures for native UI tests")
     args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), handler(DemoStore()))
+    store = DemoStore(assistant_fixtures=args.assistant_fixtures)
+    server = ThreadingHTTPServer((args.host, args.port), handler(store))
     print(f"Relo demo backend listening on http://{args.host}:{args.port}", flush=True)
     try:
         server.serve_forever()
@@ -20,6 +22,7 @@ def main():
         pass
     finally:
         server.server_close()
+        store.close()
 
 
 if __name__ == "__main__":

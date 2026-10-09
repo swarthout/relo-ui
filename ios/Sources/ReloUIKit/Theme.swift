@@ -27,7 +27,7 @@ public struct RemoteTheme: @unchecked Sendable {
     }
 
     public func color(_ name: String, traits: UITraitCollection) -> UIColor {
-        if let color = colors[name] { return color }
+        if let color = colors[name] { return color.resolvedColor(with: traits) }
         let dark = traits.userInterfaceStyle == .dark
         let foreground = dark ? UIColor(white: 0.98, alpha: 1) : UIColor(red: 0.094, green: 0.094, blue: 0.106, alpha: 1)
         let background = dark ? UIColor(red: 0.035, green: 0.035, blue: 0.043, alpha: 1) : UIColor(white: 0.98, alpha: 1)
