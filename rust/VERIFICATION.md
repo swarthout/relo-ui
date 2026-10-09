@@ -1,0 +1,37 @@
+# Local proof-of-concept verification
+
+Verified on 8 October 2026 on this arm64 Mac. This records an experiment, not
+completion of the production core migration.
+
+| Check | Result |
+| --- | --- |
+| Rust 1.99.0/rustfmt/Clippy, cargo-ndk 4.1.2 | Installed; compiler/tooling selected through workspace pin |
+| Mobile standard libraries | All seven requested iOS/Android targets installed |
+| Android NDK 28.2.13676358 | Installed under ignored `.android-dev/sdk/ndk/` |
+| `scripts/rust test` | Formatting and Clippy with warnings denied pass; six Rust integration tests pass |
+| Shared validation corpus | 43 positive/negative cases pass in Rust |
+| Existing JSON examples | All eight Android core example documents plus two shared fixtures pass structural checks |
+| `scripts/rust python-test` | 43 generated Python binding calls exactly match CLI reports and exit codes |
+| `scripts/ios rust-test` | Generated Swift bindings compile and run all 43 corpus cases on macOS |
+| `scripts/android rust-test` | Generated Kotlin bindings compile for JVM 11 and run all 43 corpus cases on JDK 17 via JNA |
+| `scripts/ios rust-build` | Rust libraries compile for arm64 devices, arm64 simulators and x86_64 simulators with iOS deployment target 16 |
+| `scripts/android rust-build` | Rust libraries compile for arm64-v8a, armeabi-v7a, x86_64 and x86 at API 24 |
+| `scripts/ios core-test` | Existing Swift package XCTest suite passes: 25 tests |
+| `scripts/android gradle :relo-core:test` | Existing Android core check passes; Gradle reused up-to-date results for 47 tests with zero failures/errors |
+| Shell syntax and `git diff --check` | Pass |
+
+Rust integrations additionally exercise source/JSON byte limits, depth/node limits,
+UTF-8 failure, files/stdin, operational exit codes, and diagnostics that do not echo
+user values. The coverage fixture intentionally includes invalid expressions and
+an unknown component that pass the named structural scope; `complete` stays false.
+
+Cross-compilation does **not** establish device execution. No XCFramework/AAR/wheel
+has been published, no mobile app has been relinked against Rust, and no simulator
+or Android device binding integration has been exercised. Linux binaries/wheels
+and the full chat request/mocks/steps contract are not implemented or tested here.
+Existing native tests are regression checks, not differential validation of the
+whole Rust engine. Production runtime and backend verifier paths remain unchanged.
+
+Generated bindings, binaries, Gradle outputs, installation logs and test logs are
+under ignored build directories or `artifacts/rust/`. Reproduce the checks using
+[README.md](README.md). The phase 1 parity audit is still required before adoption.
