@@ -26,7 +26,7 @@ elif system=='Linux':
 else:raise SystemExit('Only macOS/Linux artifacts are currently supported')
 version='0.1.0';name=f'relo_core-{version}-py3-none-{tag}.whl';metadata=f'relo_core-{version}.dist-info'
 files={
-    'relo_core/_build.json':json.dumps({'sourceRevision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'coreVersion':'0.1.0','uniffiVersion':'0.32.2','documentFormat':1}).encode(),
+    'relo_core/_build.json':json.dumps({'sourceRevision':subprocess.check_output(['git','-c',f'safe.directory={root}','rev-parse','HEAD'],cwd=root,text=True).strip(),'coreVersion':'0.1.0','uniffiVersion':'0.32.2','documentFormat':1}).encode(),
     'relo_core/__init__.py':(root/'rust/python/relo_core/__init__.py').read_bytes(),
     'relo_core/_native.py':(root/'artifacts/rust/bindings/python/relo_ffi.py').read_bytes(),
     f'relo_core/{library}':(root/f'rust/target/release/{library}').read_bytes(),
