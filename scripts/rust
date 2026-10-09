@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+if ! command -v cargo >/dev/null && [[ -f "$HOME/.cargo/env" ]]; then source "$HOME/.cargo/env"; fi
+cd "$repo_root/rust"
+command="${1:-help}"; if (( $# )); then shift; fi
+case "$command" in
+  doctor)
+    rustc --version; cargo --version; rustup show active-toolchain
+    rustup target list --installed; cargo ndk --version
+    ;;
+  build) cargo build --locked --workspace "$@" ;;
+  test)
+    cargo fmt --all --check
+    cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+    cargo test --locked --workspace "$@"
+    ;;
+  bindings)
+    cargo build --locked -p relo-ffi -p relo-cli
+    case "$(uname -s)" in
+      Darwin) library="$repo_root/rust/target/debug/librelo_ffi.dylib" ;;
+      Linux) library="$repo_root/rust/target/debug/librelo_ffi.so" ;;
+      *) echo 'bindings currently supports macOS/Linux hosts' >&2; exit 2 ;;
+    esac
+    for language in python swift kotlin; do
+      output="$repo_root/artifacts/rust/bindings/$language"
+      mkdir -p "$output"
+      cargo run --locked -p relo-ffi --features bindgen --bin uniffi-bindgen -- generate \
+        --library "$library" --language "$language" --out-dir "$output" --no-format
+    done
+    cp "$library" "$repo_root/artifacts/rust/bindings/python/"
+    ;;
+  python-test)
+    "$repo_root/scripts/rust" bindings
+    "${RELO_PYTHON:-python3}" "$repo_root/rust/tests/python_bindings.py"
+    ;;
+  help)
+    echo 'Usage: scripts/rust {doctor|build|test|bindings|python-test}'
+    echo 'Mobile checks: scripts/ios rust-test | rust-build; scripts/android rust-test | rust-build'
+    ;;
+  *) echo "Unknown command: $command" >&2; exit 2 ;;
+esac
