@@ -8,6 +8,7 @@ android {
     if(releaseTest) testBuildType="release"
     namespace = "com.relo_ui.smoke"
     compileSdk = 36
+    ndkVersion = "28.2.13676358"
     defaultConfig {
         applicationId = "com.relo_ui.smoke"
         minSdk = 24
