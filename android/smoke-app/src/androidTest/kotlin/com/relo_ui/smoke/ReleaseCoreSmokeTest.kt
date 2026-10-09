@@ -10,6 +10,10 @@ import org.junit.Test
 class ReleaseCoreSmokeTest {
     @Test fun nativeLibraryLoadsAndRustEventPatchesTheRealView() {
         val instrumentation=InstrumentationRegistry.getInstrumentation()
+        // API 24 has no shell getconf; query libc from the real app process.
+        InstrumentationRegistry.getArguments().getString("expectedPageSize")?.let {expected->
+            assertEquals(expected.toLong(),android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE))
+        }
         val context=instrumentation.targetContext
         val monitor=instrumentation.addMonitor("com.relo_ui.smoke.MainActivity",null,false)
         context.startActivity(Intent().setClassName(context.packageName,"com.relo_ui.smoke.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
