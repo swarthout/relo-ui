@@ -1,0 +1,309 @@
+[
+  {
+    "name": "precedence",
+    "kind": "expression",
+    "source": "1 + 2 * 3",
+    "expected": 7
+  },
+  {
+    "name": "and-short-circuit",
+    "kind": "expression",
+    "source": "false and missing",
+    "expected": false
+  },
+  {
+    "name": "or-short-circuit",
+    "kind": "expression",
+    "source": "true or missing",
+    "expected": true
+  },
+  {
+    "name": "coalesce",
+    "kind": "expression",
+    "source": "null ?? 3",
+    "expected": 3
+  },
+  {
+    "name": "coalesce-short-circuit",
+    "kind": "expression",
+    "source": "'x' ?? missing",
+    "expected": "x"
+  },
+  {
+    "name": "numeric-equality",
+    "kind": "expression",
+    "source": "1 == 1.0 and -0 == 0",
+    "expected": true
+  },
+  {
+    "name": "record-equality",
+    "kind": "expression",
+    "source": "{a:1,b:[2]} == {b:[2.0],a:1.0}",
+    "expected": true
+  },
+  {
+    "name": "scalar-order",
+    "kind": "expression",
+    "source": "'\\uE000' < '\\uD800\\uDC00'",
+    "expected": true
+  },
+  {
+    "name": "scalar-identity",
+    "kind": "expression",
+    "source": "'é' == 'e\\u0301'",
+    "expected": false
+  },
+  {
+    "name": "scalar-keys",
+    "kind": "expression",
+    "source": "{'é':1,'e\\u0301':2}['é']",
+    "expected": 1
+  },
+  {
+    "name": "missing-field",
+    "kind": "expression",
+    "source": "{}.missing",
+    "expected": null
+  },
+  {
+    "name": "list-concatenation",
+    "kind": "expression",
+    "source": "[1]+[2,3]",
+    "expected": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "name": "list-membership",
+    "kind": "expression",
+    "source": "2 in [1,2,3]",
+    "expected": true
+  },
+  {
+    "name": "record-membership",
+    "kind": "expression",
+    "source": "'x' in {x:1}",
+    "expected": true
+  },
+  {
+    "name": "access",
+    "kind": "expression",
+    "source": "{a:[2,3]}.a[1]",
+    "expected": 3
+  },
+  {
+    "name": "unary",
+    "kind": "expression",
+    "source": "-2 * -3",
+    "expected": 6
+  },
+  {
+    "name": "no-coercion",
+    "kind": "expression",
+    "source": "'1'+2",
+    "valid": false
+  },
+  {
+    "name": "boolean-types",
+    "kind": "expression",
+    "source": "1 and true",
+    "valid": false,
+    "swiftValid": true,
+    "swiftExpected": true
+  },
+  {
+    "name": "division",
+    "kind": "expression",
+    "source": "1/0",
+    "valid": false
+  },
+  {
+    "name": "nonfinite",
+    "kind": "expression",
+    "source": "1e309",
+    "valid": false
+  },
+  {
+    "name": "negative-index",
+    "kind": "expression",
+    "source": "[1][-1]",
+    "valid": false
+  },
+  {
+    "name": "fractional-index",
+    "kind": "expression",
+    "source": "[1][0.5]",
+    "valid": false
+  },
+  {
+    "name": "string-index",
+    "kind": "expression",
+    "source": "'x'[0]",
+    "valid": false
+  },
+  {
+    "name": "null-access",
+    "kind": "expression",
+    "source": "null.x",
+    "valid": false
+  },
+  {
+    "name": "unbound",
+    "kind": "expression",
+    "source": "missing",
+    "valid": false
+  },
+  {
+    "name": "duplicate-record",
+    "kind": "expression",
+    "source": "{a:1,a:2}",
+    "valid": false
+  },
+  {
+    "name": "trailing-comma",
+    "kind": "expression",
+    "source": "[1,]",
+    "valid": false
+  },
+  {
+    "name": "leading-zero",
+    "kind": "expression",
+    "source": "01",
+    "valid": false
+  },
+  {
+    "name": "surrogate",
+    "kind": "expression",
+    "source": "'\\uD800'",
+    "valid": false
+  },
+  {
+    "name": "bare-root",
+    "kind": "document",
+    "source": "<Text text='hello'/>",
+    "valid": true
+  },
+  {
+    "name": "wrapped-root",
+    "kind": "document",
+    "source": "<UI><Text text='hello'/></UI>",
+    "valid": true
+  },
+  {
+    "name": "unused-native",
+    "kind": "document",
+    "source": "<UI><Component name='Unused'><Map/></Component><Text text='ok'/></UI>",
+    "valid": true
+  },
+  {
+    "name": "reachable-native",
+    "kind": "document",
+    "source": "<Column><Map if='false'/></Column>",
+    "valid": false
+  },
+  {
+    "name": "cycle",
+    "kind": "document",
+    "source": "<UI><Component name='Cycle'><Cycle/></Component><Cycle/></UI>",
+    "valid": false
+  },
+  {
+    "name": "unknown-prop",
+    "kind": "document",
+    "source": "<Column typo='1'/>",
+    "valid": false
+  },
+  {
+    "name": "unknown-event",
+    "kind": "document",
+    "source": "<Button title='x' on-missing='return'/>",
+    "valid": false
+  },
+  {
+    "name": "duplicate-input",
+    "kind": "document",
+    "source": "<Text text='a' bind-text=\"'b'\"/>",
+    "valid": false
+  },
+  {
+    "name": "busy-without-handler",
+    "kind": "document",
+    "source": "<Button title='x' on-press.busy='saving'/>",
+    "valid": false
+  },
+  {
+    "name": "bad-list",
+    "kind": "document",
+    "source": "<List bind-items='[]'/>",
+    "valid": false
+  },
+  {
+    "name": "leaf-children",
+    "kind": "document",
+    "source": "<Text text='a'><Text text='b'/></Text>",
+    "valid": false
+  },
+  {
+    "name": "paging",
+    "kind": "document",
+    "source": "<Scroll axis='horizontal' paging='true' page='0'><Row/></Scroll>",
+    "valid": true
+  },
+  {
+    "name": "vertical-paging",
+    "kind": "document",
+    "source": "<Scroll paging='true'><Row/></Scroll>",
+    "valid": false
+  },
+  {
+    "name": "page-without-paging",
+    "kind": "document",
+    "source": "<Scroll page='0'><Row/></Scroll>",
+    "valid": false
+  },
+  {
+    "name": "unknown-icon",
+    "kind": "document",
+    "source": "<Icon name='unknown'/>",
+    "valid": false
+  },
+  {
+    "name": "single-child",
+    "kind": "document",
+    "source": "<Pressable label='x'/>",
+    "valid": false
+  },
+  {
+    "name": "constant-default",
+    "kind": "document",
+    "source": "<UI><Component name='Greeting' props=\"title='Hi'\"><Text bind-text='props.title'/></Component><Greeting/></UI>",
+    "valid": true
+  },
+  {
+    "name": "missing-template-prop",
+    "kind": "document",
+    "source": "<UI><Component name='Greeting' props='title'><Text bind-text='props.title'/></Component><Greeting/></UI>",
+    "valid": false
+  },
+  {
+    "name": "unused-bad-handler",
+    "kind": "document",
+    "source": "<UI><Component name='Unused'><Button title='x' on-press='bad command'/></Component><Text text='ok'/></UI>",
+    "valid": false
+  },
+  {
+    "name": "inline-cdata",
+    "kind": "document",
+    "source": "<Text text='ok'><![CDATA[hello]]></Text>",
+    "valid": false
+  },
+  {
+    "name": "theme-layout",
+    "kind": "document",
+    "source": "<Theme bind-tokens='{}' class='items-center'><Column/></Theme>",
+    "valid": true,
+    "swiftValid": false
+  }
+]
