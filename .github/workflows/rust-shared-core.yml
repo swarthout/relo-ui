@@ -109,7 +109,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools emulator'
+          log-accepted-android-sdk-licenses: false
       - name: Map existing SDK/JDK into workspace and install NDK
         run: |
           mkdir -p .android-dev "$ANDROID_AVD_HOME"
