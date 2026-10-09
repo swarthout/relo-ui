@@ -8,6 +8,7 @@ val extractJna by tasks.registering(Sync::class) {
 android {
     namespace="com.relo_ui.internal.rust.binaries"
     compileSdk=36
+    ndkVersion="28.2.13676358"
     defaultConfig {minSdk=24;consumerProguardFiles("consumer-rules.pro")}
     sourceSets.getByName("main").assets.srcDir("../../artifacts/rust/licenses")
     sourceSets.getByName("main").jniLibs.srcDirs("../../artifacts/rust/android/jniLibs",jnaNative)
