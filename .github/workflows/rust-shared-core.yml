@@ -5,6 +5,9 @@ on:
   pull_request:
     paths: ['rust/**', 'android/**', 'ios/**', 'scripts/**', 'backend/**', 'fixtures/**', '.github/workflows/rust-shared-core.yml']
   workflow_dispatch:
+concurrency:
+  group: shared-core-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
