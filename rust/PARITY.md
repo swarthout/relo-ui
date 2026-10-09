@@ -19,6 +19,7 @@ tests remain acceptance gates when sessions migrate.
 | Both runtimes use 64 queued/output events; design proposes larger starting bounds | Preserve the implemented 64-event limit initially; increasing limits requires its own measured change |
 | Android numeric keys normalize via binary64, exact scalar strings distinguish canonically equivalent Unicode | Preserve type-sensitive finite numeric/string identity; never use Swift canonical String hashing for user record keys |
 | Experimental roxmltree rejects namespaces; Android names/properties reject prefixed/namespace attributes during mount | Keep Relo's identifier-only names and unknown-attribute checks; do not create a namespace extension |
+| Array indexing with a string reports `expressionError` in legacy Swift | Preserve Android `invalidArguments` in the shared engine |
 | Kotlin and Swift report different parser wording/column offsets | Compare semantic results/error codes first; Rust emits UTF-8 offsets and one-based source positions, mapped by facades |
 
 Native decoders, native service authorization, source spans after XML attribute

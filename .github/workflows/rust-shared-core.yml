@@ -32,7 +32,7 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           echo '/opt/python/cp312-cp312/bin' >> "$GITHUB_PATH"
       - name: Test portable core and generated Python
-        run: scripts/rust test && scripts/rust python-test
+        run: scripts/rust test && scripts/rust python-test && scripts/test-uniffi-mismatch
       - name: Package and verify baseline wheel
         run: |
           scripts/package-rust-python --manylinux-2-28
@@ -60,3 +60,101 @@ jobs:
             artifacts/rust/python/repaired
             artifacts/rust/licenses
           retention-days: 30
+  apple-sdk:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+      - run: scripts/setup-rust && scripts/package-rust-apple && scripts/rust-license-inventory
+      - run: scripts/ios core-test && scripts/package-rust-sdk apple
+      - name: Collect Mac JVM libraries
+        run: |
+          mkdir -p artifacts/rust/jvm/darwin-aarch64 artifacts/rust/jvm/darwin-x86-64
+          cp rust/target/release/librelo_ffi.dylib artifacts/rust/jvm/darwin-aarch64/
+          cp rust/target/x86_64-apple-darwin/release/librelo_ffi.dylib artifacts/rust/jvm/darwin-x86-64/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relo-jvm-macos-${{ github.sha }}
+          path: artifacts/rust/jvm
+      - name: Consume packaged SDK without Rust in PATH
+        run: env PATH=/usr/bin:/bin:/usr/sbin:/sbin swift test --package-path artifacts/rust/sdk/apple/ReloUI
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relo-apple-${{ github.sha }}
+          path: |
+            artifacts/rust/sdk/*.tar.gz
+            artifacts/rust/sdk/*.sha256
+  android-sdk:
+    needs: [linux-server, apple-sdk]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 24
+            target: google_apis
+            pages: 4096
+          - api: 35
+            target: google_apis_ps16k
+            pages: 16384
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_USER_HOME: ${{ github.workspace }}/.android-dev/user
+      ANDROID_AVD_HOME: ${{ github.workspace }}/.android-dev/user/avd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Map existing SDK/JDK into workspace and install NDK
+        run: |
+          mkdir -p .android-dev "$ANDROID_AVD_HOME"
+          ln -s "$JAVA_HOME" .android-dev/jdk
+          ln -s "$ANDROID_HOME" .android-dev/sdk
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          scripts/setup-rust
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: relo-server-*-${{ github.sha }}
+          path: artifacts/rust/linux-ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: relo-jvm-macos-${{ github.sha }}
+          path: artifacts/rust/jvm
+      - name: Merge matching Linux host libraries
+        run: |
+          mkdir -p artifacts/rust/jvm/linux-x86-64 artifacts/rust/jvm/linux-aarch64
+          cp artifacts/rust/linux-ci/relo-server-x86_64-*/server-jvm/librelo_ffi.so artifacts/rust/jvm/linux-x86-64/
+          cp artifacts/rust/linux-ci/relo-server-aarch64-*/server-jvm/librelo_ffi.so artifacts/rust/jvm/linux-aarch64/
+      - name: Build packaged SDK and test public facade
+        run: |
+          scripts/package-rust-android
+          scripts/rust-license-inventory
+          scripts/android gradle :relo-core:test
+          scripts/android package
+          scripts/android sdk-consumer-test
+          scripts/package-rust-sdk android
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          disable-animations: true
+          script: |
+            test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = '${{ matrix.pages }}'
+            scripts/android gradle :smoke-app:connectedReleaseAndroidTest -PreloSmokeReleaseTest=true
+            scripts/check-rust-android android/smoke-app/build/outputs/apk/release/smoke-app-release.apk
+            .android-dev/sdk/build-tools/36.0.0/zipalign -c -P 16 4 android/smoke-app/build/outputs/apk/release/smoke-app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relo-android-api${{ matrix.api }}-${{ github.sha }}
+          path: |
+            artifacts/rust/sdk/*.tar.gz
+            artifacts/rust/sdk/*.sha256
+            android/smoke-app/build/reports/androidTests

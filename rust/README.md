@@ -1,10 +1,11 @@
-# Experimental shared Rust core
+# Shared Rust core
 
 The architecture and migration proposal is in [rust-sharing-plan.md](../rust-sharing-plan.md).
-Phases 0–4 implement portable parsing/preflight, evaluated graph preparation and a
+Phases 0–5 implement portable parsing/preflight, evaluated graph preparation and a
 resumable logical runtime. Swift/Kotlin/Python bindings expose internal session
 operations. Native renderers, custom decoders and host executors remain local.
-Production native facades are migrated in phase 5.
+The native facades and backend now use Rust. See [DISTRIBUTION.md](DISTRIBUTION.md)
+for maintainer packaging and consumption without Rust.
 
 ```sh
 scripts/rust build

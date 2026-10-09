@@ -101,6 +101,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
                     val candidate=turn["candidate"]?.takeUnless {it==JsonNull}?.jsonObject
                     if(candidate!=null) {
                         val next=try {decodeGraph(candidate)}catch(e:Exception){report(e);if(isClosed)return;turn=Json.parseToJsonElement(engine.abort()).jsonObject;continue}
+                        if(isClosed)return
                         turn=Json.parseToJsonElement(rustCall {engine.commit(candidate.getValue("token").jsonPrimitive.content.toULong())}).jsonObject
                         graph=next;publish();continue
                     }
@@ -137,7 +138,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
                 if(e !is TimeoutCancellationException)return@launch
                 buildJsonObject {put("error",ReloError("timeout","Action timed out").value())}
             }catch(e:Exception) {buildJsonObject {put("error",(e as? ReloError ?: ReloError("unavailable","Host operation failed")).value())}}
-            if(!isClosed&&jobs.remove(token)!=null){deadlines.remove(token)?.cancel();perform {rustCall {engine.complete(token,response.toString())}}}
+            if(!isClosed&&jobs.remove(token)!=null){deadlines.remove(token)?.cancel();perform {rustCall {engine.complete(token,response.toString())}};if(kind=="binding"&&!isClosed)perform {rustCall {engine.updateHost(host().toString())}}}
         }
         jobs[token]=job
         deadlines[token]=scope.launch(start=CoroutineStart.LAZY) {
@@ -149,7 +150,8 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
     fun updateData(data:JsonObject) {checkOpen();if(publishing||processing||mutating){deferred.add {updateData(data)};return};mutating=true;try{update(data,false)}finally{mutating=false;drainDeferred()}}
     private fun update(value:JsonObject,reset:Boolean) {
         val candidate=Json.parseToJsonElement(rustCall {engine.prepareUpdate(value.toString(),reset)}).jsonObject
-        val next=try {decodeGraph(candidate)}catch(e:Exception){engine.abort();throw e}
+        val next=try {decodeGraph(candidate)}catch(e:Exception){if(!isClosed)engine.abort();throw e}
+        checkOpen()
         val turn=rustCall {engine.commit(candidate.getValue("token").jsonPrimitive.content.toULong())}
         data=snapshot(value).record();graph=next;publish();accept(turn)
     }
@@ -159,7 +161,8 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         mutating=true
         try {
         val candidate=Json.parseToJsonElement(rustCall {engine.prepareReplace(document.envelope().toString())}).jsonObject
-        val next=try {decodeGraph(candidate)}catch(e:Exception){engine.abort();throw e}
+        val next=try {decodeGraph(candidate)}catch(e:Exception){if(!isClosed)engine.abort();throw e}
+        checkOpen()
         val turn=rustCall {engine.commit(candidate.getValue("token").jsonPrimitive.content.toULong())}
         this.document=document;data=document.data;graph=next;publish();accept(turn)
         }finally {mutating=false;drainDeferred()}
