@@ -1,0 +1,22 @@
+{
+  "shopping": [
+    "Help me choose a thoughtful gift under $60 for a friend who likes coffee and weekend walks. Show three options in an interactive UI with prices and buttons to compare.",
+    "Focus on the coffee kit and the daypack. Build a comparison UI with useful differences and let me choose a color for the daypack.",
+    "I choose the charcoal daypack. Add one to the demo cart and make me a cart review UI with a checkbox and a button to complete simulated checkout.",
+    "Actually my budget is now $30. Show cheaper alternatives and a different compact UI; keep the earlier cards intact."
+  ],
+  "mini-apps": [
+    "Build an interactive todo mini app for my weekend: book train tickets, pack my bag, and water the plants. I need add, remove and check-off controls, and it should save my changes.",
+    "Keep that same todo list, but give me a more compact layout that separates completed and remaining tasks.",
+    "Now build a separate grocery shopping list with milk, eggs, apples and coffee. Make it interactive so I can add and check off items."
+  ],
+  "maps": [
+    "Show vegetarian-friendly demo restaurants in San Francisco on an interactive map. Let me select pins or restaurant cards to see details.",
+    "Give me a different layout for those restaurants: map first, then a compact list with price badges and selectable details.",
+    "Now plan a relaxed Lisbon weekend with demo stays and walking stops on a map. Let me select a place and inspect it."
+  ],
+  "general": [
+    "Explain why the sky is blue in three sentences.",
+    "Write a short, friendly invitation for a neighborhood potluck."
+  ]
+}

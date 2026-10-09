@@ -245,6 +245,17 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { super.touchesBegan(touches, with: event); pressed = true; applyStyle(self, node) }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { super.touchesEnded(touches, with: event); pressed = false; applyStyle(self, node) }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { super.touchesCancelled(touches, with: event); pressed = false; applyStyle(self, node) }
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        // Newly patched nodes are styled before insertion. Resolve their scoped
+        // colors again when they inherit the actual host appearance; controller
+        // callbacks can run before descendant traits have propagated.
+        if previousTraitCollection?.hasDifferentColorAppearance(comparedTo: traitCollection) != false ||
+            previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            applyStyle(self, node)
+            invalidateIntrinsicContentSize(); setNeedsLayout()
+        }
+    }
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let hit = super.hitTest(point, with: event)
         if chrome != nil, bounds.contains(point), node.props["enabled"]?.bool != false, let box = content as? InputBox, box.editorOnly, hit === self || hit === chrome { return box.editor }
@@ -268,7 +279,27 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if node.type == "Divider" { return node.props["orientation"]?.string == "vertical" ? CGSize(width: 1 / UIScreen.main.scale, height: isBounded(size.height) ? size.height : 24) : CGSize(width: isBounded(size.width) ? size.width : 1, height: 1 / UIScreen.main.scale) }
         if let adapter, let measured = adapter.sizeThatFits(available) { body = measured }
         else if let content {
-            let measured = content.sizeThatFits(available)
+            var proposal = available
+            let scale = window?.screen.scale ?? UIScreen.main.scale
+            if content is UILabel, isBounded(proposal.width) {
+                proposal.width = floor(proposal.width * scale) / scale
+            }
+            if content is UILabel {
+                // A bounded height near a line-height rounding boundary makes
+                // UILabel report fewer lines during flex remeasurement.
+                // Text's natural height depends on width; its parent applies
+                // explicit height limits after that measurement.
+                proposal.height = .greatestFiniteMagnitude
+            }
+            var measured = content.sizeThatFits(proposal)
+            if content is UILabel {
+                // UILabel's reported natural width can sit exactly on a
+                // glyph/line-break boundary. Reserve one physical pixel so
+                // centering and edge subtraction cannot turn it into a
+                // narrower box through floating-point rounding.
+                measured.width = (ceil(measured.width * scale) + 1) / scale
+                measured.height = ceil(measured.height * scale) / scale
+            }
             body = node.type == "Button" ? CGSize(width: measured.width, height: max(48, measured.height)) : measured
         }
         else if ["Theme", "Direction", "Gesture", "Checkable"].contains(node.type) { body = children.first?.sizeThatFits(available) ?? .zero }
@@ -848,7 +879,22 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
 
 @MainActor final class RemoteContentView: UIView {
     weak var controller: RemoteViewController?
-    override func layoutSubviews() { super.layoutSubviews(); guard let root = subviews.first else { return }; let measured = root.sizeThatFits(bounds.size); root.frame = controller?.sizing == .viewport ? bounds : CGRect(x: 0, y: 0, width: bounds.width, height: measured.height) }
+    override var bounds: CGRect {
+        didSet {
+            if controller?.sizing == .content, oldValue.width != bounds.width {
+                invalidateIntrinsicContentSize()
+            }
+        }
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let root = subviews.first else { return }
+        if controller?.sizing == .viewport { root.frame = bounds }
+        else {
+            let measured = root.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude))
+            root.frame = CGRect(x: 0, y: 0, width: bounds.width, height: measured.height)
+        }
+    }
     override var intrinsicContentSize: CGSize { guard let root = subviews.first else { return .zero }; return root.sizeThatFits(CGSize(width: bounds.width > 0 ? bounds.width : UIScreen.main.bounds.width, height: .greatestFiniteMagnitude)) }
 }
 

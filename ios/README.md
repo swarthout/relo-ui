@@ -28,6 +28,12 @@ Set `IOS_SIMULATOR_NAME` or `IOS_SIMULATOR_UDID` to override the iPhone 18 Pro. 
 
 Smoke compatibility commands are `smoke-build`, `smoke-test`, and `smoke-launch`. Canonical demo commands are `examples`, `examples-test`, and `examples-screenshots`.
 
+The gallery's **AI chat · interactive responses** uses a general-purpose assistant
+with persistent local history, AI-authored Rc component layouts, todo/shopping-list
+mini apps, curated shopping and native MapKit cards. Run `scripts/ios chat-setup`
+before starting the backend. See [AI chat](../docs/ai-chat.md) for setup, action
+contracts and the `chat-test`, `chat-eval` and `chat-live-test` workflows.
+
 The Airbnb-style stress example is available in the ExamplesApp gallery as
 **Airbnb-style Explore**. For a direct simulator launch, run the example backend
 and launch `com.reloui.examples --screen airbnb-explore`. The related screens

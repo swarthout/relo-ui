@@ -1,0 +1,16 @@
+<Component name="RcTaskRow" props="item, listId">
+  <Column state="{error:null,working:false}" class="gap-1.5">
+    <Row class="gap-3 items-center">
+      <RcCheckbox bind-label="props.item.text" bind-value="props.item.checked" bind-enabled="not working"
+        on-change="try call assistant.list with {listId:props.listId,operation:'toggle',itemId:props.item.id,checked:event.value} into updated; emit changed with updated catch failure set error to failure.message end" />
+      <Text if="not props.item.checked" bind-text="props.item.text" class="flex-1 font-body" />
+      <Text if="props.item.checked" bind-text="props.item.text" class="flex-1 font-body line-through text-rc-muted-foreground" />
+      <RcButton bind-label="'Remove ' + props.item.text" variant="ghost" size="iconLg"
+        bind-enabled="not working" on-press.busy="working"
+        on-press="try call assistant.list with {listId:props.listId,operation:'remove',itemId:props.item.id} into updated; emit changed with updated catch failure set error to failure.message end">
+        <Text text="×" class="font-headline" />
+      </RcButton>
+    </Row>
+    <Text if="error != null" bind-text="error" class="font-caption text-danger" />
+  </Column>
+</Component>

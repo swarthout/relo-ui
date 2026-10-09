@@ -14,6 +14,8 @@ artifacts/
 __pycache__/
 *.pyc
 .venv/
+backend/.env.openai
+backend/.env
 
 components/.build/
 components/.swiftpm/

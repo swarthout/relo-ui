@@ -1,0 +1,28 @@
+<Component name="RcCartReview" props="app">
+  <RcCard state="{value:props.app,error:null,working:false}">
+    <RcResponseHeader title="Your cart" subtitle="Simulated checkout · no payment is taken" />
+    <For each="item" in="value.cart.items" key="item.id">
+      <Row class="gap-3 items-center">
+        <Image bind-source="item.image" bind-label="item.imageLabel" fit="cover" class="w-20 h-20 rounded-lg" />
+        <Column class="flex-1 gap-1.5">
+          <Text bind-text="item.name" class="font-body font-semibold" />
+          <Text bind-text="item.variantLabel" class="font-callout text-rc-muted-foreground" />
+          <Text bind-text="item.totalLabel" class="font-body" />
+        </Column>
+      </Row>
+    </For>
+    <RcSeparator />
+    <Row class="justify-between items-center"><Text text="Total" class="font-body" /><Text bind-text="value.cart.totalLabel" class="font-headline font-semibold" /></Row>
+    <Column if="value.receipt == null" class="gap-3">
+      <Row class="gap-3 items-center">
+        <RcCheckbox label="Confirm simulated checkout" model="value.confirmed" />
+        <Text text="Confirm this demo order" class="flex-1 font-callout" />
+      </Row>
+      <RcButton label="Complete demo checkout" size="lg" class="h-auto min-h-12 py-2"
+        bind-enabled="value.confirmed and not working" on-press.busy="working"
+        on-press="try call assistant.checkout with {confirmed:value.confirmed} into receipt; set value.receipt to receipt catch failure set error to failure.message end" />
+    </Column>
+    <Text if="value.receipt != null" bind-text="value.receipt.message" class="font-body text-success" live="polite" />
+    <Text if="error != null" bind-text="error" class="font-callout text-danger" live="polite" />
+  </RcCard>
+</Component>
