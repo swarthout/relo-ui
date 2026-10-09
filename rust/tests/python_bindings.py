@@ -59,3 +59,20 @@ session.commit(turn["candidate"]["token"])
 assert json.loads(session.snapshot())["graph"]["children"][1]["props"]["text"] == "done"
 assert not json.loads(session.complete(invocation, '{"result":"stale"}'))["candidate"]
 session.shutdown()
+
+for case in json.loads((root/'fixtures/layout-parity.json').read_text()) if (root/'fixtures/layout-parity.json').exists() else []:
+    request=json.dumps(case['request'])
+    assert relo_ffi.flex_measure_sizes(request)==[b['mainSize'] for b in case['expected']['boxes']],case['name']
+    assert json.loads(relo_ffi.flex_finish(request,case['crosses']))==case['expected'],case['name']
+    def snake(key):
+        return ''.join('_'+c.lower() if c.isupper() else c for c in key)
+    def record(value, enum_keys):
+        return {snake(k):getattr(enum_keys[k],v.upper()) if k in enum_keys and v is not None else v for k,v in value.items()}
+    items=[relo_ffi.SharedFlexItem(**record(i,{'align':relo_ffi.SharedFlexAlign})) for i in case['request']['items']]
+    config=relo_ffi.SharedFlexConfig(**record(case['request']['config'],{'align':relo_ffi.SharedFlexAlign,'justify':relo_ffi.SharedFlexJustify,'content':relo_ffi.SharedFlexJustify}))
+    measured=relo_ffi.prepare_flex_layout(items,config)
+    assert measured.main_sizes==[b['mainSize'] for b in case['expected']['boxes']],case['name']
+    geometry=measured.continuation.finish(case['crosses'])
+    actual={'mainSize':geometry.main_size,'crossSize':geometry.cross_size,'boxes':[{'main':b.main,'cross':b.cross,'mainSize':b.main_size,'crossSize':b.cross_size} for b in geometry.boxes]}
+    assert actual==case['expected'],case['name']
+print('Shared JSON and typed layout binding corpora passed (when present)')

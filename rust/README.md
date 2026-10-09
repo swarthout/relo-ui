@@ -1,7 +1,7 @@
 # Shared Rust core
 
 The architecture and migration proposal is in [rust-sharing-plan.md](../rust-sharing-plan.md).
-Phases 0–5 implement portable parsing/preflight, evaluated graph preparation and a
+Phases 0–6 implement portable parsing/preflight, evaluated graph preparation and a
 resumable logical runtime. Swift/Kotlin/Python bindings expose internal session
 operations. Native renderers, custom decoders and host executors remain local.
 The native facades and backend now use Rust. See [DISTRIBUTION.md](DISTRIBUTION.md)
@@ -132,3 +132,5 @@ full numeric grammar and evaluation parity remain future work.
 Build output stays in ignored `rust/target/`, `.android-dev/`, and `artifacts/`.
 Keep generated bindings out of source control; keep the lockfile in source
 control. No existing production API or validator is switched to Rust here.
+
+Shared primitive policy and experimental batched geometry are described in [LAYOUT.md](LAYOUT.md).

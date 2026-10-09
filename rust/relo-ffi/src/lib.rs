@@ -243,3 +243,225 @@ pub fn compile_document_json(document_json: String) -> Result<String, CoreError>
 pub fn decode_json_value(value_json: String) -> Result<String, CoreError> {
     Ok(relo_core::decode_value(&value_json)?.to_string())
 }
+
+fn layout_request(input: &str) -> Result<relo_core::layout::Request, CoreError> {
+    if input.len() > relo_core::MAX_INPUT_BYTES {
+        return Err(CoreError::Failure {
+            code: "limitExceeded".into(),
+            detail: "Layout input limit".into(),
+            location: None,
+        });
+    }
+    serde_json::from_value(relo_core::decode_value(input)?).map_err(|_| CoreError::Failure {
+        code: "invalidArguments".into(),
+        detail: "Invalid layout request".into(),
+        location: None,
+    })
+}
+#[uniffi::export]
+pub fn flex_measure_sizes(request_json: String) -> Result<Vec<f64>, CoreError> {
+    Ok(relo_core::layout::measure_sizes(&layout_request(
+        &request_json,
+    )?)?)
+}
+#[uniffi::export]
+pub fn flex_finish(request_json: String, cross_sizes: Vec<f64>) -> Result<String, CoreError> {
+    Ok(serde_json::to_string(&relo_core::layout::finish(
+        &layout_request(&request_json)?,
+        &cross_sizes,
+    )?)
+    .unwrap())
+}
+#[uniffi::export]
+pub fn parse_icon_geometry(paths: Vec<String>) -> Result<String, CoreError> {
+    Ok(serde_json::to_string(&relo_core::icon::parse(&paths)?).unwrap())
+}
+#[uniffi::export]
+pub fn merge_theme(theme_json: String, tokens_json: String) -> Result<String, CoreError> {
+    let theme = serde_json::from_value::<relo_core::primitives::Theme>(relo_core::decode_value(
+        &theme_json,
+    )?)
+    .map_err(|_| CoreError::Failure {
+        code: "invalidArguments".into(),
+        detail: "Invalid theme".into(),
+        location: None,
+    })?;
+    Ok(serde_json::to_string(&theme.merging(&object(&tokens_json)?)?).unwrap())
+}
+#[uniffi::export]
+pub fn parse_layout_style(classes: String) -> Result<String, CoreError> {
+    if classes.len() > relo_core::MAX_INPUT_BYTES {
+        return Err(CoreError::Failure {
+            code: "limitExceeded".into(),
+            detail: "Layout class limit".into(),
+            location: None,
+        });
+    }
+    Ok(relo_core::layout_style::parse(&classes).to_string())
+}
+#[uniffi::export]
+pub fn accepts_layout_token(token: String) -> bool {
+    relo_core::layout_style::accepts(&token)
+}
+#[uniffi::export]
+pub fn expand_theme(
+    theme_json: String,
+    classes: String,
+    control: bool,
+) -> Result<String, CoreError> {
+    let theme = serde_json::from_value::<relo_core::primitives::Theme>(relo_core::decode_value(
+        &theme_json,
+    )?)
+    .map_err(|_| CoreError::Failure {
+        code: "invalidArguments".into(),
+        detail: "Invalid theme".into(),
+        location: None,
+    })?;
+    Ok(theme.expand(&classes, control)?)
+}
+
+#[derive(Clone, uniffi::Enum)]
+pub enum SharedFlexAlign {
+    Start,
+    Center,
+    End,
+    Stretch,
+}
+impl SharedFlexAlign {
+    fn text(&self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Center => "center",
+            Self::End => "end",
+            Self::Stretch => "stretch",
+        }
+    }
+}
+#[derive(Clone, uniffi::Enum)]
+pub enum SharedFlexJustify {
+    Start,
+    Center,
+    End,
+    Between,
+    Around,
+    Evenly,
+}
+impl SharedFlexJustify {
+    fn text(&self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Center => "center",
+            Self::End => "end",
+            Self::Between => "between",
+            Self::Around => "around",
+            Self::Evenly => "evenly",
+        }
+    }
+}
+#[derive(uniffi::Record)]
+pub struct SharedFlexItem {
+    pub basis: f64,
+    pub grow: f64,
+    pub shrink: f64,
+    pub min_main: f64,
+    pub max_main: Option<f64>,
+    pub align: Option<SharedFlexAlign>,
+}
+#[derive(uniffi::Record)]
+pub struct SharedFlexConfig {
+    pub main_limit: Option<f64>,
+    pub exact_main: bool,
+    pub cross_limit: Option<f64>,
+    pub exact_cross: bool,
+    pub wrap: bool,
+    pub main_gap: f64,
+    pub cross_gap: f64,
+    pub align: SharedFlexAlign,
+    pub justify: SharedFlexJustify,
+    pub content: SharedFlexJustify,
+    pub stretch_lines: bool,
+    pub reverse_main: bool,
+    pub reverse_cross: bool,
+}
+#[derive(uniffi::Record)]
+pub struct SharedFlexBox {
+    pub main: f64,
+    pub cross: f64,
+    pub main_size: f64,
+    pub cross_size: f64,
+}
+#[derive(uniffi::Record)]
+pub struct SharedFlexGeometry {
+    pub main_size: f64,
+    pub cross_size: f64,
+    pub boxes: Vec<SharedFlexBox>,
+}
+#[derive(uniffi::Record)]
+pub struct SharedFlexMeasurements {
+    pub main_sizes: Vec<f64>,
+    pub continuation: std::sync::Arc<SharedFlexPlan>,
+}
+#[derive(uniffi::Object)]
+pub struct SharedFlexPlan {
+    plan: relo_core::layout::PreparedLayout,
+}
+#[uniffi::export]
+impl SharedFlexPlan {
+    pub fn finish(&self, cross_sizes: Vec<f64>) -> Result<SharedFlexGeometry, CoreError> {
+        let result = self.plan.finish(&cross_sizes)?;
+        Ok(SharedFlexGeometry {
+            main_size: result.main_size,
+            cross_size: result.cross_size,
+            boxes: result
+                .boxes
+                .into_iter()
+                .map(|b| SharedFlexBox {
+                    main: b.main,
+                    cross: b.cross,
+                    main_size: b.main_size,
+                    cross_size: b.cross_size,
+                })
+                .collect(),
+        })
+    }
+}
+#[uniffi::export]
+pub fn prepare_flex_layout(
+    items: Vec<SharedFlexItem>,
+    config: SharedFlexConfig,
+) -> Result<SharedFlexMeasurements, CoreError> {
+    let request = relo_core::layout::Request {
+        items: items
+            .into_iter()
+            .map(|i| relo_core::layout::Item {
+                basis: i.basis,
+                grow: i.grow,
+                shrink: i.shrink,
+                min_main: i.min_main,
+                max_main: i.max_main,
+                align: i.align.map(|a| a.text().into()),
+            })
+            .collect(),
+        config: relo_core::layout::Config {
+            main_limit: config.main_limit,
+            exact_main: config.exact_main,
+            cross_limit: config.cross_limit,
+            exact_cross: config.exact_cross,
+            wrap: config.wrap,
+            main_gap: config.main_gap,
+            cross_gap: config.cross_gap,
+            align: config.align.text().into(),
+            justify: config.justify.text().into(),
+            content: config.content.text().into(),
+            stretch_lines: config.stretch_lines,
+            reverse_main: config.reverse_main,
+            reverse_cross: config.reverse_cross,
+        },
+    };
+    let plan = relo_core::layout::PreparedLayout::new(request)?;
+    let main_sizes = plan.main_sizes().to_vec();
+    Ok(SharedFlexMeasurements {
+        main_sizes,
+        continuation: std::sync::Arc::new(SharedFlexPlan { plan }),
+    })
+}

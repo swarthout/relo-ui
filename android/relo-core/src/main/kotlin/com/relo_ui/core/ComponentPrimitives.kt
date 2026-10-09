@@ -2,10 +2,17 @@ package com.relo_ui.core
 
 import kotlinx.serialization.json.*
 import kotlin.math.*
+import com.relo_ui.internal.rust.mergeTheme
+import com.relo_ui.internal.rust.expandTheme
 
 /** Scoped portable data, with a finite recipe vocabulary. */
 data class DocumentTheme(val colors: JsonObject=JsonObject(emptyMap()), val radii: JsonObject=JsonObject(emptyMap()), val fonts: JsonObject=JsonObject(emptyMap()), val recipes: JsonObject=JsonObject(emptyMap())) {
+    private fun rustValue()=buildJsonObject {put("colors",colors);put("radii",radii);put("fonts",fonts);put("recipes",recipes)}
     fun merging(tokens:JsonObject):DocumentTheme {
+        val v=Json.parseToJsonElement(rustCall {mergeTheme(rustValue().toString(),tokens.toString())}).jsonObject
+        return DocumentTheme(v.getValue("colors").jsonObject,v.getValue("radii").jsonObject,v.getValue("fonts").jsonObject,v.getValue("recipes").jsonObject)
+    }
+    internal fun legacyMerging(tokens:JsonObject):DocumentTheme {
         if(tokens.keys.any { it !in setOf("colors","radii","fonts","recipes") })fail("Unknown theme field")
         val families=mapOf("colors" to colors.toMutableMap(),"radii" to radii.toMutableMap(),"fonts" to fonts.toMutableMap(),"recipes" to recipes.toMutableMap())
         for((family,entries)in tokens) {
@@ -22,7 +29,8 @@ data class DocumentTheme(val colors: JsonObject=JsonObject(emptyMap()), val radi
         }
         return DocumentTheme(JsonObject(families.getValue("colors")),JsonObject(families.getValue("radii")),JsonObject(families.getValue("fonts")),JsonObject(families.getValue("recipes")))
     }
-    fun expand(classes:String,control:Boolean=true):String {
+    fun expand(classes:String,control:Boolean=true):String = rustCall {expandTheme(rustValue().toString(),classes,control)}
+    internal fun legacyExpand(classes:String,control:Boolean=true):String {
         val base=mutableListOf<String>();val states=mutableListOf<String>();val utilities=mutableListOf<String>()
         for(token in classes.split(Regex("\\s+")).filter {it.isNotEmpty()}) {
             val recipe=recipes[token] as? JsonObject
