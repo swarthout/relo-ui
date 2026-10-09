@@ -118,7 +118,7 @@ registry/release publication is still a release operation after review.
 
 Rust formatting, Clippy and all 32 tests pass. Python checks all 43 binding/CLI
 validation cases and all 10 layout cases through both JSON and typed retained-plan
-interfaces. Swift release passes 35 tests; Kotlin passes 57 tests. UIKit passes
+interfaces. Swift release passes 35 tests; Kotlin passes 58 tests. UIKit passes
 20 simulator integration tests with shared geometry as the default. The API 36
 arm64 emulator passes a real Rust-backed button/state update in the R8-shrunk
 release app, and measures its native surface with changing constraints and

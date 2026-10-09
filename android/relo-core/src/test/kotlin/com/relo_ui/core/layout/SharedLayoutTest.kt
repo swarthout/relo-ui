@@ -6,6 +6,14 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 class SharedLayoutTest {
+    @Test fun invalidMeasurementUsesTheNativeErrorFacade() {
+        try {
+            FlexLayout.layout(listOf(FlexLayout.Item(20f)),FlexLayout.Config()){_,_->Float.NaN}
+            org.junit.Assert.fail("Invalid native measurement was accepted")
+        }catch(error:ReloError){assertEquals("invalidArguments",error.code)}
+        val valid=FlexLayout.layout(listOf(FlexLayout.Item(20f)),FlexLayout.Config()){_,_->10f}
+        assertEquals(10f,valid.crossSize,0f)
+    }
     @Test fun sharedStylePolicyAndMutableCacheIsolation() {
         val classes="w-999.5 gap-2.5 flex-row-reverse self-center"
         val first=LayoutStyle.parse(classes)

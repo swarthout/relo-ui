@@ -1,5 +1,6 @@
 package com.relo_ui.core.layout
 import com.relo_ui.internal.rust.*
+import com.relo_ui.core.rustCall
 import kotlinx.serialization.json.*
 internal object SharedLayout {
     private val styles=LinkedHashMap<String,LayoutStyle>()
@@ -9,10 +10,10 @@ internal object SharedLayout {
         fun justify(j:FlexLayout.Justify)=SharedFlexJustify.entries.first {it.name.equals(j.name,true)}
         val config=SharedFlexConfig(c.mainLimit?.toDouble(),c.exactMain,c.crossLimit?.toDouble(),c.exactCross,c.wrap,c.mainGap.toDouble(),c.crossGap.toDouble(),align(c.align),justify(c.justify),justify(c.content),c.stretchLines,c.reverseMain,c.reverseCross)
         val input=items.map {SharedFlexItem(it.basis.toDouble(),it.grow.toDouble(),it.shrink.toDouble(),it.minMain.toDouble(),it.maxMain.takeIf {it.isFinite()}?.toDouble(),it.align?.let(::align))}
-        val measured=prepareFlexLayout(input,config)
+        val measured=rustCall {prepareFlexLayout(input,config)}
         try {
             val cross=measured.mainSizes.mapIndexed {i,n->measure(i,n.toFloat()).toDouble()}
-            val result=measured.continuation.finish(cross)
+            val result=rustCall {measured.continuation.finish(cross)}
             return FlexLayout.Result(result.mainSize.toFloat(),result.crossSize.toFloat(),result.boxes.map {FlexLayout.Box(it.main.toFloat(),it.cross.toFloat(),it.mainSize.toFloat(),it.crossSize.toFloat())})
         }finally {measured.continuation.close()}
     }
@@ -25,7 +26,7 @@ internal object SharedLayout {
         return parsed
     }
     private fun parseStyle(classes:String):LayoutStyle {
-        val v=Json.parseToJsonElement(parseLayoutStyle(classes)).jsonObject
+        val v=Json.parseToJsonElement(rustCall {parseLayoutStyle(classes)}).jsonObject
         fun length(name:String):Length?=v[name]?.takeIf {it!=JsonNull}?.jsonObject?.let {it["fixed"]?.let {Length.Fixed(it.jsonPrimitive.float)} ?: Length.Fraction(it.getValue("fraction").jsonPrimitive.float)}
         fun align(name:String)=v[name]?.takeIf {it!=JsonNull}?.jsonPrimitive?.content?.let {raw->FlexLayout.Align.entries.first {it.name.equals(raw,true)}}
         fun justify(name:String)=FlexLayout.Justify.entries.first {it.name.equals(v.getValue(name).jsonPrimitive.content,true)}
