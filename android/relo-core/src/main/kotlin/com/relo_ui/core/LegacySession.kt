@@ -4,8 +4,6 @@ import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import kotlin.coroutines.coroutineContext
 
-/** Immutable, evaluated native node. No Android objects are stored in a logical session. */
-data class RenderNode(val id:String,val type:String,val props:JsonObject,val decoded:Any?,val classes:String,val shown:Boolean,val children:List<RenderNode>,val ref:String?=null,val theme:DocumentTheme=DocumentTheme(),val presentationAnchor:String?=null,val labelTarget:String?=null)
 internal data class Environment(val values:Map<String,JsonElement>,val scopes:List<String>,val boundary:String,val refScope:String,val theme:DocumentTheme=DocumentTheme(),val parentRefScope:String?=null,val gridColumns:JsonElement?=null)
 internal data class Target(val element:Element,val env:Environment)
 internal data class Boundary(val caller:String?,val root:Boolean)

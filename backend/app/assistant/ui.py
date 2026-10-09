@@ -6,7 +6,7 @@ import re
 import subprocess
 import time
 import xml.etree.ElementTree as ET
-from .config import validator_path
+from .config import validator_path, validator_engine
 from .domain import CATALOG
 from .repairs import repair_source, repair_data
 
@@ -114,13 +114,26 @@ def verify(source, data, steps=None, mocks=None):
     try:
         document = assemble(source, data)
         assembled = time.perf_counter()
-        binary = validator_path()
-        if not binary.is_file():
-            return {"valid": False, "error": {"code": "validatorUnavailable", "message": "Run scripts/ios chat-setup to build the ReloCore verifier"}}
         request = {"document": document, "steps": steps or [], "mocks": mocks or {}}
-        completed = subprocess.run([str(binary)], input=json.dumps(request, allow_nan=False), text=True,
-                                   capture_output=True, timeout=8, check=True)
-        result = json.loads(completed.stdout)
+        engine = validator_engine()
+        if engine == "rust-python":
+            try:
+                import relo_core
+            except ImportError:
+                return {"valid": False, "error": {"code": "validatorUnavailable", "message": "Install the prebuilt relo-core wheel"}}
+            result = relo_core.verify(request)
+        elif engine in {"rust-cli", "swift"}:
+            binary = validator_path()
+            if not binary.is_file():
+                return {"valid": False, "error": {"code": "validatorUnavailable", "message": "Install the prebuilt Relo CLI (or select a configured Swift verifier)"}}
+            command = [str(binary)] + (["verify"] if engine == "rust-cli" else [])
+            completed = subprocess.run(command, input=json.dumps(request, allow_nan=False), text=True,
+                                       capture_output=True, timeout=8, check=False)
+            if completed.returncode not in ({0, 1} if engine == "rust-cli" else {0}):
+                raise subprocess.SubprocessError("Verifier failed operationally")
+            result = json.loads(completed.stdout)
+        else:
+            raise ValueError("Unsupported RELO_CHAT_ENGINE")
         if result.get("valid") and any(not trusted_image(url) for url in result.get("images", [])):
             raise ValueError("Use image URLs from the supplied catalog")
         result["timings"] = {**result.get("timings", {}), "assemble_ms": round((assembled - started) * 1000, 3),

@@ -1,5 +1,6 @@
 """Run existing backend fixtures through both real headless engines, no live actions."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -32,7 +33,7 @@ keys=["valid","nodeCount","texts","controls","images","calls","outputs"]
 for index,request in enumerate(requests):
     raw=json.dumps(request,allow_nan=False)
     rust=subprocess.run([str(root/"rust/target/debug/relo"),"verify"],input=raw,text=True,capture_output=True,timeout=8)
-    swift=subprocess.run([str(root/"artifacts/chat/relo-chat-validate")],input=raw,text=True,capture_output=True,timeout=8,check=True)
+    swift=subprocess.run([os.environ.get("RELO_SWIFT_VERIFIER",str(root/"artifacts/rust/legacy/relo-chat-validate") if (root/"artifacts/rust/legacy/relo-chat-validate").is_file() else str(root/"artifacts/chat/relo-chat-validate"))],input=raw,text=True,capture_output=True,timeout=8,check=True)
     a,b=json.loads(rust.stdout),json.loads(swift.stdout)
     assert a["valid"]==b["valid"],(index,a,b)
     if a["valid"]:

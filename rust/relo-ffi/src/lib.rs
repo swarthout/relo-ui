@@ -233,3 +233,13 @@ pub fn evaluate_expression(source: String, values_json: String) -> Result<String
         )?
         .to_string())
 }
+
+#[uniffi::export]
+pub fn compile_document_json(document_json: String) -> Result<String, CoreError> {
+    let document = relo_core::document::CompiledDocument::decode(&document_json)?;
+    Ok(serde_json::json!({"source":document.source,"data":document.data,"format":1}).to_string())
+}
+#[uniffi::export]
+pub fn decode_json_value(value_json: String) -> Result<String, CoreError> {
+    Ok(relo_core::decode_value(&value_json)?.to_string())
+}

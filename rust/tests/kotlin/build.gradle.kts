@@ -16,7 +16,7 @@ sourceSets.main {
     kotlin.srcDir(repoRoot.resolve("artifacts/rust/bindings/kotlin"))
 }
 dependencies {
-    implementation("net.java.dev.jna:jna:5.13.0")
+    implementation("net.java.dev.jna:jna:5.18.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 }

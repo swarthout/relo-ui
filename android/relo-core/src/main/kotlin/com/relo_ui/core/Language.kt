@@ -179,7 +179,7 @@ internal class Language(source:String) {
 }
 /** Evaluate a pure Relo expression with explicitly supplied roots (also useful in fixture tests). */
 fun evaluateExpression(source:String, values:Map<String,JsonElement> = emptyMap()):JsonElement {
-    val p=Language(source);val e=p.expression();p.end();return e.eval({values[it]?:fail("Unbound identifier: $it","expressionError")},Budget())
+    return Json.parseToJsonElement(rustCall {com.relo_ui.internal.rust.evaluateExpression(source,JsonObject(values).toString())})
 }
 internal fun expression(source:String):Expr = Language(source).let { p->p.expression().also {p.end()} }
 internal fun script(source:String):List<Statement> = Language(source).let {p->p.block().also {p.end()} }

@@ -12,6 +12,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_11
 }
 dependencies {
+    api(project(":relo-rust"))
     api(libs.coroutines.core)
     api(libs.serialization.json)
     testImplementation(libs.junit)
@@ -33,3 +34,6 @@ afterEvaluate {
         repositories { maven { name = "Local"; url = uri(rootProject.layout.projectDirectory.dir("../artifacts/maven")) } }
     }
 }
+
+val legacyCore=providers.gradleProperty("reloLegacyCore").map(String::toBoolean).getOrElse(false)
+kotlin.sourceSets.getByName("main").kotlin.exclude(*(if(legacyCore) arrayOf("**/RustSession.kt","**/RustDocument.kt") else arrayOf("**/LegacySession.kt","**/LegacyDocument.kt","**/Validation.kt")))

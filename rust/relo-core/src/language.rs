@@ -14,6 +14,9 @@ pub fn local_name(name: &str) -> Result<()> {
 }
 
 pub fn number(value: f64) -> Result<Value> {
+    if value.is_finite() && value.fract() == 0.0 && value.abs() <= 9_007_199_254_740_991.0 {
+        return Ok(Value::Number(Number::from(value as i64)));
+    }
     Number::from_f64(value)
         .map(Value::Number)
         .ok_or_else(|| error("expressionError", "Nonfinite number"))
