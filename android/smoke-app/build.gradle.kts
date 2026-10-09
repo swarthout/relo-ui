@@ -15,6 +15,7 @@ android {
         versionCode = 1
         versionName = "0.0.0-local"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testProguardFiles("proguard-test.pro")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -24,6 +25,7 @@ android {
     buildTypes {
         release {
             if(releaseTest) signingConfig=signingConfigs.getByName("debug")
+            if(releaseTest) proguardFiles("proguard-release-test.pro")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
@@ -41,6 +43,5 @@ dependencies {
     implementation(libs.compose.material3)
     androidTestImplementation(libs.compose.test)
     androidTestImplementation(libs.test.runner)
-    androidTestImplementation("com.google.errorprone:error_prone_annotations:2.38.0")
     debugImplementation(libs.compose.test.manifest)
 }
