@@ -37,3 +37,4 @@ afterEvaluate {
 
 val legacyCore=providers.gradleProperty("reloLegacyCore").map(String::toBoolean).getOrElse(false)
 kotlin.sourceSets.getByName("main").kotlin.exclude(*(if(legacyCore) arrayOf("**/RustSession.kt","**/RustDocument.kt") else arrayOf("**/LegacySession.kt","**/LegacyDocument.kt","**/Validation.kt")))
+if(legacyCore) kotlin.sourceSets.getByName("test").kotlin.exclude("**/RustFacadeTest.kt")

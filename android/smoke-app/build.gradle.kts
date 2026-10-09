@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 android {
+    val releaseTest=providers.gradleProperty("reloSmokeReleaseTest").map(String::toBoolean).getOrElse(false)
+    if(releaseTest) testBuildType="release"
     namespace = "com.relo_ui.smoke"
     compileSdk = 36
     defaultConfig {
@@ -21,6 +23,7 @@ android {
     buildFeatures { compose = true }
     buildTypes {
         release {
+            if(releaseTest) signingConfig=signingConfigs.getByName("debug")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
@@ -38,5 +41,6 @@ dependencies {
     implementation(libs.compose.material3)
     androidTestImplementation(libs.compose.test)
     androidTestImplementation(libs.test.runner)
+    androidTestImplementation("com.google.errorprone:error_prone_annotations:2.38.0")
     debugImplementation(libs.compose.test.manifest)
 }

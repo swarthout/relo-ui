@@ -72,7 +72,9 @@ case "$command" in
   chat-setup)
     "$python" -m venv "$repo_root/backend/.venv"
     "$repo_root/backend/.venv/bin/pip" install -r "$repo_root/backend/requirements-chat.txt"
-    "$0" chat-validator
+    if [[ "${RELO_CHAT_ENGINE:-rust-cli}" == swift ]]; then "$0" chat-validator;
+    elif [[ "${RELO_CHAT_ENGINE:-rust-cli}" == rust-python ]]; then "$repo_root/backend/.venv/bin/python" -c "import relo_core";
+    else [[ -x "${RELO_CHAT_VALIDATOR:-$repo_root/artifacts/rust/server/relo}" ]] || { echo "Install a prebuilt Rust server archive first (rust/DISTRIBUTION.md)." >&2; exit 1; }; fi
     ;;
   chat-eval) "$repo_root/backend/.venv/bin/python" "$repo_root/backend/evaluate_chat.py" "$@" ;;
   chat-latency-test)

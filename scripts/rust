@@ -28,6 +28,16 @@ case "$command" in
       cargo run --locked -p relo-ffi --features bindgen --bin uniffi-bindgen -- generate \
         --library "$library" --language "$language" --out-dir "$output" --no-format
     done
+    # UniFFI 0.32.2's Python template emits this call commented out. Keep the
+    # same API checksum protection as Swift/Kotlin in every distributed binding.
+    python3 - "$repo_root/artifacts/rust/bindings/python/relo_ffi.py" <<'PY'
+from pathlib import Path
+import sys
+path=Path(sys.argv[1]);source=path.read_text()
+marker='# _uniffi_check_api_checksums(_UniffiLib)'
+assert source.count(marker)==1,'Review checksum initialization when upgrading UniFFI'
+path.write_text(source.replace(marker,'_uniffi_check_api_checksums(_UniffiLib)'))
+PY
     cp "$library" "$repo_root/artifacts/rust/bindings/python/"
     ;;
   python-test)

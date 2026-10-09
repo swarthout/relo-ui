@@ -24,6 +24,9 @@ case "$command" in
     "$RELO_ROOT/android/gradlew" -p "$RELO_ROOT/rust/tests/kotlin" \
       --project-cache-dir "$RELO_ROOT/artifacts/rust/kotlin/gradle-cache" --console=plain run "$@"
     ;;
+  sdk-consumer-test)
+    "$RELO_ROOT/android/gradlew" -p "$RELO_ROOT/rust/tests/kotlin-consumer" --project-cache-dir "$RELO_ROOT/artifacts/rust/kotlin-consumer/cache" --console=plain run "$@"
+    ;;
   rust-build)
     if ! command -v cargo >/dev/null; then source "$HOME/.cargo/env"; fi
     export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"

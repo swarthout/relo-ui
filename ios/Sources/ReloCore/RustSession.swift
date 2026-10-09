@@ -130,6 +130,7 @@ import ReloRustInternal
                 default:try fail("Unknown effect")
                 }
                 self.finish(token,.object(["result":result]))
+                if kind == "binding", !self.isClosed {self.perform {try self.engine.updateHost(hostJson:self.hostJSON())}}
             } catch is CancellationError {} catch {
                 let diagnostic=error as? ReloError ?? ReloError(code:"unavailable",message:"Host operation failed")
                 self.finish(token,.object(["error":.object(["code":.string(diagnostic.code),"message":.string(diagnostic.message),"location":diagnostic.location.map(JSONValue.string) ?? .null])]))
