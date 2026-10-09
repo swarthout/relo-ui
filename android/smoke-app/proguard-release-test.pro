@@ -2,3 +2,4 @@
 # shrinking can remove; retain this shared test boundary while shrinking the SDK.
 -keep class kotlin.jvm.internal.Intrinsics { *; }
 -keep class androidx.tracing.** { *; }
+-keep class kotlin.** { *; }
