@@ -81,3 +81,35 @@ than falsely rejecting unavailable evaluated inputs.
 
 This phase has no production mobile engine switch or real host action execution.
 Native executors, distribution artifacts and backend selection are phase 5.
+
+## Phase 5: native facades and prebuilt adoption
+
+The Rust-backed default facade passes 53 Android core tests and 30 Swift core
+plus the host UIKit contract. Native View/Compose examples and UIKit smoke apps
+build and run. The selected Android View/fragment/flex/component/image integration
+suite passes 26 instrumentation tests on API 36 arm64; the complete selected
+UIKit integration target passes 20 simulator tests. Custom decoder rejection
+retains graph/data/native objects, renderer-triggered updates are deferred until
+candidate acknowledgement, and a noncooperative Kotlin host times out exactly once.
+
+A packaged Apple SDK builds/tests with Cargo absent from PATH. A standalone JVM
+consumer declares only the published public `relo-core` Maven artifact and loads
+its transitive prebuilt library. A fresh Python 3.12 environment installs the
+macOS arm64 wheel without dependencies and passes evaluation/portable/custom
+coverage and four runtime traces. The shared backend passes 52 tests through each
+of the CLI and installed Python modes.
+
+[Linux baseline CI](https://github.com/swarthout/relo-ui/actions/runs/37887025134)
+passes Rust/generated Python, actual manylinux_2_28 wheel repair/installation and
+both backend modes on x86_64 and arm64. Subsequent CI adds the enforced Python
+checksum mismatch test, packaged Apple consumer, and Android API 24/16 KB release
+instrumentation; those jobs must be green before release. Local 64-bit ELF headers
+for Rust and JNA and the R8 APK's ZIP alignment pass 16 KB checks. The local API 36
+emulator uses 4 KB pages; alignment alone does not establish a 16 KB runtime pass.
+
+`test-uniffi-mismatch` passes after explicitly enabling the Python generator's
+commented checksum initialization. Swift/Kotlin retain generated checks. Static
+Apple libraries include macOS arm64/x86_64 and all three iOS targets. Android
+libraries cover four ABIs; executing every ABI/older physical device is not
+claimed. Review archives and versioned CI artifacts are implemented; public
+registry/release publication is still a release operation after review.

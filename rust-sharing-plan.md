@@ -294,3 +294,14 @@ explicitly deferred by portable validation. See [rust/VERIFICATION.md](rust/VERI
 and [rust/PHASES.md](rust/PHASES.md) for the checked scope and review stack.
 Packaging and real device execution remain phase 5 gates; phase 6 is authorized
 as part of this implementation, including its geometry and profiling checks.
+
+
+### Phase 5 implementation
+
+Native facades now delegate document compilation, evaluation, preparation and
+logical runtime to Rust. Native adapters stage custom decoding and execute yielded
+host work outside FFI locks. Backend CLI/Python selection and prebuilt SDK/wheel
+packaging are implemented. See [distribution instructions](rust/DISTRIBUTION.md)
+and [verification evidence](rust/VERIFICATION.md) for actual gates and remaining
+release/device coverage. Phase 6 proceeds with arithmetic fixtures and measured
+FFI costs; older physical-device profiling cannot be inferred from simulators.
