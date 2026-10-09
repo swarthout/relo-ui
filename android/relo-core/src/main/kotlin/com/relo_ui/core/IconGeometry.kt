@@ -1,6 +1,8 @@
 package com.relo_ui.core
 
 import kotlin.math.*
+import kotlinx.serialization.json.*
+import com.relo_ui.internal.rust.parseIconGeometry
 
 /** Geometry only: no XML, resources, references, scripts or external renderer. */
 data class IconCommand(val kind: Char, val values: List<Double>)
@@ -16,6 +18,10 @@ data class IconGeometry(val commands: List<IconCommand>) {
             return result
         }
         fun parse(paths: List<String>): IconGeometry {
+            val commands=Json.parseToJsonElement(rustCall {parseIconGeometry(paths)}).jsonArray
+            return IconGeometry(commands.map {value->val c=value.jsonObject;IconCommand(c.getValue("kind").jsonPrimitive.content.single(),c.getValue("values").jsonArray.map {it.jsonPrimitive.double})})
+        }
+        internal fun legacyParse(paths:List<String>):IconGeometry {
             if(paths.size !in 1..64 || paths.sumOf { it.toByteArray(Charsets.UTF_8).size } > 16*1024) fail("Icon source limit", "limitExceeded")
             val out = mutableListOf<IconCommand>();var geometryBytes=0
             fun add(kind:Char,vararg v:Double) {

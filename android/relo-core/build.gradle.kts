@@ -18,7 +18,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 }
-tasks.test { testLogging { events("passed", "skipped", "failed") } }
+tasks.test {testLogging { events("passed", "skipped", "failed") } }
 
 java { withSourcesJar() }
 

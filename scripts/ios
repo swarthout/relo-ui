@@ -178,7 +178,7 @@ PY
     ;;
   smoke-build) build_scheme SmokeApp build "$@" ;;
   smoke-test) build_scheme SmokeApp test "$@" ;;
-  core-integration-test) build_scheme ExamplesApp test -only-testing:ReloUIKitIntegrationTests -parallel-testing-enabled NO "$@" ;;
+  core-integration-test) generate; build_scheme ExamplesApp test -only-testing:ReloUIKitIntegrationTests -parallel-testing-enabled NO "$@" ;;
   smoke-launch) build_scheme SmokeApp build; boot; id="$(device_id)"; app="$derived/Build/Products/Debug-iphonesimulator/SmokeApp.app"; xcrun simctl install "$id" "$app"; xcrun simctl launch --terminate-running-process "$id" com.reloui.smoke ;;
   help)
     echo "Usage: scripts/ios {doctor|generate|build|test|start|launch|screenshot|stop}"

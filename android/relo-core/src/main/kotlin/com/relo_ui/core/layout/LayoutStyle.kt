@@ -66,12 +66,12 @@ data class LayoutStyle(
                 else -> null
             }
 
-        fun accepts(token: String): Boolean = applyToken(LayoutStyle(), token)
+        fun accepts(token: String): Boolean = com.relo_ui.internal.rust.acceptsLayoutToken(token)
 
         fun parse(classes: String): LayoutStyle =
-            LayoutStyle().also { result ->
-                classes.split(Regex("\\s+")).forEach { applyToken(result, it) }
-            }
+            SharedLayout.style(classes)
+
+        internal fun legacyParse(classes:String):LayoutStyle = LayoutStyle().also {result ->classes.split(Regex("\\s+")).forEach {applyToken(result,it)}}
 
         private fun applyToken(style: LayoutStyle, token: String): Boolean {
             when (token) {

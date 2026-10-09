@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Button(onClick = { count++ }) { Text("Increment") }
                         Text("Count: $count")
-                        AndroidView(factory={context->RemoteView(context).apply {attach(reloSession,this@MainActivity)}})
+                        AndroidView(factory={context->RemoteView(context).apply {tag="shared-surface";attach(reloSession,this@MainActivity)}})
                     }
                 }
             }

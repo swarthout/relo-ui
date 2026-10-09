@@ -305,3 +305,14 @@ packaging are implemented. See [distribution instructions](rust/DISTRIBUTION.md)
 and [verification evidence](rust/VERIFICATION.md) for actual gates and remaining
 release/device coverage. Phase 6 proceeds with arithmetic fixtures and measured
 FFI costs; older physical-device profiling cannot be inferred from simulators.
+
+
+### Phase 6 implementation and adoption decision
+
+Utility parsing, public theme/recipe policy, icon geometry and flex arithmetic now
+use Rust by default. JSON layout conversion was replaced with typed batched UniFFI
+records and a retained plan, reducing measured crossing costs. Native flex arithmetic
+was removed from production and moved to test-only parity oracles. Native measurement
+and renderer ownership stay on each platform. [LAYOUT.md](rust/LAYOUT.md) records
+the boundary, measurements and the explicit retirement of migration-only legacy
+sources after review. Future fixes belong in one shared implementation.

@@ -113,3 +113,21 @@ Apple libraries include macOS arm64/x86_64 and all three iOS targets. Android
 libraries cover four ABIs; executing every ABI/older physical device is not
 claimed. Review archives and versioned CI artifacts are implemented; public
 registry/release publication is still a release operation after review.
+
+## Phase 6 shared policy and typed geometry
+
+Rust formatting, Clippy and all 32 tests pass. Python checks all 43 binding/CLI
+validation cases and all 10 layout cases through both JSON and typed retained-plan
+interfaces. Swift release passes 35 tests; Kotlin passes 57 tests. UIKit passes
+20 simulator integration tests with shared geometry as the default. The API 36
+arm64 emulator passes a real Rust-backed button/state update in the R8-shrunk
+release app, and measures its native surface with changing constraints and
+full-subtree measurement invalidation. See [LAYOUT.md](LAYOUT.md) for measured
+performance and limits; physical-phone p95/frame/memory coverage remains a public
+release check rather than an excuse to maintain parallel production engines.
+
+The new API requires regenerating bindings and rebuilding **every** packaged
+native library from the same revision; the workflow does that for Apple, Android
+and both manylinux server architectures and enforces generated API checksums.
+The release CI also exercises API 24 and API 35 16 KiB emulators. Logs/build
+outputs remain ignored; CI status is reported separately from local evidence.
