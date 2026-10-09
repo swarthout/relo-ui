@@ -31,3 +31,17 @@ assert portable["valid"] and portable["requirements"]["components"] == ["Map"]
 assert portable["requirements"]["actions"] == ["app.save"] and not portable["complete"]
 bad = json.loads(relo_ffi.validate_portable_document(json.dumps({"source": "<Button title='Save' on-press='bad command'/>"})))
 assert not bad["valid"]
+
+session = relo_ffi.RustSession(json.dumps({"source":"<Text bind-text='data.title'/>","data":{"title":"old"}}), "{}", "{}")
+original = json.loads(session.snapshot())
+candidate = json.loads(session.prepare_update('{"title":"new"}', False))
+assert json.loads(session.snapshot()) == original
+session.abort()
+try:
+    session.commit(candidate["token"])
+    raise AssertionError("aborted token committed")
+except relo_ffi.CoreError:
+    pass
+candidate = json.loads(session.prepare_update('{"title":"new"}', False))
+session.commit(candidate["token"])
+assert json.loads(session.snapshot())["graph"]["props"]["text"] == "new"
