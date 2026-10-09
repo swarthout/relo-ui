@@ -1,5 +1,6 @@
 import com.relo_ui.internal.rust.validateDocument
 import com.relo_ui.internal.rust.validateSource
+import com.relo_ui.internal.rust.validatePortableDocument
 import kotlinx.serialization.json.*
 import java.io.File
 
@@ -13,4 +14,7 @@ fun main(args: Array<String>) {
         check(!report.complete && report.scope == "envelope-xml-structure")
     }
     println("Kotlin UniFFI: ${cases.size} cases passed")
+    val portable=Json.parseToJsonElement(validatePortableDocument("""{"source":"<Column><Map if='false'/><Button title='Save' on-press='call app.save'/></Column>"}""")).jsonObject
+    check(portable.getValue("valid").jsonPrimitive.boolean)
+    check(portable.getValue("requirements").jsonObject.getValue("components").jsonArray.single().jsonPrimitive.content=="Map")
 }

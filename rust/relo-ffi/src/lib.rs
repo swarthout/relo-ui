@@ -45,3 +45,18 @@ pub fn validate_document(document_json: String) -> ValidationReport {
 pub fn validate_source(source: String) -> ValidationReport {
     relo_core::validate_source(&source).into()
 }
+
+/// Full portable syntax/preflight; evaluated inputs are checked by session preparation.
+#[uniffi::export]
+pub fn validate_portable_document(document_json: String) -> String {
+    let report = match relo_core::document::validate_portable(&document_json) {
+        Ok(requirements) => {
+            serde_json::json!({"valid":true,"scope":"portable-preflight","complete":false,
+            "requirements":requirements,"diagnostics":[],"deferred":["initial-evaluated-inputs","native-registrations","custom-input-decoding"]})
+        }
+        Err(error) => {
+            serde_json::json!({"valid":false,"scope":"portable-preflight","complete":false,"diagnostics":[error]})
+        }
+    };
+    report.to_string()
+}

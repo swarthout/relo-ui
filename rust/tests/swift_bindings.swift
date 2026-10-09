@@ -9,3 +9,6 @@ for item in cases {
     precondition(!report.complete && report.scope == "envelope-xml-structure")
 }
 print("Swift UniFFI: \(cases.count) cases passed")
+let portable = try JSONSerialization.jsonObject(with: Data(validatePortableDocument(documentJson: #"{"source":"<Column><Map if='false'/><Button title='Save' on-press='call app.save'/></Column>"}"#).utf8)) as! [String: Any]
+precondition(portable["valid"] as! Bool)
+precondition((portable["requirements"] as! [String: Any])["components"] as! [String] == ["Map"])
