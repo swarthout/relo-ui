@@ -1,11 +1,41 @@
 # Experimental shared Rust core
 
 The architecture and migration proposal is in [rust-sharing-plan.md](../rust-sharing-plan.md).
-The current proof of concept shares **envelope and XML structure checks only**.
-Every report says `scope: "envelope-xml-structure"` and `complete: false`.
-`valid: true` does not establish mountability, valid expressions/props, dependency
-availability, correct behavior, or correct native layout. The existing Swift chat
-validator and mobile cores remain in use.
+Phases 0–4 implement portable parsing/preflight, evaluated graph preparation and a
+resumable logical runtime. Swift/Kotlin/Python bindings expose internal session
+operations. Native renderers, custom decoders and host executors remain local.
+Production native facades are migrated in phase 5.
+
+```sh
+scripts/rust build
+rust/target/debug/relo validate document.json
+cat screens.ndjson | rust/target/debug/relo validate --json-lines -
+rust/target/debug/relo verify chat-request.json
+```
+
+`validate` runs portable syntax and evaluated built-in checks, discovers native
+requirements, and always reports `complete: false`. Documents needing live host
+binding values receive preflight coverage with evaluated checks explicitly
+deferred. Custom native payload decoding stays on clients. `verify` executes
+mocked chat behavior; it reports custom decoding as deferred when applicable.
+The original `relo-validate` remains a structural-only compatibility experiment.
+Both commands read bounded UTF-8, emit JSON on stdout, and return 0 for passing
+checks, 1 for invalid input, or 2 for usage/I/O failures. NDJSON adds a zero-based
+`index` to each independent report; it stops after an oversized record.
+
+The session adapter accepts an initial graph only after native decoding. For each
+turn it decodes a returned candidate, commits its token, applies the graph, and
+processes subsequent turns before executing effects outside Rust locks. Abort a
+rejected graph and process the returned continuation/errors; script state writes
+remain accepted while the last coherent graph is retained. External data updates
+and replacements are transactional. Execute each effect once and return one
+completion; cancelled/stale IDs cannot resume. Schedule the advertised timeout.
+Call internal `shutdown` when closing a native session (`close` is reserved by
+UniFFI's generated Kotlin object lifetime API).
+
+Run `python3 rust/tests/chat_parity.py` after `scripts/rust build` and
+`scripts/ios chat-validator` to compare existing shared backend fixture traces
+against the actual Swift verifier. No templates are copied into Rust.
 
 ## Local setup
 

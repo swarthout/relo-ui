@@ -17,7 +17,7 @@ let session = try RustSession(documentJson: #"{"source":"<Text bind-text='data.t
 let original = session.snapshot()
 let candidate = try JSONSerialization.jsonObject(with: Data(session.prepareUpdate(dataJson: #"{"title":"new"}"#, reset: false).utf8)) as! [String: Any]
 precondition(session.snapshot() == original)
-try session.commit(token: (candidate["token"] as! NSNumber).uint64Value)
+_ = try session.commit(token: (candidate["token"] as! NSNumber).uint64Value)
 precondition(session.snapshot().contains("new"))
 
 // Compilation/preparation has no MainActor or native renderer dependency.
@@ -29,3 +29,12 @@ DispatchQueue.global().async {
     background.leave()
 }
 background.wait()
+
+let tracesURL = corpus.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("runtime-traces.json")
+let traces = try JSONSerialization.jsonObject(with: Data(contentsOf: tracesURL)) as! [[String: Any]]
+for trace in traces {
+    let request = String(data: try JSONSerialization.data(withJSONObject: trace), encoding: .utf8)!
+    let report = try JSONSerialization.jsonObject(with: Data(verifyDocument(requestJson: request).utf8)) as! [String: Any]
+    precondition(report["valid"] as! Bool)
+    precondition(report["texts"] as! [String] == trace["expectedTexts"] as! [String])
+}

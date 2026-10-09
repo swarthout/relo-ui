@@ -1,6 +1,6 @@
 # Sharing Relo semantics with Rust and UniFFI
 
-Status: proposed migration, with an isolated validation proof of concept.
+Status: migration in progress; phases 0–4 have implementations in stacked PRs.
 Date: 8 October 2026.
 
 ## Decisions and intended result
@@ -166,8 +166,8 @@ relo verify chat-request.json
 relo validate --json-lines < documents.ndjson
 ```
 
-These commands are proposed. The current executable is `relo-validate` and
-supports only the first three equivalent one-input validation operations.
+The `relo` executable implements these interfaces under `rust/`. The older
+`relo-validate` retains its explicitly structural-only report for POC consumers.
 
 Use UTF-8 files/stdin, machine-readable reports on stdout, diagnostics/logs on
 stderr, and documented exit codes. Add optional human-readable output and NDJSON
@@ -287,12 +287,10 @@ update latency, FFI serialization/allocations, and retained memory against legac
 cores on a representative older supported device. Establish thresholds from that
 baseline before selecting architecture-specific optimizations.
 
-This task implements phase 0's **limited** engine under `rust/` and leaves every
-production runtime and the backend validator selection unchanged. Its reports
-always carry `complete: false`. Even an unknown component with an invalid binding
-can pass its named checks. Expression/script grammar, prop/class rules, dependency
-analysis, custom decoding and interaction execution are not implemented here.
-The experiment additionally rejects XML namespaces and uses a separate XML
-allocation guard; do not promote these to protocol behavior without Android parity
-review. Detailed local check results are recorded in [rust/VERIFICATION.md](rust/VERIFICATION.md).
-Packaging and real device execution remain phase 5 gates.
+Phases 0–4 now implement portable syntax, evaluated built-ins, staged graphs and
+mocked behavior execution. Production native facade/package/backend switching
+remains phase 5 work. Custom inputs remain client checks; live host values are
+explicitly deferred by portable validation. See [rust/VERIFICATION.md](rust/VERIFICATION.md)
+and [rust/PHASES.md](rust/PHASES.md) for the checked scope and review stack.
+Packaging and real device execution remain phase 5 gates; phase 6 is authorized
+as part of this implementation, including its geometry and profiling checks.

@@ -49,20 +49,40 @@ pub fn equal(a: &Value, b: &Value) -> bool {
 
 pub struct Budget {
     work: usize,
-    start: Instant,
+    start: Option<Instant>,
+    active: std::time::Duration,
 }
 impl Default for Budget {
     fn default() -> Self {
         Self {
             work: 0,
-            start: Instant::now(),
+            start: Some(Instant::now()),
+            active: std::time::Duration::ZERO,
         }
     }
 }
 impl Budget {
+    pub fn pause(&mut self) {
+        if let Some(start) = self.start.take() {
+            self.active += start.elapsed();
+        }
+    }
+    pub fn resume(&mut self) {
+        if self.start.is_none() {
+            self.start = Some(Instant::now());
+        }
+    }
+
     pub fn tick(&mut self, amount: usize) -> Result<()> {
         self.work = self.work.saturating_add(amount);
-        if self.work > 100_000 || self.start.elapsed().as_millis() >= 100 {
+        if self.work > 100_000
+            || (self.active
+                + self
+                    .start
+                    .map_or(std::time::Duration::ZERO, |start| start.elapsed()))
+            .as_millis()
+                >= 100
+        {
             return Err(error("limitExceeded", "Evaluation budget exceeded"));
         }
         Ok(())

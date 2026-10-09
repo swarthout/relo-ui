@@ -39,4 +39,25 @@ class SharedParityTest {
         file.parentFile.mkdirs(); file.writeText(snapshot.toString())
         assertEquals(decodeJson(File(root(), "fixtures/builtin-contracts.json").readText()), snapshot)
     }
+
+    @Test fun sharedRuntimeTraces() {
+        for (value in decodeJson(File(root(), "fixtures/runtime-traces.json").readText()).list()) {
+            val fixture=value.record()
+            val runtime=ReloRuntime().action("assistant.save") { payload:JsonElement -> payload.record()["value"] ?: JsonObject(emptyMap()) }
+            val session=runtime.session(RemoteDocument.decode(fixture.getValue("document").toString()))
+            val errors=mutableListOf<ReloError>();val outputs=mutableListOf<String>()
+            session.onError={errors+=it};session.onEvent={name,_->outputs+=name}
+            fun nodes(node:RenderNode):List<RenderNode> = if(!node.shown) emptyList() else listOf(node)+node.children.flatMap(::nodes)
+            for (item in fixture.getValue("steps").list()) {
+                val step=item.record();val label=step.getValue("label")
+                val target=nodes(session.graph).single {it.props["label"]==label||it.props["title"]==label}
+                val edit=step["value"]
+                session.dispatch(target.id,step["event"]?.string() ?: if(edit!=null) "change" else "press",if(edit!=null) JsonObject(mapOf("value" to edit)) else JsonObject(emptyMap()))
+            }
+            assertTrue(errors.toString(),errors.isEmpty())
+            assertEquals(fixture.getValue("expectedTexts").list(),nodes(session.graph).mapNotNull{it.props["text"]})
+            fixture["expectedOutput"]?.let {assertTrue(it.string() in outputs)}
+            session.close()
+        }
+    }
 }

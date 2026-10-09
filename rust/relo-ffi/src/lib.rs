@@ -100,7 +100,7 @@ fn object(input: &str) -> Result<serde_json::Map<String, serde_json::Value>, Cor
 /// Serialized by the native facade. Locks never cover host decoders or callbacks.
 #[derive(uniffi::Object)]
 pub struct RustSession {
-    inner: std::sync::Mutex<relo_core::preparation::PreparedSession>,
+    inner: std::sync::Mutex<relo_core::runtime::Runtime>,
 }
 #[uniffi::export]
 impl RustSession {
@@ -117,17 +117,19 @@ impl RustSession {
             detail: "Invalid registrations".into(),
             location: None,
         })?;
-        let inner = relo_core::preparation::PreparedSession::new(
-            document,
-            registrations,
-            object(&host_json)?,
-        )?;
+        let inner = relo_core::runtime::Runtime::new(document, registrations, object(&host_json)?)?;
         Ok(std::sync::Arc::new(Self {
             inner: std::sync::Mutex::new(inner),
         }))
     }
     pub fn snapshot(&self) -> String {
-        self.inner.lock().unwrap().stage.public_value().to_string()
+        self.inner
+            .lock()
+            .unwrap()
+            .core
+            .stage
+            .public_value()
+            .to_string()
     }
     pub fn prepare_update(&self, data_json: String, reset: bool) -> Result<String, CoreError> {
         let data = object(&data_json)?;
@@ -147,10 +149,87 @@ impl RustSession {
             .prepare_replace(document)?
             .to_string())
     }
-    pub fn commit(&self, token: u64) -> Result<(), CoreError> {
-        Ok(self.inner.lock().unwrap().commit(token)?)
+    pub fn commit(&self, token: u64) -> Result<String, CoreError> {
+        Ok(serde_json::to_string(&self.inner.lock().unwrap().commit(token)?).unwrap())
     }
-    pub fn abort(&self) {
-        self.inner.lock().unwrap().abort();
+    pub fn abort(&self) -> String {
+        serde_json::to_string(&self.inner.lock().unwrap().abort()).unwrap()
     }
+    pub fn dispatch(
+        &self,
+        id: String,
+        event: String,
+        payload_json: String,
+    ) -> Result<String, CoreError> {
+        let payload = relo_core::decode_value(&payload_json)?;
+        Ok(
+            serde_json::to_string(&self.inner.lock().unwrap().dispatch(id, event, payload)?)
+                .unwrap(),
+        )
+    }
+    pub fn complete(&self, id: u64, result_json: String) -> Result<String, CoreError> {
+        let value = relo_core::decode_value(&result_json)?;
+        let result = if let Some(e) = value.get("error") {
+            Err(
+                serde_json::from_value(e.clone()).map_err(|_| CoreError::Failure {
+                    code: "invalidArguments".into(),
+                    detail: "Invalid completion diagnostic".into(),
+                    location: None,
+                })?,
+            )
+        } else {
+            Ok(value
+                .get("result")
+                .cloned()
+                .unwrap_or(serde_json::json!({})))
+        };
+        Ok(serde_json::to_string(&self.inner.lock().unwrap().complete(id, result)?).unwrap())
+    }
+    pub fn timeout(&self, id: u64) -> Result<String, CoreError> {
+        Ok(serde_json::to_string(&self.inner.lock().unwrap().timeout(id)?).unwrap())
+    }
+    pub fn attach(&self, owner: String, enabled: bool) -> Result<(), CoreError> {
+        Ok(self.inner.lock().unwrap().attach(owner, enabled)?)
+    }
+    pub fn detach(&self, owner: String) {
+        self.inner.lock().unwrap().detach(&owner);
+    }
+    pub fn set_enabled(&self, enabled: bool) {
+        self.inner.lock().unwrap().set_enabled(enabled);
+    }
+    pub fn update_host(&self, host_json: String) -> Result<String, CoreError> {
+        let host = object(&host_json)?;
+        Ok(serde_json::to_string(&self.inner.lock().unwrap().update_host(host)?).unwrap())
+    }
+    pub fn shutdown(&self) -> String {
+        serde_json::to_string(&self.inner.lock().unwrap().close()).unwrap()
+    }
+}
+
+#[uniffi::export]
+pub fn verify_document(request_json: String) -> String {
+    relo_core::server::verify(&request_json).to_string()
+}
+#[uniffi::export]
+pub fn validate_portable_evaluated(document_json: String) -> String {
+    relo_core::server::validate(&document_json, false).to_string()
+}
+#[uniffi::export]
+pub fn evaluate_expression(source: String, values_json: String) -> Result<String, CoreError> {
+    let values = object(&values_json)?;
+    Ok(relo_core::language::expression(&source)?
+        .eval(
+            &|name| {
+                values
+                    .get(name)
+                    .cloned()
+                    .ok_or_else(|| relo_core::Diagnostic {
+                        code: "expressionError".into(),
+                        message: "Unbound identifier".into(),
+                        location: None,
+                    })
+            },
+            &mut Default::default(),
+        )?
+        .to_string())
 }
