@@ -35,3 +35,23 @@ whole Rust engine. Production runtime and backend verifier paths remain unchange
 Generated bindings, binaries, Gradle outputs, installation logs and test logs are
 under ignored build directories or `artifacts/rust/`. Reproduce the checks using
 [README.md](README.md). The phase 1 parity audit is still required before adoption.
+
+## Phase 3: evaluated preparation
+
+` scripts/rust test ` passes formatting, Clippy with warnings denied, and 18 Rust
+integration tests. Seven preparation tests cover the Android document corpus,
+all ten example/shared documents with live registration snapshots, keyed state
+retention/removal, template isolation/caller slots, origin-preserving custom
+inputs, failed/aborted/superseded candidates, reset, scoped themes and icon limits.
+
+` scripts/rust python-test `, ` scripts/ios rust-test `, and
+` scripts/android rust-test ` pass the 43 structural fixtures, portable preflight,
+and a staged session update through the generated bindings. Swift additionally
+constructs/prepares a session on a background queue. These are host binding tests;
+production mobile facades and device renderers have not switched engines.
+
+Preparation returns custom input requests; Rust deliberately does not decode
+application-specific inputs. The facade must decode the initial graph before
+exposing a session and every candidate before commit. Actions and interaction
+execution are the next phase. Geometry policy appears here because evaluated Icon
+inputs must be rejected consistently before mounting; native rendering stays local.

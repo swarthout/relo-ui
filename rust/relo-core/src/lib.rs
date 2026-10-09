@@ -1,8 +1,11 @@
 //! Experimental envelope/XML-structure validation, not full Relo validation.
 pub mod contracts;
 pub mod document;
+pub mod icon;
 mod json;
 pub mod language;
+pub mod preparation;
+pub mod primitives;
 
 use roxmltree::{Document, Node, ParsingOptions};
 use serde::{Deserialize, Serialize};
@@ -250,4 +253,12 @@ fn check_rendered_root(root: Node<'_, '_>) -> Result<(), Diagnostic> {
         return Err(at(nested, "Nested document/definition"));
     }
     Ok(())
+}
+
+/// Strict bounded values for internal transports; preserves scalar key identity.
+pub fn decode_value(input: &str) -> Result<serde_json::Value, Diagnostic> {
+    if input.len() > MAX_INPUT_BYTES {
+        return Err(error("limitExceeded", "Input byte limit"));
+    }
+    json::decode(input).map_err(|_| invalid("Invalid JSON value"))
 }
