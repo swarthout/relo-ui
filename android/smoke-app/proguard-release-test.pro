@@ -3,3 +3,4 @@
 -keep class kotlin.jvm.internal.Intrinsics { *; }
 -keep class androidx.tracing.** { *; }
 -keep class kotlin.** { *; }
+-keep class kotlinx.coroutines.** { *; }
