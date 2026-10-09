@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {if(::reloSession.isInitialized)reloSession.close();super.onDestroy()}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        reloSession=ReloUI().session(RemoteDocument("""<Column state="{count:0}"><Text if="count = 0" text="Relo shared core ready"/><Text if="count > 0" text="Shared count incremented"/><Button title="Shared increment" on-press="set count to count + 1"/></Column>"""))
+        reloSession=ReloUI().session(RemoteDocument("""<Column state="{count:0}"><Text if="count == 0" text="Relo shared core ready"/><Text if="count > 0" text="Shared count incremented"/><Button title="Shared increment" on-press="set count to count + 1"/></Column>"""))
         setContent {
             MaterialTheme {
                 var count by rememberSaveable { mutableIntStateOf(0) }
