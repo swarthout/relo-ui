@@ -11,7 +11,7 @@ enum SharedLayout {
         func align(_ value: FlexAlign) -> SharedFlexAlign {switch value {case .start:.start;case .center:.center;case .end:.end;case .stretch:.stretch}}
         func justify(_ value: FlexJustify) -> SharedFlexJustify {switch value {case .start:.start;case .center:.center;case .end:.end;case .between:.between;case .around:.around;case .evenly:.evenly}}
         let config=SharedFlexConfig(mainLimit:c.mainLimit,exactMain:c.exactMain,crossLimit:c.crossLimit,exactCross:c.exactCross,wrap:c.wrap,mainGap:c.mainGap,crossGap:c.crossGap,align:align(c.align),justify:justify(c.justify),content:justify(c.content),stretchLines:c.stretchLines,reverseMain:c.reverseMain,reverseCross:c.reverseCross)
-        let input=items.map {SharedFlexItem(basis:$0.basis,grow:$0.grow,shrink:$0.shrink,minMain:$0.minMain,maxMain:$0.maxMain.isInfinite ? nil:$0.maxMain,align:$0.align.map(align))}
+        let input=items.map {SharedFlexItem(basis:$0.basis,grow:$0.grow,shrink:$0.shrink,minMain:$0.minMain,maxMain:$0.maxMain == .infinity ? nil:$0.maxMain,align:$0.align.map(align))}
         let measured=try! rustCall {try prepareFlexLayout(items:input,config:config)}
         let cross=measured.mainSizes.enumerated().map {measure($0.offset,$0.element)}
         let result=try! rustCall {try measured.continuation.finish(crossSizes:cross)}
