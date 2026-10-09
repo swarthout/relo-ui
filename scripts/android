@@ -81,7 +81,7 @@ PY
     adb_device pull /sdcard/Download/relo-screenshots/. "$output"
     python3 scripts/screenshot-gallery.py "$output"
     ;;
-  package) gradle :relo-core:publishAllPublicationsToLocalRepository :relo-views:publishAllPublicationsToLocalRepository :relo-ui:publishAllPublicationsToLocalRepository ;;
+  package) gradle :relo-rust:publishAllPublicationsToLocalRepository :relo-rust-android:publishAllPublicationsToLocalRepository :relo-core:publishAllPublicationsToLocalRepository :relo-views:publishAllPublicationsToLocalRepository :relo-ui:publishAllPublicationsToLocalRepository ;;
   start)
     avd="${1:-relo-api36}"
     if (( $# )); then shift; fi

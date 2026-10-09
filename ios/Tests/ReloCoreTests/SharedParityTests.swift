@@ -9,7 +9,11 @@ final class SharedParityTests: XCTestCase {
         let corpus = try StrictJSON.decode(Data(contentsOf: root.appendingPathComponent("fixtures/core-parity.json"))).array!
         for item in corpus {
             let value = item.object!, source = value["source"]!.string!, name = value["name"]!.string!
+#if RELO_LEGACY_CORE
             let expectedValid = value["swiftValid"]?.bool ?? value["valid"]?.bool ?? true
+#else
+            let expectedValid = value["valid"]?.bool ?? true
+#endif
             do {
                 if value["kind"]?.string == "expression" {
                     let result = try evaluateExpression(source)

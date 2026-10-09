@@ -261,7 +261,7 @@ impl Builder<'_> {
         let explicit = if let Some(expr) = e.expressions.get("bind-key") {
             key(&self.eval(expr, outer)?)?
         } else if let Some(value) = e.attributes.get("key") {
-            format!("s{}:{value}", value.len())
+            key(&Value::String(value.clone()))?
         } else {
             String::new()
         };
@@ -660,7 +660,15 @@ impl Builder<'_> {
 }
 pub fn key(value: &Value) -> Result<String> {
     if let Some(value) = value.as_str() {
-        Ok(format!("s{}:{value}", value.len()))
+        Ok(format!(
+            "s{}:{}",
+            value.len(),
+            value
+                .as_bytes()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        ))
     } else if value.is_number() {
         let value = numeric(value)?;
         Ok(format!("n{}", if value == 0.0 { 0.0 } else { value }))

@@ -1,4 +1,7 @@
 import Foundation
+#if !RELO_LEGACY_CORE
+import ReloRustInternal
+#endif
 
 struct Budget {
     private(set) var work = 0
@@ -245,9 +248,14 @@ struct ExpressionParser {
 }
 
 public func evaluateExpression(_ source: String, values: [String: JSONValue] = [:]) throws -> JSONValue {
+#if RELO_LEGACY_CORE
     var parser = try ExpressionParser(source), budget = Budget()
     let expression = try parser.parse(); try parser.finish()
     return try expression.evaluate(read: { name in guard let value = values[name] else { try fail("Unknown identifier: \(name)", "expressionError") }; return value }, budget: &budget)
+#else
+    let input=try rustString(.object(JSONRecord(values)))
+    return try StrictJSON.decode(Data(rustCall {try ReloRustInternal.evaluateExpression(source:source,valuesJson:input)}.utf8))
+#endif
 }
 
 enum StatementKind { case letValue, set, toggle, call, emit, navigate, present, dismiss, ifValue, tryValue, returnValue }
