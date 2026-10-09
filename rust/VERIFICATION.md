@@ -55,3 +55,29 @@ application-specific inputs. The facade must decode the initial graph before
 exposing a session and every candidate before commit. Actions and interaction
 execution are the next phase. Geometry policy appears here because evaluated Icon
 inputs must be rejected consistently before mounting; native rendering stays local.
+
+## Phase 4: resumable runtime and verifier
+
+Rust formatting/Clippy and 29 integration tests pass (3 CLI, 5 portable, 7
+preparation, 10 runtime, 4 structural). Runtime checks cover model-before-handler,
+transparent template forwarding, latest/drop/busy, block locals/catch/finally and
+return, safe cancellation cleanup, timeout, removed instances, replacement,
+close/attachment ownership, command lookup after graph acknowledgement, host
+write effects, and retained script state after a failed render. Native callback
+and decoding time is excluded while a script waits at a preparation checkpoint.
+
+Generated Python/Swift/Kotlin host tests pass; Python exercises a yielded host
+call, graph acknowledgement, one completion and stale completion rejection.
+Four shared runtime traces also pass existing Android/Swift native core tests
+(50 Android tests; 27 Swift core plus one UIKit contract test).
+
+`python3 rust/tests/chat_parity.py` compares the real Rust CLI and existing Swift
+verifier on eight traces: the five backend fixtures assembled from their shared
+sources plus output and error regressions. Observable graphs/text/control/image
+lists, calls and outputs match. Custom Map decoding is deliberately deferred in
+Rust according to the agreed server scope; native clients retain their checks.
+Portable documents requiring live host values report preflight coverage rather
+than falsely rejecting unavailable evaluated inputs.
+
+This phase has no production mobile engine switch or real host action execution.
+Native executors, distribution artifacts and backend selection are phase 5.

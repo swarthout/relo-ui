@@ -45,3 +45,17 @@ except relo_ffi.CoreError:
 candidate = json.loads(session.prepare_update('{"title":"new"}', False))
 session.commit(candidate["token"])
 assert json.loads(session.snapshot())["graph"]["props"]["text"] == "new"
+
+# Host effects are delivered after graph acknowledgement, and each completes once.
+session = relo_ffi.RustSession(json.dumps({"source":"<Column state=\"{value:''}\"><Button title='Run' on-press='call test.work into result; set value to result'/><Text bind-text='value'/></Column>"}), '{"actions":["test.work"]}', '{}')
+graph = json.loads(session.snapshot())["graph"]
+turn = json.loads(session.dispatch(graph["children"][0]["id"], "press", '{}'))
+assert turn["candidate"] and not turn["effects"]
+turn = json.loads(session.commit(turn["candidate"]["token"]))
+assert len(turn["effects"]) == 1
+invocation = turn["effects"][0]["id"]
+turn = json.loads(session.complete(invocation, '{"result":"done"}'))
+session.commit(turn["candidate"]["token"])
+assert json.loads(session.snapshot())["graph"]["children"][1]["props"]["text"] == "done"
+assert not json.loads(session.complete(invocation, '{"result":"stale"}'))["candidate"]
+session.shutdown()

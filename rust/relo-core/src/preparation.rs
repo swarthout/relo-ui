@@ -702,6 +702,7 @@ impl PreparedSession {
         self.prepare_document(self.document.clone(), data, reset)
     }
     pub fn prepare_replace(&mut self, document: CompiledDocument) -> Result<Value> {
+        self.abort();
         document.validate(Some(&self.registrations))?;
         let data = document.data.clone();
         self.prepare_document(document, data, true)

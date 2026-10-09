@@ -5,8 +5,8 @@
 | 0 | [#6](https://github.com/swarthout/relo-ui/pull/6) | Toolchain, workspace, structural validator, CLI, all three bindings and mobile cross-builds |
 | 1 | [#7](https://github.com/swarthout/relo-ui/pull/7) | Shared native corpus, Android contract snapshot, explicit Swift discrepancies; native and Rust tests pass |
 | 2 | [#8](https://github.com/swarthout/relo-ui/pull/8) | Portable language/document parsing and preflight; Rust and all bindings pass |
-| 3 | Current PR | Evaluated built-ins, keyed graph/state preparation, client decode requests and transactional commit; Rust and all bindings pass |
-| 4 | Pending | Logical runtime and headless verifier |
+| 3 | [#9](https://github.com/swarthout/relo-ui/pull/9) | Evaluated built-ins, keyed graph/state preparation, client decode requests and transactional commit; Rust and all bindings pass |
+| 4 | Current PR | Resumable scripts, effect checkpoints/cancellation, Unix CLI/NDJSON, portable mocked verifier; Rust, native corpora, bindings and Swift trace comparison pass |
 | 5 | Pending | Native facade/package/server adoption |
 | 6 | Pending | Shared layout and primitive policy |
 

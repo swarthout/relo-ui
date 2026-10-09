@@ -1,3 +1,4 @@
+import com.relo_ui.internal.rust.verifyDocument
 import com.relo_ui.internal.rust.RustSession
 import com.relo_ui.internal.rust.validateDocument
 import com.relo_ui.internal.rust.validateSource
@@ -24,5 +25,11 @@ fun main(args: Array<String>) {
         check(session.snapshot()==original)
         session.commit(candidate.getValue("token").jsonPrimitive.long.toULong())
         check(session.snapshot().contains("new"))
+    }
+    val traces=Json.parseToJsonElement(File(File(args[0]).parentFile.parentFile,"runtime-traces.json").readText()).jsonArray
+    for (trace in traces) {
+        val report=Json.parseToJsonElement(verifyDocument(trace.toString())).jsonObject
+        check(report.getValue("valid").jsonPrimitive.boolean)
+        check(report.getValue("texts")==trace.jsonObject.getValue("expectedTexts"))
     }
 }
