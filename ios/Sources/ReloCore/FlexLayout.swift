@@ -100,7 +100,13 @@ public enum FlexLayout {
             if config.wrap, let limit = config.mainLimit, !lines.last!.isEmpty, used + addition > limit { lines.append([]); used = 0 }
             used += size + (lines.last!.isEmpty ? 0 : config.mainGap); lines[lines.count - 1].append(index)
         }
-        let naturalMain = lines.map { line in line.reduce(0) { $0 + min(max(items[$1].basis, items[$1].minMain), items[$1].maxMain) } + config.mainGap * Double(max(0, line.count - 1)) }.max() ?? 0
+        let naturalMain:Double = lines.map { line -> Double in
+            let bases:Double = line.reduce(0.0) { total,index in
+                let item=items[index]
+                return total + min(max(item.basis,item.minMain),item.maxMain)
+            }
+            return bases + config.mainGap * Double(max(0,line.count-1))
+        }.max() ?? 0.0
         let main = config.exactMain ? config.mainLimit ?? naturalMain : min(naturalMain, config.mainLimit ?? naturalMain)
         var sizes = Array(repeating: 0.0, count: items.count), crosses = sizes
         var lineCrosses = lines.map { line -> Double in
