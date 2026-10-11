@@ -32,6 +32,9 @@ public struct JSONRecord: Sendable, Equatable, Codable, ExpressibleByDictionaryL
     }
 
     private var entries: [Entry]
+    // UTF-8 keys preserve scalar identity; Swift String keys normalize equality.
+    private var positions: [[UInt8]: Int] = [:]
+    private(set) var estimatedBytes = 0
 
     public init() { entries = [] }
 
@@ -51,12 +54,19 @@ public struct JSONRecord: Sendable, Equatable, Codable, ExpressibleByDictionaryL
     public var values: [JSONValue] { entries.map(\.value) }
 
     public subscript(key: String) -> JSONValue? {
-        get { entries.first(where: { scalarCompare($0.key, key) == 0 })?.value }
+        get { positions[Array(key.utf8)].map { entries[$0].value } }
         set {
-            if let index = entries.firstIndex(where: { scalarCompare($0.key, key) == 0 }) {
-                if let newValue { entries[index].value = newValue } else { entries.remove(at: index) }
+            let identity = Array(key.utf8)
+            if let index = positions[identity] {
+                if let newValue { estimatedBytes += newValue.estimatedBytes - entries[index].value.estimatedBytes; entries[index].value = newValue }
+                else {
+                    estimatedBytes -= key.utf8.count + entries[index].value.estimatedBytes + 64
+                    entries.remove(at: index); positions.removeValue(forKey: identity)
+                    for offset in index..<entries.count { positions[Array(entries[offset].key.utf8)] = offset }
+                }
             } else if let newValue {
-                entries.append(Entry(key: key, value: newValue))
+                estimatedBytes += key.utf8.count + newValue.estimatedBytes + 64
+                positions[identity] = entries.count; entries.append(Entry(key: key, value: newValue))
             }
         }
     }
@@ -78,9 +88,10 @@ public struct JSONRecord: Sendable, Equatable, Codable, ExpressibleByDictionaryL
     }
 
     public static func == (lhs: JSONRecord, rhs: JSONRecord) -> Bool {
-        lhs.count == rhs.count && lhs.allSatisfy { key, value in
-            rhs[key].map { JSONValue.exactEqual(value, $0) } ?? false
-        }
+        guard lhs.count == rhs.count else { return false }
+        // Copy-on-write storage identity makes equal snapshots constant-time.
+        if lhs.entries.withUnsafeBufferPointer({ left in rhs.entries.withUnsafeBufferPointer { left.baseAddress == $0.baseAddress } }) { return true }
+        return lhs.entries.allSatisfy { entry in rhs[entry.key].map { JSONValue.exactEqual(entry.value, $0) } ?? false }
     }
 
     private struct CodingKeyValue: CodingKey {
@@ -146,13 +157,24 @@ public enum JSONValue: Sendable, Equatable, Codable, CustomStringConvertible {
 
     public subscript(key: String) -> JSONValue? { object?[key] }
 
+    var estimatedBytes: Int {
+        switch self {
+        case .null, .bool, .number: return 16
+        case .string(let value): return value.utf8.count + 32
+        case .object(let value): return value.estimatedBytes + 32
+        case .array(let values): return values.reduce(32) { $0 + $1.estimatedBytes + 16 }
+        }
+    }
+
+    public static func == (lhs: JSONValue, rhs: JSONValue) -> Bool { exactEqual(lhs, rhs) }
+
     static func exactEqual(_ lhs: JSONValue, _ rhs: JSONValue) -> Bool {
         switch (lhs, rhs) {
         case (.null, .null): true
         case (.bool(let a), .bool(let b)): a == b
         case (.number(let a), .number(let b)): a == b
         case (.string(let a), .string(let b)): scalarCompare(a, b) == 0
-        case (.array(let a), .array(let b)): a.count == b.count && zip(a, b).allSatisfy(exactEqual)
+        case (.array(let a), .array(let b)): a.count == b.count && (a.withUnsafeBufferPointer { left in b.withUnsafeBufferPointer { left.baseAddress == $0.baseAddress } } || zip(a, b).allSatisfy(exactEqual))
         case (.object(let a), .object(let b)): a == b
         default: false
         }
@@ -258,7 +280,7 @@ private struct JSONParser {
             guard accept("\"") else { try fail("JSON object keys must be quoted") }
             index -= 1
             let key = try parseString()
-            guard !entries.keys.contains(where: { scalarCompare($0, key) == 0 }) else { try fail("Duplicate JSON key: \(key)") }
+            guard entries[key] == nil else { try fail("Duplicate JSON key: \(key)") }
             skipSpace(); try expect(":")
             entries[key] = try parseValue()
             skipSpace()
@@ -366,9 +388,10 @@ private struct JSONParser {
 }
 
 func scalarCompare(_ lhs: String, _ rhs: String) -> Int {
-    let a = Array(lhs.unicodeScalars), b = Array(rhs.unicodeScalars)
-    for (x, y) in zip(a, b) where x.value != y.value { return x.value < y.value ? -1 : 1 }
-    return a.count == b.count ? 0 : (a.count < b.count ? -1 : 1)
+    // Valid UTF-8 has the same lexicographic order as Unicode scalars, without
+    // allocating two scalar arrays for every field access/equality comparison.
+    if lhs.utf8.elementsEqual(rhs.utf8) { return 0 }
+    return lhs.utf8.lexicographicallyPrecedes(rhs.utf8) ? -1 : 1
 }
 
 public extension JSONValue {

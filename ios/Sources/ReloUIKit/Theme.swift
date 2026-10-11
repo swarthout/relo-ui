@@ -2,7 +2,13 @@
 import UIKit
 import ReloCore
 
-public struct RemoteTheme: @unchecked Sendable {
+private final class FontCache: @unchecked Sendable {
+    static let shared = FontCache()
+    let entries = NSCache<NSString, UIFont>()
+    private init() { entries.countLimit = 256 }
+}
+
+public struct RemoteTheme: @unchecked Sendable, Equatable {
     public var colors: [String: UIColor]
     public var fontSizes: [String: CGFloat]
     public var radii: [String: CGFloat]
@@ -43,7 +49,12 @@ public struct RemoteTheme: @unchecked Sendable {
         let defaults: [String: CGFloat] = ["large-title": 34, "title": 28, "headline": 18, "body": 15, "callout": 14, "caption": 12, "button": 14]
         let size = fontSizes[role] ?? defaults[role] ?? 15
         let defaultWeight: UIFont.Weight = ["large-title", "title", "headline", "button"].contains(role) ? .bold : .regular
-        return UIFontMetrics(forTextStyle: role == "title" ? .title1 : role == "headline" ? .headline : role == "caption" ? .caption1 : .body).scaledFont(for: .systemFont(ofSize: size, weight: weight ?? defaultWeight), compatibleWith: traits)
+        let style: UIFont.TextStyle = role == "title" ? .title1 : role == "headline" ? .headline : role == "caption" ? .caption1 : .body
+        let key = "\(style.rawValue)|\(size)|\((weight ?? defaultWeight).rawValue)|\(traits.preferredContentSizeCategory.rawValue)|\(traits.legibilityWeight.rawValue)" as NSString
+        if let font = FontCache.shared.entries.object(forKey: key) { return font }
+        let font = UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: size, weight: weight ?? defaultWeight), compatibleWith: traits)
+        FontCache.shared.entries.setObject(font, forKey: key)
+        return font
     }
 }
 

@@ -47,7 +47,9 @@ class HostBinding(initial: JsonElement, val setter: ((JsonElement) -> Unit)? = n
     private val observers = linkedSetOf<() -> Unit>()
 
     fun update(value: JsonElement) {
-        this.value = snapshot(value)
+        val next = snapshot(value)
+        if (equal(this.value, next)) return
+        this.value = next
         observers.toList().forEach { it() }
     }
 

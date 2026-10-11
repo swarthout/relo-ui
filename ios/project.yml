@@ -113,6 +113,7 @@ schemes:
       targets: {ExamplesApp: all, ExamplesAppTests: [test], ExamplesAppUITests: [test], ReloUIKitIntegrationTests: [test]}
     test:
       environmentVariables:
+        RELO_PERFORMANCE_TESTS: "$(RELO_PERFORMANCE_TESTS)"
         RELO_CHAT_TESTS: "$(RELO_CHAT_TESTS)"
         RELO_CHAT_LIVE_TESTS: "$(RELO_CHAT_LIVE_TESTS)"
         RELO_CHAT_LATENCY_TESTS: "$(RELO_CHAT_LATENCY_TESTS)"

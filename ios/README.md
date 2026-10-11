@@ -27,6 +27,13 @@ scripts/ios stop
 Set `IOS_SIMULATOR_NAME` or `IOS_SIMULATOR_UDID` to override the iPhone 18 Pro. Set `RELO_PYTHON` if Python 3.12 is elsewhere. The backend is an owned user LaunchAgent named `com.reloui.demo-backend`; `backend-stop` never searches for or kills unrelated Python processes. Port 8080 must be free or already serving the Relo health endpoint.
 
 Smoke compatibility commands are `smoke-build`, `smoke-test`, and `smoke-launch`. Canonical demo commands are `examples`, `examples-test`, and `examples-screenshots`.
+The gallery includes **SwiftUI hosting** as a list entry alongside the other demos.
+
+Run `scripts/ios performance-test` for opt-in optimized 60 Hz scroll workloads on
+the components, Airbnb and Steam examples. Export JSON attachments with
+`scripts/ios test-attachments RESULT.xcresult OUTPUT_DIRECTORY`. See
+[performance results and methodology](../docs/performance.md) for loading/focus
+benchmarks, regression checks and the limits of simulator frame measurements.
 
 The gallery's **AI chat · interactive responses** uses a general-purpose assistant
 with persistent local history, AI-authored Rc component layouts, todo/shopping-list
@@ -42,6 +49,9 @@ and launch `com.reloui.examples --screen airbnb-explore`. The related screens
 The Steam-style dark storefront is available as `--screen steam-home`; select a
 featured game to open `steam-game`. The game page supports swipeable media,
 wishlist state through the demo backend, and a sample purchase action.
+Every demo has an **Examples** button in the host navigation bar to return directly
+to the gallery, including direct launches, nested detail screens, chat history
+and SwiftUI hosting. The native back button remains available for individual steps.
 Both experiences use server-defined cards, media, icon actions, and purchase or
 booking panels built from shared primitives. Steam's app navigation chrome
 remains native. Wishlists use the example backend's session-scoped favorites service.

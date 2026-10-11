@@ -1,5 +1,15 @@
 import Foundation
 
+private final class CachedSyntax: NSObject, @unchecked Sendable {
+    let root: Element, definitions: [String: Definition]
+    init(root: Element, definitions: [String: Definition]) { self.root = root; self.definitions = definitions }
+}
+private final class SyntaxCache: @unchecked Sendable {
+    static let shared = SyntaxCache()
+    let entries = NSCache<NSString, CachedSyntax>()
+    private init() { entries.countLimit = 16; entries.totalCostLimit = 4 * 1024 * 1024 }
+}
+
 public struct RemoteDocument: Sendable {
     public let source: String
     public let data: JSONRecord
@@ -11,6 +21,11 @@ public struct RemoteDocument: Sendable {
         guard format == 1 else { try fail("Unsupported document format: \(format)") }
         guard source.utf8.count <= 1_048_576 else { try fail("Source size limit", "limitExceeded") }
         guard source.range(of: #"<!\s*(DOCTYPE|ENTITY)"#, options: [.regularExpression, .caseInsensitive]) == nil else { try fail("DTD and entities are forbidden") }
+        if let cached = SyntaxCache.shared.entries.object(forKey: source as NSString) {
+            self.source = source; self.data = data; self.format = format
+            self.root = cached.root; self.definitions = cached.definitions
+            return
+        }
         let parsed = try XMLDocumentParser.parse(source)
         var definitions: [String: Definition] = [:]
         let root: Element
@@ -41,6 +56,8 @@ public struct RemoteDocument: Sendable {
             try walk(definition.root) { guard $0.tag != "UI" && $0.tag != "Component" else { try fail("Nested definition") } }
         }
         self.source = source; self.data = data; self.format = format; self.root = root; self.definitions = definitions
+        // Source, parsed attributes and ASTs remain bounded independently of host data.
+        SyntaxCache.shared.entries.setObject(CachedSyntax(root: root, definitions: definitions), forKey: source as NSString, cost: max(1, source.utf8.count * 4))
     }
 
     public static func decode(_ data: Data) throws -> RemoteDocument {
@@ -70,6 +87,7 @@ struct Handler { let statements: [Statement]; let latest: Bool; let busy: String
 struct Definition { let name: String; let props: [(String, Expression?)]; let root: Element; let slots: Set<String>; let events: Set<String> }
 final class Element: @unchecked Sendable {
     let tag: String, attributes: [String: String], children: [Element], location: String
+    let dependencies: [String: Set<ExpressionDependency>]
     let site: Int, expressions: [String: Expression], handlers: [String: Handler]
 
     init(tag: String, attributes: [String: String], children: [Element], site: Int, location: String) throws {
@@ -80,6 +98,7 @@ final class Element: @unchecked Sendable {
             catch let error as ReloError { throw ReloError(code: error.code, message: error.message, location: "\(location), \(tag).\(key)") }
         }
         self.expressions = expressions
+        self.dependencies = expressions.mapValues(\.dependencies)
         var handlers: [String: Handler] = [:]
         for (key, source) in attributes where key.hasPrefix("on-") && !key.hasSuffix(".busy") {
             let parts = key.dropFirst(3).split(separator: ".").map(String.init)
