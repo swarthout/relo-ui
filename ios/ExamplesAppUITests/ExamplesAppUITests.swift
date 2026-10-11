@@ -66,11 +66,25 @@ import XCTest
         let app = XCUIApplication(); app.launch()
         XCTAssertTrue(app.navigationBars["ReloUI examples"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.cells["example-settings"].waitForExistence(timeout: 8))
+        app.cells["example-swiftui-hosting"].tap()
+        let examples = app.navigationBars.buttons["examples-list"]
+        XCTAssertTrue(examples.waitForExistence(timeout: 5)); examples.tap()
+        XCTAssertTrue(app.navigationBars["ReloUI examples"].waitForExistence(timeout: 5))
+        let chat = app.cells["example-ai-chat"]
+        for _ in 0..<4 { if chat.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(chat.isHittable); chat.tap()
+        XCTAssertTrue(app.navigationBars.buttons["New chat"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Chats"].tap()
+        let history = app.navigationBars["Your chats"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        XCTAssertTrue(history.buttons["Done"].exists)
+        history.buttons["examples-list"].tap()
+        XCTAssertTrue(app.navigationBars["ReloUI examples"].waitForExistence(timeout: 5))
     }
 
     func testEveryServerDocumentMounts() {
-        let ids = ["settings", "map", "social-feed", "ecommerce", "travel-hotels", "ai-chat", "shared-explore", "shared-hotel-details", "airbnb-explore", "airbnb-stay", "airbnb-activity", "airbnb-saved", "steam-home", "steam-game"]
-        let sentinels = ["settings":"Save", "map":"Recenter", "social-feed":"Good company", "ecommerce":"Add to cart", "travel-hotels":"Search hotels", "ai-chat":"Send", "shared-explore":"Your next trip", "shared-hotel-details":"Recenter", "airbnb-explore":"Your next trip", "airbnb-stay":"Granlibakken Tahoe", "airbnb-activity":"Top of the Rock tickets", "airbnb-saved":"Wishlists", "steam-home":"Featured Deep Discounts", "steam-game":"Forza Horizon 6"]
+        let ids = ["settings", "map", "social-feed", "ecommerce", "travel-hotels", "ai-chat", "shared-explore", "shared-hotel-details", "airbnb-explore", "airbnb-stay", "airbnb-activity", "airbnb-saved", "steam-home", "steam-game", "components-controls"]
+        let sentinels = ["settings":"Save", "map":"Recenter", "social-feed":"Good company", "ecommerce":"Add to cart", "travel-hotels":"Search hotels", "ai-chat":"Send", "shared-explore":"Your next trip", "shared-hotel-details":"Recenter", "airbnb-explore":"Your next trip", "airbnb-stay":"Granlibakken Tahoe", "airbnb-activity":"Top of the Rock tickets", "airbnb-saved":"Wishlists", "steam-home":"Featured Deep Discounts", "steam-game":"Forza Horizon 6", "components-controls":"Continue"]
         for id in ids {
             let app = XCUIApplication()
             app.launchArguments = ["--screen", id]
@@ -78,6 +92,11 @@ import XCTest
             XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unable to load'")).firstMatch.waitForExistence(timeout: 2), "\(id) did not mount")
             let rendered = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", sentinels[id]!)).firstMatch
             XCTAssertTrue(rendered.waitForExistence(timeout: 5), "\(id) rendered no expected content")
+            let examples = app.navigationBars.buttons["examples-list"]
+            XCTAssertTrue(examples.isHittable, "\(id) needs a visible gallery return button")
+            examples.tap()
+            XCTAssertTrue(app.navigationBars["ReloUI examples"].waitForExistence(timeout: 5), "\(id) did not return to the gallery")
+            XCTAssertTrue(app.cells["example-settings"].waitForExistence(timeout: 5))
             app.terminate()
         }
     }
@@ -174,5 +193,9 @@ import XCTest
         add(screenshot)
         app.buttons["Back"].tap()
         XCTAssertTrue(app.buttons["Forza Horizon 6"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Forza Horizon 6"].firstMatch.tap()
+        XCTAssertTrue(app.images["Game screenshot cover"].firstMatch.waitForExistence(timeout: 5))
+        app.navigationBars.buttons["examples-list"].tap()
+        XCTAssertTrue(app.navigationBars["ReloUI examples"].waitForExistence(timeout: 5))
     }
 }
