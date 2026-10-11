@@ -102,9 +102,25 @@ struct Lexer {
     }
 }
 
+struct ExpressionDependency: Hashable, Sendable { let name: String, field: String? }
+
 indirect enum Expression: Sendable {
     case value(JSONValue), name(String), access(Expression, Expression), array([Expression]), object([(String, Expression)])
     case unary(String, Expression), binary(String, Expression, Expression)
+
+    /// Conservative top-level dependencies. Dynamic indices retain their base dependency.
+    var dependencies: Set<ExpressionDependency> {
+        switch self {
+        case .value: return []
+        case .name(let name): return [.init(name: name, field: nil)]
+        case .access(.name(let name), .value(.string(let field))) where ["data", "props", "host"].contains(name):
+            return [.init(name: name, field: field)]
+        case .access(let base, let key), .binary(_, let base, let key): return base.dependencies.union(key.dependencies)
+        case .unary(_, let value): return value.dependencies
+        case .array(let values): return values.reduce(into: []) { $0.formUnion($1.dependencies) }
+        case .object(let values): return values.reduce(into: []) { $0.formUnion($1.1.dependencies) }
+        }
+    }
 
     func evaluate(read: (String) throws -> JSONValue, budget: inout Budget) throws -> JSONValue {
         try budget.tick()
