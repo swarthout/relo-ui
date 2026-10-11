@@ -2,9 +2,33 @@
 import UIKit
 import ReloCore
 
+private struct StyleInput: Equatable {
+    let classes: String, props: [String: JSONValue], theme: RemoteTheme
+    let foreground: UIColor?, font: String, weight: UIFont.Weight?
+    let appearance: UIUserInterfaceStyle, category: UIContentSizeCategory
+    let selected: Bool, pressed: Bool, focused: Bool, disabled: Bool, visible: Bool, reduceMotion: Bool
+}
+
+private struct MeasurementProposal: Hashable {
+    let width: CGFloat, height: CGFloat, scale: CGFloat
+}
+
 private struct Insets {
     var top: CGFloat = 0, left: CGFloat = 0, bottom: CGFloat = 0, right: CGFloat = 0
 }
+private func measurementProps(_ node: RenderNode) -> [String: JSONValue] {
+    var props = node.props
+    // These controls have a stable native footprint while their painted value changes.
+    let paintOnly: Set<String>
+    switch node.type {
+    case "Scrollbar": paintOnly = ["value", "thumbFraction", "enabled", "label", "accessibilityHint"]
+    case "Range": paintOnly = ["value", "min", "max", "step", "enabled", "label", "accessibilityHint"]
+    default: return props
+    }
+    for key in paintOnly { props.removeValue(forKey: key) }
+    return props
+}
+
 private func isBounded(_ value: CGFloat) -> Bool { value.isFinite && value < 1_000_000_000 }
 private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     let minX = (rect.minX * scale).rounded() / scale, minY = (rect.minY * scale).rounded() / scale
@@ -62,7 +86,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 }
 
 @MainActor private final class ReloImageView: UIImageView {
-    var task: Task<Void, Never>?, requestKey = ""
+    var task: Task<Void, Never>?, requestKey = "", displayedSource: String?
     var requestLayoutReload: (() -> Void)?
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         CGSize(width: isBounded(size.width) ? size.width : 96, height: isBounded(size.height) ? size.height : 160)
@@ -78,6 +102,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var logicalPages = false
     private var reversedPages: Bool { logicalPages && effectiveUserInterfaceLayoutDirection == .rightToLeft }
     func scrollToPage(_ page: Int) { let bounded = min(max(0, page), max(0, pageCount - 1)); scrollToNearest(x: CGFloat(reversedPages ? pageCount - 1 - bounded : bounded) * bounds.width) }
+    var viewportChanged: (() -> Void)?
     var onPageChange: ((Int, Int) -> Void)?
     var onScroll: ((Double, Bool, Double, Double) -> Void)?
     var horizontalAxis = false, lastMetrics: [Double] = []
@@ -85,7 +110,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         let viewport = Double(horizontalAxis ? bounds.width : bounds.height), content = Double(horizontalAxis ? contentSize.width : contentSize.height)
         let offset = min(max(0, content - viewport), max(0, Double(horizontalAxis ? contentOffset.x : contentOffset.y)))
         let metrics = [offset, content, viewport]; guard viewport > 0, metrics != lastMetrics else { return }; lastMetrics = metrics
-        let callback = onScroll; Task { @MainActor in callback?(offset, offset >= max(0, content - viewport) - 2, max(1, content), viewport) }
+        guard let callback = onScroll else { return }; Task { @MainActor in callback(offset, offset >= max(0, content - viewport) - 2, max(1, content), viewport) }
     }
     var anchorPending = false
     var followsEnd = false, wasAtEnd = true, savedAnchor: (String, CGFloat)?, savedOffset: CGFloat = 0
@@ -103,7 +128,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         else if let (id, delta) = savedAnchor, let column = subviews.compactMap({ $0 as? MountedNode }).first, let item = column.children.first(where: { $0.node.id == id }) { y = item.frame.minY - delta }
         if abs(contentOffset.y - y) > 0.5 { setContentOffset(CGPoint(x: contentOffset.x, y: min(limit, max(0, y))), animated: false) }
     }
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { if isTracking || isDragging || isDecelerating { reportMetrics() } }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { viewportChanged?(); if isTracking || isDragging || isDecelerating { reportMetrics() } }
     private var lastReported: (Int, Int)?
     private var pageCount: Int {
         guard bounds.width > 0, contentSize.width > 0 else { return 0 }
@@ -159,20 +184,36 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
 }
 
-@MainActor private final class ReloCollectionView: UICollectionView, UICollectionViewDataSource {
+@MainActor private final class ReloCollectionView: UICollectionView {
     private var nodes: [RenderNode] = []
+    private var byID: [String: RenderNode] = [:]
     private var measuredWidth: CGFloat = -1
     var mount: ((RenderNode) -> MountedNode)?, unmount: ((String) -> Void)?
-    init() { let layout = UICollectionViewFlowLayout(); layout.minimumLineSpacing = 0; layout.estimatedItemSize = CGSize(width: 1, height: 120); super.init(frame: .zero, collectionViewLayout: layout); dataSource = self; register(ReloCollectionCell.self, forCellWithReuseIdentifier: "node"); backgroundColor = .clear; alwaysBounceVertical = true }
-    required init?(coder: NSCoder) { fatalError() }
-    func update(_ nodes: [RenderNode]) { self.nodes = nodes; reloadData() }
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int { nodes.count }
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = dequeueReusableCell(withReuseIdentifier: "node", for: indexPath) as! ReloCollectionCell, node = nodes[indexPath.item]
-        if let old = cell.representedID, old != node.id { unmount?(old) }
-        cell.representedID = node.id; cell.recycle = unmount
-        if let item = mount?(node), item.superview !== cell.contentView { item.removeFromSuperview(); cell.contentView.subviews.forEach { $0.removeFromSuperview() }; cell.contentView.addSubview(item) }
+    private lazy var keyedSource: UICollectionViewDiffableDataSource<Int, String>? = UICollectionViewDiffableDataSource<Int, String>(collectionView: self) { [weak self] collection, path, id in
+        guard let self, let node = self.byID[id] else { return nil }
+        let cell = collection.dequeueReusableCell(withReuseIdentifier: "node", for: path) as! ReloCollectionCell
+        if let old = cell.representedID, old != node.id { self.unmount?(old) }
+        cell.representedID = node.id; cell.recycle = self.unmount
+        if let item = self.mount?(node), item.superview !== cell.contentView {
+            item.removeFromSuperview(); cell.contentView.subviews.forEach { $0.removeFromSuperview() }; cell.contentView.addSubview(item)
+        }
         return cell
+    }
+    init() { let layout = UICollectionViewFlowLayout(); layout.minimumLineSpacing = 0; layout.estimatedItemSize = CGSize(width: 1, height: 120); super.init(frame: .zero, collectionViewLayout: layout); register(ReloCollectionCell.self, forCellWithReuseIdentifier: "node"); backgroundColor = .clear; alwaysBounceVertical = true }
+    required init?(coder: NSCoder) { fatalError() }
+    func update(_ nodes: [RenderNode]) {
+        let changed = nodes.filter { node in
+            guard let old = byID[node.id] else { return false }
+            return node.revision == 0 || old.revision != node.revision
+        }.map(\.id)
+        let structureChanged = self.nodes.map(\.id) != nodes.map(\.id)
+        self.nodes = nodes; byID = Dictionary(uniqueKeysWithValues: nodes.map { ($0.id, $0) })
+        guard structureChanged || !changed.isEmpty else { return }
+        var snapshot = NSDiffableDataSourceSnapshot<Int, String>()
+        snapshot.appendSections([0]); snapshot.appendItems(nodes.map(\.id))
+        snapshot.reconfigureItems(changed)
+        ReloPerformance.increment("list.diff"); ReloPerformance.increment("list.reconfigure", by: changed.count)
+        keyedSource?.apply(snapshot, animatingDifferences: false)
     }
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         let width = isBounded(size.width) ? size.width : 320
@@ -186,7 +227,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
     func release() {
         for case let cell as ReloCollectionCell in visibleCells { if let id = cell.representedID { unmount?(id) }; cell.representedID = nil; cell.recycle = nil }
-        mount = nil; unmount = nil; nodes = []; dataSource = nil
+        mount = nil; unmount = nil; nodes = []; byID = [:]; dataSource = nil; keyedSource = nil
     }
 }
 
@@ -195,7 +236,20 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var node: RenderNode, content: UIView?, children: [MountedNode] = [], adapter: AnyNativeAdapter?
     var chrome: UIView?
     var padding = Insets(), style = LayoutStyle(), scrollView: UIScrollView?
-    var pageWidth: CGFloat?
+    var pageWidth: CGFloat? { didSet { if oldValue != pageWidth { invalidateMeasurement() } } }
+    var renderDirection: UIUserInterfaceLayoutDirection = .leftToRight
+    var styleInput: StyleInput?
+    var needsContentLayout = true
+    weak var layoutParent: MountedNode?
+    private var measurements: [MeasurementProposal: CGSize] = [:]
+    func invalidateMeasurement() {
+        needsContentLayout = true
+        measurements.removeAll(keepingCapacity: true)
+        ReloPerformance.increment("layout.invalidate")
+        setNeedsLayout(); invalidateIntrinsicContentSize()
+        layoutParent?.invalidateMeasurement()
+    }
+
     var lastAnnouncement: String?
     var theme = RemoteTheme()
     var inheritedForeground: UIColor?, inheritedFont = "body", inheritedWeight: UIFont.Weight?
@@ -218,6 +272,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     func accessibilityHeaderElements(forRow row: Int) -> [any UIAccessibilityContainerDataTableCell]? { guard tableRows.indices.contains(row) else { return nil }; return tableRows[row].rowCells.filter { $0.node.props["semantics"]?.string == "rowHeader" } }
     var selectedInGroup: Bool?, inheritedSelected = false
     var resolvedFont = "body", resolvedWeight: UIFont.Weight?
+    var resolvedSelected = false
     var focusPrefix = "", focusPrefixTime = Date.distantPast
     var preferredFocusTarget: UIView? {
         guard node.type == "SelectionGroup" else { return nil }
@@ -253,7 +308,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if previousTraitCollection?.hasDifferentColorAppearance(comparedTo: traitCollection) != false ||
             previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
             applyStyle(self, node)
-            invalidateIntrinsicContentSize(); setNeedsLayout()
+            invalidateMeasurement()
         }
     }
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -273,11 +328,24 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var bodyViews: [UIView] { content.map { [$0] } ?? children }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
+        let key = MeasurementProposal(width: size.width, height: size.height, scale: window?.screen.scale ?? UIScreen.main.scale)
+        if let cached = measurements[key] { ReloPerformance.increment("layout.hit"); return cached }
+        ReloPerformance.increment("layout.measure")
+        let result = measure(size)
+        if measurements.count >= 32 { measurements.removeAll(keepingCapacity: true) }
+        measurements[key] = result
+        return result
+    }
+
+    private func measure(_ size: CGSize) -> CGSize {
         guard node.shown, node.type != "Popup" else { return .zero }
         let available = CGSize(width: max(0, size.width - padding.left - padding.right), height: max(0, size.height - padding.top - padding.bottom))
         let body: CGSize
         if node.type == "Divider" { return node.props["orientation"]?.string == "vertical" ? CGSize(width: 1 / UIScreen.main.scale, height: isBounded(size.height) ? size.height : 24) : CGSize(width: isBounded(size.width) ? size.width : 1, height: 1 / UIScreen.main.scale) }
-        if let adapter, let measured = adapter.sizeThatFits(available) { body = measured }
+        if style.width?.resolve(isBounded(size.width) ? Double(size.width) : nil) != nil,
+           style.height?.resolve(isBounded(size.height) ? Double(size.height) : nil) != nil {
+            body = .zero
+        } else if let adapter, let measured = adapter.sizeThatFits(available) { body = measured }
         else if let content {
             var proposal = available
             let scale = window?.screen.scale ?? UIScreen.main.scale
@@ -392,6 +460,9 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = min(desiredCornerRadius, bounds.width / 2, bounds.height / 2)
+        if layer.shadowOpacity > 0 {
+            layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
+        } else if layer.shadowPath != nil { layer.shadowPath = nil }
         guard node.shown else { return }
         var visual = bounds
         if let chrome {
@@ -454,6 +525,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
                 if let page = paged.pendingPage { paged.pendingPage = nil; paged.scrollToPage(page) }
                 else { paged.reportPage() }
             }
+            (scrollView as? PagedScrollView)?.viewportChanged?()
             return
         }
         let horizontal = style.horizontal ?? (node.type == "Row")
@@ -484,16 +556,34 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 @MainActor private final class Renderer {
     unowned let owner: RemoteViewController; let session: RemoteSession
     var mounted: [String: MountedNode] = [:], root: MountedNode?
+    var forcePatch = false
+    private var styles: [String: LayoutStyle] = [:]
+    private var themes: [(DocumentTheme, RemoteTheme)] = []
+    private func layoutStyle(_ classes: String) -> LayoutStyle {
+        if let cached = styles[classes] { return cached }
+        let style = LayoutStyle.parse(classes)
+        if styles.count >= 512 { styles.removeAll(keepingCapacity: true) }
+        styles[classes] = style; return style
+    }
+    private func resolvedTheme(_ scope: DocumentTheme) -> RemoteTheme {
+        if let cached = themes.first(where: { $0.0 == scope }) { return cached.1 }
+        let theme = owner.theme.merging(scope)
+        if themes.count >= 32 { themes.removeFirst() }
+        themes.append((scope, theme)); return theme
+    }
     init(owner: RemoteViewController, session: RemoteSession) { self.owner = owner; self.session = session }
 
     func render(_ graph: RenderNode) {
+        if forcePatch { themes.removeAll(keepingCapacity: true) }
+        let started = ReloPerformance.begin("renderer.patch")
+        defer { forcePatch = false; ReloPerformance.end("renderer.patch", started) }
         var logical = Set<String>()
         func collect(_ node: RenderNode) { logical.insert(node.id); node.children.forEach(collect) }
         collect(graph)
         var visited = Set<String>(); let next = patch(graph, ancestorShown: true, visited: &visited)
         for id in Set(mounted.keys).subtracting(logical) { destroy(id) }
         if root !== next { root?.removeFromSuperview(); root = next; owner.contentView.addSubview(next) }
-        owner.contentView.setNeedsLayout(); owner.contentView.invalidateIntrinsicContentSize()
+        if next.needsContentLayout { owner.contentView.setNeedsLayout(); owner.contentView.invalidateIntrinsicContentSize(); next.needsContentLayout = false }
         func presentations(_ node: RenderNode) {
             if let host = mounted[node.id], let popup = host.popup {
                 if host.effectivelyVisible, let child = host.children.first { popup.anchor = node.presentationAnchor.flatMap { mounted[$0] }; popup.mount(child, in: owner) } else { popup.unmount() }
@@ -514,21 +604,41 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 
     private func patch(_ node: RenderNode, ancestorShown: Bool, visited: inout Set<String>, parent: MountedNode? = nil) -> MountedNode {
         visited.insert(node.id)
+        let existed = mounted[node.id]?.node.type == node.type
         let view: MountedNode
         if let old = mounted[node.id], old.node.type == node.type { view = old }
         else { if mounted[node.id] != nil { destroy(node.id) }; view = make(node); mounted[node.id] = view }
-        view.node = node; view.pageWidth = nil; view.style = LayoutStyle.parse(node.classes); if node.type == "SelectionGroup" { view.style.horizontal = node.props["orientation"]?.string != "vertical" }; view.padding = parsePadding(node.classes, rtl: view.effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        let visible = ancestorShown && node.shown && (node.type != "Popup" || node.props["value"]?.bool == true)
+        let selectionOwner = parent?.node.type == "SelectionGroup" ? parent : parent?.selectionOwner
+        let groupSelection: Bool?
+        if let value = node.props["itemValue"], let group = selectionOwner {
+            groupSelection = group.node.props["mode"]?.string == "focus" ? nil : group.node.props["mode"]?.string == "multiple" ? group.node.props["value"]?.array?.contains(value) == true : group.node.props["value"] == value
+        } else { groupSelection = nil }
+        let direction: UIUserInterfaceLayoutDirection = node.type == "Direction" ? (node.props["value"]?.string == "rtl" ? .rightToLeft : .leftToRight) : parent?.renderDirection ?? owner.view.effectiveUserInterfaceLayoutDirection
+        let inheritedChanged = view.renderDirection != direction || view.selectedInGroup != groupSelection || view.inheritedForeground != parent?.tintColor || view.inheritedFont != (parent?.resolvedFont ?? "body") || view.inheritedWeight != parent?.resolvedWeight || view.inheritedSelected != (parent?.resolvedSelected ?? false)
+        if existed, !forcePatch, node.revision != 0, view.node.revision == node.revision,
+           !inheritedChanged, view.effectivelyVisible == visible, view.layoutParent === parent {
+            ReloPerformance.increment("renderer.skip")
+            return view
+        }
+        ReloPerformance.increment("renderer.node")
+        let geometryChanged = !existed || forcePatch || view.node.revision == 0 || measurementProps(view.node) != measurementProps(node) || view.node.theme.fonts != node.theme.fonts || view.node.classes != node.classes || view.node.shown != node.shown || view.node.children.map(\.id) != node.children.map(\.id) || inheritedChanged
+        view.layoutParent = parent; view.renderDirection = direction
+        if geometryChanged { view.invalidateMeasurement() }
+        if forcePatch { view.styleInput = nil }
+        view.node = node; view.style = layoutStyle(node.classes); if node.type == "SelectionGroup" { view.style.horizontal = node.props["orientation"]?.string != "vertical" }; view.padding = parsePadding(node.classes, rtl: direction == .rightToLeft)
         let compact = ["Pressable", "Checkable", "TextField", "TextArea"].contains(node.type) && ([view.style.width, view.style.height].compactMap { $0?.resolve(nil) }.contains { $0 < 44 })
         if compact && view.chrome == nil { let chrome = UIView(); chrome.isUserInteractionEnabled = false; view.chrome = chrome; view.addSubview(chrome) }
         if !compact { view.chrome?.removeFromSuperview(); view.chrome = nil }
-        view.theme = owner.theme.merging(node.theme); view.effectivelyVisible = ancestorShown && node.shown && (node.type != "Popup" || node.props["value"]?.bool == true)
+        view.theme = resolvedTheme(node.theme); view.effectivelyVisible = ancestorShown && node.shown && (node.type != "Popup" || node.props["value"]?.bool == true)
         (view.scrollView as? PagedScrollView)?.captureAnchor()
         if node.type == "Direction" { view.semanticContentAttribute = node.props["value"]?.string == "rtl" ? .forceRightToLeft : .forceLeftToRight }
         view.inheritedForeground = parent?.tintColor; view.inheritedFont = parent?.resolvedFont ?? "body"; view.inheritedWeight = parent?.resolvedWeight
         view.tableOwner = parent?.node.props["semantics"]?.string == "table" ? parent : parent?.tableOwner
         view.selectionOwner = parent?.node.type == "SelectionGroup" ? parent : parent?.selectionOwner
         if let value = node.props["itemValue"], let group = view.selectionOwner { view.selectedInGroup = group.node.props["mode"]?.string == "focus" ? nil : group.node.props["mode"]?.string == "multiple" ? group.node.props["value"]?.array?.contains(value) == true : group.node.props["value"] == value } else { view.selectedInGroup = nil }
-        applyStyle(view, node)
+        view.inheritedSelected = parent?.resolvedSelected ?? false
+        if view.content == nil || view.adapter != nil { applyStyle(view, node, recursive: false) }
         if node.type == "Icon", (node.props["paths"] != nil) != (view.content is PathIconView) {
             view.content?.removeFromSuperview()
             if node.props["paths"] != nil { leaf(PathIconView(), in: view) } else { let icon = UIImageView(); icon.contentMode = .scaleAspectFit; leaf(icon, in: view) }
@@ -549,7 +659,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             handle.adjustmentValue = node.props["value"]?.number ?? 50; handle.isAccessibilityElement = true; handle.accessibilityTraits = .adjustable; handle.accessibilityLabel = node.props["label"]?.string; handle.accessibilityValue = "\(Int(handle.adjustmentValue))%"
             handle.adjust = { [weak self, weak view] value in guard let view else { return }; let minimum = view.node.props["min"]?.number ?? 10, maximum = view.node.props["max"]?.number ?? 90; self?.session.input(id: view.node.id, value: .number(min(maximum, max(minimum, value)))) }
         }
-        view.isHidden = !node.shown; view.accessibilityElementsHidden = !node.shown; view.reloNodeID = node.id; view.setNeedsLayout()
+        view.isHidden = !node.shown; view.accessibilityElementsHidden = !node.shown; view.reloNodeID = node.id; if geometryChanged { view.setNeedsLayout() }
         if !view.effectivelyVisible { view.endEditing(true) }
         return view
     }
@@ -723,7 +833,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if let progress = host.content as? UIActivityIndicatorView { node.shown ? progress.startAnimating() : progress.stopAnimating(); progress.accessibilityLabel = node.props["label"]?.string }
         if let separator = host.content, node.type == "Divider" { separator.backgroundColor = owner.theme.color("separator", traits: host.traitCollection) }
         if let image = host.content as? ReloImageView { patchImage(image, node: node, host: host) }
-        if let scroll = host.scrollView as? PagedScrollView { scroll.logicalPages = node.props["pageExtent"]?.string == "viewport"; scroll.paging = node.props["paging"]?.bool == true; scroll.boundPage = node.props["page"]?.number.map(Int.init); scroll.followsEnd = node.props["follow"]?.string == "end"; scroll.showsHorizontalScrollIndicator = node.props["indicators"]?.bool != false; scroll.showsVerticalScrollIndicator = node.props["indicators"]?.bool != false; scroll.horizontalAxis = node.props["axis"]?.string == "horizontal"; scroll.onScroll = { [weak self] offset, end, content, viewport in self?.session.dispatch(id: node.id, event: "scroll", payload: .object(["offset": .number(offset), "atEnd": .bool(end), "content": .number(content), "viewport": .number(viewport)])) } }
+        if let scroll = host.scrollView as? PagedScrollView { scroll.logicalPages = node.props["pageExtent"]?.string == "viewport"; scroll.paging = node.props["paging"]?.bool == true; scroll.boundPage = node.props["page"]?.number.map(Int.init); scroll.followsEnd = node.props["follow"]?.string == "end"; scroll.showsHorizontalScrollIndicator = node.props["indicators"]?.bool != false; scroll.showsVerticalScrollIndicator = node.props["indicators"]?.bool != false; scroll.horizontalAxis = node.props["axis"]?.string == "horizontal"; scroll.onScroll = node.observedEvents.contains("scroll") ? { [weak self] offset, end, content, viewport in self?.session.dispatch(id: node.id, event: "scroll", payload: .object(["offset": .number(offset), "atEnd": .bool(end), "content": .number(content), "viewport": .number(viewport)])) } : nil; scroll.viewportChanged = { [weak self] in self?.refreshImageViewport() } }
         let semantics = node.props["semantics"]?.string ?? "none"
         host.accessibilityContainerType = semantics == "table" ? .dataTable : .none
         if ["cell", "columnHeader", "rowHeader", "heading"].contains(semantics) {
@@ -734,7 +844,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         }
         host.adapter?.setVisible(host.effectivelyVisible)
         if let decoded = node.decoded { host.adapter?.update(decoded) }
-        applyStyle(host, node)
+        if host.content != nil { applyStyle(host, node, recursive: false) }
         if !(host.content is InputBox), host.adapter == nil {
             host.content?.isAccessibilityElement = ["Text", "Button", "Progress", "Meter"].contains(node.type) || (node.type == "Icon" && node.props["label"]?.string?.isEmpty == false) || (node.type == "Image" && node.props["label"]?.string?.isEmpty == false)
             host.content?.accessibilityLabel = node.props["label"]?.string ?? (node.type == "Text" ? node.props["text"]?.string : host.content?.accessibilityLabel)
@@ -742,17 +852,38 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         }
     }
 
+    private func refreshImageViewport() {
+        for host in mounted.values { if let image = host.content as? ReloImageView { patchImage(image, node: host.node, host: host) } }
+    }
+
     private func patchImage(_ image: ReloImageView, node: RenderNode, host: MountedNode) {
         image.contentMode = node.props["fit"]?.string == "cover" ? .scaleAspectFill : .scaleAspectFit
-        guard host.effectivelyVisible else { image.task?.cancel(); image.requestKey = ""; image.image = nil; return }
+        guard host.effectivelyVisible else { image.task?.cancel(); image.task = nil; image.requestKey = ""; return }
+        guard image.bounds.width > 0, image.bounds.height > 0 else { return }
+        // Intersect every enclosing viewport, including nested horizontal shelves.
+        // Keep a modest prefetch margin and cancel queued work as it leaves that range.
+        var ancestor = image.superview
+        var inViewport = true
+        while let view = ancestor {
+            if view is UIScrollView || view === owner.contentView {
+                let rect = image.convert(image.bounds, to: view)
+                if !rect.intersects(view.bounds.insetBy(dx: -100, dy: -100)) { inViewport = false; break }
+            }
+            ancestor = view.superview
+        }
+        guard inViewport else { if image.task != nil { image.task?.cancel(); image.task = nil; image.requestKey = "" }; return }
         guard let source = node.props["source"]?.string, let url = URL(string: source) else { image.task?.cancel(); image.requestKey = "invalid:\(node.props["source"]?.description ?? "missing")"; image.image = node.props["placeholder"]?.string == "none" ? nil : UIImage(systemName: "photo"); return }
-        let target = host.bounds.size == .zero ? CGSize(width: 96, height: 160) : host.bounds.size
-        let key = "\(source)|\(Int(target.width))x\(Int(target.height))"; guard key != image.requestKey else { return }
-        image.requestKey = key; image.task?.cancel(); image.image = node.props["placeholder"]?.string == "none" ? nil : UIImage(systemName: "photo")
-        let loader = owner.imageLoader, scale = host.window?.screen.scale ?? UIScreen.main.scale
+        let target = image.bounds.size
+        let scale = host.window?.screen.scale ?? UIScreen.main.scale
+        let sourceIdentity = url.absoluteString
+        let key = "\(sourceIdentity)|\(ImageTarget.pixels(target, scale: scale))|\(scale)"; guard key != image.requestKey else { return }
+        image.requestKey = key; image.task?.cancel()
+        if image.displayedSource != sourceIdentity { image.image = node.props["placeholder"]?.string == "none" ? nil : UIImage(systemName: "photo") }
+        ReloPerformance.increment("image.request")
+        let loader = owner.imageLoader
         image.task = Task { [weak image, weak self] in
-            do { let value = try await loader.image(source: url, targetSize: target, scale: scale); guard !Task.isCancelled, image?.requestKey == key else { return }; image?.image = value; self?.session.dispatch(id: node.id, event: "load", payload: .object(["success": .bool(true)])) }
-            catch { guard !Task.isCancelled, image?.requestKey == key else { return }; image?.image = node.props["placeholder"]?.string == "none" ? nil : UIImage(systemName: "exclamationmark.triangle"); self?.session.dispatch(id: node.id, event: "load", payload: .object(["success": .bool(false)])) }
+            do { let value = try await loader.image(source: url, targetSize: target, scale: scale); guard !Task.isCancelled, image?.requestKey == key else { return }; image?.image = value; image?.displayedSource = sourceIdentity; image?.task = nil; ReloPerformance.increment("image.complete"); self?.session.dispatch(id: node.id, event: "load", payload: .object(["success": .bool(true)])) }
+            catch { guard !Task.isCancelled, image?.requestKey == key else { return }; image?.task = nil; image?.image = node.props["placeholder"]?.string == "none" ? nil : UIImage(systemName: "exclamationmark.triangle"); self?.session.dispatch(id: node.id, event: "load", payload: .object(["success": .bool(false)])) }
         }
     }
 
@@ -764,7 +895,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     private func destroyPresentation(_ rootID: String) { for id in Array(mounted.keys) where id == rootID || id.hasPrefix(rootID + "/") { destroy(id) } }
     private func destroy(_ id: String) { guard let value = mounted.removeValue(forKey: id) else { return }; value.popup?.unmount(); value.adapter?.dismantle(); (value.content as? ReloCollectionView)?.release(); if let image = value.content as? ReloImageView { image.requestLayoutReload = nil; image.task?.cancel() }; value.removeFromSuperview() }
     func dismantle() { for id in Array(mounted.keys) { destroy(id) }; root = nil }
-    func reloadImages() { for value in mounted.values { (value.content as? ReloImageView)?.requestKey = "" }; render(session.graph) }
+    func reloadImages() { forcePatch = true; for value in mounted.values { (value.content as? ReloImageView)?.requestKey = "" }; render(session.graph) }
     func pauseImages() { for value in mounted.values { value.adapter?.setVisible(false); value.layer.removeAnimation(forKey: "relo-spin"); value.layer.removeAnimation(forKey: "relo-pulse"); if let image = value.content as? ReloImageView { image.task?.cancel(); image.requestKey = ""; image.image = nil } } }
     func keyboard(frame: CGRect) {
         for host in mounted.values {
@@ -780,6 +911,10 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 
     func command(id: String, name: String, payload: JSONValue) async throws -> JSONValue {
         guard let host = mounted[id], host.effectivelyVisible, host.node.props["enabled"]?.bool != false else { throw ReloError(code: "missingRef", message: "Ref is not attached, visible, and enabled") }
+        if name == "focus" || name == "blur" {
+            // Explicit commands take precedence over deferred presentation autofocus.
+            for node in mounted.values { node.popup?.cancelInitialFocus() }
+        }
         if let factory = host.node.platform as? AnyViewFactory, let adapter = host.adapter { return try await factory.command(adapter, name: name, payload: payload) }
         switch (host.node.type, name) {
         case ("Checkable", "focus"): host.becomeFirstResponder()
@@ -809,7 +944,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     return value
 }
 
-@MainActor private func applyStyle(_ host: MountedNode, _ node: RenderNode) {
+@MainActor private func applyStyle(_ host: MountedNode, _ node: RenderNode, recursive: Bool = true) {
     let theme = host.theme
     let allTokens = node.classes.split(whereSeparator: { $0.isWhitespace }).map(String.init)
     var tokens = allTokens.filter { !$0.contains(":") }
@@ -818,6 +953,10 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     let focused = host.isFirstResponder || (host.content as? InputBox)?.editor.isFirstResponder == true
     let disabled = node.props["enabled"]?.bool == false || (host.content as? UIControl)?.isEnabled == false || ((host.content as? InputBox)?.editor as? UIControl)?.isEnabled == false
     let selected = host.selectedInGroup ?? (node.props["selected"]?.bool == true || node.type == "Checkable" && node.props["value"]?.bool == true || host.inheritedSelected)
+    let input = StyleInput(classes: node.classes, props: measurementProps(node), theme: theme, foreground: host.inheritedForeground, font: host.inheritedFont, weight: host.inheritedWeight, appearance: host.traitCollection.userInterfaceStyle, category: host.traitCollection.preferredContentSizeCategory, selected: selected, pressed: pressed, focused: focused, disabled: disabled, visible: host.effectivelyVisible, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+    guard host.styleInput != input else { return }
+    host.styleInput = input
+    ReloPerformance.increment("renderer.style")
     for (state, active) in [("selected", selected), ("expanded", node.props["expanded"]?.bool == true), ("pressed",pressed),("focused",focused),("invalid",invalid),("disabled",disabled)] where active { tokens += allTokens.filter { $0.hasPrefix("\(state):") }.map { String($0.dropFirst(state.count + 1)) } }
     var foreground = host.inheritedForeground ?? theme.color("foreground", traits: host.traitCollection), background = UIColor.clear, border = theme.color("border", traits: host.traitCollection), borderWidth: CGFloat = 0, radius: CGFloat = 0, font = host.inheritedFont, weight = host.inheritedWeight
     if node.type == "Button" { font = "button"; weight = .bold; radius = 8; if tokens.contains("button-prominent") { background = theme.color("accent", traits: host.traitCollection); foreground = theme.color("on-accent", traits: host.traitCollection) }; if tokens.contains("button-bordered") { background = theme.color("card", traits: host.traitCollection); borderWidth = 1 } }
@@ -837,9 +976,13 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     let shadow = tokens.contains("shadow-sm")
     host.alpha = tokens.last(where: { $0.hasPrefix("opacity-") }).flatMap { Double($0.dropFirst(8)) }.map { CGFloat($0 / 100) } ?? 1
     host.desiredCornerRadius = radius
-    host.tintColor = foreground; host.backgroundColor = background; host.layer.borderColor = border.cgColor; host.layer.borderWidth = borderWidth; host.layer.cornerRadius = min(radius, host.bounds.width / 2, host.bounds.height / 2)
+    if host.tintColor != foreground { host.tintColor = foreground }
+    if host.backgroundColor != background { host.backgroundColor = background }
+    if host.layer.borderColor != border.cgColor { host.layer.borderColor = border.cgColor }
+    if host.layer.borderWidth != borderWidth { host.layer.borderWidth = borderWidth }; host.layer.cornerRadius = min(radius, host.bounds.width / 2, host.bounds.height / 2)
     if let chrome = host.chrome { host.backgroundColor = .clear; host.layer.borderWidth = 0; host.layer.cornerRadius = 0; chrome.backgroundColor = background; chrome.layer.borderColor = border.cgColor; chrome.layer.borderWidth = borderWidth; chrome.layer.cornerRadius = radius }
-    host.resolvedFont = font; host.resolvedWeight = weight
+    if host.resolvedFont != font || host.resolvedWeight != weight { host.invalidateMeasurement() }
+    host.resolvedFont = font; host.resolvedWeight = weight; host.resolvedSelected = selected
     host.layer.shadowColor = UIColor.black.cgColor; host.layer.shadowOpacity = shadow ? 0.14 : 0; host.layer.shadowRadius = shadow ? 4 : 0; host.layer.shadowOffset = shadow ? CGSize(width: 0, height: 2) : .zero
     host.clipsToBounds = tokens.contains("overflow-hidden") || radius > 0 && !shadow
     let motion = !UIAccessibility.isReduceMotionEnabled && host.effectivelyVisible
@@ -855,15 +998,15 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     if let scrollbar = host.content as? ScrollbarView { scrollbar.tintColor = foreground }
     if let meter = host.content as? MeterView { meter.progress.progressTintColor = foreground; meter.progress.trackTintColor = background }
     if let rich = host.content as? RichTextView { rich.update(node.props, font: theme.font(font, traits: host.traitCollection, weight: weight), color: foreground) }
-    if let label = host.content as? UILabel { label.textColor = foreground; label.font = theme.font(font, traits: host.traitCollection, weight: weight); label.adjustsFontForContentSizeCategory = true; label.textAlignment = tokens.contains("text-left") ? .left : tokens.contains("text-right") ? .right : tokens.contains("text-center") ? .center : .natural }
+    if let label = host.content as? UILabel { if label.textColor != foreground { label.textColor = foreground }; let resolved = theme.font(font, traits: host.traitCollection, weight: weight); if label.font != resolved { label.font = resolved }; label.adjustsFontForContentSizeCategory = true; label.textAlignment = tokens.contains("text-left") ? .left : tokens.contains("text-right") ? .right : tokens.contains("text-center") ? .center : .natural }
     if let label = host.content as? UILabel, tokens.contains("line-through"), let value = label.text { label.attributedText = NSAttributedString(string: value, attributes: [.strikethroughStyle: NSUnderlineStyle.single.rawValue, .foregroundColor: foreground]) }
     if let label = host.content as? UILabel, tokens.contains("underline"), let value = label.text { label.attributedText = NSAttributedString(string: value, attributes: [.underlineStyle: NSUnderlineStyle.single.rawValue, .foregroundColor: foreground]) }
     if let icon = host.content as? UIImageView, node.type == "Icon" { icon.tintColor = foreground }
-    if let button = host.content as? UIButton { button.setTitleColor(foreground, for: .normal); button.titleLabel?.font = theme.font(font, traits: host.traitCollection, weight: weight); button.titleLabel?.adjustsFontForContentSizeCategory = true; var configuration = button.configuration ?? .plain(); configuration.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16); button.configuration = configuration; button.contentHorizontalAlignment = tokens.contains("text-left") ? .leading : tokens.contains("text-right") ? .trailing : .center; if !button.constraints.contains(where: { $0.identifier == "relo-min-touch" }) { let constraint = button.heightAnchor.constraint(greaterThanOrEqualToConstant: 48); constraint.identifier = "relo-min-touch"; constraint.isActive = true } }
+    if let button = host.content as? UIButton { button.setTitleColor(foreground, for: .normal); let resolved = theme.font(font, traits: host.traitCollection, weight: weight); if button.titleLabel?.font != resolved { button.titleLabel?.font = resolved }; button.titleLabel?.adjustsFontForContentSizeCategory = true; var configuration = button.configuration ?? .plain(); let insets = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16); if button.configuration == nil || configuration.contentInsets != insets { configuration.contentInsets = insets; button.configuration = configuration }; button.contentHorizontalAlignment = tokens.contains("text-left") ? .leading : tokens.contains("text-right") ? .trailing : .center; if !button.constraints.contains(where: { $0.identifier == "relo-min-touch" }) { let constraint = button.heightAnchor.constraint(greaterThanOrEqualToConstant: 48); constraint.identifier = "relo-min-touch"; constraint.isActive = true } }
     if let box = host.content as? InputBox {
         box.label.textColor = foreground; box.message.textColor = theme.color("danger", traits: host.traitCollection)
-        if let editor = box.editor as? UITextField { editor.textColor = foreground; editor.font = theme.font(font, traits: host.traitCollection, weight: weight) }
-        if let editor = box.editor as? UITextView { editor.textColor = foreground; editor.font = theme.font(font, traits: host.traitCollection, weight: weight) }
+        if let editor = box.editor as? UITextField { if editor.textColor != foreground { editor.textColor = foreground }; let resolved = theme.font(font, traits: host.traitCollection, weight: weight); if editor.font != resolved { editor.font = resolved } }
+        if let editor = box.editor as? UITextView { if editor.textColor != foreground { editor.textColor = foreground }; let resolved = theme.font(font, traits: host.traitCollection, weight: weight); if editor.font != resolved { editor.font = resolved } }
         if let toggle = box.editor as? UISwitch { toggle.onTintColor = theme.color("accent", traits: host.traitCollection); toggle.tintColor = theme.color("border", traits: host.traitCollection) }
         if !box.editorOnly && (box.editor is UITextField || box.editor is UITextView) {
             let editor = box.editor
@@ -874,7 +1017,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
             box.editor.layer.borderWidth = 0; box.editor.layer.cornerRadius = 0; box.editor.backgroundColor = .clear
         }
     }
-    for child in host.children { child.inheritedForeground = foreground; child.inheritedFont = font; child.inheritedWeight = weight; child.inheritedSelected = selected; applyStyle(child, child.node) }
+    if recursive { for child in host.children { child.inheritedForeground = foreground; child.inheritedFont = font; child.inheritedWeight = weight; child.inheritedSelected = selected; applyStyle(child, child.node) } }
 }
 
 @MainActor final class RemoteContentView: UIView {
@@ -900,7 +1043,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
 
 @MainActor public final class RemoteViewController: UIViewController {
     public let session: RemoteSession; public private(set) var sizing: RemoteSizing
-    public var theme: RemoteTheme { didSet { renderer?.render(session.graph) } }
+    public var theme: RemoteTheme { didSet { renderer?.forcePatch = true; renderer?.render(session.graph) } }
     public var imageLoader: any RemoteImageLoading { didSet { renderer?.reloadImages() } }
     let contentView = RemoteContentView(); private var renderer: Renderer?
     private var notifications: [NSObjectProtocol] = []
@@ -911,7 +1054,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
         super.viewDidLoad(); let renderer = Renderer(owner: self, session: session); self.renderer = renderer
         notifications.append(NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak renderer] _ in MainActor.assumeIsolated { renderer?.pauseImages() } })
         notifications.append(NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak renderer] _ in MainActor.assumeIsolated { renderer?.reloadImages() } })
-        notifications.append(NotificationCenter.default.addObserver(forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main) { [weak renderer, weak self] _ in MainActor.assumeIsolated { if let self { renderer?.render(self.session.graph) } } })
+        notifications.append(NotificationCenter.default.addObserver(forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main) { [weak renderer, weak self] _ in MainActor.assumeIsolated { if let self { renderer?.forcePatch = true; renderer?.render(self.session.graph) } } })
         notifications.append(NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak renderer] notification in let frame = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .null; MainActor.assumeIsolated { renderer?.keyboard(frame: frame) } })
         do { try session.attach(owner: self, onGraph: { [weak renderer] in renderer?.render($0) }, command: { [weak renderer] id, name, value in guard let renderer else { throw ReloError(code: "attachmentMissing", message: "Renderer detached") }; return try await renderer.command(id: id, name: name, payload: value) }, onClose: { [weak self] in self?.attachmentClosed() }) }
         catch { report(error) }
