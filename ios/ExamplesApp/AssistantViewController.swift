@@ -206,7 +206,7 @@ import ReloUI
                 self?.dismiss(animated: true)
                 self?.run { try await self?.model.open(id) }
             }
-            present(UINavigationController(rootViewController: picker), animated: true)
+            present(ExamplesNavigationController(rootViewController: picker, repository: model.repository), animated: true)
         }
     }
 
