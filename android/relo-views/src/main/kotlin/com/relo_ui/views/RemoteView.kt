@@ -229,13 +229,14 @@ private class Renderer(
     private val entries = linkedMapOf<String, Entry>()
     private var retained = emptySet<String>()
     private var tableInfo = emptyMap<String, Triple<Int,Int,Boolean>>()
+    private var tableRevision = 0L
     private var tableSizes = emptyMap<String,Pair<Int,Int>>()
 
     fun render(node: RenderNode) {
         val cells=linkedMapOf<String,Triple<Int,Int,Boolean>>();val sizes=linkedMapOf<String,Pair<Int,Int>>()
         fun elements(n:RenderNode,semantics:Set<String>):List<RenderNode> = if(n.props.string("semantics") in semantics)listOf(n)else n.children.flatMap {elements(it,semantics)}
         fun tables(n:RenderNode){if(n.props.string("semantics")=="table"){val rows=n.children.flatMap {elements(it,setOf("row"))};rows.forEachIndexed {row, r->r.children.flatMap {elements(it,setOf("cell","columnHeader","rowHeader"))}.forEachIndexed {column,c->cells[c.id]=Triple(row,column,c.props.string("semantics")!="cell")}};sizes[n.id]=rows.size to n.props.number("columns",3.0).toInt()};n.children.forEach(::tables)}
-        tables(node);tableInfo=cells;tableSizes=sizes
+        tables(node);if(tableInfo!=cells||tableSizes!=sizes)tableRevision++;tableInfo=cells;tableSizes=sizes
         val used = mutableSetOf<String>()
         val view = build(node, used)
         if (root.childCount != 1 || root.getChildAt(0) !== view) {
@@ -274,6 +275,13 @@ private class Renderer(
                     entries[node.id] = it
                     shared[node.id] = it
                 }
+        val configuration = root.resources.configuration
+        val context = RenderContext(selection?.id, selection?.props, inherited, visible, parentSelected, theme(), configuration.uiMode, configuration.fontScale, configuration.layoutDirection, images.started, images.loader, tableRevision)
+        if(node.revision!=0L&&entry.node?.revision==node.revision&&entry.renderContext==context) {
+            fun retain(n:RenderNode){used+=n.id;n.children.forEach(::retain)}
+            retain(node)
+            return entry.view
+        }
         val view = entry.view
         entry.selectionID=selection?.id
         val enabled = node.props["enabled"]?.jsonPrimitive?.boolean ?: true
@@ -547,7 +555,7 @@ private class Renderer(
         if(position!=null||table!=null||semantics=="heading"||control) {
             view.accessibilityDelegate=object:View.AccessibilityDelegate(){override fun onInitializeAccessibilityNodeInfo(host:View,info:android.view.accessibility.AccessibilityNodeInfo){super.onInitializeAccessibilityNodeInfo(host,info);if(control){info.className=if(node.type=="Checkable"||node.props.string("role")=="radio")"android.widget.CompoundButton"else"android.widget.Button";info.isCheckable=node.type=="Checkable"||node.props.string("role")=="radio";info.isChecked=selected;info.isSelected=selected};if(table!=null)info.collectionInfo=android.view.accessibility.AccessibilityNodeInfo.CollectionInfo.obtain(table.first,table.second,false);if(position!=null)info.collectionItemInfo=android.view.accessibility.AccessibilityNodeInfo.CollectionItemInfo.obtain(position.first,1,position.second,1,position.third);if(Build.VERSION.SDK_INT>=28&&semantics in setOf("heading","columnHeader","rowHeader"))info.isHeading=true}}
         } else view.accessibilityDelegate=null
-        entry.node = node
+        entry.node = node; entry.renderContext = context
         return view
     }
 
@@ -679,11 +687,18 @@ private class Renderer(
     }
 }
 
+private data class RenderContext(
+    val selectionID:String?,val selectionProps:JsonObject?,val inherited:String,val visible:Boolean,val selected:Boolean,
+    val theme:RemoteTheme,val uiMode:Int,val fontScale:Float,val layoutDirection:Int,
+    val imagesStarted:Boolean,val imageLoader:RemoteImageLoader,val tableRevision:Long,
+)
+
 private class Entry(
     val view: View,
     val native: NativeViewAdapter<Any>?,
     val factory: ViewFactory?,
 ) {
+    var renderContext: RenderContext? = null
     var node: RenderNode? = null
     var selectionID: String? = null
     var motion: android.animation.ValueAnimator? = null
