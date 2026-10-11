@@ -22,7 +22,7 @@ public extension RemoteNavigation { func supports(route: String) -> Bool? { nil 
     private let setter: ((JSONValue) throws -> Void)?
     private var observers: [UUID: () -> Void] = [:]
     public init(_ initial: JSONValue, setter: ((JSONValue) throws -> Void)? = nil) { value = initial; self.setter = setter }
-    public func update(_ value: JSONValue) { self.value = value; for callback in observers.values { callback() } }
+    public func update(_ value: JSONValue) { guard self.value != value else { return }; self.value = value; for callback in observers.values { callback() } }
     func write(_ value: JSONValue) throws { guard let setter else { try fail("Read-only host binding") }; try setter(value); update(value) }
     func observe(_ callback: @escaping () -> Void) -> @MainActor () -> Void { let id = UUID(); observers[id] = callback; return { [weak self] in self?.observers.removeValue(forKey: id) } }
 }
@@ -41,7 +41,11 @@ public struct NativeRegistration: @unchecked Sendable {
 public struct RenderNode: @unchecked Sendable {
     public let id: String, type: String, props: [String: JSONValue], classes: String, shown: Bool, children: [RenderNode], ref: String?
     public let decoded: Any?, platform: Any?
+    /// Session-local presentation revision. Zero denotes a manually constructed node.
+    /// Retained revisions allow renderers to skip unchanged subtrees without losing logical targets.
+    public internal(set) var revision: UInt64 = 0
     public var theme: DocumentTheme = .init()
+    public internal(set) var observedEvents: Set<String> = []
     public var presentationAnchor: String?
     public var labelTarget: String?
     public init(id: String, type: String, props: [String: JSONValue], decoded: Any?, platform: Any? = nil, classes: String, shown: Bool, children: [RenderNode], ref: String? = nil) {

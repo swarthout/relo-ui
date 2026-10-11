@@ -20,11 +20,28 @@ actor DemoRepository {
     }
     private let recordTimings: Bool
     private(set) var requestTimings: [RequestTiming] = []
+    private(set) var documentReceivedAt: [String: Double] = [:]
+    private var documents: [String: (body: Data, document: RemoteDocument)] = [:]
     private let session: URLSession; private var cache: [String: Cached] = [:]
     init(baseURL: URL = URL(string: "http://127.0.0.1:8080")!, sessionID: String = UUID().uuidString, recordTimings: Bool = false) {
         self.baseURL = baseURL; self.sessionID = sessionID; self.recordTimings = recordTimings
         let configuration = URLSessionConfiguration.ephemeral; configuration.timeoutIntervalForRequest = 5; configuration.timeoutIntervalForResource = 10
         session = URLSession(configuration: configuration)
+    }
+    /// Actor-isolated JSON/XML preparation stays off the UI executor.
+    func document(_ path: String) async throws -> RemoteDocument {
+        let began = ProcessInfo.processInfo.systemUptime
+        let bytes = try await getData(path)
+        let received = ProcessInfo.processInfo.systemUptime
+        if recordTimings { documentReceivedAt[path] = received }
+        if let cached = documents[path], cached.body == bytes { return cached.document }
+        let document = try RemoteDocument.decode(bytes)
+        if recordTimings {
+            requestTimings.append(RequestTiming(path: path, transportMS: (received - began) * 1_000, decodeMS: (ProcessInfo.processInfo.systemUptime - received) * 1_000))
+        }
+        if documents.count >= 16 { documents.removeAll(keepingCapacity: true) }
+        documents[path] = (bytes, document)
+        return document
     }
     func getData(_ path: String) async throws -> Data { try await request(path, payload: nil) }
     func get(_ path: String) async throws -> JSONValue { try await value(path, payload: nil) }
@@ -57,7 +74,10 @@ actor DemoRepository {
                 let serviceError = decoded?.object?["error"]?.object
                 throw ReloError(code: serviceError?["code"]?.string ?? "unavailable", message: serviceError?["message"]?.string ?? "Demo service rejected request")
             }
-            if payload == nil, let etag = http.value(forHTTPHeaderField: "ETag") { cache[path] = Cached(etag: etag, body: data) }
+            if payload == nil, let etag = http.value(forHTTPHeaderField: "ETag") {
+                if cache.count >= 32 || cache.values.reduce(data.count, { $0 + $1.body.count }) > 8 * 1024 * 1024 { cache.removeAll(keepingCapacity: true) }
+                cache[path] = Cached(etag: etag, body: data)
+            }
             return data
         } catch let error as ReloError { throw error }
         catch is CancellationError { throw CancellationError() }

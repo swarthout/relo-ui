@@ -177,6 +177,20 @@ import ReloCore
     var requestClose: (() -> Void)?
     var detents: [Double] = [], detent = 0, dragFrame = CGRect.zero, availableHeight: CGFloat = 1
     var requestDetent: ((Int) -> Void)?
+    private var focusLink: CADisplayLink?
+    private var focusFrames = 0
+    private weak var focusBody: UIView?
+    func cancelInitialFocus() { focusLink?.invalidate(); focusLink = nil; focusBody = nil }
+    @objc private func focusAfterFrame(_ link: CADisplayLink) {
+        focusFrames -= 1; guard focusFrames <= 0 else { return }
+        let expected = focusBody; cancelInitialFocus()
+        guard parent != nil, let body, body === expected, mode != "notification", firstResponder(view) == nil else { return }
+        view.layoutIfNeeded()
+        let started = ReloPerformance.begin("popup.initialFocus")
+        firstFocusable(body)?.becomeFirstResponder()
+        ReloPerformance.end("popup.initialFocus", started)
+    }
+
     override func loadView() {
         let surface = PresentationView(); surface.panel = panel; view = surface; view.accessibilityViewIsModal = true
         backdrop.backgroundColor = UIColor.black.withAlphaComponent(0.1); view.addSubview(backdrop); view.addSubview(panel)
@@ -189,6 +203,18 @@ import ReloCore
     override func accessibilityPerformEscape() -> Bool { guard dismissible else { return false }; close(); return true }
     override var keyCommands: [UIKeyCommand]? { mode == "notification" ? nil : [UIKeyCommand(title: "Close", action: #selector(close), input: UIKeyCommand.inputEscape), UIKeyCommand(input: "\t", modifierFlags: [], action: #selector(nextFocus(_:))), UIKeyCommand(input: "\t", modifierFlags: [.shift], action: #selector(nextFocus(_:)))] }
     private func focusable(_ root: UIView) -> [UIView] { guard !root.isHidden, root.alpha > 0.01, root.isUserInteractionEnabled, (root as? UIControl)?.isEnabled != false else { return [] }; if let preferred = (root as? any FocusGroupProviding)?.preferredFocusTarget { return [preferred] }; return (root.canBecomeFirstResponder ? [root] : []) + root.subviews.flatMap(focusable) }
+    private func firstResponder(_ root: UIView) -> UIView? {
+        if root.isFirstResponder { return root }
+        for child in root.subviews { if let responder = firstResponder(child) { return responder } }
+        return nil
+    }
+    private func firstFocusable(_ root: UIView) -> UIView? {
+        guard !root.isHidden, root.alpha > 0.01, root.isUserInteractionEnabled, (root as? UIControl)?.isEnabled != false else { return nil }
+        if let preferred = (root as? any FocusGroupProviding)?.preferredFocusTarget { return preferred }
+        if root.canBecomeFirstResponder { return root }
+        for child in root.subviews { if let target = firstFocusable(child) { return target } }
+        return nil
+    }
     @objc private func nextFocus(_ command: UIKeyCommand) {
         guard let body else { return }; let targets = focusable(body); guard !targets.isEmpty else { return }
         let index = targets.firstIndex(where: \.isFirstResponder) ?? -1
@@ -252,14 +278,24 @@ import ReloCore
         loadViewIfNeeded()
         if self.body !== body { self.body?.removeFromSuperview(); self.body = body; scroll.addSubview(body) }
         if parent == nil {
-            returnFocus = focusable(owner.view).first(where: \.isFirstResponder)
+            let captureStart = ReloPerformance.begin("popup.captureFocus")
+            returnFocus = firstResponder(owner.view)
+            ReloPerformance.end("popup.captureFocus", captureStart)
             owner.addChild(self); owner.view.addSubview(view); view.frame = owner.view.bounds; view.autoresizingMask = [.flexibleWidth, .flexibleHeight]; didMove(toParent: owner)
             keyboardObserver = NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak self] notice in let frame = (notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .null; MainActor.assumeIsolated { self?.keyboardFrame = frame; self?.view.setNeedsLayout() } }
-            if mode != "notification" { focusable(body).first?.becomeFirstResponder(); UIAccessibility.post(notification: .screenChanged, argument: body) }
+            if mode != "notification" {
+                // Commit the panel before first-responder/keyboard startup. A native
+                // cold keyboard must not hold the initial visible response in this patch.
+                cancelInitialFocus(); focusBody = body; focusFrames = 2
+                let link = CADisplayLink(target: self, selector: #selector(focusAfterFrame(_:)))
+                link.preferredFramesPerSecond = 60; link.add(to: .main, forMode: .common); focusLink = link
+                UIAccessibility.post(notification: .screenChanged, argument: body)
+            }
         }
         owner.view.bringSubviewToFront(view); view.setNeedsLayout()
     }
     func unmount() {
+        cancelInitialFocus()
         guard parent != nil else { return }; let returnTarget = anchor ?? returnFocus
         if let keyboardObserver { NotificationCenter.default.removeObserver(keyboardObserver); self.keyboardObserver = nil }
         view.endEditing(true); if mode != "notification" { returnTarget?.becomeFirstResponder() }

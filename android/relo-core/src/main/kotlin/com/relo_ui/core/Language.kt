@@ -14,13 +14,14 @@ internal fun JsonElement.record(): JsonObject = this as? JsonObject ?: fail("Exp
 internal fun JsonElement.list(): JsonArray = this as? JsonArray ?: fail("Expected list")
 internal fun number(value: Double): JsonPrimitive = if (value.isFinite()) if (value % 1.0 == 0.0 && value >= -9007199254740991.0 && value <= 9007199254740991.0) JsonPrimitive(value.toLong()) else JsonPrimitive(value) else fail("Nonfinite number", "expressionError")
 internal fun equal(a: JsonElement, b: JsonElement): Boolean = when {
+    a === b -> true
     a is JsonObject && b is JsonObject -> a.keys == b.keys && a.all { (k,v) -> equal(v,b.getValue(k)) }
     a is JsonArray && b is JsonArray -> a.size == b.size && a.indices.all { equal(a[it],b[it]) }
     a is JsonPrimitive && b is JsonPrimitive && a != JsonNull && b != JsonNull && !a.isString && !b.isString && a.doubleOrNull != null && b.doubleOrNull != null -> a.number() == b.number()
     else -> a == b
 }
 internal class Budget {
-    private var work = 0
+    var work = 0; private set
     private val start = System.nanoTime()
     fun tick(amount: Int = 1) { work += amount; if (work > 100_000 || System.nanoTime()-start > 100_000_000L) fail("Evaluation budget exceeded", "limitExceeded") }
 }
@@ -75,6 +76,16 @@ internal class Lexer(val source: String) {
         }
         tokens += Token("EOF",source.length)
     }
+}
+internal data class ExpressionDependency(val name:String,val field:String?=null)
+internal fun Expr.dependencies():Set<ExpressionDependency> = when(this) {
+    is Expr.Value -> emptySet()
+    is Expr.Name -> setOf(ExpressionDependency(name))
+    is Expr.Access -> if(base is Expr.Name && base.name in setOf("data","props","host") && key is Expr.Value && key.value is JsonPrimitive && key.value.isString) setOf(ExpressionDependency(base.name,key.value.content)) else base.dependencies()+key.dependencies()
+    is Expr.ArrayValue -> entries.flatMap {it.dependencies()}.toSet()
+    is Expr.RecordValue -> entries.values.flatMap {it.dependencies()}.toSet()
+    is Expr.Unary -> expr.dependencies()
+    is Expr.Binary -> left.dependencies()+right.dependencies()
 }
 internal sealed interface Expr {
     fun eval(read: (String)->JsonElement, budget: Budget): JsonElement

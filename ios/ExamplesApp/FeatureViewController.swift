@@ -18,7 +18,7 @@ import ReloUI
         else if request.route == "game" { let id = payload["id"]?.string ?? "forza"; destination = FeatureViewController(screen: "steam-game?id=\(id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id)", title: "Game", repository: repository) }
         else if request.route == "home" { destination = FeatureViewController(screen: "steam-home", title: "Store", repository: repository) }
         else { let controller = UIAlertController(title: request.route, message: request.payload.description, preferredStyle: .alert); controller.addAction(UIAlertAction(title: "Done", style: .default)); if request.presentation == .modal { owner.present(controller, animated: true); return }; destination = HostDestinationViewController(route: request.route, payload: request.payload) }
-        if request.presentation == .modal { owner.present(UINavigationController(rootViewController: destination), animated: true) } else { guard let navigation = owner.navigationController else { throw ReloError(code: "routeUnavailable", message: "No navigation owner") }; navigation.pushViewController(destination, animated: true) }
+        if request.presentation == .modal { owner.present(ExamplesNavigationController(rootViewController: destination, repository: repository), animated: true) } else { guard let navigation = owner.navigationController else { throw ReloError(code: "routeUnavailable", message: "No navigation owner") }; navigation.pushViewController(destination, animated: true) }
     }
     func close() async throws { guard let owner else { throw ReloError(code: "routeUnavailable", message: "No navigation owner") }; if owner.presentingViewController != nil { owner.dismiss(animated: true) } else if owner.navigationController?.topViewController === owner { owner.navigationController?.popViewController(animated: true) } else { throw ReloError(code: "routeUnavailable", message: "Nothing to dismiss") } }
 }
@@ -32,17 +32,19 @@ final class HostDestinationViewController: UIViewController {
 
 @MainActor final class FeatureModel {
     let screen: String, repository: DemoRepository; var runtime = ReloUI(); weak var owner: FeatureViewController?
+    private var loadedSource: String?
     var session: RemoteSession?, navigation: DemoNavigation?, favorites: HostBinding?, polling: Task<Void, Never>?
     init(screen: String, repository: DemoRepository) { self.screen = screen; self.repository = repository }
     func load(owner: FeatureViewController) async throws -> RemoteSession {
         // A failed initial request can be retried. Build a fresh registration facade so
         // retries cannot accumulate duplicate registrations from the failed attempt.
         polling?.cancel(); session?.close(); session = nil; favorites = nil; runtime = ReloUI()
+        async let prepared = repository.document("/ui/\(screen)")
         self.owner = owner; let base = screen.split(separator: "?").first.map(String.init) ?? screen
         registerDemoComponents(runtime, screen: base)
         let routes: [String: Set<String>] = ["settings":["privacy"], "social-feed":["profile","comments"], "ecommerce":["cart"], "travel-hotels":["tripSearch","hotelRooms"], "ai-chat":["hotel","product"], "shared-explore":["filters","hotel"], "airbnb-explore":["activity","stay","saved"], "airbnb-stay":[], "airbnb-activity":[], "airbnb-saved":["explore","stay","activity"], "steam-home":["game"], "steam-game":["home","game"]]
         let navigation = DemoNavigation(owner: owner, routes: routes[base] ?? [], repository: repository); self.navigation = navigation; runtime.navigation = navigation
-        if base == "shared-explore" || base == "shared-hotel-details" || base.hasPrefix("airbnb-") || base.hasPrefix("steam-") { let state = try await repository.get("/api/host-state"); let binding = HostBinding(state.object?["favorites"] ?? .object([:])); favorites = binding; runtime.binding("favorites", binding); runtime.action("favorites.save") { [weak self] payload in guard let self else { throw CancellationError() }; let result = try await self.repository.post("/api/favorites.save", payload); if let id = result.object?["id"]?.string { var values = binding.value.object ?? [:]; values[id] = result; binding.update(.object(values)) }; if base.hasPrefix("airbnb-"), let data = (try await self.repository.get("/ui/\(self.screen)")).object?["data"]?.object { try self.session?.updateData(data) }; return result } }
+        if base == "shared-explore" || base == "shared-hotel-details" || base.hasPrefix("airbnb-") || base.hasPrefix("steam-") { let state = try await repository.get("/api/host-state"); let binding = HostBinding(state.object?["favorites"] ?? .object([:])); favorites = binding; runtime.binding("favorites", binding); runtime.action("favorites.save") { [weak self] payload in guard let self else { throw CancellationError() }; let result = try await self.repository.post("/api/favorites.save", payload); if let id = result.object?["id"]?.string { var values = binding.value.object ?? [:]; values[id] = result; binding.update(.object(values)) }; if base.hasPrefix("airbnb-"), let session = self.session { try self.apply(try await self.repository.document("/ui/\(self.screen)"), to: session) }; return result } }
         let actions: [String: (String, Bool)] = ["settings.save":("/api/settings.save",false), "feed.like":("/api/feed.like",false), "cart.add":("/api/cart.add",false), "hotels.search":("/api/hotels.search",false), "chat.send":("/api/chat.send",true)]
         for (name, spec) in actions where name.hasPrefix(base == "settings" ? "settings." : base == "social-feed" ? "feed." : base == "ecommerce" ? "cart." : base == "travel-hotels" ? "hotels." : base == "ai-chat" ? "chat." : "none.") {
             runtime.action(name) { [weak self] payload in guard let self else { throw CancellationError() }; let result = try await self.repository.post(spec.0, payload); if spec.1, let data = result.object?["data"]?.object { try self.session?.updateData(data); self.startPolling() }; return result }
@@ -59,41 +61,50 @@ final class HostDestinationViewController: UIViewController {
                 return JSONValue.object([:])
             }
         }
-        let document = try RemoteDocument.decode(await repository.getData("/ui/\(screen)")); let session = try runtime.session(document: document); self.session = session
+        let document = try await prepared; try Task.checkCancellation(); loadedSource = document.source; let session = try runtime.session(document: document); self.session = session
         session.onError = { [weak owner] error in owner?.show(message: error.message) }; session.onEvent = { [weak owner] name, value in owner?.show(message: "\(name): \(value.description)") }
         if base == "ai-chat", session.data["responding"]?.bool == true { startPolling() }
         return session
     }
     func refresh() async throws {
         guard let session, let favorites else { return }
+        async let prepared = repository.document("/ui/\(screen)")
         let state = try await repository.get("/api/host-state")
         guard self.session === session, !session.isClosed else { return }
         if let value = state.object?["favorites"] { favorites.update(value) }
-        let document = try await repository.get("/ui/\(screen)")
+        let document = try await prepared
         guard self.session === session, !session.isClosed else { return }
-        if let data = document.object?["data"]?.object { try session.updateData(data) }
+        try apply(document, to: session)
+    }
+    private func apply(_ document: RemoteDocument, to session: RemoteSession) throws {
+        guard self.session === session, !session.isClosed else { return }
+        if loadedSource == document.source { try session.updateData(document.data) }
+        else { try session.replace(document: document); loadedSource = document.source }
     }
     private func startPolling() { polling?.cancel(); polling = Task { [weak self] in guard let self else { return }; do { while !Task.isCancelled { try await Task.sleep(for: .milliseconds(150)); let snapshot = try await repository.get("/api/chat-state"); guard let data = snapshot.object else { break }; try session?.updateData(data); if data["responding"]?.bool != true { break } } } catch is CancellationError {} catch { owner?.show(message: "Chat stream interrupted") } } }
     func close() { polling?.cancel(); session?.close(); session = nil }
 }
 
 @MainActor final class FeatureViewController: UIViewController {
+    private var hasAppeared = false
     let model: FeatureModel; var loadTask: Task<Void, Never>?, remote: RemoteViewController?
-    init(screen: String, title: String, repository: DemoRepository) { model = FeatureModel(screen: screen, repository: repository); super.init(nibName: nil, bundle: nil); self.title = title }
-    required init?(coder: NSCoder) { fatalError() }
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        navigationController?.setNavigationBarHidden(model.screen.hasPrefix("airbnb-") || model.screen.hasPrefix("steam-"), animated: animated)
+    init(screen: String, title: String, repository: DemoRepository) {
+        model = FeatureModel(screen: screen, repository: repository)
+        super.init(nibName: nil, bundle: nil); self.title = title
+        if screen.hasPrefix("steam-") { overrideUserInterfaceStyle = .dark }
+        else if screen.hasPrefix("airbnb-") { overrideUserInterfaceStyle = .light }
     }
+    required init?(coder: NSCoder) { fatalError() }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        if model.screen.hasPrefix("airbnb-") || model.screen.hasPrefix("steam-") {
+        let returning = hasAppeared; hasAppeared = true
+        if returning, model.screen.hasPrefix("airbnb-") || model.screen.hasPrefix("steam-") {
             Task { [weak self] in
                 do { try await self?.model.refresh() } catch { self?.show(message: String(describing: error)) }
             }
         }
     }
-    override func viewDidLoad() { super.viewDidLoad(); view.backgroundColor = .systemBackground; showLoading(); loadTask = Task { do { install(try await model.load(owner: self)) } catch { showFailure(error) } } }
+    override func viewDidLoad() { super.viewDidLoad(); view.backgroundColor = .systemBackground; showLoading(); loadTask = Task { do { install(try await model.load(owner: self)) } catch is CancellationError {} catch { if !Task.isCancelled { showFailure(error) } } } }
     private func showLoading() { let progress = UIActivityIndicatorView(style: .large); progress.startAnimating(); progress.tag = 100; progress.center = view.center; progress.autoresizingMask = [.flexibleLeftMargin,.flexibleRightMargin,.flexibleTopMargin,.flexibleBottomMargin]; view.addSubview(progress) }
     private func install(_ session: RemoteSession) { view.viewWithTag(100)?.removeFromSuperview(); let isAirbnb = model.screen.hasPrefix("airbnb-"); let isSteam = model.screen.hasPrefix("steam-"); let theme: RemoteTheme
         theme = RemoteTheme()
@@ -104,7 +115,11 @@ final class HostDestinationViewController: UIViewController {
             }
         }
         let remote = RemoteViewController(session: session, sizing: .viewport, theme: theme); self.remote = remote; addChild(remote); view.addSubview(remote.view); remote.view.translatesAutoresizingMaskIntoConstraints = false; NSLayoutConstraint.activate([remote.view.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), remote.view.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor), remote.view.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), remote.view.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)]); remote.didMove(toParent: self) }
-    private func showFailure(_ error: Error) { view.viewWithTag(100)?.removeFromSuperview(); let button = UIButton(type: .system); button.setTitle("Unable to load\n\(error)\n\nTap to retry", for: .normal); button.titleLabel?.numberOfLines = 0; button.addAction(UIAction { [weak self] _ in guard let self else { return }; self.showLoading(); self.loadTask = Task { do { self.install(try await self.model.load(owner: self)) } catch { self.showFailure(error) } } }, for: .touchUpInside); button.frame = view.bounds.insetBy(dx: 24, dy: 80); button.autoresizingMask = [.flexibleWidth,.flexibleHeight]; view.addSubview(button) }
+    private func showFailure(_ error: Error) { view.viewWithTag(100)?.removeFromSuperview(); let button = UIButton(type: .system); button.setTitle("Unable to load\n\(error)\n\nTap to retry", for: .normal); button.titleLabel?.numberOfLines = 0; button.addAction(UIAction { [weak self] _ in guard let self else { return }; self.showLoading(); self.loadTask = Task { do { self.install(try await self.model.load(owner: self)) } catch is CancellationError {} catch { if !Task.isCancelled { self.showFailure(error) } } } }, for: .touchUpInside); button.frame = view.bounds.insetBy(dx: 24, dy: 80); button.autoresizingMask = [.flexibleWidth,.flexibleHeight]; view.addSubview(button) }
     func show(message: String) { guard presentedViewController == nil else { return }; let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert); alert.addAction(UIAlertAction(title: "OK", style: .default)); present(alert, animated: true) }
-    override func didMove(toParent parent: UIViewController?) { super.didMove(toParent: parent); if parent == nil { model.close() } }
+    override func didMove(toParent parent: UIViewController?) { super.didMove(toParent: parent); if parent == nil { loadTask?.cancel(); model.close() } }
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed || navigationController?.isBeingDismissed == true { loadTask?.cancel(); model.close() }
+    }
 }

@@ -16,6 +16,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let index = CommandLine.arguments.firstIndex(of: "--appearance"), CommandLine.arguments.indices.contains(index + 1) {
             window.overrideUserInterfaceStyle = CommandLine.arguments[index + 1] == "dark" ? .dark : .light
         }
+        let gallery = GalleryViewController(repository: DemoRepository.shared)
         let root: UIViewController
         if CommandLine.arguments.contains("--swiftui") { root = SwiftUIEmbeddingViewController(repository: DemoRepository.shared) }
         else if let index = CommandLine.arguments.firstIndex(of: "--screen"), CommandLine.arguments.indices.contains(index + 1) {
@@ -31,8 +32,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             } else {
                 root = FeatureViewController(screen: screen, title: titles[screen] ?? screen, repository: DemoRepository.shared)
             }
-        } else { root = GalleryViewController(repository: DemoRepository.shared) }
-        window.rootViewController = UINavigationController(rootViewController: root)
+        } else { root = gallery }
+        let navigation = ExamplesNavigationController(rootViewController: gallery, repository: DemoRepository.shared)
+        if root !== gallery { navigation.setViewControllers([gallery, root], animated: false) }
+        window.rootViewController = navigation
         window.makeKeyAndVisible(); self.window = window
     }
 }

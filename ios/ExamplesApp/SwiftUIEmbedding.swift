@@ -22,6 +22,6 @@ private struct EmbeddingScreen: View {
                 else { ProgressView() }
                 Divider(); Text("More SwiftUI content").font(.headline)
             }.padding()
-        }.task { guard session == nil else { return }; do { let runtime = ReloUI(); let document = try RemoteDocument.decode(await repository.getData("/ui/map")); registerDemoComponents(runtime, screen: "map"); session = try runtime.session(document: document) } catch { self.error = String(describing: error) } }
+        }.task { guard session == nil else { return }; do { let runtime = ReloUI(); let document = try await repository.document("/ui/map"); registerDemoComponents(runtime, screen: "map"); session = try runtime.session(document: document) } catch { self.error = String(describing: error) } }
     }
 }
