@@ -109,9 +109,7 @@
     "name": "boolean-types",
     "kind": "expression",
     "source": "1 and true",
-    "valid": false,
-    "swiftValid": true,
-    "swiftExpected": true
+    "valid": false
   },
   {
     "name": "division",
@@ -303,7 +301,44 @@
     "name": "theme-layout",
     "kind": "document",
     "source": "<Theme bind-tokens='{}' class='items-center'><Column/></Theme>",
+    "valid": true
+  },
+  {
+    "name": "conditional-lazy",
+    "kind": "expression",
+    "source": "true ? 'yes' : 1 / 0",
     "valid": true,
-    "swiftValid": false
+    "expected": "yes"
+  },
+  {
+    "name": "conditional-nested",
+    "kind": "expression",
+    "source": "false ? 1 : true ? 2 : 3",
+    "valid": true,
+    "expected": 2
+  },
+  {
+    "name": "conditional-strict-condition",
+    "kind": "expression",
+    "source": "1 ? true : false",
+    "valid": false
+  },
+  {
+    "name": "conditional-malformed",
+    "kind": "expression",
+    "source": "true ? 1",
+    "valid": false
+  },
+  {
+    "name": "conditional-bound-motion",
+    "kind": "document",
+    "source": "<View bind-class=\"true ? 'translate-x-3 transition-transform' : 'translate-x-0 transition-transform'\"/>",
+    "valid": true
+  },
+  {
+    "name": "motion-inactive-invalid",
+    "kind": "document",
+    "source": "<View class='motion-reduce:spring-mass-0 transition'/>",
+    "valid": false
   }
 ]

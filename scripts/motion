@@ -15,25 +15,7 @@ case "${1:-host}" in
       -o "$repo_root/artifacts/motion/android/jniLibs" build --locked --release -p relo-motion --features jni
     ;;
   apple)
-    export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-    export IPHONEOS_DEPLOYMENT_TARGET=16.0
-    cargo build --locked --release -p relo-motion
-    for target in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
-      cargo build --locked --release -p relo-motion --target "$target"
-    done
-    build="$repo_root/artifacts/motion/apple"
-    mkdir -p "$build/include"
-    cp "$repo_root/rust/relo-motion/include/ReloMotion.h" "$build/include/"
-    printf 'module ReloMotion { header "ReloMotion.h" export * }\n' > "$build/include/module.modulemap"
-    lipo -create target/aarch64-apple-ios-sim/release/librelo_motion.a target/x86_64-apple-ios/release/librelo_motion.a -output "$build/simulator.a"
-    # Package is generated, never checked in. Keep its path stable for SwiftPM.
-    rm -rf "$repo_root/ios/.rust/ReloMotion.xcframework"
-    mkdir -p "$repo_root/ios/.rust"
-    xcodebuild -create-xcframework \
-      -library "$repo_root/rust/target/aarch64-apple-ios/release/librelo_motion.a" -headers "$build/include" \
-      -library "$build/simulator.a" -headers "$build/include" \
-      -library "$repo_root/rust/target/release/librelo_motion.a" -headers "$build/include" \
-      -output "$repo_root/ios/.rust/ReloMotion.xcframework"
+    exec "$repo_root/scripts/package-rust-apple"
     ;;
   *) echo 'Usage: scripts/motion {host|android|apple}' >&2; exit 2 ;;
 esac

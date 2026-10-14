@@ -239,3 +239,18 @@ fn existing_examples_prepare_with_live_registrations() {
         assert!(result.is_ok(), "{}: {:?}", path.display(), result.err());
     }
 }
+
+#[test]
+fn motion_policy_inherits_restrictions_and_observed_events_reach_native_views() {
+    let s = session(
+        r#"<Theme bind-tokens="{}" motion="off"><Theme bind-tokens="{}" motion="system"><Scroll on-scroll="emit intent with event"><Text text="Value"/></Scroll></Theme></Theme>"#,
+        json!({}),
+    );
+    let scroll = &s.stage.graph.children[0].children[0];
+    assert_eq!(scroll.theme.motion, relo_core::motion::Policy::Off);
+    assert_eq!(scroll.observed_events, ["scroll"]);
+    assert_eq!(
+        scroll.children[0].theme.motion,
+        relo_core::motion::Policy::Off
+    );
+}

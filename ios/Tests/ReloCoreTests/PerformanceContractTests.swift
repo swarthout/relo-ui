@@ -92,7 +92,7 @@ final class PerformanceContractTests: XCTestCase {
     @MainActor func testAwaitReadsCurrentDataAndComponentProps() async throws {
         let runtime = ReloRuntime(); var continuation: CheckedContinuation<JSONValue, Never>?
         runtime.action("test.wait") { _ in await withCheckedContinuation { continuation = $0 } }
-        let source = #"<UI><Component name="Child" props="label"><Column state="{result:'initial'}"><Text bind-text="result"/><Button title="Run" on-press="call test.wait with {}; set result to data.suffix + props.label"/></Column></Component><Child bind-label="data.label"/></UI>"#
+        let source = #"<UI><Component name="Child" props="label,suffix"><Column state="{result:'initial'}"><Text bind-text="result"/><Button title="Run" on-press="call test.wait with {}; set result to props.suffix + props.label"/></Column></Component><Child bind-label="data.label" bind-suffix="data.suffix"/></UI>"#
         let session = try runtime.session(document: RemoteDocument(source: source, data: ["label": .string("A"), "suffix": .string("old")]))
         session.dispatch(id: session.graph.children[1].id, event: "press")
         for _ in 0..<100 { if continuation != nil { break }; await Task.yield() }
@@ -118,10 +118,10 @@ final class PerformanceContractTests: XCTestCase {
         waits[1].resume(returning: .null); session.close()
     }
 
-    func testSyntaxCacheKeepsScalarDistinctSourceLiteralsSeparate() throws {
+    @MainActor func testSyntaxCacheKeepsScalarDistinctSourceLiteralsSeparate() throws {
         _ = try RemoteDocument(source: "<Text text='é'/>")
         let second = try RemoteDocument(source: "<Text text='e\u{301}'/>")
-        XCTAssertEqual(second.root.attributes["text"]?.unicodeScalars.count, 2)
+        XCTAssertEqual(try ReloRuntime().session(document: second).graph.props["text"]?.string?.unicodeScalars.count, 2)
     }
 
 }

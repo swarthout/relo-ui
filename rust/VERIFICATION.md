@@ -131,3 +131,34 @@ native library from the same revision; the workflow does that for Apple, Android
 and both manylinux server architectures and enforces generated API checksums.
 The release CI also exercises API 24 and API 35 16 KiB emulators. Logs/build
 outputs remain ignored; CI status is reported separately from local evidence.
+
+## Native engine retirement — 13 October 2026
+
+The cleanup branch incorporates the phase-6 Rust migration and merged motion work.
+Kotlin/Swift document, language, validation, logical session, icon/theme/style policy
+copies, legacy build selectors, and native flex oracles are removed. Shared expected
+fixtures remain. Swift consumes parsed JSON values from Rust with scalar-distinct
+keys preserved; native facades retain transactional custom decoding, scheduling,
+presentation revisions, and motion attachment/reset behavior. A resumed-action caller
+passes document data through explicit template props, following the Android contract.
+
+| Local check | Result |
+| --- | --- |
+| `scripts/rust test` | Formatting, Clippy with warnings denied, and 47 tests pass |
+| Generated Python/Swift/Kotlin bindings | All 43 structural cases and shared typed-layout checks pass |
+| Swift core | 45 tests pass; unchanged-subtree, transaction, Unicode, current-prop and motion regressions included |
+| Android core/SDK units | 61 core tests and SDK unit builds pass using the packaged release library |
+| UIKit simulator | 46 integration tests, two motion demo tests and four offline animation-studio UI tests pass |
+| Android API 36 emulator | 31 selected renderer/lifecycle tests and the focused R8 release smoke test pass |
+| Android package inspection | All four Rust/JNA ABI entries present; 64-bit document/motion libraries stripped with dynamic exports retained; ELF and APK ZIP alignment pass 16 KB checks |
+| Packaged SDK consumers | Apple package tests pass with Cargo absent from PATH; published JVM artifact loads document and JNI motion libraries transitively |
+| Backend/verifiers | 52 backend tests pass in each Rust CLI and installed Python-wheel mode (four skipped); eight Swift-facade/CLI traces match |
+| Internal ABI mismatch | Generated Python binding rejects an intentionally incompatible library |
+| Source audit | No native parser/evaluator/legacy core selector or policy oracle remains; shell syntax and `git diff --check` pass |
+
+Apple packaging uses one internal XCFramework for document and motion exports to
+avoid duplicate SwiftPM module-map outputs. Android's private native AAR packages
+the document and JNI motion libraries once, and JVM resources include motion for
+standalone consumers. Outputs/logs stay in ignored build directories and `artifacts/`.
+These local runs do not claim Linux CI, API 24/16 KB emulator execution, public
+publication, or physical-device performance; those remain distribution/release gates.

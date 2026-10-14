@@ -432,7 +432,8 @@
     "commands": [],
     "events": [],
     "props": {
-      "tokens": "record"
+      "tokens": "record",
+      "motion": "string"
     },
     "required": [
       "tokens"

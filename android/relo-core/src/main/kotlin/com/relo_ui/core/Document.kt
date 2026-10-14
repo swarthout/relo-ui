@@ -6,7 +6,6 @@ import com.relo_ui.internal.rust.decodeJsonValue
 
 fun decodeJson(source:String):JsonElement=Json.parseToJsonElement(rustCall {decodeJsonValue(source)})
 internal fun snapshot(value:JsonElement):JsonElement=decodeJson(value.toString())
-internal val structural=setOf("UI","Component","For","Item","Empty","Slot","Fill")
 
 /** Native value facade. The portable plan and source parser live in Rust. */
 class RemoteDocument(val source:String,data:JsonObject=JsonObject(emptyMap()),val format:Int=1) {

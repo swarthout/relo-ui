@@ -1,5 +1,5 @@
 import Foundation
-import ReloMotion
+import ReloRustInternalFFI
 
 public enum MotionPolicy: String, Sendable, Codable { case system, reduced, off }
 private struct MotionKey: Hashable { let source: String, states: UInt32, reduced: Bool }

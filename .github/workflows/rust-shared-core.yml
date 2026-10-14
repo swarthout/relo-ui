@@ -53,6 +53,8 @@ jobs:
         run: |
           mkdir -p artifacts/rust/server-jvm
           cp rust/target/release/librelo_ffi.so artifacts/rust/server-jvm/
+          scripts/motion host
+          cp artifacts/motion/host/release/librelo_motion.so artifacts/rust/server-jvm/
           scripts/rust-license-inventory
       - uses: actions/upload-artifact@v4
         with:
@@ -75,6 +77,10 @@ jobs:
           mkdir -p artifacts/rust/jvm/darwin-aarch64 artifacts/rust/jvm/darwin-x86-64
           cp rust/target/release/librelo_ffi.dylib artifacts/rust/jvm/darwin-aarch64/
           cp rust/target/x86_64-apple-darwin/release/librelo_ffi.dylib artifacts/rust/jvm/darwin-x86-64/
+          scripts/motion host
+          cp artifacts/motion/host/release/librelo_motion.dylib artifacts/rust/jvm/darwin-aarch64/
+          (cd rust && CARGO_TARGET_DIR=../artifacts/motion/host cargo build --locked --release -p relo-motion --features jni --target x86_64-apple-darwin)
+          cp artifacts/motion/host/x86_64-apple-darwin/release/librelo_motion.dylib artifacts/rust/jvm/darwin-x86-64/
       - uses: actions/upload-artifact@v4
         with:
           name: relo-jvm-macos-${{ github.sha }}
@@ -131,8 +137,8 @@ jobs:
       - name: Merge matching Linux host libraries
         run: |
           mkdir -p artifacts/rust/jvm/linux-x86-64 artifacts/rust/jvm/linux-aarch64
-          cp artifacts/rust/linux-ci/relo-server-x86_64-*/server-jvm/librelo_ffi.so artifacts/rust/jvm/linux-x86-64/
-          cp artifacts/rust/linux-ci/relo-server-aarch64-*/server-jvm/librelo_ffi.so artifacts/rust/jvm/linux-aarch64/
+          cp artifacts/rust/linux-ci/relo-server-x86_64-*/server-jvm/*.so artifacts/rust/jvm/linux-x86-64/
+          cp artifacts/rust/linux-ci/relo-server-aarch64-*/server-jvm/*.so artifacts/rust/jvm/linux-aarch64/
       - name: Build packaged SDK and test public facade
         run: |
           scripts/package-rust-android
