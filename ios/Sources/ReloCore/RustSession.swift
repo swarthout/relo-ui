@@ -1,0 +1,175 @@
+#if !RELO_LEGACY_CORE
+import Foundation
+import ReloRustInternal
+
+/// Native scheduling/decoding facade. Rust owns the portable document and logical state.
+@MainActor public final class RemoteSession {
+    public private(set) var data:JSONRecord
+    public private(set) var graph:RenderNode
+    public private(set) var isClosed=false
+    public var onEvent:((String,JSONValue)->Void)?
+    public var onError:((ReloError)->Void)?
+    private var document:RemoteDocument
+    let actions:[String:ReloRuntime.Action], components:[String:NativeRegistration], bindings:[String:HostBinding]
+    weak var navigation:(any RemoteNavigation)?
+    private let engine:ReloRustInternal.RustSession
+    private var tasks:[UInt64:Task<Void,Never>]=[:], deadlines:[UInt64:Task<Void,Never>]=[:]
+    private var bindingCancels:[@MainActor ()->Void]=[]
+    private weak var attachment:AnyObject?
+    private var attachmentToken:String?
+    private var render:((RenderNode)->Void)?, release:(()->Void)?
+    private var command:(@MainActor @Sendable (String,String,JSONValue) async throws -> JSONValue)?
+    private var drainingDeferred=false
+    private var processing=false, publishing=false, mutating=false, writingBinding=false
+    private var deferred:[@MainActor ()->Void]=[]
+
+    init(runtime:ReloRuntime,document:RemoteDocument) throws {
+        self.document=document;data=document.data;actions=runtime.actions;bindings=runtime.bindings;navigation=runtime.navigation
+        components=runtime.components.mapValues { registration in
+            var copy=registration
+            if let snapshotting=registration.platform as? any RegistrationSnapshotting {copy.platform=snapshotting.registrationSnapshot()}
+            return copy
+        }
+        var native=JSONRecord()
+        for (name,registration) in components {native[name] = .object(["events":.array(registration.events.sorted().map(JSONValue.string)),"commands":.array(registration.commands.sorted().map(JSONValue.string)),"maximum_children":.number(Double(registration.maximumChildren))])}
+        let preflight=try StrictJSON.decode(Data(validatePortableDocument(documentJson:try document.rustEnvelope()).utf8)).object!
+        let routes=preflight["requirements"]?.object?["routes"]?.array ?? []
+        let unsupported=routes.filter {value in value.string.map {runtime.navigation?.supports(route:$0)==false} ?? false}
+        let registrations:JSONValue = .object(["components":.object(native),"actions":.array(actions.keys.sorted().map(JSONValue.string)),"bindings":.array(bindings.keys.sorted().map(JSONValue.string)),"navigation":.bool(runtime.navigation != nil),"unsupported_routes":.array(unsupported)])
+        var host=JSONRecord();for (name,binding) in bindings {host[name]=binding.value}
+        engine=try rustCall {try ReloRustInternal.RustSession(documentJson:document.rustEnvelope(),registrationsJson:rustString(registrations),hostJson:rustString(.object(host)))}
+        graph=RenderNode(id:"pending",type:"View",props:[:],decoded:nil,classes:"",shown:true,children:[])
+        do {graph=try decodeGraph(StrictJSON.decode(Data(engine.snapshot().utf8)).object!)} catch {_ = engine.shutdown();throw error}
+        for binding in bindings.values {bindingCancels.append(binding.observe { [weak self] in
+            guard let self,!self.isClosed,!self.writingBinding else {return}
+            self.perform {try self.engine.updateHost(hostJson:self.hostJSON())}
+        })}
+    }
+    private func hostJSON() throws -> String {var value=JSONRecord();for (name,binding) in bindings {value[name]=binding.value};return try rustString(.object(value))}
+    private func checkOpen() throws {if isClosed {try fail("Session is closed","closedSession")}}
+    private func report(_ error:Error) {onError?(error as? ReloError ?? ReloError(code:"unavailable",message:"Host operation failed"))}
+    private func decodeGraph(_ snapshot:JSONRecord) throws -> RenderNode {
+        let inputs=snapshot["native_inputs"]!.object!
+        func node(_ value:JSONRecord) throws -> RenderNode {
+            let id=value["id"]!.string!, type=value["type"]!.string!
+            var decoded:Any?
+            if let registration=components[type] {
+                var props:[String:PropValue]=[:]
+                for (name,input) in inputs[id]!.object! {let prop=input.object!;props[name]=PropValue(value:prop["value"]!,literal:prop["literal"]!.bool!)}
+                do {decoded=try registration.decode(props)} catch let error as ReloError {throw error} catch {try fail("Invalid native props")}
+            } else if let geometry=value["geometry"]?.array {
+                let kinds:[String:IconGeometry.Command.Kind] = ["M":.move,"L":.line,"C":.cubic,"Q":.quadratic,"Z":.close]
+                decoded=IconGeometry(commands:geometry.map {item in let command=item.object!;return .init(kind:kinds[command["kind"]!.string!]!,values:command["values"]!.array!.map {$0.number!})})
+            }
+            var props:[String:JSONValue]=[:];for (name,prop) in value["props"]!.object! {props[name]=prop}
+            var result=RenderNode(id:id,type:type,props:props,decoded:decoded,platform:components[type]?.platform,classes:value["classes"]!.string!,shown:value["shown"]!.bool!,children:try value["children"]!.array!.map {try node($0.object!)},ref:value["ref"]?.string)
+            let theme=value["theme"]!.object!
+            result.theme.colors=theme["colors"]!.object!;result.theme.radii=theme["radii"]!.object!;result.theme.fonts=theme["fonts"]!.object!;result.theme.recipes=theme["recipes"]!.object!
+            result.presentationAnchor=value["presentation_anchor"]?.string;result.labelTarget=value["label_target"]?.string
+            return result
+        }
+        return try node(snapshot["graph"]!.object!)
+    }
+    private func drainDeferred() {
+        guard !processing,!publishing,!mutating,!drainingDeferred else {return}
+        drainingDeferred=true;defer {drainingDeferred=false}
+        var count=0
+        while !deferred.isEmpty && !isClosed {count+=1;if count>64 {deferred.removeAll();report(ReloError(code:"limitExceeded",message:"Deferred mutation limit"));break};deferred.removeFirst()()}
+    }
+    private func perform(_ operation:@escaping @MainActor () throws -> String) {
+        guard !isClosed else {return}
+        if processing || publishing || mutating {deferred.append { [weak self] in self?.perform(operation) };return}
+        do {try accept(rustCall(operation))} catch {report(error)}
+    }
+    private func accept(_ raw:String) throws {
+        guard !isClosed else {return}
+        processing=true
+        defer {processing=false;drainDeferred()}
+        var turn=try StrictJSON.decode(Data(raw.utf8)).object!, count=0
+        while !isClosed {
+            count+=1;if count>128 {try fail("Graph checkpoint limit","limitExceeded")}
+            for token in turn["cancelled"]!.array! {let id=UInt64(token.number!);tasks.removeValue(forKey:id)?.cancel();deadlines.removeValue(forKey:id)?.cancel()}
+            for diagnostic in turn["errors"]!.array! {let error=diagnostic.object!;report(ReloError(code:error["code"]!.string!,message:error["message"]!.string!,location:error["location"]?.string))}
+            guard !isClosed else {return}
+            if let candidate=turn["candidate"]?.object {
+                let next:RenderNode
+                do {next=try decodeGraph(candidate)} catch {report(error);guard !isClosed else {return};turn=try StrictJSON.decode(Data(engine.abort().utf8)).object!;continue}
+                let raw=try rustCall {try engine.commit(token:UInt64(candidate["token"]!.number!))}
+                graph=next;publish();guard !isClosed else {return}
+                turn=try StrictJSON.decode(Data(raw.utf8)).object!;continue
+            }
+            for output in turn["outputs"]!.array! {guard !isClosed else {return};let value=output.object!;onEvent?(value["name"]!.string!,value["payload"]!)}
+            for effect in turn["effects"]!.array! {if !isClosed {execute(effect.object!)}}
+            return
+        }
+    }
+    private func publish() {publishing=true;defer {publishing=false};render?(graph)}
+    private func finish(_ token:UInt64,_ response:JSONValue) {
+        guard !isClosed,tasks.removeValue(forKey:token) != nil else {return}
+        deadlines.removeValue(forKey:token)?.cancel()
+        perform {try self.engine.complete(id:token,resultJson:rustString(response))}
+    }
+    private func execute(_ effect:JSONRecord) {
+        let token=UInt64(effect["id"]!.number!), kind=effect["kind"]!.string!, name=effect["name"]!.string!, payload=effect["payload"]!
+        deadlines[token]=Task { [weak self] in
+            do {try await Task.sleep(for:.milliseconds(Int(effect["timeout_ms"]!.number!)))} catch {return}
+            guard let self,!self.isClosed,let task=self.tasks.removeValue(forKey:token) else {return}
+            task.cancel();self.deadlines[token]=nil
+            self.perform {try self.engine.timeout(id:token)}
+        }
+        tasks[token]=Task { [weak self] in
+            guard let self,!self.isClosed else {return}
+            do {
+                let result:JSONValue
+                switch kind {
+                case "call":guard let operation=self.actions[name] else {try fail("Missing action","unavailable")};result=try await operation(payload)
+                case "command":guard let command=self.command,let target=effect["target"]?.string else {try fail("Surface detached","missingRef")};result=try await command(target,name,payload)
+                case "binding":guard let binding=self.bindings[name] else {try fail("Unknown binding")};self.writingBinding=true;defer {self.writingBinding=false};try binding.write(payload);result = .object([:])
+                case "navigate","present":guard let navigation=self.navigation else {try fail("Route unavailable","routeUnavailable")};try await navigation.open(.init(route:name,payload:payload,presentation:kind == "present" ? .modal:.push));result = .object([:])
+                case "dismiss":guard let navigation=self.navigation else {try fail("Route unavailable","routeUnavailable")};try await navigation.close();result = .object([:])
+                default:try fail("Unknown effect")
+                }
+                self.finish(token,.object(["result":result]))
+                if kind == "binding", !self.isClosed {self.perform {try self.engine.updateHost(hostJson:self.hostJSON())}}
+            } catch is CancellationError {} catch {
+                let diagnostic=error as? ReloError ?? ReloError(code:"unavailable",message:"Host operation failed")
+                self.finish(token,.object(["error":.object(["code":.string(diagnostic.code),"message":.string(diagnostic.message),"location":diagnostic.location.map(JSONValue.string) ?? .null])]))
+            }
+        }
+    }
+    public func updateData(_ data:JSONRecord) throws {
+        try checkOpen()
+        if processing || publishing || mutating {deferred.append { [weak self] in do {try self?.updateData(data)} catch {self?.report(error)} };return}
+        mutating=true;defer {mutating=false;drainDeferred()}
+        let candidate=try StrictJSON.decode(Data(rustCall {try engine.prepareUpdate(dataJson:rustString(.object(data)),reset:false)}.utf8)).object!
+        let next:RenderNode
+        do {next=try decodeGraph(candidate)} catch {_ = engine.abort();throw error}
+        try checkOpen();let turn=try rustCall {try engine.commit(token:UInt64(candidate["token"]!.number!))}
+        self.data=data;graph=next;publish();try accept(turn)
+    }
+    public func reset(data:JSONRecord?=nil) throws {try replace(document:RemoteDocument(source:document.source,data:data ?? self.data,format:document.format))}
+    public func replace(document:RemoteDocument) throws {
+        try checkOpen()
+        if processing || publishing || mutating {deferred.append { [weak self] in do {try self?.replace(document:document)} catch {self?.report(error)} };return}
+        mutating=true;defer {mutating=false;drainDeferred()}
+        let candidate=try StrictJSON.decode(Data(rustCall {try engine.prepareReplace(documentJson:document.rustEnvelope())}.utf8)).object!
+        let next:RenderNode
+        do {next=try decodeGraph(candidate)} catch {_ = engine.abort();throw error}
+        try checkOpen();let turn=try rustCall {try engine.commit(token:UInt64(candidate["token"]!.number!))}
+        self.document=document;data=document.data;graph=next;publish();try accept(turn)
+    }
+    public func attach(owner:AnyObject,onGraph:@escaping (RenderNode)->Void,command:@escaping @MainActor @Sendable (String,String,JSONValue) async throws -> JSONValue,onClose:@escaping ()->Void) throws {
+        try checkOpen();if let attachment,attachment !== owner {try fail("Session already attached","attachmentConflict")}
+        let token=String(describing:ObjectIdentifier(owner));try rustCall {try engine.attach(owner:token,enabled:true)}
+        attachment=owner;attachmentToken=token;render=onGraph;self.command=command;release=onClose;onGraph(graph)
+    }
+    public func detach(owner:AnyObject) {if attachment === owner {if let token=attachmentToken {engine.detach(owner:token)};attachment=nil;attachmentToken=nil;render=nil;command=nil;release=nil}}
+    public func dispatch(id:String,event:String,payload:JSONValue = .object([:])) {perform {try self.engine.dispatch(id:id,event:event,payloadJson:rustString(payload))}}
+    public func input(id:String,value:JSONValue,event:String="change") {dispatch(id:id,event:event,payload:.object(["value":value]))}
+    public func close() {
+        guard !isClosed else {return};isClosed=true;_ = engine.shutdown()
+        tasks.values.forEach {$0.cancel()};deadlines.values.forEach {$0.cancel()};tasks.removeAll();deadlines.removeAll();bindingCancels.forEach {$0()};bindingCancels.removeAll();deferred.removeAll()
+        let callback=release;release=nil;attachment=nil;render=nil;command=nil;onEvent=nil;onError=nil;callback?()
+    }
+}
+#endif

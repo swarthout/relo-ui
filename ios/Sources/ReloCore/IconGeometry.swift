@@ -1,4 +1,5 @@
 import Foundation
+import ReloRustInternal
 
 /// The only vector input accepted by Icon. This is geometry, never an SVG document.
 public struct IconGeometry: Sendable, Equatable {
@@ -12,6 +13,15 @@ public struct IconGeometry: Sendable, Equatable {
     public static let maximumSegments = 2_048
 
     public static func parse(_ paths: [String]) throws -> IconGeometry {
+#if RELO_LEGACY_CORE
+        return try legacyParse(paths)
+#else
+        let commands=try StrictJSON.decode(Data(rustCall {try parseIconGeometry(paths:paths)}.utf8)).array!
+        let kinds:[String:Command.Kind]=["M":.move,"L":.line,"C":.cubic,"Q":.quadratic,"Z":.close]
+        return .init(commands:commands.map {value in let item=value.object!;return .init(kind:kinds[item["kind"]!.string!]!,values:item["values"]!.array!.map {$0.number!})})
+#endif
+    }
+    static func legacyParse(_ paths:[String]) throws -> IconGeometry {
         guard !paths.isEmpty, paths.count <= 64,
               paths.reduce(0, { $0 + $1.utf8.count }) <= maximumBytes else {
             throw ReloError(code: "limitExceeded", message: "Icon path size/count limit")

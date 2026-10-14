@@ -1,16 +1,24 @@
-//! Shared canonical motion contract and sampling, plus experimental
-//! envelope/XML-structure validation (not full document validation).
+//! Experimental envelope/XML-structure validation, not full Relo validation.
+pub mod contracts;
+pub mod document;
+pub mod icon;
 mod json;
+pub mod motion;
+pub mod language;
+pub mod layout;
+pub mod layout_style;
+pub mod preparation;
+pub mod primitives;
 
 use roxmltree::{Document, Node, ParsingOptions};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 pub const MAX_INPUT_BYTES: usize = 8 * 1024 * 1024;
 const MAX_SOURCE_BYTES: usize = 1024 * 1024;
 const STRUCTURAL: &[&str] = &["UI", "Component", "For", "Item", "Empty", "Slot", "Fill"];
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Diagnostic {
     pub code: String,
     pub message: String,
@@ -43,7 +51,7 @@ impl ValidationReport {
     }
 }
 
-fn error(code: &str, message: &str) -> Diagnostic {
+pub(crate) fn error(code: &str, message: &str) -> Diagnostic {
     Diagnostic {
         code: code.into(),
         message: message.into(),
@@ -51,7 +59,7 @@ fn error(code: &str, message: &str) -> Diagnostic {
     }
 }
 
-fn invalid(message: &str) -> Diagnostic {
+pub(crate) fn invalid(message: &str) -> Diagnostic {
     error("invalidArguments", message)
 }
 
@@ -124,7 +132,7 @@ fn decode_document(input: &str) -> Result<u32, Diagnostic> {
     check_xml(source)
 }
 
-fn identifier(value: &str) -> bool {
+pub(crate) fn identifier(value: &str) -> bool {
     let mut bytes = value.bytes();
     bytes
         .next()
@@ -249,4 +257,15 @@ fn check_rendered_root(root: Node<'_, '_>) -> Result<(), Diagnostic> {
     }
     Ok(())
 }
-pub mod motion;
+
+/// Strict bounded values for internal transports; preserves scalar key identity.
+pub fn decode_value(input: &str) -> Result<serde_json::Value, Diagnostic> {
+    if input.len() > MAX_INPUT_BYTES {
+        return Err(error("limitExceeded", "Input byte limit"));
+    }
+    json::decode(input).map_err(|_| invalid("Invalid JSON value"))
+}
+
+pub mod runtime;
+
+pub mod server;

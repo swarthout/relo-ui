@@ -1,0 +1,71 @@
+# Shared-core SDK distribution
+
+Application code still uses `ReloCore`/`RemoteSession` in Swift and
+`com.relo_ui.core` in Kotlin. Custom input decoders, host closures, native binding
+objects and renderer adapters remain native. UniFFI ownership/effect IDs and Rust
+build commands are internal. Native SDK and wheel consumers do not need Cargo.
+
+Maintainers build the pinned core before packaging:
+
+```sh
+scripts/package-rust-apple
+scripts/package-rust-android
+scripts/android package
+scripts/package-rust-python
+scripts/rust-license-inventory
+scripts/package-rust-sdk apple
+scripts/package-rust-sdk android
+scripts/package-rust-sdk server
+```
+
+Archives under `artifacts/rust/sdk` contain SHA-256 manifests, source revision,
+core/document/UniFFI versions and dependency license inventories. Apple archives
+include a complete Swift package with generated private sources and XCFramework
+(device arm64, simulator arm64/x86_64, macOS arm64/x86_64). Add its extracted
+`ReloUI` folder as a local package; consume the existing public products. Source
+checkouts are maintainer builds and require staging these ignored prebuilts first.
+No remote SwiftPM binary URL is invented before a release is published.
+
+Android archives contain a Maven repository. Add its extracted `maven` directory
+as a repository and retain existing public artifact dependencies. `relo-core`
+transitively obtains JVM bindings/JNA; `relo-views` obtains the private native AAR.
+The AAR contains all four advertised ABIs and consumer shrinking rules. Full CI
+archives also merge Linux x86_64/arm64 and Mac arm64/x86_64 JVM libraries from the
+same workflow revision. Local single-host builds include only staged host libraries.
+Published names remain `com.relo_ui:*:0.1.0-dev` during this review stack; promote
+one coordinated release version across all public/private artifacts before publishing.
+
+Python users install a matching platform wheel with pip (Python 3.10+). Import
+`relo_core` for `validate`, `verify` and `evaluate`; raw generated APIs are private.
+Linux wheels are built and installed in actual manylinux_2_28 x86_64/arm64
+containers; macOS arm64 is also tested. CLI users extract `bin/relo`, which accepts
+files/stdin and NDJSON. Windows and other platforms are not advertised.
+
+The backend defaults to `RELO_CHAT_ENGINE=rust-cli`; its binary path defaults to
+`artifacts/rust/server/relo` and can be overridden by `RELO_CHAT_VALIDATOR`.
+`rust-python` uses an installed wheel. `swift` selects the compatibility verifier.
+Install a prebuilt server archive before chat setup; the native app build does not
+compile Rust. The existing subprocess timeout remains eight seconds.
+
+`.github/workflows/rust-shared-core.yml` builds revision-named CI artifacts,
+checks baseline wheel installation/backend behavior, packaged Apple/JVM consumer
+builds, and Android minSdk 24 plus 16 KB release instrumentation. Download
+artifacts from one successful workflow run; inspect the manifests and outer
+`.sha256` files before distributing. These are review artifacts, not a published
+SDK release. Roll back a complete artifact set, never only its dynamic library.
+
+UniFFI checksums remain active. The pinned Python generator emits its checksum
+initialization commented out; `scripts/rust bindings` explicitly activates it
+and fails if the expected generator marker changes. `scripts/test-uniffi-mismatch`
+builds an isolated incompatible library and proves import rejection.
+
+Internal legacy selection remains `RELO_LEGACY_CORE=1 scripts/ios core-test` and
+`scripts/android gradle :relo-core:test -PreloLegacyCore=true`. This is a maintainer
+parity check, not a supported app switch; generated/native binaries are still
+staged together. Never run both engines against live host actions.
+
+Planned compatibility changes: Swift uses Android boolean/type error semantics
+and accepts Android's structural flex wrappers; invalid array indices use
+`invalidArguments`. RemoteDocument construction now checks portable syntax and
+bounded JSON, so errors can occur at construction rather than session creation.
+Native constructor/registration/session APIs and iOS 16/Android 24 baselines stay.

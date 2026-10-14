@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Shared-core maintainer build; distributed Swift packages include these artifacts.
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+export MACOSX_DEPLOYMENT_TARGET=13.0
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+if ! command -v cargo >/dev/null; then source "$HOME/.cargo/env"; fi
+mkdir -p "$repo_root/artifacts/rust/apple"
+"$repo_root/scripts/rust" bindings
+"$repo_root/scripts/ios" rust-build --release
+(cd "$repo_root/rust" && cargo build --locked --release -p relo-ffi && cargo build --locked --release -p relo-ffi --target x86_64-apple-darwin)
+xcrun lipo -create "$repo_root/rust/target/release/librelo_ffi.a" "$repo_root/rust/target/x86_64-apple-darwin/release/librelo_ffi.a" -output "$repo_root/artifacts/rust/apple/librelo_ffi-mac.a"
+headers="$repo_root/artifacts/rust/apple/headers"
+mkdir -p "$headers" "$repo_root/ios/artifacts/rust/Sources/ReloRustInternal"
+cp "$repo_root/artifacts/rust/bindings/swift/ReloRustInternalFFI.h" "$headers/"
+cp "$repo_root/artifacts/rust/bindings/swift/ReloRustInternalFFI.modulemap" "$headers/module.modulemap"
+cp "$repo_root/artifacts/rust/bindings/swift/ReloRustInternal.swift" "$repo_root/ios/artifacts/rust/Sources/ReloRustInternal/"
+xcrun lipo -create "$repo_root/rust/target/aarch64-apple-ios-sim/release/librelo_ffi.a" "$repo_root/rust/target/x86_64-apple-ios/release/librelo_ffi.a" -output "$repo_root/artifacts/rust/apple/librelo_ffi-sim.a"
+framework="$repo_root/ios/artifacts/rust/ReloRustInternalFFI.xcframework"
+# Remove only this generated output when rebuilding; Xcode refuses an existing output.
+if [[ -d "$framework" ]]; then rm -rf "$framework"; fi
+xcodebuild -create-xcframework \
+  -library "$repo_root/rust/target/aarch64-apple-ios/release/librelo_ffi.a" -headers "$headers" \
+  -library "$repo_root/artifacts/rust/apple/librelo_ffi-sim.a" -headers "$headers" \
+  -library "$repo_root/artifacts/rust/apple/librelo_ffi-mac.a" -headers "$headers" \
+  -output "$framework"

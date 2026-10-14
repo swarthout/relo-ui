@@ -12,3 +12,5 @@ include(":examples-app")
 
 include(":relo-ui-components")
 project(":relo-ui-components").projectDir = file("../components/android")
+
+include(":relo-rust", ":relo-rust-android")

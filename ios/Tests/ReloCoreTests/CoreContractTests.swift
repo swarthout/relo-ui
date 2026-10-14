@@ -149,8 +149,8 @@ final class CoreContractTests: XCTestCase {
         let tooMany = "<Column>" + String(repeating: "<Text text='x'/>", count: 10_000) + "</Column>"
         XCTAssertThrowsError(try RemoteDocument(source: tooMany))
         let large = String(repeating: "x", count: 8 * 1024 * 1024)
-        let document = try RemoteDocument(source: "<Text text='ok'/>", data: ["large": .string(large)])
-        XCTAssertThrowsError(try ReloRuntime().session(document: document))
+        // Rust checks the bounded transport during construction, matching Android.
+        XCTAssertThrowsError(try ReloRuntime().session(document: RemoteDocument(source: "<Text text='ok'/>", data: ["large": .string(large)])))
     }
 
     func testAdditionalFlexParityCases() {

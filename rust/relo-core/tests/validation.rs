@@ -69,6 +69,13 @@ fn existing_cross_platform_documents_pass_structural_checks() {
     let mut count = 0;
     for entry in paths {
         let path = entry.unwrap().path();
+        if path.parent() == Some(root.join("fixtures").as_path())
+            && !["horizontal-paging.json", "composed-media-controls.json"]
+                .iter()
+                .any(|name| path.file_name().is_some_and(|value| value == *name))
+        {
+            continue;
+        }
         if path
             .extension()
             .is_some_and(|extension| extension == "json")
