@@ -12,6 +12,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_11
 }
 dependencies {
+    api(project(":relo-rust"))
     api(libs.coroutines.core)
     api(libs.serialization.json)
     testImplementation(libs.junit)
@@ -21,10 +22,7 @@ val motionHost by tasks.registering(Exec::class) {
     commandLine("../scripts/motion", "host")
     workingDir(rootProject.projectDir)
 }
-tasks.test {
-    dependsOn(motionHost)
-    testLogging { events("passed", "skipped", "failed") }
-}
+tasks.test {testLogging { events("passed", "skipped", "failed") } }
 
 java { withSourcesJar() }
 

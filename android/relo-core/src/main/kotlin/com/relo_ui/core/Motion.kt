@@ -10,7 +10,13 @@ enum class MotionPolicy { System, Reduced, Off }
 object MotionNative {
     init {
         val host = System.getProperty("relo.motion.library")
-        if (host != null) System.load(host) else System.loadLibrary("relo_motion")
+        if (host != null) System.load(host) else {
+            try {System.loadLibrary("relo_motion")}
+            catch (_:UnsatisfiedLinkError) {
+                // Standalone JVM consumers receive this library through relo-rust resources.
+                System.load(com.sun.jna.Native.extractFromResourcePath("relo_motion",MotionNative::class.java.classLoader).absolutePath)
+            }
+        }
     }
     external fun compile(source: String, states: Int, reduced: Int): String
     external fun retarget(rows:ByteBuffer,index:Int,target:Double,now:Double,animated:Int)

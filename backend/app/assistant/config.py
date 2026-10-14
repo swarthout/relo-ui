@@ -25,5 +25,10 @@ def database_path():
     return Path(os.environ.get("RELO_CHAT_DB", REPO_ROOT / "artifacts/chat/conversations.sqlite3"))
 
 
+def validator_engine():
+    return os.environ.get("RELO_CHAT_ENGINE", "rust-cli")
+
+
 def validator_path():
-    return Path(os.environ.get("RELO_CHAT_VALIDATOR", REPO_ROOT / "artifacts/chat/relo-chat-validate"))
+    default = REPO_ROOT / ("artifacts/chat/relo-chat-validate" if validator_engine() == "swift" else "artifacts/rust/server/relo")
+    return Path(os.environ.get("RELO_CHAT_VALIDATOR", default))

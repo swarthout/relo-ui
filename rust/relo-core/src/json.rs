@@ -1,6 +1,6 @@
 //! Strict JSON: reject duplicate keys before a map can discard them.
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
-use serde_json::{Map, Number, Value};
+use serde_json::{Map, Value};
 use std::fmt;
 
 struct StrictValue(usize);
@@ -36,9 +36,7 @@ impl<'de> Visitor<'de> for StrictValue {
     }
 
     fn visit_f64<E: de::Error>(self, value: f64) -> Result<Value, E> {
-        Number::from_f64(value)
-            .map(Value::Number)
-            .ok_or_else(|| de::Error::custom("Expected finite number"))
+        crate::language::number(value).map_err(|_| de::Error::custom("Expected finite number"))
     }
 
     fn visit_str<E: de::Error>(self, value: &str) -> Result<Value, E> {

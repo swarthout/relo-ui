@@ -1,6 +1,10 @@
 package com.relo_ui.smoke
 
 import android.os.Bundle
+import com.relo_ui.ReloUI
+import com.relo_ui.core.RemoteDocument
+import com.relo_ui.core.RemoteSession
+import com.relo_ui.views.RemoteView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,10 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
-/** Toolchain probe only. No Relo runtime or proposed public APIs are implemented. */
+/** Toolchain probe and real shared-core native SDK loading/interaction surface. */
 class MainActivity : ComponentActivity() {
+    private lateinit var reloSession:RemoteSession
+    override fun onDestroy() {if(::reloSession.isInitialized)reloSession.close();super.onDestroy()}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        reloSession=ReloUI().session(RemoteDocument("""<Column state="{count:0}"><Text if="count == 0" text="Relo shared core ready"/><Text if="count > 0" text="Shared count incremented"/><Button title="Shared increment" on-press="set count to count + 1"/></Column>"""))
         setContent {
             MaterialTheme {
                 var count by rememberSaveable { mutableIntStateOf(0) }
@@ -44,7 +51,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Button(onClick = { count++ }) { Text("Increment") }
                         Text("Count: $count")
-                        Text("Toolchain smoke app — Relo implementation comes next.")
+                        AndroidView(factory={context->RemoteView(context).apply {tag="shared-surface";attach(reloSession,this@MainActivity)}})
                     }
                 }
             }

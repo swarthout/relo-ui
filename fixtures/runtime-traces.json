@@ -1,0 +1,6 @@
+[
+  {"document":{"source":"<Column state='{done:false}'><Button title='Run' on-press='try return finally set done to true end'/><Text if='done' text='Done'/></Column>"},"steps":[{"label":"Run","assertText":"Done"}],"expectedTexts":["Done"]},
+  {"document":{"source":"<Column state=\"{value:''}\"><TextField label='Name' model='value'/><Text bind-text='value'/></Column>"},"steps":[{"label":"Name","value":"Changed","assertText":"Changed"}],"expectedTexts":["Changed"]},
+  {"document":{"source":"<Column state=\"{value:''}\"><Button title='Run' on-press='call assistant.save with {value:data.value} into result; set value to result'/><Text bind-text='value'/></Column>","data":{"value":"Saved"}},"steps":[{"label":"Run","assertText":"Saved","assertAction":"assistant.save"}],"expectedTexts":["Saved"]},
+  {"document":{"source":"<Button title='Run' on-press='emit saved with {value:1}'/>"},"steps":[{"label":"Run"}],"expectedTexts":[],"expectedOutput":"saved"}
+]

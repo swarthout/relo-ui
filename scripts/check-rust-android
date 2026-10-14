@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Verify advertised ABI contents and ELF page alignment in an actual APK/AAR."""
+from pathlib import Path
+import struct
+import sys
+import zipfile
+path=Path(sys.argv[1])
+prefix='jni/' if path.suffix=='.aar' else 'lib/'
+with zipfile.ZipFile(path) as archive:
+    for abi in ['arm64-v8a','armeabi-v7a','x86_64','x86']:
+        for library in ['librelo_ffi.so','librelo_motion.so','libjnidispatch.so']:
+            data=archive.read(f'{prefix}{abi}/{library}')
+            assert data[:4]==b'\x7fELF',(abi,library)
+            if abi not in ['arm64-v8a','x86_64']:continue
+            assert data[4:6]==b'\x02\x01',(abi,library)
+            if '--require-stripped' in sys.argv and library in ['librelo_ffi.so','librelo_motion.so']:
+                sections=struct.unpack_from('<Q',data,40)[0]
+                section_stride,section_count=struct.unpack_from('<HH',data,58)
+                types=[struct.unpack_from('<I',data,sections+i*section_stride+4)[0] for i in range(section_count)]
+                assert 2 not in types,(abi,library,'unstripped symbol table')
+                assert 11 in types,(abi,library,'missing dynamic exports')
+                print(abi,library,'stripped with dynamic exports retained')
+            offset=struct.unpack_from('<Q',data,32)[0]
+            stride,count=struct.unpack_from('<HH',data,54)
+            alignments=[]
+            for index in range(count):
+                fields=struct.unpack_from('<IIQQQQQQ',data,offset+index*stride)
+                if fields[0]==1:alignments.append(fields[-1])
+            assert alignments and all(n>=16384 for n in alignments),(abi,library,alignments)
+            print(abi,library,'16 KB ELF alignment verified')
