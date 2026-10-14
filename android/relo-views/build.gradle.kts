@@ -7,24 +7,19 @@ android {
     namespace = "com.relo_ui.views"
     compileSdk = 36
     defaultConfig { minSdk = 24 }
-    sourceSets["main"].jniLibs.srcDir(rootProject.file("../artifacts/motion/android/jniLibs"))
     defaultConfig { consumerProguardFiles("consumer-rules.pro") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
 }
-val motionAndroid by tasks.registering(Exec::class) {
-    commandLine("../scripts/motion", "android")
-    workingDir(rootProject.projectDir)
-}
-tasks.named("preBuild") { dependsOn(motionAndroid) }
 kotlin {
     jvmToolchain(17)
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
 }
 dependencies {
     api(project(":relo-core"))
+    api(project(":relo-rust-android"))
     implementation(libs.core)
     implementation(libs.appcompat)
     implementation(libs.recyclerview)

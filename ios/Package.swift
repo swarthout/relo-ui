@@ -1,6 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
+
 let package = Package(
     name: "ReloUI",
     platforms: [.iOS(.v16), .macOS(.v13)],
@@ -12,8 +13,9 @@ let package = Package(
         .executable(name: "relo-chat-validate", targets: ["ReloChatValidator"]),
     ],
     targets: [
-        .binaryTarget(name: "ReloMotion", path: ".rust/ReloMotion.xcframework"),
-        .target(name: "ReloCore", dependencies: ["ReloMotion"]),
+        .binaryTarget(name:"ReloRustInternalFFI",path:"artifacts/rust/ReloRustInternalFFI.xcframework"),
+        .target(name:"ReloRustInternal",dependencies:["ReloRustInternalFFI"],path:"artifacts/rust/Sources/ReloRustInternal"),
+        .target(name: "ReloCore",dependencies:["ReloRustInternal", "ReloRustInternalFFI"]),
         .target(name: "ReloUIKit", dependencies: ["ReloCore"]),
         .target(name: "ReloUI", dependencies: ["ReloCore", "ReloUIKit"]),
         .target(name: "ReloSwiftUI", dependencies: ["ReloCore", "ReloUIKit"]),

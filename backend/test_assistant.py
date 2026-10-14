@@ -278,7 +278,7 @@ class AssistantGraphTests(unittest.TestCase):
             finally: service.close()
 
 
-@unittest.skipUnless(ui.validator_path().is_file(), "Run scripts/ios chat-validator for native verification")
+@unittest.skipUnless(ui.validator_path().is_file(), "Install the prebuilt Relo CLI or configure a Swift verifier")
 class AssistantNativeVerificationTests(unittest.TestCase):
     def test_flat_action_mock_is_wrapped_without_changing_the_list_trace(self):
         from app.assistant.repairs import repair_mocks
@@ -317,7 +317,7 @@ class AssistantNativeVerificationTests(unittest.TestCase):
         result = ui.verify(broken,{"app":{"selectedId":None},"places":[{"id":"p","name":"Place"}]},
                            [{"label":"Choose","assertAction":"assistant.save"}])
         self.assertFalse(result["valid"])
-        self.assertEqual("expressionError",result["error"]["code"])
+        self.assertEqual("expressionError" if ui.validator_engine() == "swift" else "invalidArguments",result["error"]["code"])
     def test_explicit_cart_review_wrapper_repairs_the_original_checkout_trace(self):
         from app.assistant.repairs import repair_data
         with tempfile.TemporaryDirectory() as temp:
@@ -409,7 +409,14 @@ class AssistantNativeVerificationTests(unittest.TestCase):
         hidden = '<Column><RcButton show="false" label="Hidden"/><Text text="Visible"/></Column>'
         self.assertFalse(ui.verify(hidden,{"app":{}},[{"label":"Hidden"}])["valid"])
         map_source = '<Map latitude="100" longitude="0" latitudeDelta="0.03" longitudeDelta="0.03" bind-places="[]"/>'
-        self.assertFalse(ui.verify(map_source,{"app":{}})["valid"])
+        checked = ui.verify(map_source,{"app":{}})
+        if ui.validator_engine() == "swift":
+            self.assertFalse(checked["valid"])
+        else:
+            # Server scope is portable only; custom Map decoding remains a client check.
+            self.assertTrue(checked["valid"], checked)
+            self.assertFalse(checked["complete"])
+            self.assertIn("custom-input-decoding", checked["deferred"])
         external = '<Image bind-source="data.image"/>'
         self.assertFalse(ui.verify(external,{"app":{},"image":"file:///etc/passwd"})["valid"])
 

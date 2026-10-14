@@ -13,7 +13,9 @@ bindgen = ["uniffi/cli"]
 
 [dependencies]
 relo-core = { path = "../relo-core" }
+relo-motion = { path = "../relo-motion" }
 uniffi.workspace = true
+serde_json.workspace = true
 
 [[bin]]
 name = "uniffi-bindgen"

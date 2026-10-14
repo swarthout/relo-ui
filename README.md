@@ -4,16 +4,17 @@ ReloUI is an experimental server-driven native UI runtime with native Android
 View and iOS UIKit renderers. Both clients consume the same versioned document
 format and the same Python example backend.
 
-- `android/` contains the Kotlin core, View renderer, Compose host, and examples.
-- `ios/` contains the Swift core, UIKit renderer, SwiftUI host, and examples.
+- `android/` contains the Kotlin core facade, View renderer, Compose host, and examples.
+- `ios/` contains the Swift core facade, UIKit renderer, SwiftUI host, and examples.
 - `backend/` owns shared example documents, data, images, and services.
 - `native-ui-technical-design.md` defines the cross-platform contracts.
 
 See `android-development.md` and `ios/README.md` for platform setup and commands.
 
-The proposed shared Rust/UniFFI migration is described in
-[rust-sharing-plan.md](rust-sharing-plan.md); the isolated validation proof of
-concept and toolchain commands are in [rust/README.md](rust/README.md).
+The shared Rust engine owns parsing, validation, expressions, logical sessions,
+layout and primitive policy. Native facades retain rendering, custom decoding, and
+host scheduling. See [the migration decisions](rust-sharing-plan.md) and
+[Rust setup, tests and packaging](rust/README.md).
 
 [Relo UI Components](components/README.md) provides a copy CLI, editable XML
 components, a neutral theme, and secure Lucide geometry. Its approved

@@ -1,0 +1,468 @@
+{
+  "Button": {
+    "commands": [],
+    "events": [
+      "press"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "semantics": "string",
+      "title": "string"
+    },
+    "required": [
+      "title"
+    ]
+  },
+  "Checkable": {
+    "commands": [
+      "focus"
+    ],
+    "events": [
+      "change"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "role": "string",
+      "semantics": "string",
+      "validationMessage": "nullableString",
+      "value": "any"
+    },
+    "required": [
+      "label",
+      "value"
+    ]
+  },
+  "Column": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "columns": "integer",
+      "enabled": "boolean",
+      "label": "string",
+      "semantics": "string"
+    },
+    "required": []
+  },
+  "Direction": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "value": "string"
+    },
+    "required": [
+      "value"
+    ]
+  },
+  "Divider": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "decorative": "boolean",
+      "enabled": "boolean",
+      "label": "string",
+      "orientation": "string",
+      "semantics": "string"
+    },
+    "required": []
+  },
+  "Gesture": {
+    "commands": [],
+    "events": [
+      "gesture"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "duration": "number",
+      "enabled": "boolean",
+      "kind": "string",
+      "label": "string",
+      "semantics": "string"
+    },
+    "required": [
+      "kind"
+    ]
+  },
+  "Grid": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "columns": "integer",
+      "enabled": "boolean",
+      "gap": "number",
+      "label": "string",
+      "semantics": "string"
+    },
+    "required": []
+  },
+  "Icon": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "fill": "string",
+      "fillRule": "string",
+      "label": "nullableString",
+      "lineCap": "string",
+      "lineJoin": "string",
+      "name": "string",
+      "paths": "list",
+      "semantics": "string",
+      "stroke": "string",
+      "strokeWidth": "number",
+      "viewBox": "list"
+    },
+    "required": []
+  },
+  "Image": {
+    "commands": [],
+    "events": [
+      "load"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "fit": "string",
+      "label": "string",
+      "placeholder": "string",
+      "semantics": "string",
+      "source": "string"
+    },
+    "required": [
+      "source"
+    ]
+  },
+  "List": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "items": "list",
+      "label": "string",
+      "semantics": "string"
+    },
+    "required": [
+      "items"
+    ]
+  },
+  "Meter": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "max": "number",
+      "min": "number",
+      "semantics": "string",
+      "value": "any"
+    },
+    "required": []
+  },
+  "Overlay": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "semantics": "string"
+    },
+    "required": []
+  },
+  "Popup": {
+    "commands": [],
+    "events": [
+      "change",
+      "detentChange"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "anchor": "string",
+      "description": "string",
+      "detent": "nonnegativeInteger",
+      "detents": "list",
+      "dismissible": "boolean",
+      "enabled": "boolean",
+      "label": "string",
+      "mode": "string",
+      "semantics": "string",
+      "side": "string",
+      "value": "boolean"
+    },
+    "required": [
+      "value"
+    ]
+  },
+  "Pressable": {
+    "commands": [],
+    "events": [
+      "press"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "expanded": "boolean",
+      "itemValue": "any",
+      "label": "string",
+      "role": "string",
+      "selected": "boolean",
+      "semantics": "string",
+      "validationMessage": "nullableString"
+    },
+    "required": [
+      "label"
+    ]
+  },
+  "Progress": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "semantics": "string"
+    },
+    "required": []
+  },
+  "Range": {
+    "commands": [],
+    "events": [
+      "change"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "max": "number",
+      "min": "number",
+      "semantics": "string",
+      "step": "number",
+      "value": "any"
+    },
+    "required": [
+      "label",
+      "value"
+    ]
+  },
+  "RichText": {
+    "commands": [],
+    "events": [
+      "link"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "runs": "list",
+      "semantics": "string",
+      "text": "string"
+    },
+    "required": []
+  },
+  "Row": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "semantics": "string"
+    },
+    "required": []
+  },
+  "Scroll": {
+    "commands": [
+      "scrollTo"
+    ],
+    "events": [
+      "pageChange",
+      "scroll"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "axis": "string",
+      "enabled": "boolean",
+      "follow": "string",
+      "indicators": "boolean",
+      "label": "string",
+      "page": "nonnegativeInteger",
+      "pageExtent": "string",
+      "paging": "boolean",
+      "semantics": "string"
+    },
+    "required": []
+  },
+  "Scrollbar": {
+    "commands": [],
+    "events": [
+      "change"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "axis": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "semantics": "string",
+      "thumbFraction": "number",
+      "value": "number"
+    },
+    "required": [
+      "thumbFraction",
+      "value"
+    ]
+  },
+  "SelectionGroup": {
+    "commands": [],
+    "events": [
+      "activate",
+      "change"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "activation": "string",
+      "columns": "integer",
+      "enabled": "boolean",
+      "label": "string",
+      "mode": "string",
+      "orientation": "string",
+      "semantics": "string",
+      "value": "any"
+    },
+    "required": [
+      "value"
+    ]
+  },
+  "Split": {
+    "commands": [],
+    "events": [
+      "change"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "max": "number",
+      "min": "number",
+      "orientation": "string",
+      "semantics": "string",
+      "value": "number"
+    },
+    "required": [
+      "label",
+      "value"
+    ]
+  },
+  "Text": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "live": "string",
+      "maxLines": "integer",
+      "semantics": "string",
+      "target": "string",
+      "text": "string"
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "TextArea": {
+    "commands": [
+      "blur",
+      "focus"
+    ],
+    "events": [
+      "change"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "autocorrect": "boolean",
+      "contentType": "string",
+      "description": "nullableString",
+      "enabled": "boolean",
+      "keyboard": "string",
+      "label": "string",
+      "placeholder": "string",
+      "presentation": "string",
+      "semantics": "string",
+      "validationMessage": "nullableString",
+      "value": "string"
+    },
+    "required": []
+  },
+  "TextField": {
+    "commands": [
+      "blur",
+      "focus"
+    ],
+    "events": [
+      "change",
+      "submit"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "autocorrect": "boolean",
+      "contentType": "string",
+      "description": "nullableString",
+      "enabled": "boolean",
+      "keyboard": "string",
+      "label": "string",
+      "placeholder": "string",
+      "presentation": "string",
+      "secure": "boolean",
+      "semantics": "string",
+      "validationMessage": "nullableString",
+      "value": "string"
+    },
+    "required": []
+  },
+  "Theme": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "tokens": "record",
+      "motion": "string"
+    },
+    "required": [
+      "tokens"
+    ]
+  },
+  "Toggle": {
+    "commands": [],
+    "events": [
+      "change"
+    ],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "semantics": "string",
+      "value": "boolean"
+    },
+    "required": []
+  },
+  "View": {
+    "commands": [],
+    "events": [],
+    "props": {
+      "accessibilityHint": "string",
+      "enabled": "boolean",
+      "label": "string",
+      "part": "string",
+      "semantics": "string"
+    },
+    "required": []
+  }
+}

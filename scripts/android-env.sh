@@ -8,6 +8,9 @@ else
   export JAVA_HOME="$RELO_ROOT/.android-dev/jdk"
 fi
 export ANDROID_HOME="$RELO_ROOT/.android-dev/sdk"
+# AGP rejects distinct strings even when both paths resolve to the same SDK.
+# ANDROID_HOME is authoritative; remove the deprecated runner-provided alias.
+unset ANDROID_SDK_ROOT
 export ANDROID_USER_HOME="$RELO_ROOT/.android-dev/user"
 export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
 export GRADLE_USER_HOME="$RELO_ROOT/.android-dev/gradle-cache"

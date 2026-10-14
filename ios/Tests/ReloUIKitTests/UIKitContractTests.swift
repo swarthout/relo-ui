@@ -168,10 +168,14 @@ final class UIKitContractTests: XCTestCase {
         var errors: [String] = []
         session.onError = { errors.append($0.message) }
         let changed = expectation(description: "second page reported")
+        var reportedSecondPage = false
         session.onEvent = { name, value in
             if name == "changed" {
                 pages.append(value)
-                if value.object?["index"] == .number(1) { changed.fulfill() }
+                if value.object?["index"] == .number(1), !reportedSecondPage {
+                    reportedSecondPage = true
+                    changed.fulfill()
+                }
             }
         }
         let controller = RemoteViewController(session: session, sizing: .viewport)

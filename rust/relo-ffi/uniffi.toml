@@ -1,6 +1,8 @@
 [bindings.kotlin]
 package_name = "com.relo_ui.internal.rust"
 generate_immutable_records = true
+# Platform-free JVM binding also supports Android API 24 via JNA's cleaner.
+disable_java_cleaner = true
 
 [bindings.swift]
 module_name = "ReloRustInternal"

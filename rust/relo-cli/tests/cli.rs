@@ -57,3 +57,30 @@ fn file_usage_and_io_errors() {
     }
     assert_eq!(stdin(&[0xff], &[]).status.code(), Some(2));
 }
+
+#[test]
+fn production_portable_cli_and_correlated_json_lines() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let mut child = Command::new(env!("CARGO_BIN_EXE_relo"))
+        .args(["validate", "--json-lines", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(b"{\"source\":\"<Map bind-center='[1,2]'/>\"}\n{\"source\":\"<Text bind-text='3'/>\"}\n").unwrap();
+    let result = child.wait_with_output().unwrap();
+    assert_eq!(result.status.code(), Some(1));
+    let values: Vec<serde_json::Value> = String::from_utf8(result.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(values.len(), 2);
+    assert_eq!(values[0]["index"], 0);
+    assert_eq!(values[1]["index"], 1);
+    assert_eq!(values[0]["valid"], true);
+    assert_eq!(values[0]["requirements"]["components"][0], "Map");
+    assert_eq!(values[0]["complete"], false);
+    assert_eq!(values[1]["valid"], false);
+}

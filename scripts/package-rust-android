@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Shared-core maintainer build. Gradle consumers use prebuilt jars/AARs.
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+"$repo_root/scripts/rust" bindings
+"$repo_root/scripts/rust" build --release
+"$repo_root/scripts/motion" host
+"$repo_root/scripts/android" rust-build --release
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64) prefix=darwin-aarch64; library=librelo_ffi.dylib;;
+  Linux-x86_64) prefix=linux-x86-64; library=librelo_ffi.so;;
+  Linux-aarch64) prefix=linux-aarch64; library=librelo_ffi.so;;
+  *) echo 'Unsupported host packaging architecture' >&2;exit 2;;
+esac
+mkdir -p "$repo_root/artifacts/rust/jvm/$prefix"
+cp "$repo_root/rust/target/release/$library" "$repo_root/artifacts/rust/jvm/$prefix/"
+cp "$repo_root/artifacts/motion/host/release/${library/relo_ffi/relo_motion}" "$repo_root/artifacts/rust/jvm/$prefix/"
+"$repo_root/scripts/android" gradle :relo-rust:publishReleasePublicationToLocalRepository :relo-rust-android:publishReleasePublicationToLocalRepository
