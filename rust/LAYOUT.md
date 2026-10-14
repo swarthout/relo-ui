@@ -4,13 +4,12 @@ Rust owns flex geometry, utility-class policy, theme merging/recipe expansion an
 canonical icon geometry. Native public APIs delegate to Rust by default. Color/font
 lookup, path drawing and text/view measurement remain native renderer responsibilities.
 The distributed SDK has no native flex arithmetic engine or runtime selector.
-Frozen Swift/Kotlin geometry oracles live only in test targets.
+Swift/Kotlin geometry tests use the authored expected fixtures and measurement callbacks.
 
 The flex engine preserves Android's freeze/reallocation, wrapping, min/max
 constraints, weighted growth/shrink, spacing, cross sizing and axis reversal.
 Ten authored fixtures cover empty/exact sizing, RTL/reverse-cross, overflowing gaps,
-self alignment and wrapped/stretched lines. Differential native tests exercise
-additional shapes and verify one measurement per item at its resolved main size.
+self alignment and wrapped/stretched lines. Native boundary tests verify one measurement per item at its resolved main size.
 Invalid/nonfinite measurements and arithmetic overflow are rejected. The limit is
 10,000 items per container, matching the document instance budget.
 
@@ -39,14 +38,10 @@ in the shared engine or its boundary, rather than introducing another production
 algorithm. Profile representative nested content on older supported physical phones
 before a public release; this computer supplies simulator/emulator evidence only.
 
-## Removing migration references
+## Canonical implementation
 
-The old document/session implementations remain build-time parity references for
-review of phases 1–5, excluded from normal builds. They are not a supported alternate
-SDK. After this stack is accepted, delete the legacy build configurations, legacy
-parser/evaluator/preparation/session sources and frozen native policy oracles in one
-cleanup change. Keep language-neutral fixtures and Rust expected traces as the
-long-term contract; implement future semantic fixes once in Rust. Swift/Kotlin
-facades retain only native lifecycle, custom input decoding, scheduling, renderer
-measurement and public value conversion. Do not maintain two logical runtimes or
-ship independently selectable core versions.
+Migration build configurations, native parser/evaluator/preparation/session sources,
+and frozen policy oracles have been removed. Language-neutral fixtures and Rust
+expected traces define the shared contract. Swift/Kotlin retain native lifecycle,
+custom input decoding, scheduling, renderer measurement, public value conversion,
+and presentation revisions used to skip unchanged native subtrees.

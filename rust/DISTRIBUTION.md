@@ -29,7 +29,8 @@ No remote SwiftPM binary URL is invented before a release is published.
 Android archives contain a Maven repository. Add its extracted `maven` directory
 as a repository and retain existing public artifact dependencies. `relo-core`
 transitively obtains JVM bindings/JNA; `relo-views` obtains the private native AAR.
-The AAR contains all four advertised ABIs and consumer shrinking rules. Full CI
+The AAR contains the document and motion libraries for all four advertised ABIs
+and consumer shrinking rules. Host JVM resources include the JNI motion library. Full CI
 archives also merge Linux x86_64/arm64 and Mac arm64/x86_64 JVM libraries from the
 same workflow revision. Local single-host builds include only staged host libraries.
 Published names remain `com.relo_ui:*:0.1.0-dev` during this review stack; promote
@@ -59,12 +60,12 @@ initialization commented out; `scripts/rust bindings` explicitly activates it
 and fails if the expected generator marker changes. `scripts/test-uniffi-mismatch`
 builds an isolated incompatible library and proves import rejection.
 
-Internal legacy selection remains `RELO_LEGACY_CORE=1 scripts/ios core-test` and
-`scripts/android gradle :relo-core:test -PreloLegacyCore=true`. This is a maintainer
-parity check, not a supported app switch; generated/native binaries are still
-staged together. Never run both engines against live host actions.
+The migration-only Kotlin/Swift core selectors and native policy oracles have been
+removed. Every native session delegates portable semantics to Rust. Native tests
+exercise the public facades, decoding, scheduling, measurements, and rendering
+against the shared expected fixtures.
 
-Planned compatibility changes: Swift uses Android boolean/type error semantics
+Compatibility behavior: Swift uses Android boolean/type error semantics
 and accepts Android's structural flex wrappers; invalid array indices use
 `invalidArguments`. RemoteDocument construction now checks portable syntax and
 bounded JSON, so errors can occur at construction rather than session creation.

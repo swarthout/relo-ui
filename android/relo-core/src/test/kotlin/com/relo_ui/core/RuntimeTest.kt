@@ -119,7 +119,9 @@ class RuntimeTest {
         s.dispatch(node(s,"Button").id,"press");assertEquals(id,node(s,"Text").id);assertFalse(node(s,"Text").shown);assertEquals(1,nodes(s.graph).count{it.type=="Text"});s.close()
     }
     @Test fun scriptBlocksRequireSeparatorsAndFinallyRuns(){
-        reject{script("set x to 1 set y to 2")};reject{script("set x to 1\nset y to 2")};reject{script("try return end")}
+        for (script in listOf("set x to 1 set y to 2", "set x to 1\nset y to 2", "try return end")) {
+            reject { RemoteDocument("<Button title='Run' on-press='$script'/>") }
+        }
         val s=runtime().session(RemoteDocument("""<Column state="{done: false}"><Button title="run" on-press="try return finally set done to true end"/><Text if="done" text="done"/></Column>"""));s.dispatch(node(s,"Button").id,"press");assertEquals(listOf("done"),texts(s));s.close()
     }
     @Test fun busyDropsDuplicatesAndClearsAfterAction()=runTest {

@@ -299,3 +299,40 @@ fn shared_headless_trace_corpus() {
     assert_eq!(report["valid"], true);
     assert_eq!(report["evaluationComplete"], false);
 }
+
+#[test]
+fn resumed_template_reads_current_props_after_data_update() {
+    let source = r#"<UI><Component name="Child" props="label,suffix"><Column state="{result:'initial'}"><Text bind-text="result"/><Button title="Run" on-press="call test.work with {}; set result to props.suffix + props.label"/></Column></Component><Child bind-label="data.label" bind-suffix="data.suffix"/></UI>"#;
+    let mut registrations = Registrations::default();
+    registrations.actions.insert("test.work".into());
+    let mut r = Runtime::new(
+        CompiledDocument::compile(
+            source,
+            json!({"label":"A","suffix":"old"})
+                .as_object()
+                .unwrap()
+                .clone(),
+        )
+        .unwrap(),
+        registrations,
+        Default::default(),
+    )
+    .unwrap();
+    let turn = dispatch(&mut r, "Button", "press", json!({}));
+    let effect = turn.effects[0].id;
+    let candidate = r
+        .prepare_update(
+            json!({"label":"B","suffix":"new"})
+                .as_object()
+                .unwrap()
+                .clone(),
+            false,
+        )
+        .unwrap();
+    let turn = r.commit(candidate["token"].as_u64().unwrap()).unwrap();
+    settle(&mut r, turn);
+    let turn = r.complete(effect, Ok(Value::Null)).unwrap();
+    let turn = settle(&mut r, turn);
+    assert!(turn.errors.is_empty(), "{:?}", turn.errors);
+    assert_eq!(texts(&r), ["newB"]);
+}

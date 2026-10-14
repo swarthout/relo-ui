@@ -26,6 +26,8 @@ pub struct RenderNode {
     pub presentation_anchor: Option<String>,
     pub label_target: Option<String>,
     pub geometry: Option<Vec<IconCommand>>,
+    #[serde(default)]
+    pub observed_events: Vec<String>,
 }
 #[derive(Debug, Clone, Default)]
 pub struct Environment {
@@ -473,6 +475,11 @@ impl Builder<'_> {
         }
         if e.tag == "Theme" {
             env.theme = env.theme.merging(record(&values["tokens"])?)?;
+            if let Some(policy) = values.get("motion") {
+                let next = serde_json::from_value(policy.clone())
+                    .map_err(|_| invalid("Invalid motion policy"))?;
+                env.theme.motion = env.theme.motion.restricting(next);
+            }
         }
         env.theme.validate_tokens(&classes)?;
         let classes = env.theme.expand(
@@ -599,6 +606,7 @@ impl Builder<'_> {
             presentation_anchor: None,
             label_target: None,
             geometry,
+            observed_events: e.handlers.keys().cloned().collect(),
         }])
     }
     fn add_ref(&mut self, scope: &str, name: &str, id: &str) -> Result<()> {

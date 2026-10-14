@@ -101,12 +101,14 @@ pub enum Expr {
     Record(Vec<(String, Expr)>),
     Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
+    Conditional(Box<Expr>, Box<Expr>, Box<Expr>),
 }
 impl Expr {
     fn height(&self) -> usize {
         1 + match self {
             Self::Access(a, b) | Self::Binary(_, a, b) => a.height().max(b.height()),
             Self::Unary(_, a) => a.height(),
+            Self::Conditional(a, b, c) => a.height().max(b.height()).max(c.height()),
             Self::Array(a) => a.iter().map(Self::height).max().unwrap_or(0),
             Self::Record(a) => a.iter().map(|(_, a)| a.height()).max().unwrap_or(0),
             _ => 0,
@@ -120,6 +122,11 @@ impl Expr {
                 b.names(out);
             }
             Self::Unary(_, a) => a.names(out),
+            Self::Conditional(a, b, c) => {
+                a.names(out);
+                b.names(out);
+                c.names(out);
+            }
             Self::Array(items) => {
                 for item in items {
                     item.names(out);
@@ -136,6 +143,12 @@ impl Expr {
     pub fn eval(&self, read: &dyn Fn(&str) -> Result<Value>, budget: &mut Budget) -> Result<Value> {
         budget.tick(1)?;
         match self {
+            Self::Conditional(condition, yes, no) => (if boolean(&condition.eval(read, budget)?)? {
+                yes
+            } else {
+                no
+            })
+            .eval(read, budget),
             Self::Value(value) => Ok(value.clone()),
             Self::Name(name) => read(name),
             Self::Array(items) => items
@@ -445,8 +458,8 @@ fn lex(source: &str) -> Result<Vec<Token>> {
                 character.to_string()
             };
             if ![
-                "??", "==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/", "(", ")", "[", "]",
-                "{", "}", ".", ",", ":", ";", "=",
+                "?", "??", "==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/", "(", ")", "[",
+                "]", "{", "}", ".", ",", ":", ";", "=",
             ]
             .contains(&text.as_str())
             {
@@ -634,6 +647,14 @@ impl Parser {
             }
             let op = self.take()?.text;
             expr = Expr::Binary(op, Box::new(expr), Box::new(self.parse(precedence + 1)?));
+            if expr.height() > 64 {
+                return Err(error("limitExceeded", "Expression nesting limit"));
+            }
+        }
+        if min == 1 && self.accept("?") {
+            let yes = self.expression()?;
+            self.expect(":")?;
+            expr = Expr::Conditional(Box::new(expr), Box::new(yes), Box::new(self.expression()?));
             if expr.height() > 64 {
                 return Err(error("limitExceeded", "Expression nesting limit"));
             }

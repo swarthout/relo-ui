@@ -8,12 +8,12 @@ path=Path(sys.argv[1])
 prefix='jni/' if path.suffix=='.aar' else 'lib/'
 with zipfile.ZipFile(path) as archive:
     for abi in ['arm64-v8a','armeabi-v7a','x86_64','x86']:
-        for library in ['librelo_ffi.so','libjnidispatch.so']:
+        for library in ['librelo_ffi.so','librelo_motion.so','libjnidispatch.so']:
             data=archive.read(f'{prefix}{abi}/{library}')
             assert data[:4]==b'\x7fELF',(abi,library)
             if abi not in ['arm64-v8a','x86_64']:continue
             assert data[4:6]==b'\x02\x01',(abi,library)
-            if '--require-stripped' in sys.argv and library=='librelo_ffi.so':
+            if '--require-stripped' in sys.argv and library in ['librelo_ffi.so','librelo_motion.so']:
                 sections=struct.unpack_from('<Q',data,40)[0]
                 section_stride,section_count=struct.unpack_from('<HH',data,58)
                 types=[struct.unpack_from('<I',data,sections+i*section_stride+4)[0] for i in range(section_count)]

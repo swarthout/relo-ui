@@ -464,6 +464,7 @@ name = "relo-ffi"
 version = "0.1.0"
 dependencies = [
  "relo-core",
+ "relo-motion",
  "serde_json",
  "uniffi",
 ]

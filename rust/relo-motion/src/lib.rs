@@ -1,4 +1,4 @@
-//! Small production ABI, separate from the experimental document validator.
+//! Native frame-sampling ABI over the canonical shared motion implementation.
 use relo_core::motion;
 use std::ffi::{CStr, CString, c_char};
 

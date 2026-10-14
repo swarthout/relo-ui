@@ -13,7 +13,10 @@ xcrun lipo -create "$repo_root/rust/target/release/librelo_ffi.a" "$repo_root/ru
 headers="$repo_root/artifacts/rust/apple/headers"
 mkdir -p "$headers" "$repo_root/ios/artifacts/rust/Sources/ReloRustInternal"
 cp "$repo_root/artifacts/rust/bindings/swift/ReloRustInternalFFI.h" "$headers/"
-cp "$repo_root/artifacts/rust/bindings/swift/ReloRustInternalFFI.modulemap" "$headers/module.modulemap"
+cp "$repo_root/rust/relo-motion/include/ReloMotion.h" "$headers/"
+sed '/header "ReloRustInternalFFI.h"/a\
+    header "ReloMotion.h"
+' "$repo_root/artifacts/rust/bindings/swift/ReloRustInternalFFI.modulemap" > "$headers/module.modulemap"
 cp "$repo_root/artifacts/rust/bindings/swift/ReloRustInternal.swift" "$repo_root/ios/artifacts/rust/Sources/ReloRustInternal/"
 xcrun lipo -create "$repo_root/rust/target/aarch64-apple-ios-sim/release/librelo_ffi.a" "$repo_root/rust/target/x86_64-apple-ios/release/librelo_ffi.a" -output "$repo_root/artifacts/rust/apple/librelo_ffi-sim.a"
 framework="$repo_root/ios/artifacts/rust/ReloRustInternalFFI.xcframework"

@@ -108,8 +108,28 @@ pub fn validate_classes(classes: &str, tag: &str) -> Result<()> {
         "animate-spin",
         "animate-pulse",
     ];
+    let motion =
+        crate::motion::compile(classes, 1 << 31, false).map_err(|message| invalid(&message))?;
     let mut control = false;
     for full in classes.split_whitespace() {
+        if motion.recognized.iter().any(|token| token == full) {
+            let token = full.rsplit(':').next().unwrap();
+            if motion
+                .enter
+                .iter()
+                .chain(&motion.exit)
+                .any(|endpoint| endpoint == token)
+                && !token.starts_with("scale-")
+                && !token.contains("translate-")
+                && !token.contains("rotate-")
+                && !token.starts_with("origin-")
+            {
+                validate_classes(token, tag)?;
+            } else if full.starts_with("motion-safe:") || full.starts_with("motion-reduce:") {
+                validate_classes(full.split_once(':').unwrap().1, tag)?;
+            }
+            continue;
+        }
         let parts = full.split(':').collect::<Vec<_>>();
         if parts.len() > 2 {
             return Err(invalid("Unknown style"));

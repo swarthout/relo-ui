@@ -18,6 +18,8 @@ pub struct Theme {
     pub radii: Map<String, Value>,
     pub fonts: Map<String, Value>,
     pub recipes: Map<String, Value>,
+    #[serde(default)]
+    pub motion: crate::motion::Policy,
 }
 fn token_name(name: &str) -> bool {
     static PATTERN: OnceLock<regex::Regex> = OnceLock::new();
@@ -396,6 +398,11 @@ pub fn validate_builtin(
             }
         }
         "Theme" => {
+            if let Some(policy) = values.get("motion")
+                && !["system", "reduced", "off"].contains(&string(policy)?)
+            {
+                return Err(invalid("Invalid motion policy"));
+            }
             Theme::default().merging(record(&values["tokens"])?)?;
         }
         "View" => {

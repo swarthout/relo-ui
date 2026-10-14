@@ -3,10 +3,10 @@ pub mod contracts;
 pub mod document;
 pub mod icon;
 mod json;
-pub mod motion;
 pub mod language;
 pub mod layout;
 pub mod layout_style;
+pub mod motion;
 pub mod preparation;
 pub mod primitives;
 
@@ -132,7 +132,7 @@ fn decode_document(input: &str) -> Result<u32, Diagnostic> {
     check_xml(source)
 }
 
-pub(crate) fn identifier(value: &str) -> bool {
+pub fn identifier(value: &str) -> bool {
     let mut bytes = value.bytes();
     bytes
         .next()

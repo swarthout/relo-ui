@@ -890,3 +890,21 @@ mod tests {
         assert_eq!(compile("motion-safe:transition", 0, true).unwrap().mask, 0);
     }
 }
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Policy {
+    #[default]
+    System,
+    Reduced,
+    Off,
+}
+impl Policy {
+    pub fn restricting(self, next: Self) -> Self {
+        match (self, next) {
+            (Self::Off, _) | (_, Self::Off) => Self::Off,
+            (Self::Reduced, _) | (_, Self::Reduced) => Self::Reduced,
+            _ => Self::System,
+        }
+    }
+}

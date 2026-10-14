@@ -1,4 +1,3 @@
-#if !RELO_LEGACY_CORE
 import Foundation
 import XCTest
 @testable import ReloCore
@@ -22,4 +21,3 @@ final class RustFacadeTests:XCTestCase {
         XCTAssertNotEqual(session.graph.children[0].id,session.graph.children[1].id);session.close()
     }
 }
-#endif

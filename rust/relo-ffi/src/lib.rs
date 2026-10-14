@@ -1,3 +1,5 @@
+// Keep the motion C ABI in the same Apple archive as the UniFFI engine.
+pub use relo_motion::*;
 uniffi::setup_scaffolding!();
 
 #[derive(uniffi::Record)]
@@ -464,4 +466,93 @@ pub fn prepare_flex_layout(
         main_sizes,
         continuation: std::sync::Arc::new(SharedFlexPlan { plan }),
     })
+}
+
+/// Flat preorder values avoid a native JSON parser and preserve exact object keys.
+#[derive(uniffi::Enum)]
+pub enum NativeJsonNode {
+    Null,
+    Boolean { value: bool },
+    Number { value: f64 },
+    String { value: String },
+    Array { length: u64 },
+    Object { keys: Vec<String> },
+}
+#[uniffi::export]
+pub fn decode_json_nodes(value_json: String) -> Result<Vec<NativeJsonNode>, CoreError> {
+    fn append(value: serde_json::Value, out: &mut Vec<NativeJsonNode>) {
+        use serde_json::Value;
+        match value {
+            Value::Null => out.push(NativeJsonNode::Null),
+            Value::Bool(value) => out.push(NativeJsonNode::Boolean { value }),
+            Value::Number(value) => out.push(NativeJsonNode::Number {
+                value: value.as_f64().unwrap(),
+            }),
+            Value::String(value) => out.push(NativeJsonNode::String { value }),
+            Value::Array(values) => {
+                out.push(NativeJsonNode::Array {
+                    length: values.len() as u64,
+                });
+                for value in values {
+                    append(value, out);
+                }
+            }
+            Value::Object(values) => {
+                out.push(NativeJsonNode::Object {
+                    keys: values.keys().cloned().collect(),
+                });
+                for (_, value) in values {
+                    append(value, out);
+                }
+            }
+        }
+    }
+    let mut nodes = vec![];
+    append(relo_core::decode_value(&value_json)?, &mut nodes);
+    Ok(nodes)
+}
+#[uniffi::export]
+pub fn valid_registration_name(name: String, kind: String) -> bool {
+    use relo_core::{contracts::builtins, document::STRUCTURAL, identifier, language::RESERVED};
+    match kind.as_str() {
+        "identifier" => identifier(&name),
+        "binding" => identifier(&name) && !RESERVED.contains(&name.as_str()),
+        "component" => {
+            identifier(&name)
+                && !builtins().contains_key(&name)
+                && !STRUCTURAL.contains(&name.as_str())
+        }
+        "action" => {
+            let pieces: Vec<_> = name.split('.').collect();
+            pieces.len() == 2
+                && pieces
+                    .iter()
+                    .all(|part| identifier(part) && !RESERVED.contains(part))
+        }
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod native_value_tests {
+    use super::*;
+    #[test]
+    fn typed_json_preserves_scalar_distinct_keys_and_rejects_duplicates() {
+        let nodes = decode_json_nodes(r#"{"é":1,"e\u0301":2}"#.into()).unwrap();
+        match &nodes[0] {
+            NativeJsonNode::Object { keys } => {
+                assert_eq!(keys.len(), 2);
+                assert_ne!(keys[0].as_bytes(), keys[1].as_bytes());
+            }
+            _ => panic!("Expected object"),
+        }
+        assert!(decode_json_nodes(r#"{"x":1,"\u0078":2}"#.into()).is_err());
+        assert!(decode_json_nodes("1e400".into()).is_err());
+        assert!(valid_registration_name("test.save".into(), "action".into()));
+        assert!(!valid_registration_name(
+            "host.save".into(),
+            "action".into()
+        ));
+        assert!(!valid_registration_name("Theme".into(), "component".into()));
+    }
 }

@@ -28,18 +28,6 @@ class SharedParityTest {
         }
     }
 
-    @Test fun exportAndroidBuiltinContractForRust() {
-        val snapshot = JsonObject(builtins.toSortedMap().mapValues { (_, contract) -> buildJsonObject {
-            put("props", JsonObject(contract.props.toSortedMap().mapValues { JsonPrimitive(it.value) }))
-            put("required", JsonArray(contract.required.sorted().map(::JsonPrimitive)))
-            put("events", JsonArray(contract.events.sorted().map(::JsonPrimitive)))
-            put("commands", JsonArray(contract.commands.sorted().map(::JsonPrimitive)))
-        } })
-        val file = File(root(), "artifacts/rust/parity/android-contracts.json")
-        file.parentFile.mkdirs(); file.writeText(snapshot.toString())
-        assertEquals(decodeJson(File(root(), "fixtures/builtin-contracts.json").readText()), snapshot)
-    }
-
     @Test fun sharedRuntimeTraces() {
         for (value in decodeJson(File(root(), "fixtures/runtime-traces.json").readText()).list()) {
             val fixture=value.record()

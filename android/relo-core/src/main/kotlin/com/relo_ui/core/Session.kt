@@ -7,6 +7,13 @@ import kotlinx.serialization.json.*
 
 /** Native scheduling/decoding facade; document semantics and logical state live in Rust. */
 class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocument):AutoCloseable {
+    var motionEpoch=0L;private set
+    var hasPresented=false;private set
+    var motionPolicy:MotionPolicy=runtime.motionPolicy
+        set(value){if(field!=value){field=value;publish(true)}}
+    private var nextRevision=0L
+    private var publishedRevision:Long?=null
+    private var nativeInputs=JsonObject(emptyMap())
     private val ownerThread=Thread.currentThread()
     private val scope=CoroutineScope(SupervisorJob()+runtime.dispatcher)
     private val components=runtime.components.toMap()
@@ -33,7 +40,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
     private val engine:RustSession
     var document:RemoteDocument=document;private set
     var data:JsonObject=document.data;private set
-    var graph:RenderNode;private set
+    lateinit var graph:RenderNode;private set
     var isClosed=false;private set
     var onError:((ReloError)->Unit)?=null
     var onEvent:((String,JsonElement)->Unit)?=null
@@ -47,7 +54,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
             put("navigation",navigation!=null);put("unsupported_routes",JsonArray(routes.filter {navigation?.supports(it.jsonPrimitive.content)==false}))
         }
         engine=rustCall {RustSession(document.envelope().toString(),registrations.toString(),host().toString())}
-        try {graph=decodeGraph(Json.parseToJsonElement(engine.snapshot()).jsonObject)} catch(e:Throwable) {engine.shutdown();engine.close();scope.cancel();throw e}
+        try {val snapshot=Json.parseToJsonElement(engine.snapshot()).jsonObject;graph=decodeGraph(snapshot);nativeInputs=snapshot.getValue("native_inputs").jsonObject} catch(e:Throwable) {engine.shutdown();engine.close();scope.cancel();throw e}
         bindings.values.forEach {binding->unsubscribers+=binding.observe {checkThread();if(!isClosed&&!writingBinding)perform {rustCall {engine.updateHost(host().toString())}}}}
     }
     private fun host()=JsonObject(bindings.mapValues {it.value.value})
@@ -56,17 +63,23 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
     private fun report(error:Throwable){onError?.invoke(error as? ReloError ?: ReloError("unavailable","Host operation failed"))}
     private fun decodeGraph(snapshot:JsonObject):RenderNode {
         val inputs=snapshot.getValue("native_inputs").jsonObject
+        val previous=mutableMapOf<String,RenderNode>()
+        fun collect(node:RenderNode){previous[node.id]=node;node.children.forEach(::collect)}
+        if(this::graph.isInitialized)collect(graph)
         // Decode all custom inputs before accepting any graph/native update.
         fun node(value:JsonObject):RenderNode {
             val id=value.getValue("id").jsonPrimitive.content;val type=value.getValue("type").jsonPrimitive.content
             val custom=components[type]
             val native=if(custom!=null) {
                 val props=inputs.getValue(id).jsonObject.mapValues {(_,item)->val prop=item.jsonObject;PropValue(prop.getValue("value"),prop.getValue("literal").jsonPrimitive.boolean)}
-                try {custom.decode(props)}catch(e:ReloError){throw e}catch(e:Exception){fail("Invalid native props")}
+                try {if(inputs[id]==nativeInputs[id])previous[id]?.decoded else custom.decode(props)}catch(e:ReloError){throw e}catch(e:Exception){fail("Invalid native props")}
             }else value["geometry"]?.takeUnless {it==JsonNull}?.jsonArray?.let {list->IconGeometry(list.map {item->val c=item.jsonObject;IconCommand(c.getValue("kind").jsonPrimitive.content.single(),c.getValue("values").jsonArray.map {it.jsonPrimitive.double})})}
             val theme=value.getValue("theme").jsonObject
-            return RenderNode(id,type,value.getValue("props").jsonObject,native,value.getValue("classes").jsonPrimitive.content,value.getValue("shown").jsonPrimitive.boolean,value.getValue("children").jsonArray.map {node(it.jsonObject)},value["ref"]?.takeUnless {it==JsonNull}?.jsonPrimitive?.content,
-                DocumentTheme(theme.getValue("colors").jsonObject,theme.getValue("radii").jsonObject,theme.getValue("fonts").jsonObject,theme.getValue("recipes").jsonObject),value["presentation_anchor"]?.takeUnless {it==JsonNull}?.jsonPrimitive?.content,value["label_target"]?.takeUnless {it==JsonNull}?.jsonPrimitive?.content)
+            val result=RenderNode(id,type,value.getValue("props").jsonObject,native,value.getValue("classes").jsonPrimitive.content,value.getValue("shown").jsonPrimitive.boolean,value.getValue("children").jsonArray.map {node(it.jsonObject)},value["ref"]?.takeUnless {it==JsonNull}?.jsonPrimitive?.content,
+                DocumentTheme(theme.getValue("colors").jsonObject,theme.getValue("radii").jsonObject,theme.getValue("fonts").jsonObject,theme.getValue("recipes").jsonObject,MotionPolicy.entries.single {it.name.lowercase()==theme.getValue("motion").jsonPrimitive.content}),value["presentation_anchor"]?.takeUnless {it==JsonNull}?.jsonPrimitive?.content,value["label_target"]?.takeUnless {it==JsonNull}?.jsonPrimitive?.content)
+            val old=previous[id]
+            if(old!=null&&old.revision!=0L&&old.type==result.type&&equal(old.props,result.props)&&old.classes==result.classes&&old.shown==result.shown&&old.ref==result.ref&&old.theme==result.theme&&old.presentationAnchor==result.presentationAnchor&&old.labelTarget==result.labelTarget&&old.children.map {it.revision}==result.children.map {it.revision}&&inputs[id]==nativeInputs[id])return old
+            return result.copy(revision=++nextRevision)
         }
         return node(snapshot.getValue("graph").jsonObject)
     }
@@ -103,7 +116,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
                         val next=try {decodeGraph(candidate)}catch(e:Exception){report(e);if(isClosed)return;turn=Json.parseToJsonElement(engine.abort()).jsonObject;continue}
                         if(isClosed)return
                         turn=Json.parseToJsonElement(rustCall {engine.commit(candidate.getValue("token").jsonPrimitive.content.toULong())}).jsonObject
-                        graph=next;publish();continue
+                        graph=next;nativeInputs=candidate.getValue("native_inputs").jsonObject;publish();continue
                     }
                     turn.getValue("outputs").jsonArray.forEach {output->val value=output.jsonObject;if(!isClosed)onEvent?.invoke(value.getValue("name").jsonPrimitive.content,value.getValue("payload"))}
                     turn.getValue("effects").jsonArray.forEach {effect->if(!isClosed)execute(effect.jsonObject)}
@@ -113,10 +126,11 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         }catch(e:Exception){report(e)}finally {processing=false}
         drainDeferred()
     }
-    private fun publish() {
+    private fun publish(force:Boolean=false) {
+        val callback=render?:return
+        if(!force&&publishedRevision==graph.revision)return
         publishing=true
-        try {render?.invoke(graph)}finally {publishing=false}
-
+        try {publishedRevision=graph.revision;callback(graph)}finally {publishing=false}
     }
     private fun execute(effect:JsonObject) {
         val token=effect.getValue("id").jsonPrimitive.content.toULong()
@@ -153,7 +167,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         val next=try {decodeGraph(candidate)}catch(e:Exception){if(!isClosed)engine.abort();throw e}
         checkOpen()
         val turn=rustCall {engine.commit(candidate.getValue("token").jsonPrimitive.content.toULong())}
-        data=snapshot(value).record();graph=next;publish();accept(turn)
+        data=snapshot(value).record();graph=next;nativeInputs=candidate.getValue("native_inputs").jsonObject;publish();accept(turn)
     }
     fun reset(data:JsonObject=this.data){replace(RemoteDocument(document.source,data,document.format))}
     fun replace(document:RemoteDocument) {
@@ -164,16 +178,16 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         val next=try {decodeGraph(candidate)}catch(e:Exception){if(!isClosed)engine.abort();throw e}
         checkOpen()
         val turn=rustCall {engine.commit(candidate.getValue("token").jsonPrimitive.content.toULong())}
-        this.document=document;data=document.data;graph=next;publish();accept(turn)
+        this.document=document;data=document.data;graph=next;nativeInputs=candidate.getValue("native_inputs").jsonObject;motionEpoch++;publish(true);accept(turn)
         }finally {mutating=false;drainDeferred()}
     }
     fun attach(owner:Any,active:()->Boolean={true},render:(RenderNode)->Unit,command:suspend (String,String,JsonElement)->JsonElement,onClose:()->Unit={}) {
         checkOpen();if(attachment!=null&&attachment!==owner)fail("Session already attached","attachmentConflict")
         val token=attachmentToken ?: "surface-${System.identityHashCode(owner)}"
         rustCall {engine.attach(token,active())};attachment=owner;attachmentToken=token;this.active=active;this.render=render;this.command=command;release=onClose
-        try {render(graph)}catch(e:Exception){detach(owner);throw e}
+        try {publishedRevision=graph.revision;render(graph);hasPresented=true}catch(e:Exception){detach(owner);throw e}
     }
-    fun detach(owner:Any){checkThread();if(attachment===owner){attachmentToken?.let(engine::detach);attachment=null;attachmentToken=null;render=null;command=null;release=null;active={true}}}
+    fun detach(owner:Any){checkThread();if(attachment===owner){attachmentToken?.let(engine::detach);attachment=null;attachmentToken=null;render=null;command=null;release=null;publishedRevision=null;active={true}}}
     fun dispatch(id:String,event:String,payload:JsonElement=JsonObject(emptyMap())) {checkOpen();val value=snapshot(payload);perform {engine.setEnabled(active());rustCall {engine.dispatch(id,event,value.toString())}}}
     override fun close() {
         checkThread();if(isClosed)return;isClosed=true
