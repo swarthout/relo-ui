@@ -13,6 +13,10 @@ internal data class FillContent(val children:List<Element>,val env:Environment,v
 private class Returned:RuntimeException()
 
 class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocument) : AutoCloseable {
+    var motionEpoch=0L;private set
+    var hasPresented=false;private set
+    var motionPolicy:MotionPolicy=runtime.motionPolicy
+        set(value){if(field!=value){field=value;render?.invoke(graph)}}
     private val owner=Thread.currentThread()
     private val dispatcher=runtime.dispatcher
     private val scope=CoroutineScope(SupervisorJob()+dispatcher)
@@ -131,6 +135,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
             cachedProps[id]=CachedProps(props.toMap(),values,decoded)
             if(values["semantics"]==JsonPrimitive("table"))env=env.copy(gridColumns=values["columns"]?:JsonPrimitive(3))
             if(e.tag=="Theme")env=env.copy(theme=env.theme.merging(values.getValue("tokens").record()))
+            if(e.tag=="Theme"&&values.containsKey("motion")){val policy=when(values.getValue("motion").string()){ "system"->MotionPolicy.System;"reduced"->MotionPolicy.Reduced;"off"->MotionPolicy.Off;else->fail("Invalid motion policy") };if(env.theme.motion!=MotionPolicy.Off&&(policy==MotionPolicy.Off||env.theme.motion==MotionPolicy.System))env=env.copy(theme=env.theme.copy(motion=policy))}
             val classCache=classesCache[id]?.takeIf {it.authored==classes&&it.theme==env.theme}
             val expandedClasses=if(classCache!=null)classCache.expanded else {env.theme.validateTokens(classes);val expanded=env.theme.expand(classes,e.tag in setOf("Pressable","Button","TextField","TextArea","Toggle","Checkable","Range","Split"));env.theme.validateTokens(expanded);validateClasses(expanded,e.tag);expanded}
             cachedClasses[id]=CachedClasses(classes,env.theme,expandedClasses)
@@ -166,7 +171,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         }
         return Stage(anchors(roots.single()),next,infos,bounds,refMap,busy,cachedExpressions,cachedProps,cachedClasses)
     }
-    private fun commit(stage:Stage,publish:Boolean=true) {
+    private fun commit(stage:Stage,publish:Boolean=true,forcePublish:Boolean=false) {
         val removed=targets.keys-stage.targets.keys
         destroying=true;try{for(id in removed)jobs.keys.filter{it.startsWith("$id/")}.toList().forEach{generations[it]=(generations[it]?:0)+1;jobs.remove(it)?.cancel()}}finally{destroying=false}
         val previous=linkedMapOf<String,RenderNode>()
@@ -180,12 +185,12 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         val nextGraph=retain(stage.graph);val changed=nextGraph.revision!=graph.revision
         expressionCache=stage.expressions;propsCache=stage.props;classesCache=stage.classes;renderDirty=false
         states=stage.states;targets=stage.targets;boundaries=stage.boundaries;refs=stage.refs;busyOwners=stage.busy;graph=nextGraph
-        if(publish&&changed){publishing=true;try{render?.invoke(graph)}finally{publishing=false};while(deferred.isNotEmpty())deferred.removeFirst().invoke()}
+        if(publish&&(changed||forcePublish)){publishing=true;try{render?.invoke(graph)}finally{publishing=false};while(deferred.isNotEmpty())deferred.removeFirst().invoke()}
     }
     private fun flush(){if(isClosed)return;if(renderDirty)try{commit(prepare(document,data,states))}catch(e:ReloError){report(e)};var count=0;while(outputs.isNotEmpty()&&!isClosed){if(++count>64){outputs.clear();report(ReloError("limitExceeded","Event cycle limit"));break};outputs.removeFirst().invoke()}}
     fun updateData(data:JsonObject){checkOpen();if(publishing){deferred.add{updateData(data)};return};val value=snapshot(data).record();if(equal(value,this.data)&&!renderDirty)return;val stage=prepare(document,value,states);this.data=value;commit(stage)}
     fun reset(data:JsonObject=this.data){replace(RemoteDocument(document.source,data,document.format))}
-    fun replace(document:RemoteDocument){checkOpen();validateDocument(document,components,actions.keys,navigation,bindings.keys);val stage=prepare(document,document.data,emptyMap());destroying=true;try{jobs.values.toList().forEach{it.cancel()}}finally{destroying=false};jobs.clear();outputs.clear();generations.keys.toList().forEach{generations[it]=generations.getValue(it)+1};this.document=document;data=document.data;commit(stage)}
+    fun replace(document:RemoteDocument){checkOpen();validateDocument(document,components,actions.keys,navigation,bindings.keys);val stage=prepare(document,document.data,emptyMap());destroying=true;try{jobs.values.toList().forEach{it.cancel()}}finally{destroying=false};jobs.clear();outputs.clear();generations.keys.toList().forEach{generations[it]=generations.getValue(it)+1};this.document=document;data=document.data;motionEpoch++;commit(stage,forcePublish=true)}
     /** Acquiring a second presentation is forbidden even if both use the same logical session. */
     fun attach(
         owner: Any,
@@ -204,6 +209,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         eventsEnabled = active
         try {
             render(graph)
+            hasPresented=true
         } catch (error: Exception) {
             detach(owner)
             throw error

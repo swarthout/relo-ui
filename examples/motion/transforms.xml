@@ -1,0 +1,72 @@
+<RcTheme class="fill">
+  <Column state="{active:false, rtl:false}" class="fill p-4 gap-3">
+    <Text text="Move, scale, rotate" class="font-title font-semibold" />
+    <Text text="Transforms animate presentation without changing layout. The touch target stays at full size." class="font-rc-small text-rc-muted-foreground" />
+    <Row class="gap-2 flex-wrap">
+      <RcButton label="Retarget transforms" on-press="set active to not active" variant="default" />
+      <RcButton label="Toggle RTL" on-press="set rtl to not rtl" variant="outline" />
+    </Row>
+    <Scroll indicators="false" class="flex-1">
+      <Column class="gap-4 pb-4">
+        <DemoSection title="Two physical axes" detail="Positive and negative spacing units: one unit is four points." code="translate-x/y-N · -translate-x/y-N">
+          <Overlay class="h-32 bg-rc-muted rounded-rc-lg items-center justify-center overflow-hidden">
+            <View class="w-12 h-10 rounded-lg border border-rc-border" />
+            <View bind-class="'w-12 h-10 rounded-lg bg-accent transition-transform spring-soft ' + (active ? 'translate-x-20 -translate-y-3' : '-translate-x-2 translate-y-3')" />
+          </Overlay>
+        </DemoSection>
+        <DemoSection title="Independent scales" detail="Uniform scale and per-axis overrides." code="scale-N · scale-x-N · scale-y-N">
+          <Overlay class="h-32 bg-rc-muted rounded-rc-lg items-center justify-center overflow-hidden">
+            <View class="w-12 h-10 rounded-lg border border-rc-border" />
+            <View bind-class="'w-12 h-10 rounded-lg bg-accent transition-transform spring-soft ' + (active ? 'scale-125 scale-x-150 scale-y-75' : 'scale-100 scale-x-100 scale-y-100')" />
+          </Overlay>
+        </DemoSection>
+        <DemoSection title="One measured width" detail="Full translations use the tile’s own size." code="translate-x-full · -translate-x-full">
+          <Overlay class="h-32 bg-rc-muted rounded-rc-lg items-center justify-center overflow-hidden">
+            <View class="w-12 h-10 rounded-lg border border-rc-border" />
+            <View bind-class="'w-12 h-10 rounded-lg bg-accent transition-transform spring-soft ' + (active ? 'translate-x-full' : '-translate-x-full')" />
+          </Overlay>
+        </DemoSection>
+        <DemoSection title="One measured height" detail="Full Y translations use the tile’s own height." code="translate-y-full · -translate-y-full">
+          <Overlay class="h-32 bg-rc-muted rounded-rc-lg items-center justify-center overflow-hidden">
+            <View class="w-12 h-10 rounded-lg border border-rc-border" />
+            <View bind-class="'w-12 h-10 rounded-lg bg-accent transition-transform spring-soft ' + (active ? 'translate-y-full' : '-translate-y-full')" />
+          </Overlay>
+        </DemoSection>
+        <DemoSection title="Five rotation pivots" detail="The outlined tile is the resting position. Origins remain discrete; rotation springs." code="rotate-N · -rotate-N · origin-center/top/bottom/left/right">
+          <Row class="h-16 gap-8 items-center">
+            <Text text="center" class="w-16 font-rc-small" />
+            <View bind-class="'w-16 h-3 rounded-sm bg-accent origin-center transition-transform spring-soft ' + (active ? 'rotate-45' : '-rotate-30')" />
+          </Row>
+          <Row class="h-16 gap-8 items-center">
+            <Text text="top" class="w-16 font-rc-small" />
+            <View bind-class="'w-16 h-3 rounded-sm bg-accent origin-top transition-transform spring-soft ' + (active ? 'rotate-45' : '-rotate-30')" />
+          </Row>
+          <Row class="h-16 gap-8 items-center">
+            <Text text="bottom" class="w-16 font-rc-small" />
+            <View bind-class="'w-16 h-3 rounded-sm bg-accent origin-bottom transition-transform spring-soft ' + (active ? 'rotate-45' : '-rotate-30')" />
+          </Row>
+          <Row class="h-16 gap-8 items-center">
+            <Text text="left" class="w-16 font-rc-small" />
+            <View bind-class="'w-16 h-3 rounded-sm bg-accent origin-left transition-transform spring-soft ' + (active ? 'rotate-45' : '-rotate-30')" />
+          </Row>
+          <Row class="h-16 gap-8 items-center">
+            <Text text="right" class="w-16 font-rc-small" />
+            <View bind-class="'w-16 h-3 rounded-sm bg-accent origin-right transition-transform spring-soft ' + (active ? 'rotate-45' : '-rotate-30')" />
+          </Row>
+        </DemoSection>
+        <DemoSection title="Logical inline direction" detail="The same class moves right in LTR and left in RTL. RcSwitch uses this for its thumb." code="Direction · translate-inline-N · -translate-inline-N · translate-inline-full">
+          <Direction bind-value="rtl ? 'rtl' : 'ltr'">
+            <Column class="gap-3">
+              <Row class="h-20 p-6 bg-rc-muted rounded-lg items-center justify-center">
+                <View bind-class="'w-10 h-10 bg-accent rounded-full transition-transform ' + (active ? 'translate-inline-12' : '-translate-inline-12')" />
+              </Row>
+              <Overlay class="h-20 bg-rc-muted rounded-lg items-center justify-center">
+                <View bind-class="'w-10 h-10 rounded-lg bg-accent transition-transform ' + (active ? 'translate-inline-full' : '-translate-inline-full')" />
+              </Overlay>
+            </Column>
+          </Direction>
+        </DemoSection>
+      </Column>
+    </Scroll>
+  </Column>
+</RcTheme>

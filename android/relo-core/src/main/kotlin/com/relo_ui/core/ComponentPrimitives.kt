@@ -4,7 +4,7 @@ import kotlinx.serialization.json.*
 import kotlin.math.*
 
 /** Scoped portable data, with a finite recipe vocabulary. */
-data class DocumentTheme(val colors: JsonObject=JsonObject(emptyMap()), val radii: JsonObject=JsonObject(emptyMap()), val fonts: JsonObject=JsonObject(emptyMap()), val recipes: JsonObject=JsonObject(emptyMap())) {
+data class DocumentTheme(val colors: JsonObject=JsonObject(emptyMap()), val radii: JsonObject=JsonObject(emptyMap()), val fonts: JsonObject=JsonObject(emptyMap()), val recipes: JsonObject=JsonObject(emptyMap()),val motion:MotionPolicy=MotionPolicy.System) {
     fun merging(tokens:JsonObject):DocumentTheme {
         if(tokens.keys.any { it !in setOf("colors","radii","fonts","recipes") })fail("Unknown theme field")
         val families=mapOf("colors" to colors.toMutableMap(),"radii" to radii.toMutableMap(),"fonts" to fonts.toMutableMap(),"recipes" to recipes.toMutableMap())
@@ -20,7 +20,7 @@ data class DocumentTheme(val colors: JsonObject=JsonObject(emptyMap()), val radi
                 };families.getValue(family)[name]=value
             }
         }
-        return DocumentTheme(JsonObject(families.getValue("colors")),JsonObject(families.getValue("radii")),JsonObject(families.getValue("fonts")),JsonObject(families.getValue("recipes")))
+        return DocumentTheme(JsonObject(families.getValue("colors")),JsonObject(families.getValue("radii")),JsonObject(families.getValue("fonts")),JsonObject(families.getValue("recipes")),motion)
     }
     fun expand(classes:String,control:Boolean=true):String {
         val base=mutableListOf<String>();val states=mutableListOf<String>();val utilities=mutableListOf<String>()

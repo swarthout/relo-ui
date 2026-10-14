@@ -1,0 +1,15 @@
+<Component name="MotionLane" props="title, settings='spring', active=false">
+  <Column class="gap-2">
+    <Row class="justify-between gap-2 items-center">
+      <Text bind-text="props.title" class="font-rc-small font-medium flex-1" />
+      <Text bind-text="props.settings" class="font-caption text-rc-muted-foreground flex-1" />
+    </Row>
+    <Overlay class="h-14 bg-rc-muted rounded-rc-lg p-2 items-center">
+      <Row class="w-46 h-10 px-4 justify-between items-center">
+        <View class="w-2 h-2 rounded-full bg-rc-border" />
+        <View class="w-2 h-2 rounded-full bg-rc-border" />
+      </Row>
+      <View bind-class="'w-10 h-10 rounded-full bg-accent transition-transform ' + props.settings + (props.active ? ' translate-x-36' : ' translate-x-0')" />
+    </Overlay>
+  </Column>
+</Component>

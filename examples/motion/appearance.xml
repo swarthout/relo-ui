@@ -1,0 +1,48 @@
+<RcTheme class="fill">
+  <Column state="{active:false}" class="fill p-4 gap-3">
+    <Text text="Physics beyond movement" class="font-title font-semibold" />
+    <Text text="Colors, opacity, corners, borders and shadow all use the same spring system." class="font-rc-small text-rc-muted-foreground" />
+    <Row class="gap-2 flex-wrap">
+      <RcButton label="Retarget appearance" on-press="set active to not active" variant="default" />
+    </Row>
+    <Scroll indicators="false" class="flex-1">
+      <Column class="gap-4 pb-4">
+        <DemoSection title="Everyday transition" detail="Color + opacity + border + radius + transform." code="transition spring-soft">
+          <Column bind-class="'h-16 p-3 justify-center rounded-lg border transition spring-soft ' + (active ? 'bg-accent text-on-accent border-2 border-accent rounded-full opacity-100 scale-105' : 'bg-rc-muted text-rc-foreground border-0 rounded-sm opacity-50 scale-100')">
+            <Text text="Hello, motion" class="font-rc-body font-medium" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Color and inherited text" detail="Premultiplied linear color channels retain momentum." code="transition-colors spring-soft">
+          <Column bind-class="'h-16 p-3 justify-center rounded-lg border transition-colors spring-soft ' + (active ? 'bg-accent text-on-accent border-accent' : 'bg-rc-muted text-rc-foreground border-rc-border')">
+            <Text text="Hello, motion" class="font-rc-body font-medium" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Opacity" detail="A bounded spring, with no overshooting alpha." code="transition-opacity spring-soft">
+          <Column bind-class="'h-16 p-3 justify-center rounded-lg border transition-opacity spring-soft ' + (active ? 'opacity-100' : 'opacity-25')">
+            <Text text="Hello, motion" class="font-rc-body font-medium" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Corner radius" detail="From a rounded rectangle to a capsule." code="transition-radius spring-soft">
+          <Column bind-class="'h-16 p-3 justify-center rounded-lg border transition-radius spring-soft ' + (active ? 'rounded-full' : 'rounded-sm')">
+            <Text text="Hello, motion" class="font-rc-body font-medium" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Border color and width" detail="Drawn chrome changes without moving its content." code="transition-border spring-soft">
+          <Column bind-class="'h-16 p-3 justify-center rounded-lg border transition-border spring-soft ' + (active ? 'border-2 border-accent' : 'border-0 border-rc-border')">
+            <Text text="Hello, motion" class="font-rc-body font-medium" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Shadow strength" detail="A portable small-shadow recipe; native shapes may differ." code="transition-shadow spring-soft">
+          <Column bind-class="'h-16 p-3 justify-center rounded-lg border transition-shadow spring-soft ' + (active ? 'shadow-sm' : 'shadow-none')">
+            <Text text="Hello, motion" class="font-rc-body font-medium" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Explicit snap" detail="The final selector wins; transition-none cancels ordinary transitions." code="transition transition-none spring-soft">
+          <Column bind-class="'h-16 p-3 justify-center rounded-lg border transition transition-none spring-soft ' + (active ? 'bg-accent opacity-100' : 'bg-rc-muted opacity-50')">
+            <Text text="Hello, motion" class="font-rc-body font-medium" />
+          </Column>
+        </DemoSection>
+      </Column>
+    </Scroll>
+  </Column>
+</RcTheme>

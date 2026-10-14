@@ -17,3 +17,7 @@ Register the listed actions/routes before creating a session; preflight checks d
 Mount List examples in a finite viewport (`RemoteViewController`/`RemoteView` with viewport sizing on Apple; `RemoteView`/`RemoteSurface` with viewport sizing on Android). Content-sized examples use the host’s existing scrolling arrangement or their explicit Scroll root. Keep the session for the destination lifetime and close it on permanent removal.
 
 The settings template and its service registration are extracted from the [technical design](../native-ui-technical-design.md#4-complete-settings-template). The map adapter is extracted from its [native component example](../native-ui-technical-design.md#13-custom-native-component-example), with a complete document wrapper added here. The design remains the API reference.
+
+## Animation studio
+
+The iOS Examples app includes [seven offline motion demos](motion/README.md), covering the transition API, library defaults and custom XML/UIKit components.

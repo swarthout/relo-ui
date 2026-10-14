@@ -1,0 +1,62 @@
+<RcTheme class="fill">
+  <Column state="{open:false, roomy:false, wide:false, reversed:false, draft:'', rows:[{id:'a',name:'Sketch',color:'accent'},{id:'b',name:'Build',color:'warning'},{id:'c',name:'Ship',color:'success'}]}" class="fill p-4 gap-3">
+    <Text text="Motion in the flow" class="font-title font-semibold" />
+    <Text text="Size and spacing opt into real layout. Keyed movement uses cheaper position transforms." class="font-rc-small text-rc-muted-foreground" />
+    <Row class="gap-2 flex-wrap">
+      <RcButton label="Expand panel" on-press="set open to not open" variant="default" />
+      <RcButton label="Reverse order" on-press="set reversed to not reversed; if reversed then set rows to [{id:'c',name:'Ship',color:'success'},{id:'b',name:'Build',color:'warning'},{id:'a',name:'Sketch',color:'accent'}] else set rows to [{id:'a',name:'Sketch',color:'accent'},{id:'b',name:'Build',color:'warning'},{id:'c',name:'Ship',color:'success'}] end" variant="outline" />
+    </Row>
+    <Scroll indicators="false" class="flex-1">
+      <Column class="gap-4 pb-4">
+        <DemoSection title="Measured expansion" detail="The panel retains its state. Following content moves on every height frame." code="show · transition-size spring-fast · overflow-hidden">
+          <Column class="gap-0">
+            <Column show="open" class="p-3 gap-3 bg-rc-muted rounded-lg transition-size spring-fast overflow-hidden">
+              <Text text="Natural content height" class="font-rc-body font-medium" />
+              <Text text="An intrinsic panel can reverse halfway through expansion. No duration guess is needed." class="font-rc-small" />
+              <RcInput label="Retained draft" model="draft" placeholder="This draft survives collapse" />
+            </Column>
+            <Text text="Following content moves continuously" class="pt-3 font-rc-small text-accent" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Padding and gaps" detail="Changing spacing rearranges the real layout. Keep this opt-in for meaningful changes." code="transition-spacing · p/px/py-N · gap/gap-x/gap-y-N">
+          <RcButton label="Change spacing" on-press="set roomy to not roomy" variant="outline" />
+          <Column bind-class="'bg-rc-muted rounded-lg transition-spacing spring-soft ' + (roomy ? 'px-6 py-4 gap-x-4 gap-y-6' : 'px-2 py-2 gap-x-1 gap-y-2')">
+            <Text text="Padding" class="p-2 bg-rc-card rounded-md font-rc-small" />
+            <Text text="Gap" class="p-2 bg-rc-card rounded-md font-rc-small" />
+            <Text text="Content" class="p-2 bg-rc-card rounded-md font-rc-small" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Explicit width and height" detail="The container springs between sizes while stable text layouts crossfade. Tap again during the animation to reverse it." code="transition-size · w-N · h-N · stable text crossfade">
+          <RcButton label="Resize tile" on-press="set wide to not wide" variant="outline" />
+          <Column bind-class="'bg-accent text-on-accent rounded-xl transition-size spring-soft p-2 justify-center ' + (wide ? 'w-56 h-12' : 'w-32 h-20')">
+            <Text text="Text layout stays stable" class="font-rc-small text-center" />
+          </Column>
+        </DemoSection>
+        <DemoSection title="Stable keyed rows" detail="Reordering keeps each native row and its motion. Tap Reverse order repeatedly." code="For key=… · layout-position spring-soft">
+          <For each="item" in="rows" key="item.id">
+            <Row class="p-3 gap-3 items-center bg-rc-muted rounded-lg layout-position spring-soft">
+              <View bind-class="'w-3 h-3 rounded-full bg-' + item.color" />
+              <Text bind-text="item.name" class="font-rc-small" />
+            </Row>
+          </For>
+        </DemoSection>
+        <DemoSection title="An explicit layout opt-out" detail="These keyed rows use the same order but snap, even though layout-position appears first." code="layout-position layout-none">
+          <For each="item" in="rows" key="item.id">
+            <Row class="p-2 bg-rc-muted rounded-lg layout-position layout-none">
+              <Text bind-text="'Instant: ' + item.name" class="font-rc-small" />
+            </Row>
+          </For>
+        </DemoSection>
+        <DemoSection title="A virtualized list" detail="Only mounted rows participate. The same keys and spring settings drive native list cells." code="List · Item key=… · layout-position">
+          <List bind-items="rows" class="h-36">
+            <Item name="item" key="item.id">
+              <Row class="h-12 p-2 bg-rc-muted layout-position spring-fast">
+                <Text bind-text="'Virtual: ' + item.name" class="font-rc-small" />
+              </Row>
+            </Item>
+          </List>
+        </DemoSection>
+      </Column>
+    </Scroll>
+  </Column>
+</RcTheme>

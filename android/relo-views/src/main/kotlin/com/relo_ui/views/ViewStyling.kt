@@ -46,7 +46,7 @@ internal class StyledSwitch(context: android.content.Context) : Switch(context),
     }
 }
 
-internal fun applyStyle(view: View, node: RenderNode, theme: RemoteTheme) {
+internal fun applyStyle(view: View, node: RenderNode, theme: RemoteTheme, onStyled: (() -> Unit)? = null) {
     if (view is StatefulStyle) {
         var refreshing = false
         view.refreshStyle = {
@@ -54,13 +54,14 @@ internal fun applyStyle(view: View, node: RenderNode, theme: RemoteTheme) {
                 refreshing = true
                 try {
                     renderStyle(view, node, theme)
+                    onStyled?.invoke()
                 } finally {
                     refreshing = false
                 }
             }
         }
         view.refreshStyle?.invoke()
-    } else renderStyle(view, node, theme)
+    } else { renderStyle(view, node, theme); onStyled?.invoke() }
 }
 
 private val spacing = Regex("p[xytsbelr]?-(?:0|[1-9][0-9]{0,2})(?:\\.5)?")
@@ -87,9 +88,12 @@ private val radii =
         "full" to 999f,
     )
 
+internal data class MotionAppearance(val shape:GradientDrawable?,val background:Int,val border:Int,val foreground:Int,val radius:Float,val borderWidth:Float,val elevation:Float)
 private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
     fun color(name: String) = theme.color(view.context, name)
-    val tokens = node.classes.split(Regex("\\s+")).filter { it.isNotBlank() }
+    val bits=(if(view.isSelected)1 else 0) or (if(node.props["expanded"]==JsonPrimitive(true))2 else 0) or (if(view.isPressed)4 else 0) or (if(view.hasFocus())8 else 0) or (if((node.props["validationMessage"] as? JsonPrimitive)?.content?.isNotEmpty()==true)16 else 0) or (if(!view.isEnabled)32 else 0)
+    val reduced=node.theme.motion!=com.relo_ui.core.MotionPolicy.System||android.provider.Settings.Global.getFloat(view.context.contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)<=0
+    val tokens = com.relo_ui.core.MotionPlan.compile(node.classes,bits,reduced).style.split(Regex("\\s+")).filter { it.isNotBlank() }
     val active = tokens.filter { ':' !in it }.toMutableList()
     // Lowest to highest priority. A state only overrides properties it declares.
     val invalid =
@@ -229,6 +233,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
         view.switchPadding = view.dp(12f)
     }
     // InputBox owns its label; only the editor receives the input chrome.
+    var motionShape:GradientDrawable?=null
     if (node.type !in setOf("TextField", "TextArea") || input || view is TextView) {
         val shape =
             GradientDrawable().apply {
@@ -236,6 +241,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
                 cornerRadius = view.dp(radius).toFloat()
                 if (borderWidth > 0) setStroke(view.dp(borderWidth), border)
             }
+        motionShape=shape
         view.backgroundTintList = null
         view.background =
             if (button || node.type == "Pressable")
@@ -258,4 +264,5 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
     if (view is PathIconView) { view.color=foreground;view.invalidate() }
     if (view is android.view.ViewGroup) view.clipChildren = "overflow-hidden" in active
     view.tag = node.id
+    view.setTag(R.id.relo_motion_appearance,MotionAppearance(motionShape,background,border,foreground,radius,borderWidth,elevation))
 }

@@ -1,0 +1,26 @@
+<RcTheme class="fill">
+  <Column state="{active:false, relaxed:false}" class="fill p-4 gap-3">
+    <Text text="Keep the momentum" class="font-title font-semibold" />
+    <Text text="Tap again while the dots are moving. Every spring keeps its current position and velocity." class="font-rc-small text-rc-muted-foreground" />
+    <Row class="gap-2 flex-wrap">
+      <RcButton label="Retarget springs" on-press="set active to not active" variant="default" />
+      <RcButton label="Change tuning" on-press="set relaxed to not relaxed" variant="outline" />
+      <RcButton label="Same target" on-press="set active to active" variant="outline" />
+    </Row>
+    <Scroll indicators="false" class="flex-1">
+      <Column class="gap-4 pb-4">
+        <DemoSection title="One target, different feel" detail="Critical damping is the default. Bouncy and over-damped settings are deliberate choices." code="transition-transform · spring presets">
+          <MotionLane title="Default / critical" settings="spring" bind-active="active" />
+          <MotionLane title="Quick feedback" settings="spring-fast" bind-active="active" />
+          <MotionLane title="Gentle settling" settings="spring-soft" bind-active="active" />
+          <MotionLane title="Expressive" settings="spring-bouncy" bind-active="active" />
+        </DemoSection>
+        <DemoSection title="Tune a moving spring" detail="Change tuning mid-flight. Response is an undamped period; mass does not imply a fixed duration." code="spring-response-N · spring-damping-ratio-N · spring-mass-N">
+          <MotionLane title="Response + ratio + mass" bind-settings="relaxed ? 'spring-response-600 spring-damping-ratio-1.5 spring-mass-2' : 'spring-response-280 spring-damping-ratio-1 spring-mass-1'" bind-active="active" />
+          <MotionLane title="Physical coefficients" settings="spring-stiffness-260 spring-damping-20 spring-mass-1.2" bind-active="active" />
+          <MotionLane title="Delayed start" settings="spring-soft delay-400" bind-active="active" />
+        </DemoSection>
+      </Column>
+    </Scroll>
+  </Column>
+</RcTheme>
