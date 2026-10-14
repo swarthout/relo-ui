@@ -22,7 +22,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         else if let index = CommandLine.arguments.firstIndex(of: "--screen"), CommandLine.arguments.indices.contains(index + 1) {
             let screen = CommandLine.arguments[index + 1]
             let titles = ["airbnb-explore": "Explore", "airbnb-stay": "Stay", "airbnb-activity": "New York · Landmarks", "airbnb-saved": "Wishlists", "steam-home": "Store", "steam-game": "Game"]
-            if screen == "ai-chat" {
+            if screen == "animations" { root = MotionDemoGalleryViewController() }
+            else if screen.hasPrefix("animation-"), let page = MotionDemoPage.all.first(where: { "animation-" + $0.id == screen }) { root = MotionDemoViewController(page: page) }
+            else if screen == "ai-chat" {
                 func argument(_ name: String) -> String? {
                     guard let i = CommandLine.arguments.firstIndex(of: name), CommandLine.arguments.indices.contains(i + 1) else { return nil }
                     return CommandLine.arguments[i + 1]

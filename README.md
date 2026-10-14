@@ -19,3 +19,9 @@ concept and toolchain commands are in [rust/README.md](rust/README.md).
 components, a neutral theme, and secure Lucide geometry. Its approved
 [design](relo-ui-components-design.md) and [coverage ledger](components/COVERAGE.md)
 track the iOS-first implementation and Android parity work.
+
+The [animation and transition API](relo-ui-motion-design.md) covers
+shared motion utilities, Wave-inspired critically damped springs, presence,
+layout, and component defaults. Its canonical Rust implementation is integrated with both native renderers.
+
+Motion compilation and sampling use shared Rust through C/JNI, with one native frame clock per attachment. Source builds require the pinned Rust toolchain; use `scripts/ios` and `scripts/android` to generate and link the native libraries. See [Rust setup and motion packaging](rust/README.md#motion-integration).

@@ -17,7 +17,14 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 }
-tasks.test { testLogging { events("passed", "skipped", "failed") } }
+val motionHost by tasks.registering(Exec::class) {
+    commandLine("../scripts/motion", "host")
+    workingDir(rootProject.projectDir)
+}
+tasks.test {
+    dependsOn(motionHost)
+    testLogging { events("passed", "skipped", "failed") }
+}
 
 java { withSourcesJar() }
 

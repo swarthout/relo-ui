@@ -20,7 +20,39 @@ def icon(name, classes='w-4 h-4'):
 def write_xml(path,e):
     E.indent(e,space='  '); path.parent.mkdir(parents=True,exist_ok=True);path.write_text(E.tostring(e,encoding='unicode')+'\n')
 def component(item,name,props,root,sample=None):
-    entry=items.setdefault(item,{'files':[],'dependencies':['theme'],'minimumCore':'0.2.0','minimumNative':'0.1.0','exports':[]})
+    # Native motion uses shared Rust defaults; these utilities are authored defaults
+    # and invocation classes remain free to override them.
+    for element in root.iter():
+        tag=element.tag
+        if tag in ['Pressable','Checkable','TextField','TextArea']:
+            if 'bind-class' in element.attrib:
+                element.set('bind-class', "'transition spring-fast ' + ("+element.get('bind-class')+")")
+            else: element.set('class', 'transition spring-fast '+element.get('class',''))
+        if tag in ('Range','Scrollbar'):
+            if 'bind-class' in element.attrib: element.set('bind-class', "'transition-value spring-fast ' + ("+element.get('bind-class')+")")
+            else: element.set('class',element.get('class','')+' transition-value spring-fast')
+        if tag=='Meter': element.set('class',element.get('class','')+' transition-value spring-soft')
+        if tag=='Popup':
+            endpoint='enter:opacity-0 exit:opacity-0 enter:scale-95 exit:scale-95 spring-fast'
+            if element.get('mode')=='edge':
+                side=element.get('side')
+                if side: endpoint="enter:opacity-0 exit:opacity-0 enter:translate-y-full exit:translate-y-full spring"
+                else:
+                    element.set('bind-class',"{left:'enter:-translate-x-full exit:-translate-x-full',right:'enter:translate-x-full exit:translate-x-full',top:'enter:-translate-y-full exit:-translate-y-full',bottom:'enter:translate-y-full exit:translate-y-full'}[props.side] + ' spring'")
+                    endpoint=''
+            if endpoint: element.set('class',element.get('class','')+' '+endpoint)
+        if tag=='Column' and element.get('show') in ['props.expanded','props.value']:
+            element.set('class',element.get('class','')+' transition-size spring-fast overflow-hidden')
+        if tag=='Column' and element.get('show')=='props.active':
+            element.set('class',element.get('class','')+' enter:opacity-0 exit:opacity-0 spring-fast')
+        if name in ['RcAccordionItem','RcCollapsible','RcCollapsibleTrigger'] and tag=='RcIconChevronDown':
+            prop='props.expanded' if name=='RcAccordionItem' else 'props.value'
+            element.attrib.pop('class',None)
+            element.set('bind-class',"'w-4 h-4 transition-transform spring-fast ' + ("+prop+" ? 'rotate-180' : 'rotate-0')")
+        if tag=='View' and 'selected:opacity-100' in element.get('class',''):
+            element.set('class',element.get('class')+' transition-opacity spring-fast')
+
+    entry=items.setdefault(item,{'files':[],'dependencies':['theme'],'minimumCore':'0.3.0','minimumNative':'0.2.0','exports':[]})
     path=f'xml/{item}/{name}.xml';
     if path not in entry['files']:entry['files'].append(path)
     if name not in entry['exports']:entry['exports'].append(name)
@@ -72,7 +104,7 @@ recipe('rc-input',{'background':'rc-background','foreground':'rc-foreground','bo
 recipe('rc-choice',{'background':'rc-background','foreground':'rc-foreground','borderColor':'rc-input','borderWidth':1,'radius':'rc-sm'},selected={'background':'rc-primary','foreground':'rc-primary-foreground'},focused={'borderColor':'rc-ring','borderWidth':2},disabled={'opacity':0.5})
 recipe('rc-item',{'foreground':'rc-foreground','radius':'rc-sm','font':'rc-small'},selected={'background':'rc-accent','foreground':'rc-accent-foreground'},focused={'background':'rc-accent'},disabled={'opacity':0.5})
 (ROOT/'themes/neutral.json').write_text(json.dumps(theme,indent=2)+'\n')
-component('theme','RcTheme','',node('Theme',{'bind-tokens':json.dumps(theme,separators=(',',':'))},node('Column',{'class':'bg-rc-background text-rc-foreground gap-4'},slot())))
+component('theme','RcTheme',"motion='system'",node('Theme',{'bind-motion':'props.motion','bind-tokens':json.dumps(theme,separators=(',',':'))},node('Column',{'class':'bg-rc-background text-rc-foreground gap-4'},slot())))
 items['theme']['dependencies']=[];items['theme']['files']+=['themes/neutral.json','licenses/SHADCN.txt']
 
 button('button')
@@ -97,8 +129,8 @@ component('field','RcFieldSeparator','',node('Divider',{'class':'bg-rc-border'})
 component('input-otp','RcInputOTP',"value='', label='Verification code', length=6, pattern='numeric', enabled=true, gap=8, radius=6, validationMessage=null, cells=null",node('RcNativeOTP',{'bind-'+k:'props.'+k for k in ['value','label','length','pattern','enabled','gap','radius','validationMessage']}|{'on-change':'emit change with event','on-complete':'emit complete with event','class':'text-rc-foreground'},node('Row',{'class':'gap-2 items-center'},slot(None,node('For',{'each':'cell','in':'props.cells ?? '+str([list(range(i)) for i in range(13)])+'[props.length]','key':'cell'},node('View',{'part':'otp-slot','class':'w-8 h-8 border border-rc-input rounded-rc-md bg-rc-background'}))))))
 for item,name,role in [('checkbox','RcCheckbox','checkbox'),('switch','RcSwitch','switch'),('toggle','RcToggle','toggle')]:
     if item=='switch':
-        content=node('Overlay',{},node('Row',{'if':'not props.value','class':'bg-rc-input rounded-full w-8 h-5 p-0.5 justify-start'},node('View',{'class':'w-4 h-4 rounded-full bg-rc-background'})),node('Row',{'if':'props.value','class':'bg-rc-primary rounded-full w-8 h-5 p-0.5 justify-end'},node('View',{'class':'w-4 h-4 rounded-full bg-rc-background'})))
-    elif item=='checkbox':content=node('Overlay',{'class':'w-4 h-4 rounded-rc-sm border border-rc-input'},node('View',{'if':'props.value == true','class':'w-4 h-4 bg-rc-primary rounded-rc-sm'}),node('RcIconCheck',{'show':'props.value == true','class':'w-4 h-4 text-rc-primary-foreground'}),node('RcIconMinus',{'show':'props.value == null','class':'w-4 h-4'}))
+        content=node('Row',{'bind-class':"'rounded-full w-8 h-5 p-0.5 transition-colors spring-fast ' + (props.value ? 'bg-rc-primary' : 'bg-rc-input')"},node('View',{'bind-class':"'w-4 h-4 rounded-full bg-rc-background transition-transform spring-fast ' + (props.value ? 'translate-inline-3' : 'translate-inline-0')"}))
+    elif item=='checkbox':content=node('Overlay',{'class':'w-4 h-4 rounded-rc-sm border border-rc-input'},node('View',{'bind-class':"'w-4 h-4 bg-rc-primary rounded-rc-sm transition-opacity spring-fast ' + (props.value != false ? 'opacity-100' : 'opacity-0')"}),node('RcIconCheck',{'show':'props.value == true','class':'w-4 h-4 text-rc-primary-foreground enter:opacity-0 exit:opacity-0 enter:scale-75 exit:scale-75 spring-fast'}),node('RcIconMinus',{'show':'props.value == null','class':'w-4 h-4 text-rc-primary-foreground enter:opacity-0 exit:opacity-0 enter:scale-75 exit:scale-75 spring-fast'}))
     else:content=node('Row',{'class':'items-center justify-center px-3 gap-2'},slot(None,text(bind='props.label')))
     component(item,name,"value=false, label='', enabled=true, validationMessage=null",node('Checkable',{'bind-value':'props.value','bind-label':'props.label','bind-enabled':'props.enabled','bind-validationMessage':'props.validationMessage','role':role,'class':'rc-item' if item=='toggle' else 'disabled:opacity-50','on-change':'emit change with event'},content))
 for item,name in [('radio-group','RcRadioGroup'),('toggle-group','RcToggleGroup'),('tabs','RcTabs')]:
@@ -120,7 +152,7 @@ labelpart('alert','RcAlertTitle','font-rc-small font-medium');labelpart('alert',
 for item,name,mode,side,dismissible in [('dialog','RcDialog','modal','bottom',True),('alert-dialog','RcAlertDialog','modal','bottom',False),('popover','RcPopover','anchored','bottom',True),('sheet','RcSheet','edge','right',True),('drawer','RcDrawer','edge','bottom',True)]:popup(item,name,mode,side,dismissible)
 button('alert-dialog','RcAlertDialogAction');button('alert-dialog','RcAlertDialogCancel')
 for item,name in [('collapsible','RcCollapsible')]:
-    component(item,name,"value=false, label=''",node('Column',{'class':'gap-2'},node('Pressable',{'bind-label':'props.label','bind-expanded':'props.value','class':'rc-item py-2.5','on-press':'emit change with {value: not props.value}'},node('Row',{'class':'justify-between items-center gap-2'},slot('trigger',text(bind='props.label',classes='font-rc-small font-medium')),icon('chevron-down'))),node('Column',{'show':'props.value','class':'gap-2 pb-2.5'},slot())))
+    component(item,name,"value=false, label=''",node('Column',{'class':'gap-0'},node('Pressable',{'bind-label':'props.label','bind-expanded':'props.value','class':'rc-item py-2.5','on-press':'emit change with {value: not props.value}'},node('Row',{'class':'justify-between items-center gap-2'},slot('trigger',text(bind='props.label',classes='font-rc-small font-medium')),icon('chevron-down'))),node('Column',{'show':'props.value','class':'gap-2 pt-2 pb-2.5'},slot())))
     component(item,name+'Content',"expanded=false",node('Column',{'show':'props.expanded','class':'gap-2 pb-2.5'},slot()))
     component(item,name+'Trigger',"value=false, label='', enabled=true",node('Pressable',{'bind-label':'props.label','bind-expanded':'props.value','bind-enabled':'props.enabled','class':'rc-item py-2.5','on-press':'emit change with {value: not props.value}'},node('Row',{'class':'justify-between gap-2'},slot(None,text(bind='props.label')),icon('chevron-down'))))
 component('accordion','RcAccordion',"value=null, mode='single', required=false, items=[]",node('Column',{'class':'gap-0'},slot(None,node('For',{'each':'item','in':'props.items','key':'item.id'},node('RcAccordionItem',{'bind-value':'item.id','bind-expanded':"(props.mode == 'single' and props.value == item.id) or (props.mode == 'multiple' and item.id in props.value)",'bind-label':'item.label','bind-enabled':'item.enabled ?? true','on-change':'call uiSelection.change with {value:props.value,item:item.id,mode:props.mode,required:props.required} into next; emit change with {value:next}'},text(bind='item.content',classes='font-rc-small'))))))
@@ -257,7 +289,7 @@ for item,info in list(items.items()):
     info['files']=sorted(set(info['files']));info['dependencies']=sorted(set(info['dependencies']))
 builtins=['View','Row','Column','Overlay','Pressable','Scroll','List','Text','Button','TextField','TextArea','Toggle','Progress','Divider','Image','Icon','Theme','Direction','Grid','Popup','Checkable','SelectionGroup','Range','Meter','Gesture','Split','Scrollbar','RichText']
 files=sorted({f for i in items.values() for f in i['files']})
-index={'schema':1,'version':'0.1.0','reference':{'shadcnCommit':'0132174664c07d41262fb51012d0cc782e458e6c','preset':'base-nova','baseColor':'neutral','lucideCommit':lucide['sourceCommit']},'builtins':builtins,'nativeComponents':['RcNativeOTP','RcNativeTimer'],'items':dict(sorted(items.items())),'hashes':{f:hashlib.sha256((ROOT/f).read_bytes()).hexdigest() for f in files},'lucideHash':hashlib.sha256((ROOT/'registry/lucide.json').read_bytes()).hexdigest()}
+index={'schema':1,'version':'0.2.0','reference':{'shadcnCommit':'0132174664c07d41262fb51012d0cc782e458e6c','preset':'base-nova','baseColor':'neutral','lucideCommit':lucide['sourceCommit']},'builtins':builtins,'nativeComponents':['RcNativeOTP','RcNativeTimer'],'items':dict(sorted(items.items())),'hashes':{f:hashlib.sha256((ROOT/f).read_bytes()).hexdigest() for f in files},'lucideHash':hashlib.sha256((ROOT/'registry/lucide.json').read_bytes()).hexdigest()}
 (ROOT/'registry/index.json').write_text(json.dumps(index,indent=2)+'\n')
 # A test invocation per export, including required prop fixtures.
 import datetime

@@ -10,6 +10,7 @@ case "$command" in
     rustup target list --installed; cargo ndk --version
     ;;
   build) cargo build --locked --workspace "$@" ;;
+  motion-bench) cargo run --locked --release -p relo-motion --bin motion-bench "$@" ;;
   test)
     cargo fmt --all --check
     cargo clippy --locked --workspace --all-targets --all-features -- -D warnings

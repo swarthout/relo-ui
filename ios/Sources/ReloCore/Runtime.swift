@@ -54,6 +54,8 @@ public struct RenderNode: @unchecked Sendable {
 }
 
 @MainActor open class ReloRuntime {
+    /// Default captured by new sessions; update an existing session directly.
+    public var motionPolicy: MotionPolicy = .system
     public typealias Action = @MainActor @Sendable (JSONValue) async throws -> JSONValue
     var actions: [String: Action] = [:], components: [String: NativeRegistration] = [:], bindings: [String: HostBinding] = [:]
     var setupErrors: [String] = []
@@ -125,7 +127,7 @@ let builtinContracts: [String: BuiltinContract] = [
     "Divider": .init(props: commonProps.merging(["orientation":"string", "decorative":"boolean"], uniquingKeysWith: { _, b in b }), required: [], events: [], commands: []),
     "Image": .init(props: commonProps.merging(["source":"string","fit":"string", "placeholder":"string"], uniquingKeysWith: {_,b in b}), required: ["source"], events: ["load"], commands: []),
     "Icon": .init(props: commonProps.merging(["label":"nullableString", "name":"string", "paths":"list", "viewBox":"list", "strokeWidth":"number", "fill":"string", "stroke":"string", "lineCap":"string", "lineJoin":"string", "fillRule":"string"], uniquingKeysWith: {_,b in b}), required: [], events: [], commands: []),
-    "Theme": .init(props: ["tokens":"record"], required: ["tokens"], events: [], commands: []),
+    "Theme": .init(props: ["tokens":"record", "motion":"string"], required: ["tokens"], events: [], commands: []),
     "Direction": .init(props: ["value":"string"], required: ["value"], events: [], commands: []),
     "Grid": .init(props: commonProps.merging(["columns":"integer", "gap":"number"], uniquingKeysWith: {_,b in b}), required: [], events: [], commands: []),
     "Popup": .init(props: commonProps.merging(["value":"boolean", "mode":"string", "side":"string", "anchor":"string", "description":"string", "dismissible":"boolean", "detents":"list", "detent":"nonnegativeInteger"], uniquingKeysWith: {_,b in b}), required: ["value"], events: ["change", "detentChange"], commands: []),

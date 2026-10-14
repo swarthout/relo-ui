@@ -1,5 +1,5 @@
 <Component name="RcToaster" props="value=[], paused=false, label='Notifications'">
-  <Popup state="{pendingIds:[],revision:0}" mode="notification" side="bottom" bind-value="props.value != []" bind-label="props.label" bind-dismissible="false">
+  <Popup state="{pendingIds:[],revision:0}" mode="notification" side="bottom" bind-value="props.value != []" bind-label="props.label" bind-dismissible="false" class=" enter:opacity-0 exit:opacity-0 enter:scale-95 exit:scale-95 spring-fast">
     <Column class="gap-2">
       <For each="toast" in="props.value" key="toast.id">
         <Column show="toast.active" class="rc-surface p-4 gap-2">

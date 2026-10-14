@@ -12,6 +12,7 @@ android/**/build/
 android/local.properties
 artifacts/
 rust/target/
+ios/.rust/
 __pycache__/
 *.pyc
 .venv/

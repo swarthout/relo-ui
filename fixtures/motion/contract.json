@@ -1,0 +1,16 @@
+[
+  {"classes":"transition", "mask":31,"engine":0,"response":280,"ratio":1,"transform":[0,0,1,1,0]},
+  {"classes":"transition-transform spring-fast translate-inline-3", "mask":4,"engine":0,"response":200,"ratio":1,"transform":[12,0,1,1,0]},
+  {"classes":"spring-soft spring-mass-10 transition-size", "mask":64,"engine":0,"response":400,"ratio":1,"transform":[0,0,1,1,0]},
+  {"classes":"spring-bouncy transition-opacity opacity-50", "mask":2,"engine":0,"response":320,"ratio":0.75,"transform":[0,0,1,1,0]},
+  {"classes":"transition-colors tween duration-150 ease-in-out", "mask":1,"engine":1,"transform":[0,0,1,1,0]},
+  {"classes":"transition-transform transition-none", "mask":0,"engine":0,"response":280,"ratio":1,"transform":[0,0,1,1,0]},
+  {"classes":"duration-150", "error":true},
+  {"classes":"transition-all", "error":true},
+  {"classes":"spring-response-99", "error":true},
+  {"classes":"spring-damping-ratio-NaN", "error":true},
+  {"classes":"tween spring-stiffness-100", "error":true},
+  {"classes":"enter:gap-2", "error":true},
+  {"classes":"enter:font-title", "error":true},
+  {"classes":"motion-safe:motion-reduce:transition", "error":true}
+]

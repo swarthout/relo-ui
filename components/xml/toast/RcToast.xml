@@ -1,5 +1,5 @@
 <Component name="RcToast" props="value=false, title='', description='', duration=5000, paused=false">
-  <Popup bind-value="props.value" mode="notification" side="bottom" bind-label="props.title" on-change="emit change with event">
+  <Popup bind-value="props.value" mode="notification" side="bottom" bind-label="props.title" on-change="emit change with event" class=" enter:opacity-0 exit:opacity-0 enter:scale-95 exit:scale-95 spring-fast">
     <Column class="rc-surface p-4 gap-2">
       <Text bind-text="props.title" live="polite" class="font-rc-small font-semibold" />
       <Text bind-text="props.description" class="font-rc-small text-rc-muted-foreground" />

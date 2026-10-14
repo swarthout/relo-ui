@@ -93,7 +93,7 @@ struct Lexer {
             } else {
                 let two = index + 1 < scalars.count ? String(String.UnicodeScalarView(scalars[index...index+1])) : ""
                 let symbol = ["??","==","!=","<=",">="].contains(two) ? two : String(c)
-                guard ["??","==","!=","<=",">=","<",">","+","-","*","/","(",")","[","]","{","}",".",",",":",";","="].contains(symbol) else { try fail("Unknown token at \(index)") }
+                guard ["?","??","==","!=","<=",">=","<",">","+","-","*","/","(",")","[","]","{","}",".",",",":",";","="].contains(symbol) else { try fail("Unknown token at \(index)") }
                 result.append(Token(kind: .symbol(symbol), offset: start)); index += symbol.unicodeScalars.count
             }
             guard result.count <= 100_000 else { try fail("Too many tokens", "limitExceeded") }
@@ -107,6 +107,7 @@ struct ExpressionDependency: Hashable, Sendable { let name: String, field: Strin
 indirect enum Expression: Sendable {
     case value(JSONValue), name(String), access(Expression, Expression), array([Expression]), object([(String, Expression)])
     case unary(String, Expression), binary(String, Expression, Expression)
+    case conditional(Expression, Expression, Expression)
 
     /// Conservative top-level dependencies. Dynamic indices retain their base dependency.
     var dependencies: Set<ExpressionDependency> {
@@ -117,6 +118,7 @@ indirect enum Expression: Sendable {
             return [.init(name: name, field: field)]
         case .access(let base, let key), .binary(_, let base, let key): return base.dependencies.union(key.dependencies)
         case .unary(_, let value): return value.dependencies
+        case .conditional(let condition, let yes, let no): return condition.dependencies.union(yes.dependencies).union(no.dependencies)
         case .array(let values): return values.reduce(into: []) { $0.formUnion($1.dependencies) }
         case .object(let values): return values.reduce(into: []) { $0.formUnion($1.1.dependencies) }
         }
@@ -127,6 +129,9 @@ indirect enum Expression: Sendable {
         switch self {
         case .value(let value): return value
         case .name(let name): return try read(name)
+        case .conditional(let condition, let yes, let no):
+            guard let value = try condition.evaluate(read: read, budget: &budget).bool else { try fail("Expected boolean condition", "expressionError") }
+            return try (value ? yes : no).evaluate(read: read, budget: &budget)
         case .array(let entries): return .array(try entries.map { try $0.evaluate(read: read, budget: &budget) })
         case .object(let entries):
             var value = JSONRecord()
@@ -187,10 +192,18 @@ indirect enum Expression: Sendable {
 
 struct ExpressionParser {
     let tokens: [Token]; var index = 0
+    private var depth = 0
     init(_ source: String) throws { tokens = try Lexer.tokens(source) }
     init(tokens: [Token], index: Int = 0) { self.tokens = tokens; self.index = index }
 
-    mutating func parse() throws -> Expression { try coalesce() }
+    mutating func parse() throws -> Expression {
+        depth += 1; defer { depth -= 1 }
+        guard depth <= 64 else { try fail("Expression nesting limit", "limitExceeded") }
+        let condition = try coalesce()
+        guard takeSymbol("?") else { return condition }
+        let yes = try parse(); try expectSymbol(":")
+        return .conditional(condition, yes, try parse())
+    }
     mutating func finish() throws { guard case .eof = tokens[index].kind else { try fail("Unexpected expression token") } }
 
     private mutating func coalesce() throws -> Expression { try binary(next: { try $0.logicalOr() }, operators: ["??"]) }
