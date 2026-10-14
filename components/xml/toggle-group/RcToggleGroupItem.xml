@@ -1,5 +1,5 @@
 <Component name="RcToggleGroupItem" props="value, selected=false, label='', enabled=true">
-  <Pressable bind-itemValue="props.value" bind-selected="props.selected" bind-label="props.label" bind-enabled="props.enabled" role="button" class="rc-item px-3 py-2" on-press="emit press with event">
+  <Pressable bind-itemValue="props.value" bind-selected="props.selected" bind-label="props.label" bind-enabled="props.enabled" role="button" class="transition spring-fast rc-item px-3 py-2" on-press="emit press with event">
     <Row class="gap-2 items-center">
       <Slot>
         <Text bind-text="props.label" />

@@ -1,0 +1,8 @@
+<Component name="DemoSection" props="title, detail='', code=''">
+  <Column class="p-4 gap-3 bg-rc-card border border-rc-border rounded-rc-xl">
+    <Text bind-text="props.title" class="font-rc-body font-semibold" />
+    <Text if="props.detail != ''" bind-text="props.detail" class="font-rc-small text-rc-muted-foreground" />
+    <Slot />
+    <Text if="props.code != ''" bind-text="props.code" class="font-caption text-rc-muted-foreground" />
+  </Column>
+</Component>

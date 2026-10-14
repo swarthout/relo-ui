@@ -2,6 +2,7 @@ import Foundation
 
 /// A portable, scoped theme. Dictionaries contain values, never executable CSS.
 public struct DocumentTheme: Sendable, Equatable {
+    public var motion: MotionPolicy = .system
     public var colors: JSONRecord = [:]
     public var radii: JSONRecord = [:]
     public var fonts: JSONRecord = [:]

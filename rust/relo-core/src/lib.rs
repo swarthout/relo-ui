@@ -1,4 +1,5 @@
-//! Experimental envelope/XML-structure validation, not full Relo validation.
+//! Shared canonical motion contract and sampling, plus experimental
+//! envelope/XML-structure validation (not full document validation).
 mod json;
 
 use roxmltree::{Document, Node, ParsingOptions};
@@ -248,3 +249,4 @@ fn check_rendered_root(root: Node<'_, '_>) -> Result<(), Diagnostic> {
     }
     Ok(())
 }
+pub mod motion;

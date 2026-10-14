@@ -37,6 +37,11 @@ backend_start() {
 
 command="${1:-help}"; if (( $# )); then shift; fi
 case "$command" in
+  build|test|core-test|generate|chat-validator|components-test|examples|examples-test|examples-screenshots|launch|performance-test|chat-test|chat-live-test|chat-latency-test|smoke-build|smoke-test|smoke-launch)
+    "$repo_root/scripts/motion" apple
+    python3 "$repo_root/examples/motion/bundle.py" >/dev/null ;;
+esac
+case "$command" in
   doctor)
     echo "Developer directory: $DEVELOPER_DIR"; xcodebuild -version; swift --version; xcodegen --version
     [[ -x "$python" ]] && "$python" --version || echo "Missing $python"

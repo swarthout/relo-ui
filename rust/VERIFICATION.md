@@ -1,3 +1,5 @@
+> Historical structural-validator experiment. For the integrated motion runtime, see [motion verification](../fixtures/motion/VERIFICATION.md). Statements below about production integration describe the 8 October snapshot.
+
 # Local proof-of-concept verification
 
 Verified on 8 October 2026 on this arm64 Mac. This records an experiment, not

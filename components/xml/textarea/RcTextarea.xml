@@ -1,3 +1,3 @@
 <Component name="RcTextarea" props="value='', label='', placeholder='', enabled=true, validationMessage=null, autocorrect=true">
-  <TextArea bind-value="props.value" bind-label="props.label" bind-placeholder="props.placeholder" bind-autocorrect="props.autocorrect" presentation="editor" bind-enabled="props.enabled" bind-validationMessage="props.validationMessage" class="rc-input px-3 py-2" on-change="emit change with event" />
+  <TextArea bind-value="props.value" bind-label="props.label" bind-placeholder="props.placeholder" bind-autocorrect="props.autocorrect" presentation="editor" bind-enabled="props.enabled" bind-validationMessage="props.validationMessage" class="transition spring-fast rc-input px-3 py-2" on-change="emit change with event" />
 </Component>

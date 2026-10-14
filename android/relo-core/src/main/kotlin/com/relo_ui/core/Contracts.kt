@@ -66,6 +66,8 @@ class HostBinding(initial: JsonElement, val setter: ((JsonElement) -> Unit)? = n
 }
 
 open class ReloRuntime(val dispatcher: CoroutineDispatcher = Dispatchers.Unconfined) {
+    /** Default captured by new sessions. Existing sessions have their own live policy. */
+    var motionPolicy=MotionPolicy.System
     internal val actions = linkedMapOf<String, suspend (JsonElement) -> JsonElement>()
     internal val components = linkedMapOf<String, NativeRegistration>()
     internal val bindings = linkedMapOf<String, HostBinding>()
@@ -209,7 +211,7 @@ internal val builtins = mapOf(
         "Divider" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "orientation" to "string", "decorative" to "boolean")),
         "Image" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "source" to "string", "fit" to "string", "placeholder" to "string"), required = setOf("source"), events = setOf("load")),
         "Icon" to Builtin(mapOf("label" to "nullableString", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "name" to "string", "paths" to "list", "viewBox" to "list", "strokeWidth" to "number", "fill" to "string", "stroke" to "string", "lineCap" to "string", "lineJoin" to "string", "fillRule" to "string")),
-        "Theme" to Builtin(mapOf("tokens" to "record"), required = setOf("tokens")),
+        "Theme" to Builtin(mapOf("tokens" to "record","motion" to "string"), required = setOf("tokens")),
         "Direction" to Builtin(mapOf("value" to "string"), required = setOf("value")),
         "Grid" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "columns" to "integer", "gap" to "number")),
         "Popup" to Builtin(mapOf("label" to "string", "accessibilityHint" to "string", "enabled" to "boolean", "semantics" to "string", "value" to "boolean", "mode" to "string", "side" to "string", "anchor" to "string", "description" to "string", "dismissible" to "boolean", "detents" to "list", "detent" to "nonnegativeInteger"), required = setOf("value"), events = setOf("change","detentChange")),
@@ -324,7 +326,14 @@ internal fun validateClasses(value: String, tag: String) {
             "warning",
         )
     var controlStyle: String? = null
+    val motion = MotionPlan.compile(value,Int.MIN_VALUE)
     for (full in value.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+        if(full in motion.recognized) {
+            val token=full.substringAfterLast(':')
+            if(token in motion.enter+motion.exit&&!token.startsWith("scale-")&&!token.contains("translate-")&&!token.contains("rotate-")&&!token.startsWith("origin-")) validateClasses(token,tag)
+            else if(full.startsWith("motion-safe:")||full.startsWith("motion-reduce:"))validateClasses(full.substringAfter(':'),tag)
+            continue
+        }
         val split = full.split(':')
         if (split.size > 2) fail("Unknown style: $full")
         val c = split.last()

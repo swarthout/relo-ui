@@ -12,7 +12,8 @@ let package = Package(
         .executable(name: "relo-chat-validate", targets: ["ReloChatValidator"]),
     ],
     targets: [
-        .target(name: "ReloCore"),
+        .binaryTarget(name: "ReloMotion", path: ".rust/ReloMotion.xcframework"),
+        .target(name: "ReloCore", dependencies: ["ReloMotion"]),
         .target(name: "ReloUIKit", dependencies: ["ReloCore"]),
         .target(name: "ReloUI", dependencies: ["ReloCore", "ReloUIKit"]),
         .target(name: "ReloSwiftUI", dependencies: ["ReloCore", "ReloUIKit"]),

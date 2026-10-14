@@ -38,6 +38,7 @@ class RemoteView(context: Context) : FrameLayout(context) {
             session?.let { renderer?.render(it.graph) }
         }
 
+    private val motionObserver=object:android.database.ContentObserver(android.os.Handler(Looper.getMainLooper())){override fun onChange(selfChange:Boolean){session?.let {renderer?.refreshMotion()}}}
     private val observer = LifecycleEventObserver { _, event ->
         when (event) {
             Lifecycle.Event.ON_DESTROY -> detach()
@@ -89,6 +90,7 @@ class RemoteView(context: Context) : FrameLayout(context) {
         this.owner = owner
         this.sizing = sizing
         renderer = next
+        context.contentResolver.registerContentObserver(android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE),false,motionObserver)
         owner.lifecycle.addObserver(observer)
     }
 
@@ -96,6 +98,7 @@ class RemoteView(context: Context) : FrameLayout(context) {
         requireMain()
         owner?.lifecycle?.removeObserver(observer)
         session?.detach(this)
+        context.contentResolver.unregisterContentObserver(motionObserver)
         renderer?.release()
         renderer = null
         session = null
@@ -225,14 +228,33 @@ private class Renderer(
     private val theme: () -> RemoteTheme,
     private val images: ImageEnvironment,
     private val shared: MutableMap<String, Entry> = linkedMapOf(),
+    private val motionCoordinator:MotionCoordinator=MotionCoordinator(),
+    private val presenceOnMount:Boolean=true,
 ) {
     private val entries = linkedMapOf<String, Entry>()
+    private val ghosts=linkedMapOf<String,Pair<MotionPresentation,android.graphics.Bitmap>>()
+    private var lastMotionEpoch=session.motionEpoch
+    private var suppressPresence=session.hasPresented||!presenceOnMount
     private var retained = emptySet<String>()
     private var tableInfo = emptyMap<String, Triple<Int,Int,Boolean>>()
     private var tableRevision = 0L
     private var tableSizes = emptyMap<String,Pair<Int,Int>>()
 
+    fun refreshMotion(){entries.values.forEach {it.renderContext=null};clearGhosts();render(session.graph)}
     fun render(node: RenderNode) {
+        if(lastMotionEpoch!=session.motionEpoch){lastMotionEpoch=session.motionEpoch;suppressPresence=true;motionCoordinator.cancelTextTransitions();entries.values.forEach {it.motion?.release();it.motion=null;it.renderContext=null};clearGhosts()}
+        if(session.motionPolicy!=MotionPolicy.System){clearGhosts();motionCoordinator.cancelTextTransitions()}
+        val textCaptures=captureTextLayouts(node)
+        val logical=mutableSetOf<String>()
+        fun collect(n:RenderNode){logical+=n.id;n.children.forEach(::collect)}
+        collect(node)
+        if(entries[node.id]?.node?.revision!=node.revision){
+            var continuous=false
+            fun expanding(n:RenderNode){val old=entries[n.id];if(old!=null&&(old.motion?.plan?.mask?:0) and 192!=0&&(old.node?.shown!=n.shown||old.node?.classes!=n.classes))continuous=true;n.children.forEach(::expanding)}
+            expanding(node);if(!continuous)entries.values.forEach {it.motion?.prepareLayout()}
+        }
+        val removed=entries.keys.filter {it !in logical}.toSet()
+        for(id in removed)if(removed.none {id.startsWith(it+"/")})makeExit(id)
         val cells=linkedMapOf<String,Triple<Int,Int,Boolean>>();val sizes=linkedMapOf<String,Pair<Int,Int>>()
         fun elements(n:RenderNode,semantics:Set<String>):List<RenderNode> = if(n.props.string("semantics") in semantics)listOf(n)else n.children.flatMap {elements(it,semantics)}
         fun tables(n:RenderNode){if(n.props.string("semantics")=="table"){val rows=n.children.flatMap {elements(it,setOf("row"))};rows.forEachIndexed {row, r->r.children.flatMap {elements(it,setOf("cell","columnHeader","rowHeader"))}.forEachIndexed {column,c->cells[c.id]=Triple(row,column,c.props.string("semantics")!="cell")}};sizes[n.id]=rows.size to n.props.number("columns",3.0).toInt()};n.children.forEach(::tables)}
@@ -251,21 +273,79 @@ private class Renderer(
         entries.keys.filter { it !in used }.toList().forEach { dispose(it) }
         retained = used
         for(entry in entries.values){val target=entry.node?.labelTarget?.let {shared[it]?.view};if(target!=null){val editor=(target as? InputBox)?.input?:target;entry.view.labelFor=editor.id;entry.view.setOnClickListener {editor.requestFocus();(editor.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(editor,InputMethodManager.SHOW_IMPLICIT)}}}
+        for(entry in entries.values)entry.motion?.let {p->
+            val revision=entry.node?.revision?:0L
+            if(!p.foregroundNeedsUpdate(revision))return@let
+            val recipients=ArrayList<View>()
+            fun collectForeground(n:RenderNode,first:Boolean){if(!first&&n.classes.split(Regex("\\s+")).any {it.substringAfterLast(':').startsWith("text-")&&it.substringAfterLast(':') !in setOf("text-left","text-center","text-right")})return;entries[n.id]?.view?.let {v->recipients+=if(v is InputBox)v.input else v};n.children.forEach {collectForeground(it,false)}}
+            entry.node?.let {collectForeground(it,true)};p.foregroundRecipients(recipients,revision);p.paint(motionCoordinator.now())
+        }
         root.requestLayout()
+        if(textCaptures.isNotEmpty())prepareTextDestinations(textCaptures)
+        suppressPresence=false
+    }
+
+    private fun captureTextLayouts(graph:RenderNode):List<TextLayoutCapture>{
+        if(session.motionPolicy!=MotionPolicy.System||!images.started)return emptyList()
+        val labels=linkedSetOf<ReflowTextView>()
+        fun collect(node:RenderNode){(entries[node.id]?.view as? ReflowTextView)?.let {labels+=it};node.children.forEach(::collect)}
+        fun changed(node:RenderNode){val old=entries[node.id];if(old?.motion?.policyAllowed==true&&old.motion?.plan?.disabled!=true&&(old.motion?.plan?.mask?:0) and 192!=0&&old.node?.revision!=node.revision)old.node?.let(::collect);node.children.forEach(::changed)}
+        changed(graph)
+        val captures=ArrayList<TextLayoutCapture>();var pixels=0L;val rect=android.graphics.Rect()
+        for(view in labels.take(64)){
+            if(!view.isShown||!view.getGlobalVisibleRect(rect))continue
+            val width=view.crossfade?.width?:view.width;val height=view.crossfade?.height?:view.height
+            val cost=width.toLong()*height
+            if(cost<=0||cost>1_000_000||pixels+cost>4_000_000)continue
+            val bitmap=android.graphics.Bitmap.createBitmap(width,height,android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas=android.graphics.Canvas(bitmap)
+            view.crossfade?.draw(canvas)?:view.drawNativeText(canvas)
+            captures+=TextLayoutCapture(view,bitmap,view.width,view.text.toString(),view.textSize);pixels+=cost
+        }
+        return captures
+    }
+    private fun prepareTextDestinations(captures:List<TextLayoutCapture>){
+        if(root.width<=0||root.height<=0){captures.forEach {it.bitmap.recycle()};return}
+        val saved=entries.values.map {entry->val view=entry.view;Triple(entry,intArrayOf(view.paddingLeft,view.paddingTop,view.paddingRight,view.paddingBottom),(view as? FlexViewGroup)?.style)}
+        val width=View.MeasureSpec.makeMeasureSpec(root.width,View.MeasureSpec.EXACTLY)
+        val height=View.MeasureSpec.makeMeasureSpec(root.height,View.MeasureSpec.EXACTLY)
+        val offsets=saved.mapNotNull {(entry,_,_)->val view=entry.view;if(view is ScrollView||view is HorizontalScrollView)Triple(view,view.scrollX,view.scrollY)else null}
+        motionCoordinator.preparingText=true
+        for((view,_,_) in offsets){(view as? FollowScrollView)?.preparingTextLayout=true;(view as? PagedHorizontalScrollView)?.preparingTextLayout=true}
+        motionCoordinator.targetLayout=true
+        for((entry,_,_) in saved){
+            val p=entry.motion?:continue;p.measuringNatural=true
+            val values=p.layoutTargets
+            val density=entry.view.resources.displayMetrics.density
+            entry.view.setPadding((values[0]*density).toInt(),(values[1]*density).toInt(),(values[2]*density).toInt(),(values[3]*density).toInt())
+            (entry.view as? FlexViewGroup)?.let {it.style=it.style.copy(gapX=values[4].toFloat(),gapY=values[5].toFloat())}
+            entry.view.forceLayout()
+        }
+        root.forceLayout();root.measure(width,height);root.layout(root.left,root.top,root.right,root.bottom)
+        captures.forEach {motionCoordinator.crossfade(it)}
+        for((entry,padding,style) in saved){entry.motion?.measuringNatural=false;entry.view.setPadding(padding[0],padding[1],padding[2],padding[3]);if(style!=null)(entry.view as FlexViewGroup).style=style;entry.view.forceLayout()}
+        motionCoordinator.targetLayout=false
+        root.forceLayout();root.measure(width,height);root.layout(root.left,root.top,root.right,root.bottom)
+        for((view,x,y) in offsets){view.scrollTo(x,y);(view as? FollowScrollView)?.preparingTextLayout=false;(view as? PagedHorizontalScrollView)?.preparingTextLayout=false;view.requestLayout()}
+        motionCoordinator.preparingText=false
     }
 
     private fun emit(id: String, name: String, payload: JsonElement) {
+        if(motionCoordinator.preparingText)return
+        if (entries[id]?.let {it.node?.shown==false||it.renderContext?.visible==false||it.node?.type=="Popup"&&!it.node!!.props.flag("value")}==true) return
         if (!session.isClosed) session.dispatch(id, name, payload)
     }
 
-    private fun motion(entry: Entry, node: RenderNode, visible: Boolean) {
-        val tokens=node.classes.split(Regex("\\s+"));val kind=if("animate-spin" in tokens)"spin"else if("animate-pulse" in tokens)"pulse"else ""
-        val enabled=if(Build.VERSION.SDK_INT>=26)android.animation.ValueAnimator.areAnimatorsEnabled()else android.provider.Settings.Global.getFloat(root.context.contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0
-        if(kind.isEmpty()||!visible||!enabled){entry.motion?.cancel();entry.motion?.removeAllUpdateListeners();entry.motion=null;entry.motionKind="";entry.view.rotation=0f;return}
-        if(entry.motionKind!=kind||entry.motionBase!=entry.view.alpha){entry.motion?.cancel();entry.motion?.removeAllUpdateListeners();entry.motionKind=kind;entry.motionBase=entry.view.alpha
-            val animator=android.animation.ValueAnimator.ofFloat(0f,1f);animator.duration=if(kind=="spin")1000 else 2000;animator.repeatCount=android.animation.ValueAnimator.INFINITE;animator.interpolator=android.view.animation.LinearInterpolator();val base=entry.motionBase;animator.addUpdateListener {val fraction=it.animatedValue as Float;if(kind=="spin")entry.view.rotation=fraction*360 else entry.view.alpha=base*(.75f+.25f*kotlin.math.cos(fraction*2*kotlin.math.PI).toFloat())};entry.motion=animator;animator.start()
-        }
-        if(!images.started)entry.motion?.pause()else entry.motion?.resume()
+    private fun motion(entry:Entry,node:RenderNode,visible:Boolean,theme:RemoteTheme) {
+        val view=entry.view
+        val states=(if(view.isSelected)1 else 0) or (if(node.props.flag("expanded"))2 else 0) or (if(view.isPressed)4 else 0) or (if(view.hasFocus())8 else 0) or (if(node.props.string("validationMessage").isNotEmpty())16 else 0) or (if(!view.isEnabled)32 else 0)
+        val scale=android.provider.Settings.Global.getFloat(root.context.contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)
+        motionCoordinator.now();motionCoordinator.scale=if(scale>0)scale.toDouble()else 1.0
+        val allow=!suppressPresence&&session.motionPolicy==MotionPolicy.System&&node.theme.motion==MotionPolicy.System&&scale>0&&images.started
+        val plan=MotionPlan.compile(node.classes,states,!allow)
+        val needs=plan.mask!=0||plan.layout||plan.looping!=0||plan.enter.isNotEmpty()||plan.exit.isNotEmpty()||!plan.transform.contentEquals(doubleArrayOf(0.0,0.0,1.0,1.0,0.0))
+        if(needs&&entry.motion==null)entry.motion=MotionPresentation(view,motionCoordinator)
+        entry.motion?.let {it.policyAllowed=session.motionPolicy==MotionPolicy.System&&node.theme.motion==MotionPolicy.System&&scale>0&&images.started;it.update(node,plan,theme,allow&&(visible||entry.node?.shown!=node.shown))}
     }
     private fun build(node: RenderNode, used: MutableSet<String>, selection: RenderNode? = null, inherited: String = "", visible: Boolean = true, parentSelected: Boolean = false): View {
         used += node.id
@@ -274,15 +354,17 @@ private class Renderer(
                 ?: create(node).also {
                     entries[node.id] = it
                     shared[node.id] = it
+                    ghosts.remove(node.id)?.let {ghost->val next=MotionPresentation(it.view,motionCoordinator);ghost.first.handoff(next);it.motion=next;ghost.first.release();root.overlay.remove(ghost.first.view);ghost.second.recycle()}
                 }
         val configuration = root.resources.configuration
-        val context = RenderContext(selection?.id, selection?.props, inherited, visible, parentSelected, theme(), configuration.uiMode, configuration.fontScale, configuration.layoutDirection, images.started, images.loader, tableRevision)
+        val context = RenderContext(selection?.id, selection?.props, inherited, visible, parentSelected, theme(), configuration.uiMode, configuration.fontScale, configuration.layoutDirection, images.started, images.loader, tableRevision,session.motionPolicy)
         if(node.revision!=0L&&entry.node?.revision==node.revision&&entry.renderContext==context) {
             fun retain(n:RenderNode){used+=n.id;n.children.forEach(::retain)}
             retain(node)
             return entry.view
         }
         val view = entry.view
+        entry.building=true
         entry.selectionID=selection?.id
         val enabled = node.props["enabled"]?.jsonPrimitive?.boolean ?: true
         val scopedTheme=theme().merging(view.context,node.theme)
@@ -290,7 +372,7 @@ private class Renderer(
         view.isSelected=selected
         entry.native?.setVisible(visible&&node.shown&&images.started)
         (view as? FollowScrollView)?.capture()
-        view.isEnabled = enabled
+        view.isEnabled = enabled && visible && node.shown
         if (!node.shown && view.visibility != View.GONE) {
             view.clearFocus()
             (view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
@@ -301,8 +383,8 @@ private class Renderer(
         view.importantForAccessibility =
             if (node.shown) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
             else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        applyStyle(view, node.copy(classes = inherited + " " + node.classes), scopedTheme)
-        motion(entry,node,visible&&node.shown)
+        applyStyle(view, node.copy(classes = inherited + " " + node.classes), scopedTheme) { if(!entry.building)motion(entry,node,visible,scopedTheme) }
+
         val label = node.props["label"]?.jsonPrimitive?.content
         val hint = node.props["accessibilityHint"]?.jsonPrimitive?.content
         if (
@@ -313,10 +395,10 @@ private class Renderer(
             view.contentDescription = listOfNotNull(label, hint).joinToString(". ").ifEmpty { null }
         when (node.type) {
             "Scroll" -> {
-                if(view is FollowScrollView){view.follow=node.props.string("follow")=="end";view.onScroll={offset,end,content,viewport->emit(node.id,"scroll",buildJsonObject {put("offset",offset);put("atEnd",end);put("content",content);put("viewport",viewport)})}}
+                if(view is FollowScrollView){view.follow=node.props.string("follow")=="end";view.onScroll={offset,end,content,viewport->motionCoordinator.refreshLoopViewports();emit(node.id,"scroll",buildJsonObject {put("offset",offset);put("atEnd",end);put("content",content);put("viewport",viewport)})}}
                 view.isVerticalScrollBarEnabled=node.props.flag("indicators",true);view.isHorizontalScrollBarEnabled=node.props.flag("indicators",true)
                 if (view is PagedHorizontalScrollView) {
-                    view.onScroll={offset,end,content,viewport->emit(node.id,"scroll",buildJsonObject {put("offset",offset);put("atEnd",end);put("content",content);put("viewport",viewport)})}
+                    view.onScroll={offset,end,content,viewport->motionCoordinator.refreshLoopViewports();emit(node.id,"scroll",buildJsonObject {put("offset",offset);put("atEnd",end);put("content",content);put("viewport",viewport)})}
                     view.onPageChange = { index, count ->
                         emit(node.id, "pageChange", buildJsonObject {
                             put("index", index)
@@ -555,6 +637,8 @@ private class Renderer(
         if(position!=null||table!=null||semantics=="heading"||control) {
             view.accessibilityDelegate=object:View.AccessibilityDelegate(){override fun onInitializeAccessibilityNodeInfo(host:View,info:android.view.accessibility.AccessibilityNodeInfo){super.onInitializeAccessibilityNodeInfo(host,info);if(control){info.className=if(node.type=="Checkable"||node.props.string("role")=="radio")"android.widget.CompoundButton"else"android.widget.Button";info.isCheckable=node.type=="Checkable"||node.props.string("role")=="radio";info.isChecked=selected;info.isSelected=selected};if(table!=null)info.collectionInfo=android.view.accessibility.AccessibilityNodeInfo.CollectionInfo.obtain(table.first,table.second,false);if(position!=null)info.collectionItemInfo=android.view.accessibility.AccessibilityNodeInfo.CollectionItemInfo.obtain(position.first,1,position.second,1,position.third);if(Build.VERSION.SDK_INT>=28&&semantics in setOf("heading","columnHeader","rowHeader"))info.isHeading=true}}
         } else view.accessibilityDelegate=null
+        entry.building=false
+        motion(entry,node,visible,scopedTheme)
         entry.node = node; entry.renderContext = context
         return view
     }
@@ -584,7 +668,7 @@ private class Renderer(
                         if (node.props["axis"]?.jsonPrimitive?.content == "horizontal")
                             PagedHorizontalScrollView(context)
                         else FollowScrollView(context)
-                    "Text" -> TextView(context)
+                    "Text" -> ReflowTextView(context)
                     "Button" -> StyledButton(context)
                     "Toggle" -> StyledSwitch(context)
                     "TextField",
@@ -604,7 +688,9 @@ private class Renderer(
         if(view.id==View.NO_ID)view.id=View.generateViewId()
         return Entry(view, native, factory).also {
             if (view is RecyclerView) {
-                it.list = Rows(view, session, theme, images, shared)
+                it.list = Rows(view, session, theme, images, shared,motionCoordinator)
+                view.addOnScrollListener(object:RecyclerView.OnScrollListener(){override fun onScrolled(recyclerView:RecyclerView,dx:Int,dy:Int){motionCoordinator.refreshLoopViewports()}})
+                view.itemAnimator=null
                 view.adapter = it.list
             }
         }
@@ -625,30 +711,50 @@ private class Renderer(
                     )
             }
         }
+        (e.view as? ReflowTextView)?.let {motionCoordinator.cancelTextTransition(it)}
         (e.view as? PopupHost)?.release()
         (e.view as? RemoteImageView)?.release()
         (e.view as? PagedHorizontalScrollView)?.release()
         e.list?.release()
         e.native?.release()
-        e.motion?.cancel();e.motion?.removeAllUpdateListeners();e.motion=null
+        e.motion?.release();e.motion=null
         if (e.view is InputBox) e.view.input.onCommitted = null
         (e.view.parent as? ViewGroup)?.removeView(e.view)
         if (shared[id] === e) shared.remove(id)
     }
-
-    fun refreshImages() {
-        shared.values.forEach { (it.view as? RemoteImageView)?.setStarted(images.started);it.native?.setVisible(images.started&&it.view.isShown);if(images.started)it.motion?.resume()else it.motion?.pause() }
+    private fun makeExit(id:String){
+        val entry=entries[id]?:return;val old=entry.motion?:return;val plan=old.plan?:return;val node=entry.node?:return;val view=entry.view
+        if(ghosts.size>=32||!view.isShown||node.type=="Popup"||plan.exit.isEmpty()||session.motionPolicy!=MotionPolicy.System||view.width<=0||view.height<=0)return
+        val bytes=view.width.toLong()*view.height*4
+        if(bytes+ghosts.values.sumOf {it.second.allocationByteCount.toLong()}>16*1024*1024)return
+        val bitmap=android.graphics.Bitmap.createBitmap(view.width,view.height,android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bitmap))
+        val image=ImageView(view.context);image.setImageBitmap(bitmap);image.setTag(R.id.relo_motion_appearance,view.getTag(R.id.relo_motion_appearance));image.isClickable=false;image.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        val xy=IntArray(2);val origin=IntArray(2);view.getLocationOnScreen(xy);root.getLocationOnScreen(origin);val transformedOrigin=FloatArray(2);view.matrix.mapPoints(transformedOrigin);val x=xy[0]-origin[0]-transformedOrigin[0].toInt();val y=xy[1]-origin[1]-transformedOrigin[1].toInt();image.layout(x,y,x+view.width,y+view.height)
+        root.overlay.add(image)
+        val next=MotionPresentation(image,motionCoordinator);old.handoff(next);next.ghost=true;next.update(node.copy(shown=false),plan,theme().merging(view.context,node.theme),true)
+        next.completed={next.release();root.overlay.remove(image);bitmap.recycle();ghosts.remove(id)}
+        ghosts[id]=next to bitmap
+        if(!next.running)next.completed?.invoke()
     }
 
+    fun refreshImages() {
+        motionCoordinator.paused=!images.started
+        shared.values.forEach { (it.view as? RemoteImageView)?.setStarted(images.started);it.native?.setVisible(images.started&&it.view.isShown) }
+        motionCoordinator.refreshLoopViewports()
+    }
+
+    private fun clearGhosts(){for((presentation,bitmap) in ghosts.values){presentation.release();root.overlay.remove(presentation.view);bitmap.recycle()};ghosts.clear()}
     fun release() {
         entries.keys.toList().forEach(::dispose)
+        for((presentation,bitmap) in ghosts.values){presentation.release();root.overlay.remove(presentation.view);bitmap.recycle()};ghosts.clear()
         root.removeAllViews()
     }
 
     suspend fun command(id: String, name: String, payload: JsonElement): JsonElement {
         val entry = shared[id] ?: throw ReloError("missingRef", "Ref is not materialized")
         val view = entry.view
-        if (!view.isShown || !view.isEnabled)
+        if (!view.isShown || !view.isEnabled || entry.node?.shown==false || entry.renderContext?.visible==false)
             throw ReloError("missingRef", "Ref is hidden or disabled")
         if (entry.native != null) return entry.factory!!.command(entry.native, name, payload)
         when (name) {
@@ -690,7 +796,7 @@ private class Renderer(
 private data class RenderContext(
     val selectionID:String?,val selectionProps:JsonObject?,val inherited:String,val visible:Boolean,val selected:Boolean,
     val theme:RemoteTheme,val uiMode:Int,val fontScale:Float,val layoutDirection:Int,
-    val imagesStarted:Boolean,val imageLoader:RemoteImageLoader,val tableRevision:Long,
+    val imagesStarted:Boolean,val imageLoader:RemoteImageLoader,val tableRevision:Long,val motionPolicy:MotionPolicy,
 )
 
 private class Entry(
@@ -698,12 +804,11 @@ private class Entry(
     val native: NativeViewAdapter<Any>?,
     val factory: ViewFactory?,
 ) {
+    var building=false
     var renderContext: RenderContext? = null
     var node: RenderNode? = null
     var selectionID: String? = null
-    var motion: android.animation.ValueAnimator? = null
-    var motionKind=""
-    var motionBase=1f
+    var motion:MotionPresentation?=null
     var list: Rows? = null
 }
 
@@ -713,6 +818,7 @@ private class Rows(
     private val theme: () -> RemoteTheme,
     private val images: ImageEnvironment,
     private val shared: MutableMap<String, Entry>,
+    private val motionCoordinator:MotionCoordinator,
 ) : RecyclerView.Adapter<Rows.Holder>() {
     private var nodes = emptyList<RenderNode>()
     private val ids = mutableMapOf<String, Long>()
@@ -735,7 +841,7 @@ private class Rows(
 
     override fun onCreateViewHolder(parent: ViewGroup, type: Int) =
         Holder(
-                FrameLayout(parent.context).apply {
+                object:FrameLayout(parent.context){override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){super.onLayout(changed,l,t,r,b);(getChildAt(0)?.getTag(R.id.relo_motion_presentation) as? MotionPresentation)?.layoutCommitted()}}.apply {
                     layoutParams = RecyclerView.LayoutParams(-1, -2)
                 }
             )
@@ -745,7 +851,7 @@ private class Rows(
         val node = nodes[position]
         if (holder.id != node.id) {
             holder.renderer?.release()
-            holder.renderer = Renderer(holder.box, session, theme, images, shared)
+            holder.renderer = Renderer(holder.box, session, theme, images, shared,motionCoordinator,false)
             holder.id = node.id
         }
         holder.renderer!!.render(node)
@@ -759,6 +865,7 @@ private class Rows(
 
     fun update(nextNodes: List<RenderNode>) {
         val old = nodes
+        if(old.map {it.id}!=nextNodes.map {it.id})holders.forEach {(it.box.getChildAt(0)?.getTag(R.id.relo_motion_presentation) as? MotionPresentation)?.prepareLayout(true)}
         nextNodes.forEach { ids.getOrPut(it.id) { next++ } }
         val diff =
             DiffUtil.calculateDiff(
