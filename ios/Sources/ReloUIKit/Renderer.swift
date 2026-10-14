@@ -11,10 +11,389 @@ private struct StyleInput: Equatable {
 
 private struct MeasurementProposal: Hashable {
     let width: CGFloat, height: CGFloat, scale: CGFloat
+    let allocationWidth: CGFloat?
 }
 
 private struct Insets {
     var top: CGFloat = 0, left: CGFloat = 0, bottom: CGFloat = 0, right: CGFloat = 0
+}
+
+/// One frame clock and one Rust batch for the entire attached surface.
+@MainActor private final class MotionCoordinator: NSObject {
+    weak var scene: UIView?
+    let buffer = MotionBuffer()
+    private var active: [MotionPresentation] = []
+    private var loops: [MotionPresentation] = []
+    private var textTransitions: [TextLayoutCrossfade] = []
+    var targetLayout = false
+    var preparingText = false
+    private var hasWork: Bool { !active.isEmpty || !textTransitions.isEmpty }
+    private var link: CADisplayLink?
+    private var realtime = CACurrentMediaTime()
+    private var clock = CACurrentMediaTime()
+    func now() -> Double { let next=CACurrentMediaTime();if !paused {clock += next-realtime};realtime=next;return clock }
+    var paused = false { didSet { realtime=CACurrentMediaTime(); if paused { stop() } else if hasWork { wake() } } }
+    func canLoop(_ value:MotionPresentation) -> Bool {active.reduce(0) { $0 + ($1 !== value && $1.loop != 0 ? 1 : 0) } < 64}
+    func activate(_ value: MotionPresentation) {
+        if !active.contains(where: { $0 === value }) { active.append(value) }
+        wake()
+    }
+    private func wake() {
+        guard !paused, link == nil, hasWork else { return }
+        let next = CADisplayLink(target: self, selector: #selector(frame(_:)))
+        next.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 120)
+        next.add(to: .main, forMode: .common); link = next
+    }
+    func trackLoop(_ value: MotionPresentation) {
+        if value.plan?.looping != 0 && !value.ghost {
+            if !loops.contains(where: { $0 === value }) { loops.append(value) }
+        } else { loops.removeAll { $0 === value } }
+    }
+    func refreshLoopViewports() { let time = now(); for value in loops { value.refreshLoopViewport(time) } }
+    func remove(_ value: MotionPresentation) { loops.removeAll { $0 === value }; deactivate(value) }
+    func deactivate(_ value: MotionPresentation) { active.removeAll { $0 === value }; if !hasWork { stop() } }
+    func textSurface(_ label: UILabel) -> UIView { textTransitions.first { $0.label === label }?.surface ?? label }
+    func crossfade(_ capture: TextLayoutCapture) {
+        guard let host=capture.host, let label=capture.label, host.effectivelyVisible, host.motionAllowed else { return }
+        guard abs(capture.width-label.bounds.width)>0.5 || capture.text != label.text || capture.font != label.font else { return }
+        if let old=textTransitions.firstIndex(where:{$0.label === label}) { textTransitions.remove(at:old).release() }
+        let pixels=capture.image.size.width*capture.image.size.height*capture.image.scale*capture.image.scale
+        guard textTransitions.count<64,textTransitions.reduce(pixels,{$0+$1.pixels})<=4_000_000,
+              let next=TextLayoutCrossfade(capture,coordinator:self) else {return}
+        textTransitions.append(next); wake()
+    }
+    func cancelTextTransitions() { textTransitions.forEach {$0.release()}; textTransitions.removeAll() }
+    func stop() { link?.invalidate(); link = nil }
+    @objc private func frame(_ link: CADisplayLink) {
+        let now = now()
+        let start = ReloPerformance.begin("motion.frame")
+        buffer.sample(now)
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        var i = 0
+        while i < active.count {
+            let presentation = active[i]
+            presentation.paint(now)
+            if !presentation.running { active.remove(at: i); presentation.completed?() } else { i += 1 }
+        }
+        scene?.layoutIfNeeded()
+        var j=0
+        while j<textTransitions.count {
+            let text=textTransitions[j]
+            if !text.paint() { textTransitions.remove(at:j).release() } else { j += 1 }
+        }
+        CATransaction.commit()
+        ReloPerformance.end("motion.frame", start)
+        if !hasWork { stop() }
+    }
+}
+
+@MainActor private final class MotionForeground {
+    weak var view: UIView?
+    init(_ view:UIView) {self.view=view}
+}
+private struct TextLayoutCapture {
+    weak var host: MountedNode?, label: UILabel?
+    let image: UIImage, frame: CGRect, width: CGFloat, text: String?, font: UIFont?
+}
+/// Two stable native text layouts. Only opacity is sampled per frame, by Rust.
+@MainActor private final class TextLayoutCrossfade {
+    weak var host: MountedNode?, label: UILabel?
+    let surface=UIView(), old=UIImageView(), next=UILabel()
+    let pixels: CGFloat
+    private let coordinator: MotionCoordinator, slot: Int
+    init?(_ capture:TextLayoutCapture,coordinator:MotionCoordinator) {
+        guard let host=capture.host,let label=capture.label,
+              let settings=try? MotionPlan.compile("tween").settings,
+              let slot=coordinator.buffer.allocate([0],normalized:true) else {return nil}
+        self.host=host;self.label=label;self.coordinator=coordinator;self.slot=slot
+        pixels=capture.image.size.width*capture.image.size.height*capture.image.scale*capture.image.scale
+        surface.frame=capture.frame.union(label.frame);surface.isUserInteractionEnabled=false;surface.accessibilityElementsHidden=true
+        surface.accessibilityIdentifier="relo-text-layout-crossfade"
+        old.image=capture.image;old.frame=capture.frame.offsetBy(dx:-surface.frame.minX,dy:-surface.frame.minY)
+        next.text=label.text;next.font=label.font;next.textColor=host.logicalForeground ?? label.textColor
+        if let value=label.attributedText {
+            let attributed=NSMutableAttributedString(attributedString:value)
+            if let color=host.logicalForeground {attributed.addAttribute(.foregroundColor,value:color,range:NSRange(location:0,length:attributed.length))}
+            next.attributedText=attributed
+        }
+        next.numberOfLines=label.numberOfLines;next.textAlignment=label.textAlignment;next.lineBreakMode=label.lineBreakMode
+        next.frame=label.frame.offsetBy(dx:-surface.frame.minX,dy:-surface.frame.minY);next.alpha=0
+        surface.addSubview(old);surface.addSubview(next);host.addSubview(surface);label.alpha=0
+        coordinator.buffer.set(slot,target:1,settings:settings,now:coordinator.now(),animated:true)
+    }
+    func paint()->Bool {
+        guard let host,let label,host.window != nil,host.motionAllowed,host.effectivelyVisible,label.superview === host else {return false}
+        let progress=coordinator.buffer.value(slot);old.alpha=1-progress;next.alpha=progress
+        var node:MountedNode?=host
+        while let ancestor=node {
+            if ancestor.motion?.layoutRunning == true { return true }
+            node=ancestor.layoutParent
+        }
+        return coordinator.buffer.active(slot)
+    }
+    func release() { label?.alpha=1;surface.removeFromSuperview();coordinator.buffer.free(slot) }
+}
+@MainActor private final class MotionPresentation {
+    weak var host: MountedNode?
+    let coordinator: MotionCoordinator
+    var plan: MotionPlan?
+    var slots = [Int](repeating: -1, count: 34)
+    var values = [Double](repeating: 0, count: 34)
+    var targets = [Double](repeating: 0, count: 34)
+    var initialized = false, shown = true, enabled = true, ghost = false
+    var pendingVelocities: [Double]?
+    var loop: UInt32 = 0, loopStart = 0.0, loopPhase = 0.0
+    var foregroundRecipients: [MotionForeground] = []
+    var foregroundRevision: UInt64?
+    var foregroundDirty = true
+    var lastPaint = [Double](repeating: .nan, count: 34)
+    var layoutPending = false, oldCenter = CGPoint.zero
+    var globalLayout = false
+    var phaseSizePending = false, phaseActive = false
+    var heightReveal = false, measuredSize = false
+    var completed: (() -> Void)?
+    init(_ host: MountedNode, _ coordinator: MotionCoordinator) { self.host = host; self.coordinator = coordinator;loopStart=coordinator.now() }
+    var running: Bool { loop != 0 || slots.contains { $0 >= 0 && coordinator.buffer.active($0) } }
+    var layoutRunning: Bool { slots[21..<29].contains { $0 >= 0 && coordinator.buffer.active($0) } }
+    func release() { coordinator.remove(self); for i in slots where i >= 0 { coordinator.buffer.free(i) }; slots = Array(repeating: -1, count: 34); completed = nil }
+    static func color(_ color: UIColor) -> [Double] {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return MotionBuffer.color([Double(r), Double(g), Double(b), Double(a)])
+    }
+    func endpoint(_ endpoint: MotionEndpoint, base: [Double]) -> [Double] {
+        guard let host else { return base }; var target = base
+        for i in 0..<5 { if let value = endpoint.transform[i] { target[i+1] = value * (i < 2 && endpoint.full[i] ? Double(i == 0 ? (host.popup?.panel.bounds.width ?? host.bounds.width) : (host.popup?.panel.bounds.height ?? host.bounds.height)) : 1) } }
+        if endpoint.logical_x, host.renderDirection == .rightToLeft {target[1] = -target[1]}
+        if let value = endpoint.opacity { target[0] = value }
+        if let value = endpoint.border_width { target[7] = value }
+        if let value = endpoint.shadow { target[8] = value }
+        if let value = endpoint.radius { target[6] = Double(host.theme.radii[value] ?? ["none":0,"sm":4,"md":6,"lg":8,"xl":12,"2xl":16,"full":999][value] ?? 0) }
+        for (offset, name) in [(9,endpoint.background),(13,endpoint.border),(17,endpoint.foreground)] { if let name { target.replaceSubrange(offset..<offset+4, with: Self.color(host.theme.color(name, traits: host.traitCollection))) } }
+        if let value = endpoint.width { target[27] = value }; if let value = endpoint.height { target[28] = value }
+        return target
+    }
+    func commit(_ plan: MotionPlan, target: [Double], allow: Bool) {
+        guard let host else { return }
+        let now = coordinator.now(); coordinator.buffer.sample(now)
+        enabled = allow && !plan.disabled
+        let requested = host.node.shown && (host.node.type != "Popup" || host.node.props["value"]?.bool == true)
+        let first = !initialized, changedVisibility = initialized && shown != requested
+        if first && !requested || changedVisibility { heightReveal = true }
+        if enabled && requested && (first || changedVisibility && host.bounds.width == 0) && plan.enter_target.full.contains(true) {phaseSizePending=true}
+        self.plan = plan; targets = target;foregroundDirty=true;lastPaint = [Double](repeating:.nan,count:34)
+        let lifecycle = !plan.enter.isEmpty || !plan.exit.isEmpty
+        if first && requested && !plan.enter.isEmpty || changedVisibility && lifecycle {phaseActive=true}
+        var initial = target
+        if first && requested && enabled && !plan.enter.isEmpty { initial = endpoint(plan.enter_target, base: target) }
+        if first { values = initial; initialized = true }
+        if changedVisibility && requested && enabled && !running && !plan.enter.isEmpty {values=endpoint(plan.enter_target,base:target);pendingVelocities=[Double](repeating:0,count:34)}
+        let final = !requested && !plan.exit.isEmpty ? endpoint(plan.exit_target, base: target) : target
+        let settings = !requested ? plan.exit_settings : first || changedVisibility || phaseActive ? plan.enter_settings : plan.settings
+        for i in 0..<30 {
+            let bit: UInt32 = i == 0 ? 2 : i <= 5 ? 4 : i == 6 ? 8 : i == 7 ? 16 : i == 8 ? 32 : i <= 20 ? (i >= 13 && i <= 16 ? 17 : 1) : i <= 26 ? 128 : i <= 28 ? 64 : 256
+            let eligible = plan.mask & bit != 0 || lifecycle && i <= 20 || lifecycle && (i == 27 && (plan.enter_target.width != nil || plan.exit_target.width != nil) || i == 28 && (plan.enter_target.height != nil || plan.exit_target.height != nil))
+            if eligible && slots[i] < 0 {
+                if [9,13,17].contains(i), let slot = coordinator.buffer.allocate(Array(values[i..<i+4]), normalized: true, color: true) { for j in 0..<4 { slots[i+j] = slot+j } }
+                else if ![10,11,12,14,15,16,18,19,20].contains(i) { slots[i] = coordinator.buffer.allocate([values[i]], normalized: i == 0 || i == 8) ?? -1 }
+            }
+            let shouldAnimate = enabled && eligible && (plan.mask & bit != 0 || phaseActive) && (!first || lifecycle) && (host.effectivelyVisible || changedVisibility || phaseActive && !requested)
+            if slots[i] >= 0 {
+                if let pendingVelocities { coordinator.buffer.seed(slots[i],value:values[i],velocity:pendingVelocities[i]) }
+                coordinator.buffer.set(slots[i], target: final[i], settings: settings, now: now, animated: shouldAnimate, lower: i == 6 || i == 7 || i >= 21 && i <= 28 ? 0 : nil)
+                values[i] = coordinator.buffer.value(slots[i])
+            } else { values[i] = final[i] }
+        }
+        if !enabled || !plan.layout {
+            for i in 30..<32 where slots[i] >= 0 {
+                coordinator.buffer.set(slots[i],target:0,settings:plan.settings,now:now,animated:false)
+                values[i]=0
+            }
+        }
+        shown = requested
+        pendingVelocities = nil
+        coordinator.trackLoop(self)
+        refreshLoopViewport(now)
+        host.motionVisible = requested || running
+        host.isHidden = !host.motionVisible
+        coordinator.buffer.sample(now)
+        paint(now)
+        if running { coordinator.activate(self) }
+    }
+    func refreshLoopViewport(_ now: Double) {
+        guard let host, let plan, plan.looping != 0 || loop != 0 else { return }
+        var visible = host.window != nil && host.bounds.width > 0 && host.bounds.height > 0
+        var ancestor = host.superview
+        while visible, let view = ancestor {
+            if view.isHidden || (view.clipsToBounds || view === coordinator.scene) && !host.convert(host.bounds, to: view).intersects(view.bounds) { visible = false }
+            ancestor = view.superview
+        }
+        let next: UInt32 = enabled && shown && !ghost && host.effectivelyVisible && visible && coordinator.canLoop(self) ? plan.looping : 0
+        guard next != loop else { return }
+        if loop != 0 { loopPhase = now-loopStart }
+        if next != 0 { loopStart = now-loopPhase }
+        loop = next
+        if loop != 0 && slots[33] < 0 { slots[33] = coordinator.buffer.allocate([loop == 1 ? 0 : 1]) ?? -1 }
+        if slots[33] >= 0 { coordinator.buffer.loop(slots[33], mode: loop, start: loopStart) } else { loop = 0 }
+        if running { coordinator.activate(self) } else { coordinator.deactivate(self) }
+    }
+    func geometry() {
+        guard !coordinator.targetLayout else {return}
+        guard let host, let plan else { return }
+        refreshLoopViewport(coordinator.now())
+        if values[6]>=999 && host.bounds.width>0 && host.bounds.height>0 {values[6]=Double(min(host.bounds.width,host.bounds.height)/2);if slots[6]>=0 {coordinator.buffer.set(slots[6],target:values[6],settings:plan.settings,now:coordinator.now(),animated:false)};paint(coordinator.now())}
+        guard layoutPending || plan.full.contains(true) || phaseSizePending else { return }
+        let size=host.popup?.panel.bounds.size ?? host.bounds.size
+        if phaseSizePending {
+            var ready=true
+            for i in 0..<2 where plan.enter_target.full[i] {
+                let extent=Double(i==0 ? size.width:size.height)
+                guard extent>0,let fraction=plan.enter_target.transform[i],slots[i+1]>=0 else {ready=false;continue}
+                let sign=i==0 && plan.enter_target.logical_x && host.renderDirection == .rightToLeft ? -1.0 : 1.0
+                coordinator.buffer.seed(slots[i+1],value:fraction*extent*sign,velocity:0)
+                coordinator.buffer.set(slots[i+1],target:plan.transform[i],settings:plan.enter_settings,now:coordinator.now(),animated:enabled)
+            }
+            phaseSizePending = !ready
+            if running {coordinator.activate(self)}
+        }
+        if layoutPending {
+            layoutPending = false; let now = coordinator.now();coordinator.buffer.sample(now)
+            let center = globalLayout ? host.superview?.convert(host.center,to:coordinator.scene) ?? host.center : host.center
+            for (i, delta) in [(30,Double(oldCenter.x-center.x)),(31,Double(oldCenter.y-center.y))] where abs(delta) > 0.1 {
+                if slots[i] < 0 { slots[i] = coordinator.buffer.allocate([0]) ?? -1 }
+                if slots[i] >= 0 { coordinator.buffer.rebase(slots[i],delta:delta,settings:plan.settings,now:now,animated:enabled) }
+            }
+            if running { coordinator.activate(self) }
+        }
+        for i in 0..<2 where plan.full[i] {
+            let value=plan.transform[i] * Double(i == 0 ? size.width : size.height) * (i==0 && plan.logical_x && host.renderDirection == .rightToLeft ? -1:1)
+            if slots[i+1]>=0 {coordinator.buffer.set(slots[i+1],target:value,settings:plan.settings,now:coordinator.now(),animated:false)}
+            values[i+1] = value
+        }
+        paint(coordinator.now())
+    }
+    func prepareLayout() {
+        guard let host,plan?.layout == true,enabled else {return}
+        globalLayout=host.layoutParent?.node.type=="List"
+        oldCenter=globalLayout ? host.superview?.convert(host.center,to:coordinator.scene) ?? host.center : host.center
+        layoutPending=true
+    }
+    /// Resolve targets under the actual parent constraint, not the old native bounds.
+    /// Native measurement owns text layout; Rust continues to own every scalar trajectory.
+    func measured(width: CGFloat, height: CGFloat) {
+        guard let host, let plan, plan.mask & 64 != 0 else { return }
+        let now = coordinator.now()
+        let settings = !shown ? plan.exit_settings : phaseActive ? plan.enter_settings : plan.settings
+        let endpoint: MotionEndpoint? = !shown ? plan.exit_target : nil
+        let final = [endpoint?.width ?? Double(width), !shown ? endpoint?.height ?? 0 : Double(height)]
+        let snap = !measuredSize && host.bounds.width == 0 && !heightReveal && !phaseActive
+        measuredSize = true
+        for (i, value) in zip(27..<29, final) where slots[i] >= 0 && (targets[i] != value || snap) {
+            targets[i] = value
+            let revealWidth = i == 27 && heightReveal && plan.enter_target.width == nil && plan.exit_target.width == nil
+            coordinator.buffer.set(slots[i],target:value,settings:settings,now:now,animated:enabled && !snap && !revealWidth,lower:0)
+            if snap { values[i] = value }
+        }
+        if running { coordinator.activate(self) }
+    }
+    func numeric(_ node: RenderNode) {
+        guard let host,let plan,plan.mask & 256 != 0,slots[29]>=0 else { return }
+        let now=coordinator.now();coordinator.buffer.sample(now)
+        var target:Double?
+        var direct=false
+        if let meter=host.content as? MeterView, node.props["value"]?.number != nil { target=Double(meter.progress.progress) }
+        if let scroll=host.content as? ScrollbarView { target=node.props["value"]?.number;direct=scroll.gestureRecognizers?.contains { $0.state == .began || $0.state == .changed } == true }
+        if let range=host.content as? RangeControl { target=node.props["value"]?.number ?? node.props["value"]?.array?.first?.number;direct=range.first.isTracking || range.second.isTracking }
+        if let target { coordinator.buffer.set(slots[29],target:target,settings:plan.settings,now:now,animated:enabled && !direct,lower:node.type=="Range" ? node.props["min"]?.number ?? 0 : 0,upper:node.type=="Range" ? node.props["max"]?.number ?? 100 : 1) }
+        else { coordinator.buffer.set(slots[29],target:coordinator.buffer.value(slots[29]),settings:plan.settings,now:now,animated:false) }
+        if node.type=="Range",let value=node.props["value"]?.array?.last?.number {
+            if slots[32]<0 { slots[32]=coordinator.buffer.allocate([value]) ?? -1 }
+            if slots[32]>=0 { coordinator.buffer.set(slots[32],target:value,settings:plan.settings,now:now,animated:enabled && !direct) }
+        }
+        paint(now);if running { coordinator.activate(self) }
+    }
+    func handoff(to next: MotionPresentation) {
+        coordinator.buffer.sample(coordinator.now())
+        for i in slots.indices where slots[i]>=0 {values[i]=coordinator.buffer.value(slots[i])}
+        next.values=values;next.initialized=true;next.shown=shown
+        next.pendingVelocities=slots.map { $0 >= 0 ? coordinator.buffer.velocity($0) : 0 }
+        if let plan {for i in 30..<32 where slots[i]>=0 {if let slot=coordinator.buffer.allocate([values[i]]) {next.slots[i]=slot;coordinator.buffer.seed(slot,value:values[i],velocity:coordinator.buffer.velocity(slots[i]));coordinator.buffer.set(slot,target:0,settings:plan.settings,now:coordinator.now(),animated:enabled)} else {next.values[i]=0}}}
+    }
+    func leave() {
+        guard let host, let plan else { return }
+        ghost=true;shown=false;loop=0
+        if slots[33]>=0 {coordinator.buffer.loop(slots[33],mode:0,start:coordinator.now())}
+        let final=endpoint(plan.exit_target,base:targets),now=coordinator.now()
+        for i in 0..<21 where slots[i]>=0 { coordinator.buffer.set(slots[i],target:final[i],settings:plan.exit_settings,now:now,animated:enabled) }
+        coordinator.activate(self)
+        host.isUserInteractionEnabled=false;host.accessibilityElementsHidden=true
+    }
+    func refreshForeground() {
+        guard let host,slots[17]>=0,foregroundDirty || foregroundRevision != host.node.revision else {return}
+        if foregroundRevision != host.node.revision {
+            var recipients:[MotionForeground]=[]
+            func collect(_ child:MountedNode,first:Bool) {
+                if !first && child.node.classes.split(separator:" ").contains(where:{let token=$0.split(separator:":").last ?? $0;return token.hasPrefix("text-") && !["text-left","text-center","text-right"].contains(String(token))}) {return}
+                if let content=child.content {recipients.append(MotionForeground(content))}
+                child.children.forEach {collect($0,first:false)}
+            }
+            collect(host,first:true);foregroundRecipients=recipients;foregroundRevision=host.node.revision
+        }
+        foregroundDirty=false
+        for i in 17..<21 {lastPaint[i] = .nan}
+        paint(coordinator.now())
+    }
+    func paint(_ now: Double) {
+        guard let host else { return }
+        for i in 0..<34 where slots[i] >= 0 { values[i] = coordinator.buffer.value(slots[i]) }
+        var alpha = values[0], rotation = values[5]
+        if loop == 1 && slots[33]>=0 {rotation += values[33]};if loop == 2 && slots[33]>=0 {alpha *= values[33]}
+        let visual = host.popup?.panel ?? host
+        visual.alpha = alpha
+        if let popup = host.popup { popup.backdrop.alpha = alpha }
+        let anchor = plan?.origin ?? [0.5,0.5]
+        let ax = (anchor[0]-0.5)*Double(visual.bounds.width), ay = (anchor[1]-0.5)*Double(visual.bounds.height)
+        visual.transform = CGAffineTransform(translationX: values[1]+values[30]+ax, y: values[2]+values[31]+ay).rotated(by: rotation * .pi/180).scaledBy(x: values[3], y: values[4]).translatedBy(x: -ax, y: -ay)
+        let chrome = host.chrome ?? host
+        host.desiredCornerRadius = values[6]; chrome.layer.cornerRadius = min(values[6], Double(chrome.bounds.width/2), Double(chrome.bounds.height/2))
+        chrome.layer.borderWidth = values[7]
+        host.layer.shadowOpacity = Float(values[8]*0.14); host.layer.shadowRadius = values[8]*4; host.layer.shadowOffset = CGSize(width: 0, height: values[8]*2)
+        func color(_ i: Int) -> UIColor {
+            if slots[i] >= 0 { return UIColor(red:coordinator.buffer.display(slots[i]),green:coordinator.buffer.display(slots[i+1]),blue:coordinator.buffer.display(slots[i+2]),alpha:coordinator.buffer.display(slots[i+3])) }
+            // Nonanimated colors are already applied by the ordinary style adapter.
+            return .clear
+        }
+        if slots[9] >= 0 && (9..<13).contains(where:{values[$0] != lastPaint[$0]}) { chrome.backgroundColor = color(9) }
+        if slots[13] >= 0 && (13..<17).contains(where:{values[$0] != lastPaint[$0]}) { chrome.layer.borderColor = color(13).cgColor }
+        if slots[17] >= 0 && (17..<21).contains(where:{values[$0] != lastPaint[$0]}) {
+            let foreground = color(17); host.tintColor=foreground
+            for recipient in foregroundRecipients {
+                guard let view=recipient.view else {continue}
+                view.tintColor=foreground
+                if let label=view as? UILabel {label.textColor=foreground}
+                if let button=view as? UIButton {button.setTitleColor(foreground,for:.normal)}
+                if let box=view as? InputBox {box.label.textColor=foreground;(box.editor as? UITextField)?.textColor=foreground;(box.editor as? UITextView)?.textColor=foreground}
+            }
+        }
+        let spacingChanged = slots[21] >= 0 && (host.padding.left != values[21] || host.padding.top != values[22] || host.padding.right != values[23] || host.padding.bottom != values[24] || host.style.gapX != values[25] || host.style.gapY != values[26])
+        if slots[21] >= 0 { host.padding = Insets(top:values[22],left:values[21],bottom:values[24],right:values[23]); host.style.gapX=values[25]; host.style.gapY=values[26] }
+        let revealWidth = heightReveal && plan?.enter_target.width == nil && plan?.exit_target.width == nil
+        let width: CGFloat? = !revealWidth && slots[27] >= 0 && coordinator.buffer.active(slots[27]) ? values[27] : nil
+        let height: CGFloat? = slots[28] >= 0 && coordinator.buffer.active(slots[28]) ? values[28] : nil
+        if shown && height == nil { heightReveal = false }
+        if host.motionWidth != width || host.motionHeight != height || spacingChanged {
+            host.motionWidth=width; host.motionHeight=height; host.invalidateMeasurement()
+            host.superview?.setNeedsLayout(); host.superview?.invalidateIntrinsicContentSize()
+        }
+        if slots[29] >= 0 {
+            if let meter = host.content as? MeterView, !meter.progress.isHidden { meter.progress.progress=Float(values[29]) }
+            if let scroll = host.content as? ScrollbarView { scroll.value=values[29]; scroll.setNeedsDisplay() }
+            if let range = host.content as? RangeControl, !range.first.isTracking, !range.second.isTracking { range.first.value=Float(values[29]);if slots[32]>=0 {range.second.value=Float(values[32])}; range.setNeedsDisplay() }
+        }
+        if !phaseSizePending && !slots[0..<30].contains(where:{$0>=0 && coordinator.buffer.active($0)}) {phaseActive=false}
+        for i in 0..<34 {lastPaint[i]=values[i]}
+        if !shown && !running && !ghost { host.motionVisible=false;host.isHidden=true;host.layoutParent?.invalidateMeasurement() }
+    }
 }
 private func measurementProps(_ node: RenderNode) -> [String: JSONValue] {
     var props = node.props
@@ -34,6 +413,13 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     let minX = (rect.minX * scale).rounded() / scale, minY = (rect.minY * scale).rounded() / scale
     let maxX = (rect.maxX * scale).rounded() / scale, maxY = (rect.maxY * scale).rounded() / scale
     return CGRect(x: minX, y: minY, width: max(0, maxX - minX), height: max(0, maxY - minY))
+}
+/// UIView.frame is undefined while a transform is applied. Layout writes the
+/// untransformed box so scale/rotation never feed back into native measurement.
+@MainActor private func place(_ view:UIView,_ rect:CGRect) {
+    view.bounds=CGRect(origin:view.bounds.origin,size:rect.size)
+    view.center=CGPoint(x:rect.midX,y:rect.midY)
+    (view as? MountedNode)?.motion?.geometry()
 }
 
 @MainActor private final class StyledButton: UIButton {
@@ -106,7 +492,9 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var onPageChange: ((Int, Int) -> Void)?
     var onScroll: ((Double, Bool, Double, Double) -> Void)?
     var horizontalAxis = false, lastMetrics: [Double] = []
+    var preparingTextLayout = false
     func reportMetrics() {
+        guard !preparingTextLayout else {return}
         let viewport = Double(horizontalAxis ? bounds.width : bounds.height), content = Double(horizontalAxis ? contentSize.width : contentSize.height)
         let offset = min(max(0, content - viewport), max(0, Double(horizontalAxis ? contentOffset.x : contentOffset.y)))
         let metrics = [offset, content, viewport]; guard viewport > 0, metrics != lastMetrics else { return }; lastMetrics = metrics
@@ -142,7 +530,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     override init(frame: CGRect) { super.init(frame: frame); delegate = self }
     required init?(coder: NSCoder) { fatalError() }
     func reportPage() {
-        guard paging, pageCount > 0 else { return }
+        guard !preparingTextLayout,paging, pageCount > 0 else { return }
         let next = (pageIndex, pageCount)
         guard lastReported?.0 != next.0 || lastReported?.1 != next.1 else { return }
         lastReported = next
@@ -176,7 +564,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 @MainActor private final class ReloCollectionCell: UICollectionViewCell {
     var representedID: String?, recycle: ((String) -> Void)?
     override func prepareForReuse() { super.prepareForReuse(); if let representedID { recycle?(representedID) }; representedID = nil; recycle = nil; contentView.subviews.forEach { $0.removeFromSuperview() } }
-    override func layoutSubviews() { super.layoutSubviews(); contentView.subviews.first?.frame = contentView.bounds }
+    override func layoutSubviews() { super.layoutSubviews(); if let child=contentView.subviews.first {place(child,contentView.bounds)}; (contentView.subviews.first as? MountedNode)?.motion?.geometry() }
     override func preferredLayoutAttributesFitting(_ layoutAttributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
         let attributes = layoutAttributes.copy() as! UICollectionViewLayoutAttributes
         if let row = contentView.subviews.first { attributes.frame.size.height = max(1, row.sizeThatFits(CGSize(width: attributes.frame.width, height: .greatestFiniteMagnitude)).height) }
@@ -189,6 +577,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     private var byID: [String: RenderNode] = [:]
     private var measuredWidth: CGFloat = -1
     var mount: ((RenderNode) -> MountedNode)?, unmount: ((String) -> Void)?
+    var viewportChanged: (() -> Void)?
     private lazy var keyedSource: UICollectionViewDiffableDataSource<Int, String>? = UICollectionViewDiffableDataSource<Int, String>(collectionView: self) { [weak self] collection, path, id in
         guard let self, let node = self.byID[id] else { return nil }
         let cell = collection.dequeueReusableCell(withReuseIdentifier: "node", for: path) as! ReloCollectionCell
@@ -223,15 +612,31 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if bounds.width != measuredWidth, let layout = collectionViewLayout as? UICollectionViewFlowLayout {
             measuredWidth = bounds.width; layout.estimatedItemSize = CGSize(width: max(1, bounds.width), height: 120); layout.invalidateLayout()
         }
-        super.layoutSubviews()
+        super.layoutSubviews(); viewportChanged?()
     }
     func release() {
         for case let cell as ReloCollectionCell in visibleCells { if let id = cell.representedID { unmount?(id) }; cell.representedID = nil; cell.recycle = nil }
-        mount = nil; unmount = nil; nodes = []; byID = [:]; dataSource = nil; keyedSource = nil
+        mount = nil; unmount = nil; viewportChanged = nil; nodes = []; byID = [:]; dataSource = nil; keyedSource = nil
     }
 }
 
 @MainActor private final class MountedNode: UIView, UIAccessibilityContainerDataTable, UIAccessibilityContainerDataTableCell, FocusGroupProviding, NativeLayoutPart {
+    var motionCoordinator: MotionCoordinator?
+    var motion: MotionPresentation?
+    var logicalForeground: UIColor?
+    var motionAllowed = true, motionVisible = true
+    var motionWidth: CGFloat?, motionHeight: CGFloat?, motionNaturalHeight: CGFloat?
+    var measuringMotionTarget = false
+    var targetLayout: Bool { motionCoordinator?.targetLayout == true }
+    var allocationStyle: LayoutStyle {
+        var result = style
+        if !measuringMotionTarget && !targetLayout {
+            if let motionWidth { result.width = .fixed(Double(motionWidth)) }
+            if let motionHeight { result.height = .fixed(Double(motionHeight)) }
+        }
+        return result
+    }
+    var layoutShown: Bool { targetLayout ? node.shown : node.shown || motionHeight != nil || measuringMotionTarget }
     var layoutPart: String? { node.props["part"]?.string }
     var node: RenderNode, content: UIView?, children: [MountedNode] = [], adapter: AnyNativeAdapter?
     var chrome: UIView?
@@ -247,7 +652,8 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         measurements.removeAll(keepingCapacity: true)
         ReloPerformance.increment("layout.invalidate")
         setNeedsLayout(); invalidateIntrinsicContentSize()
-        layoutParent?.invalidateMeasurement()
+        if let layoutParent { layoutParent.invalidateMeasurement() }
+        else { superview?.setNeedsLayout(); superview?.invalidateIntrinsicContentSize() }
     }
 
     var lastAnnouncement: String?
@@ -323,12 +729,27 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var desiredCornerRadius: CGFloat = 0
     var effectivelyVisible = true
     var eventTokens: [UIAction.Identifier] = []
-    init(node: RenderNode) { self.node = node; super.init(frame: .zero); clipsToBounds = false }
+    init(node: RenderNode) { self.node = node; motionVisible=node.shown; super.init(frame: .zero); clipsToBounds = false }
     required init?(coder: NSCoder) { fatalError() }
     var bodyViews: [UIView] { content.map { [$0] } ?? children }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
-        let key = MeasurementProposal(width: size.width, height: size.height, scale: window?.screen.scale ?? UIScreen.main.scale)
+        guard layoutShown else {return .zero}
+        let natural = naturalSizeThatFits(size)
+        if !measuringMotionTarget && !targetLayout {
+            // Flex's cross-measurement proposes the current animated height.
+            // That allocation must never become an intrinsic spring target.
+            let target = (motion?.plan?.mask ?? 0) & 64 != 0 && style.height == nil && style.grow == 0
+                ? naturalSizeThatFits(CGSize(width:size.width,height:.greatestFiniteMagnitude)) : natural
+            motionNaturalHeight = target.height
+            let widthTarget = style.width?.resolve(isBounded(size.width) ? Double(size.width) : nil).map { CGFloat($0) } ?? (motionWidth == nil || !isBounded(size.width) ? natural.width : size.width)
+            motion?.measured(width:widthTarget,height:target.height)
+        }
+        return targetLayout ? natural : CGSize(width: motionWidth ?? natural.width, height: motionHeight ?? natural.height)
+    }
+    func naturalSizeThatFits(_ size: CGSize) -> CGSize {
+        let textHeightIsIntrinsic = content is UILabel && style.height == nil && style.minHeight == nil && style.maxHeight == nil
+        let key = MeasurementProposal(width: size.width, height: textHeightIsIntrinsic ? .greatestFiniteMagnitude : size.height, scale: window?.screen.scale ?? UIScreen.main.scale, allocationWidth:measuringMotionTarget || targetLayout ? nil : motionWidth)
         if let cached = measurements[key] { ReloPerformance.increment("layout.hit"); return cached }
         ReloPerformance.increment("layout.measure")
         let result = measure(size)
@@ -338,8 +759,13 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
 
     private func measure(_ size: CGSize) -> CGSize {
-        guard node.shown, node.type != "Popup" else { return .zero }
-        let available = CGSize(width: max(0, size.width - padding.left - padding.right), height: max(0, size.height - padding.top - padding.bottom))
+        guard layoutShown, node.type != "Popup" else { return .zero }
+        // Resolve the allocated width before measuring descendants. Measuring at
+        // the parent's width and overriding the result later gives text a stale
+        // line count throughout a size/spacing transition.
+        let resolvedWidth = (measuringMotionTarget || targetLayout ? nil : motionWidth) ?? style.width?.resolve(isBounded(size.width) ? Double(size.width) : nil).map { CGFloat($0) } ?? size.width
+        let constrainedWidth = isBounded(size.width) ? min(size.width,resolvedWidth) : resolvedWidth
+        let available = CGSize(width: max(0, constrainedWidth - padding.left - padding.right), height: max(0, size.height - padding.top - padding.bottom))
         let body: CGSize
         if node.type == "Divider" { return node.props["orientation"]?.string == "vertical" ? CGSize(width: 1 / UIScreen.main.scale, height: isBounded(size.height) ? size.height : 24) : CGSize(width: isBounded(size.width) ? size.width : 1, height: 1 / UIScreen.main.scale) }
         if style.width?.resolve(isBounded(size.width) ? Double(size.width) : nil) != nil,
@@ -371,7 +797,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             body = node.type == "Button" ? CGSize(width: measured.width, height: max(48, measured.height)) : measured
         }
         else if ["Theme", "Direction", "Gesture", "Checkable"].contains(node.type) { body = children.first?.sizeThatFits(available) ?? .zero }
-        else if let pageWidth { body = CGSize(width: pageWidth * CGFloat(children.filter { $0.node.shown }.count), height: children.filter { $0.node.shown }.map { $0.sizeThatFits(CGSize(width: pageWidth, height: available.height)).height }.max() ?? 0) }
+        else if let pageWidth { body = CGSize(width: pageWidth * CGFloat(children.filter { $0.layoutShown }.count), height: children.filter { $0.layoutShown }.map { $0.sizeThatFits(CGSize(width: pageWidth, height: available.height)).height }.max() ?? 0) }
         else if node.type == "Grid" { body = gridSize(available) }
         else if node.type == "Split" {
             let horizontal = node.props["orientation"]?.string != "vertical"
@@ -389,7 +815,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
                 : contentSize
         } else { body = flexSize(available) }
         var result = CGSize(width: body.width + padding.left + padding.right, height: body.height + padding.top + padding.bottom)
-        if let width = style.width?.resolve(isBounded(size.width) ? size.width : nil) { result.width = CGFloat(width) }
+        if isBounded(resolvedWidth), style.width != nil || motionWidth != nil { result.width = resolvedWidth }
         if let height = style.height?.resolve(isBounded(size.height) ? size.height : nil) { result.height = CGFloat(height) }
         if node.type == "Image", style.height == nil { result.height = max(result.height, 160) }
         if ["Pressable", "Checkable"].contains(node.type) { result.height = max(result.height, 44); result.width = max(result.width, 44) }
@@ -402,7 +828,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
 
     private func gridSize(_ size: CGSize, layout: Bool = false) -> CGSize {
-        let columns = Int(node.props["columns"]?.number ?? 1), visible = children.filter { $0.node.shown }
+        let columns = Int(node.props["columns"]?.number ?? 1), visible = children.filter { $0.layoutShown }
         let gap = CGFloat(node.props["gap"]?.number ?? max(style.gapX, style.gapY))
         let width = isBounded(size.width) ? size.width : CGFloat(columns) * 44 + CGFloat(columns - 1) * gap
         let track = max(0, (width - CGFloat(columns - 1) * gap) / CGFloat(columns))
@@ -421,11 +847,11 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
     private func flexSize(_ available: CGSize) -> CGSize {
         let horizontal = style.horizontal ?? (node.type == "Row")
-        let visible = children.filter { $0.node.shown }
+        let visible = children.filter { $0.layoutShown }
         let mainLimit = horizontal ? available.width : available.height, crossLimit = horizontal ? available.height : available.width
         let mainFinite = isBounded(mainLimit), crossFinite = isBounded(crossLimit)
         let items = visible.map { child -> FlexLayout.Item in
-            let childStyle = child.style
+            let childStyle = child.allocationStyle
             let intrinsic = child.sizeThatFits(CGSize(width: horizontal ? .greatestFiniteMagnitude : (crossFinite ? crossLimit : .greatestFiniteMagnitude), height: horizontal ? (crossFinite ? crossLimit : .greatestFiniteMagnitude) : .greatestFiniteMagnitude))
             let natural = horizontal ? intrinsic.width : intrinsic.height
             var basis = mainFinite
@@ -450,7 +876,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
 
     private func flexAlignment(_ child: MountedNode, horizontal: Bool) -> FlexAlign? {
-        let explicitCross = horizontal ? child.style.height : child.style.width
+        let explicitCross = horizontal ? child.allocationStyle.height : child.allocationStyle.width
         // Match Android: stretch fills an automatic cross size, but must not
         // replace an explicit width/height (including percentage dimensions).
         if explicitCross != nil, (child.style.alignSelf ?? style.align) == .stretch { return .start }
@@ -459,15 +885,17 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        motion?.geometry()
         layer.cornerRadius = min(desiredCornerRadius, bounds.width / 2, bounds.height / 2)
         if layer.shadowOpacity > 0 {
             layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
         } else if layer.shadowPath != nil { layer.shadowPath = nil }
-        guard node.shown else { return }
+        guard layoutShown else { return }
         var visual = bounds
+        if !targetLayout, motionHeight != nil, motion?.heightReveal == true || style.height == nil, let natural = motionNaturalHeight { visual.size.height = natural }
         if let chrome {
-            let width = min(bounds.width, CGFloat(style.width?.resolve(Double(bounds.width)) ?? Double(bounds.width)))
-            let height = min(bounds.height, CGFloat(style.height?.resolve(Double(bounds.height)) ?? Double(bounds.height)))
+            let width = min(bounds.width, CGFloat(allocationStyle.width?.resolve(Double(bounds.width)) ?? Double(bounds.width)))
+            let height = min(bounds.height, CGFloat(allocationStyle.height?.resolve(Double(bounds.height)) ?? Double(bounds.height)))
             visual = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height); chrome.frame = visual; chrome.layer.cornerRadius = min(desiredCornerRadius, width / 2, height / 2)
         }
         let area = visual.inset(by: UIEdgeInsets(top: padding.top, left: padding.left, bottom: padding.bottom, right: padding.right))
@@ -475,12 +903,12 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if let content { content.frame = area; return }
         if ["Pressable", "Checkable"].contains(node.type), let child = children.first {
             let measured = child.sizeThatFits(area.size)
-            let width = min(area.width, CGFloat(child.style.width?.resolve(Double(area.width)) ?? Double(node.type == "Checkable" ? measured.width : area.width)))
+            let width = min(area.width, CGFloat(child.allocationStyle.width?.resolve(Double(area.width)) ?? Double(node.type == "Checkable" ? measured.width : area.width)))
             let height = min(area.height, measured.height)
-            child.frame = physicalRect(CGRect(x: area.midX - width / 2, y: area.midY - height / 2, width: width, height: height), scale: window?.screen.scale ?? UIScreen.main.scale)
+            place(child,physicalRect(CGRect(x: area.midX - width / 2, y: area.midY - height / 2, width: width, height: height), scale: window?.screen.scale ?? UIScreen.main.scale))
             return
         }
-        if ["Theme", "Direction", "Gesture"].contains(node.type) { children.first?.frame = area; return }
+        if ["Theme", "Direction", "Gesture"].contains(node.type) { if let child=children.first {place(child,area)}; return }
         if node.type == "Grid" { _ = gridSize(area.size, layout: true); return }
         if node.type == "Split", children.count == 3 {
             let horizontal = node.props["orientation"]?.string != "vertical", ratio = CGFloat(node.props["value"]?.number ?? 50) / 100
@@ -491,20 +919,20 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             return
         }
         if node.type == "Overlay" {
-            for child in children where child.node.shown {
+            for child in children where child.layoutShown {
                 let measured = child.sizeThatFits(area.size)
                 let fills = child.style.grow > 0
-                let width = child.style.width?.resolve(Double(area.width)).map { CGFloat($0) } ?? (fills ? area.width : min(area.width, measured.width))
-                let height = child.style.height?.resolve(Double(area.height)).map { CGFloat($0) } ?? (fills ? area.height : min(area.height, measured.height))
+                let width = child.allocationStyle.width?.resolve(Double(area.width)).map { CGFloat($0) } ?? (fills ? area.width : min(area.width, measured.width))
+                let height = child.allocationStyle.height?.resolve(Double(area.height)).map { CGFloat($0) } ?? (fills ? area.height : min(area.height, measured.height))
                 let x = area.minX + (style.justify == .center ? (area.width - width) / 2 : style.justify == .end ? area.width - width : 0)
                 let y = area.minY + (style.align == .center ? (area.height - height) / 2 : style.align == .end ? area.height - height : 0)
-                child.frame = physicalRect(CGRect(x: x, y: y, width: width, height: height), scale: window?.screen.scale ?? UIScreen.main.scale)
+                place(child,physicalRect(CGRect(x: x, y: y, width: width, height: height), scale: window?.screen.scale ?? UIScreen.main.scale))
             }
-            for child in children where !child.node.shown { child.frame = .zero }
+            for child in children where !child.layoutShown && !child.motionVisible { place(child,.zero) }
             return
         }
         if let pageWidth {
-            let pages = children.filter { $0.node.shown }, rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let pages = children.filter { $0.layoutShown }, rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
             for (index, child) in pages.enumerated() { child.frame = CGRect(x: CGFloat(rtl ? pages.count - 1 - index : index) * pageWidth, y: 0, width: pageWidth, height: area.height) }; return
         }
         if node.type == "Scroll", let scrollView, let child = children.first {
@@ -518,7 +946,9 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             }
             let proposal = CGSize(width: horizontal ? .greatestFiniteMagnitude : area.width, height: horizontal ? area.height : .greatestFiniteMagnitude)
             let measured = child.sizeThatFits(proposal); child.frame = CGRect(origin: .zero, size: measured); scrollView.contentSize = measured
-            child.layoutIfNeeded(); (scrollView as? PagedScrollView)?.reportMetrics()
+            child.layoutIfNeeded()
+            guard motionCoordinator?.preparingText != true else {return}
+            (scrollView as? PagedScrollView)?.reportMetrics()
             if let paged = scrollView as? PagedScrollView, !paged.paging { paged.restoreAnchor() }
             if let paged = scrollView as? PagedScrollView, paged.paging {
                 if oldWidth > 0 && oldWidth != area.width { paged.scrollToNearest(x: oldPage * area.width) }
@@ -529,13 +959,14 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             return
         }
         let horizontal = style.horizontal ?? (node.type == "Row")
-        let visible = children.filter { $0.node.shown }; for child in children where !child.node.shown { child.frame = .zero }
+        let visible = children.filter { $0.layoutShown }; for child in children where !child.layoutShown && !child.motionVisible { place(child,.zero) }
         let items = visible.map { child -> FlexLayout.Item in
             let measured = child.sizeThatFits(CGSize(width: horizontal ? .greatestFiniteMagnitude : area.width, height: horizontal ? area.height : .greatestFiniteMagnitude))
             let natural = horizontal ? measured.width : measured.height
             let mainLimit = Double(horizontal ? area.width : area.height)
-            let basis = child.style.basis?.resolve(mainLimit)
-                ?? (horizontal ? child.style.width : child.style.height)?.resolve(mainLimit)
+            let childStyle = child.allocationStyle
+            let basis = childStyle.basis?.resolve(mainLimit)
+                ?? (horizontal ? childStyle.width : childStyle.height)?.resolve(mainLimit)
                 ?? Double(natural)
             let minimum = max(["Pressable", "Checkable", "TextField", "TextArea"].contains(child.node.type) ? Double(child.minimumTouch) : 0, (horizontal ? child.style.minWidth : child.style.minHeight)?.resolve(mainLimit) ?? 0)
             let maximum = (horizontal ? child.style.maxWidth : child.style.maxHeight)?.resolve(mainLimit) ?? .infinity
@@ -548,12 +979,17 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         for (index, child) in visible.enumerated() where index < result.boxes.count {
             let box = result.boxes[index]
             let frame = horizontal ? CGRect(x: area.minX + box.main, y: area.minY + box.cross, width: box.mainSize, height: box.crossSize) : CGRect(x: area.minX + box.cross, y: area.minY + box.main, width: box.crossSize, height: box.mainSize)
-            child.frame = physicalRect(frame, scale: window?.screen.scale ?? UIScreen.main.scale)
+            place(child,physicalRect(frame, scale: window?.screen.scale ?? UIScreen.main.scale))
         }
     }
 }
 
 @MainActor private final class Renderer {
+    private let motion = MotionCoordinator()
+    private var lastMotionEpoch: UInt64
+    private var suppressPresence: Bool
+    private var lastMotionPolicy: MotionPolicy?
+    private var ghosts: [String: MountedNode] = [:]
     unowned let owner: RemoteViewController; let session: RemoteSession
     var mounted: [String: MountedNode] = [:], root: MountedNode?
     var forcePatch = false
@@ -571,26 +1007,57 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if themes.count >= 32 { themes.removeFirst() }
         themes.append((scope, theme)); return theme
     }
-    init(owner: RemoteViewController, session: RemoteSession) { self.owner = owner; self.session = session }
+    init(owner: RemoteViewController, session: RemoteSession) { self.owner = owner; self.session = session;lastMotionEpoch=session.motionEpoch;suppressPresence=session.hasPresented;motion.scene=owner.contentView }
 
     func render(_ graph: RenderNode) {
+        if lastMotionEpoch != session.motionEpoch {
+            lastMotionEpoch=session.motionEpoch; forcePatch=true; suppressPresence=true
+            for view in mounted.values { view.motion?.release();view.motion=nil;view.motionHeight=nil;view.motionWidth=nil;view.motionNaturalHeight=nil }
+            clearGhosts()
+            motion.cancelTextTransitions()
+        }
+        if session.motionPolicy != .system || UIAccessibility.isReduceMotionEnabled {clearGhosts();motion.cancelTextTransitions()}
+        if lastMotionPolicy != session.motionPolicy { forcePatch=true;lastMotionPolicy=session.motionPolicy }
         if forcePatch { themes.removeAll(keepingCapacity: true) }
         let started = ReloPerformance.begin("renderer.patch")
-        defer { forcePatch = false; ReloPerformance.end("renderer.patch", started) }
+        defer { forcePatch = false; suppressPresence=false; ReloPerformance.end("renderer.patch", started) }
         var logical = Set<String>()
         func collect(_ node: RenderNode) { logical.insert(node.id); node.children.forEach(collect) }
         collect(graph)
+        let textCaptures=captureTextLayouts(graph)
+        if root?.node.revision != graph.revision {
+            var continuous=false
+            func expanding(_ node:RenderNode) {
+                if let old=mounted[node.id], (old.motion?.plan?.mask ?? 0) & 192 != 0,
+                   old.node.shown != node.shown || old.node.classes != node.classes { continuous=true }
+                node.children.forEach(expanding)
+            }
+            expanding(graph)
+            if !continuous {for view in mounted.values {view.motion?.prepareLayout()}}
+        }
+        let removed=Set(mounted.keys).subtracting(logical)
+        for id in removed where !removed.contains(where: { id.hasPrefix($0+"/") }) { makeExit(id) }
         var visited = Set<String>(); let next = patch(graph, ancestorShown: true, visited: &visited)
-        for id in Set(mounted.keys).subtracting(logical) { destroy(id) }
+        for id in removed { destroy(id) }
         if root !== next { root?.removeFromSuperview(); root = next; owner.contentView.addSubview(next) }
         if next.needsContentLayout { owner.contentView.setNeedsLayout(); owner.contentView.invalidateIntrinsicContentSize(); next.needsContentLayout = false }
+        if !textCaptures.isEmpty { prepareTextDestinations(textCaptures) }
         func presentations(_ node: RenderNode) {
             if let host = mounted[node.id], let popup = host.popup {
-                if host.effectivelyVisible, let child = host.children.first { popup.anchor = node.presentationAnchor.flatMap { mounted[$0] }; popup.mount(child, in: owner) } else { popup.unmount() }
+                if host.effectivelyVisible, let child = host.children.first {
+                    host.motion?.completed=nil; popup.resumeInteraction(); popup.anchor = node.presentationAnchor.flatMap { mounted[$0] }; popup.mount(child, in: owner)
+                } else if host.motion?.running == true {
+                    popup.beginDismissal()
+                    host.motion?.completed = { [weak host, weak popup] in if host?.node.props["value"]?.bool != true { popup?.unmount() } }
+                } else { popup.unmount() }
             }
             node.children.forEach(presentations)
         }
         presentations(graph)
+        for host in mounted.values {
+            host.motion?.refreshForeground()
+            host.motionAllowed = session.motionPolicy == .system && host.node.theme.motion == .system && !UIAccessibility.isReduceMotionEnabled && UIApplication.shared.applicationState != .background
+        }
         for host in mounted.values {
             if let targetID = host.node.labelTarget, let target = mounted[targetID] {
                 let label = host.node.props["text"]?.string
@@ -602,12 +1069,77 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         }
     }
 
+    private func captureTextLayouts(_ graph:RenderNode)->[TextLayoutCapture] {
+        var labels=[MountedNode](), seen=Set<String>()
+        func collect(_ host:MountedNode) {
+            if host.node.type=="Text",host.effectivelyVisible,host.window != nil,seen.insert(host.node.id).inserted { labels.append(host) }
+            host.children.forEach(collect)
+        }
+        func changed(_ node:RenderNode) {
+            if let host=mounted[node.id],host.motionAllowed,(host.motion?.plan?.mask ?? 0)&192 != 0,host.node.revision != node.revision {collect(host)}
+            node.children.forEach(changed)
+        }
+        changed(graph)
+        var captures=[TextLayoutCapture](),pixels:CGFloat=0
+        for host in labels.prefix(64) {
+            guard let label=host.content as? UILabel,label.bounds.width>0,label.bounds.height>0,
+                  label.convert(label.bounds,to:owner.view).intersects(owner.view.bounds) else {continue}
+            var ancestor=host.superview,visible=true
+            while let view=ancestor {
+                if view.clipsToBounds && !label.convert(label.bounds,to:view).intersects(view.bounds) {visible=false;break}
+                ancestor=view.superview
+            }
+            guard visible else {continue}
+            let surface=motion.textSurface(label),scale=host.window?.screen.scale ?? UIScreen.main.scale
+            let cost=surface.bounds.width*surface.bounds.height*scale*scale
+            guard cost>0,cost<=1_000_000,pixels+cost<=4_000_000 else {continue}
+            let format=UIGraphicsImageRendererFormat();format.scale=scale;format.opaque=false
+            let image=UIGraphicsImageRenderer(bounds:surface.bounds,format:format).image {surface.layer.render(in:$0.cgContext)}
+            captures.append(TextLayoutCapture(host:host,label:label,image:image,frame:surface.frame,width:label.bounds.width,text:label.text,font:label.font));pixels += cost
+        }
+        return captures
+    }
+    private func prepareTextDestinations(_ captures:[TextLayoutCapture]) {
+        // A synchronous destination pass supplies stable native text endpoints.
+        // Never publish it as a frame or feed it back into the spring/projection state.
+        let saved=mounted.values.map {($0,$0.style,$0.padding)}
+        let offsets=saved.compactMap {host,_,_ -> (PagedScrollView,CGPoint)? in
+            guard let scroll=host.scrollView as? PagedScrollView else {return nil}
+            return (scroll,scroll.contentOffset)
+        }
+        CATransaction.begin();CATransaction.setDisableActions(true)
+        motion.preparingText=true
+        for (scroll,_) in offsets {scroll.preparingTextLayout=true}
+        motion.targetLayout=true
+        for (host,_,_) in saved {
+            if let plan=host.motion?.plan {
+                let target=LayoutStyle.parse(plan.style)
+                host.style.gapX=target.gapX;host.style.gapY=target.gapY
+                host.padding=parsePadding(plan.style,rtl:host.renderDirection == .rightToLeft)
+            }
+            host.invalidateMeasurement()
+        }
+        owner.contentView.setNeedsLayout();owner.contentView.layoutIfNeeded()
+        for capture in captures {motion.crossfade(capture)}
+        for (host,style,padding) in saved {host.style=style;host.padding=padding;host.invalidateMeasurement()}
+        motion.targetLayout=false
+        owner.contentView.setNeedsLayout();owner.contentView.layoutIfNeeded()
+        for (scroll,offset) in offsets {scroll.setContentOffset(offset,animated:false);scroll.preparingTextLayout=false;scroll.restoreAnchor();scroll.reportMetrics();if let page=scroll.pendingPage {scroll.pendingPage=nil;scroll.scrollToPage(page)} else {scroll.reportPage()}}
+        motion.preparingText=false
+        refreshImageViewport()
+        CATransaction.commit()
+    }
+
     private func patch(_ node: RenderNode, ancestorShown: Bool, visited: inout Set<String>, parent: MountedNode? = nil) -> MountedNode {
         visited.insert(node.id)
         let existed = mounted[node.id]?.node.type == node.type
         let view: MountedNode
         if let old = mounted[node.id], old.node.type == node.type { view = old }
-        else { if mounted[node.id] != nil { destroy(node.id) }; view = make(node); mounted[node.id] = view }
+        else {
+            if mounted[node.id] != nil { destroy(node.id) }; view = make(node); view.motionCoordinator = motion
+            if let ghost=ghosts.removeValue(forKey:node.id),let old=ghost.motion { let next=MotionPresentation(view,motion);old.handoff(to:next);view.motion=next;old.release();ghost.removeFromSuperview() }
+            mounted[node.id] = view
+        }
         let visible = ancestorShown && node.shown && (node.type != "Popup" || node.props["value"]?.bool == true)
         let selectionOwner = parent?.node.type == "SelectionGroup" ? parent : parent?.selectionOwner
         let groupSelection: Bool?
@@ -615,7 +1147,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             groupSelection = group.node.props["mode"]?.string == "focus" ? nil : group.node.props["mode"]?.string == "multiple" ? group.node.props["value"]?.array?.contains(value) == true : group.node.props["value"] == value
         } else { groupSelection = nil }
         let direction: UIUserInterfaceLayoutDirection = node.type == "Direction" ? (node.props["value"]?.string == "rtl" ? .rightToLeft : .leftToRight) : parent?.renderDirection ?? owner.view.effectiveUserInterfaceLayoutDirection
-        let inheritedChanged = view.renderDirection != direction || view.selectedInGroup != groupSelection || view.inheritedForeground != parent?.tintColor || view.inheritedFont != (parent?.resolvedFont ?? "body") || view.inheritedWeight != parent?.resolvedWeight || view.inheritedSelected != (parent?.resolvedSelected ?? false)
+        let inheritedChanged = view.renderDirection != direction || view.selectedInGroup != groupSelection || view.inheritedForeground != (parent?.logicalForeground ?? parent?.tintColor) || view.inheritedFont != (parent?.resolvedFont ?? "body") || view.inheritedWeight != parent?.resolvedWeight || view.inheritedSelected != (parent?.resolvedSelected ?? false)
         if existed, !forcePatch, node.revision != 0, view.node.revision == node.revision,
            !inheritedChanged, view.effectivelyVisible == visible, view.layoutParent === parent {
             ReloPerformance.increment("renderer.skip")
@@ -631,9 +1163,10 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if compact && view.chrome == nil { let chrome = UIView(); chrome.isUserInteractionEnabled = false; view.chrome = chrome; view.addSubview(chrome) }
         if !compact { view.chrome?.removeFromSuperview(); view.chrome = nil }
         view.theme = resolvedTheme(node.theme); view.effectivelyVisible = ancestorShown && node.shown && (node.type != "Popup" || node.props["value"]?.bool == true)
+        view.motionAllowed = !suppressPresence && session.motionPolicy == .system && node.theme.motion == .system && !UIAccessibility.isReduceMotionEnabled && UIApplication.shared.applicationState != .background
         (view.scrollView as? PagedScrollView)?.captureAnchor()
         if node.type == "Direction" { view.semanticContentAttribute = node.props["value"]?.string == "rtl" ? .forceRightToLeft : .forceLeftToRight }
-        view.inheritedForeground = parent?.tintColor; view.inheritedFont = parent?.resolvedFont ?? "body"; view.inheritedWeight = parent?.resolvedWeight
+        view.inheritedForeground = parent?.logicalForeground ?? parent?.tintColor; view.inheritedFont = parent?.resolvedFont ?? "body"; view.inheritedWeight = parent?.resolvedWeight
         view.tableOwner = parent?.node.props["semantics"]?.string == "table" ? parent : parent?.tableOwner
         view.selectionOwner = parent?.node.type == "SelectionGroup" ? parent : parent?.selectionOwner
         if let value = node.props["itemValue"], let group = view.selectionOwner { view.selectedInGroup = group.node.props["mode"]?.string == "focus" ? nil : group.node.props["mode"]?.string == "multiple" ? group.node.props["value"]?.array?.contains(value) == true : group.node.props["value"] == value } else { view.selectedInGroup = nil }
@@ -645,7 +1178,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         }
         let children = node.type == "List" ? [] : node.children.map { patch($0, ancestorShown: view.effectivelyVisible, visited: &visited, parent: view) }; view.children = children
         if let list = view.content as? ReloCollectionView {
-            list.mount = { [weak self, weak view] item in guard let self else { return MountedNode(node: item) }; var rowVisited = Set<String>(); return self.patch(item, ancestorShown: view?.effectivelyVisible == true, visited: &rowVisited, parent: view) }
+            list.mount = { [weak self, weak view] item in guard let self else { return MountedNode(node: item) }; var rowVisited = Set<String>();let prior=self.suppressPresence;self.suppressPresence=true;let row=self.patch(item, ancestorShown: view?.effectivelyVisible == true, visited: &rowVisited, parent: view);self.suppressPresence=prior;@MainActor func restore(_ host:MountedNode){host.motionAllowed=self.session.motionPolicy == .system && host.node.theme.motion == .system && !UIAccessibility.isReduceMotionEnabled;host.children.forEach(restore)};restore(row);return row }
             list.unmount = { [weak self] in self?.destroyPresentation($0) }
             list.update(node.children)
         }
@@ -654,12 +1187,15 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         else if view.content == nil && node.type != "Popup" { order(children, in: view) }
         if let chrome = view.chrome { view.sendSubviewToBack(chrome) }
         patchContent(view, node)
+        view.motion?.numeric(node)
+        view.motion?.refreshForeground()
+        if view.motion == nil { view.motionVisible=node.shown }
         if node.type == "Split", let handle = children.dropFirst().first {
             if handle.adjust == nil { handle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(splitDrag(_:)))) }
             handle.adjustmentValue = node.props["value"]?.number ?? 50; handle.isAccessibilityElement = true; handle.accessibilityTraits = .adjustable; handle.accessibilityLabel = node.props["label"]?.string; handle.accessibilityValue = "\(Int(handle.adjustmentValue))%"
             handle.adjust = { [weak self, weak view] value in guard let view else { return }; let minimum = view.node.props["min"]?.number ?? 10, maximum = view.node.props["max"]?.number ?? 90; self?.session.input(id: view.node.id, value: .number(min(maximum, max(minimum, value)))) }
         }
-        view.isHidden = !node.shown; view.accessibilityElementsHidden = !node.shown; view.reloNodeID = node.id; if geometryChanged { view.setNeedsLayout() }
+        view.isHidden = !node.shown && !view.motionVisible; view.accessibilityElementsHidden = !node.shown; view.isUserInteractionEnabled = node.shown; view.reloNodeID = node.id; if geometryChanged { view.setNeedsLayout() }
         if !view.effectivelyVisible { view.endEditing(true) }
         return view
     }
@@ -687,7 +1223,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         case "Scrollbar": let control = ScrollbarView(); control.change = { [weak self] value in self?.session.input(id: node.id, value: .number(value)) }; leaf(control, in: host)
         case "Meter": leaf(MeterView(), in: host)
         case "RichText": let text = RichTextView(); text.onLink = { [weak self, weak host] url in if let id = host?.node.id { self?.session.dispatch(id: id, event: "link", payload: .object(["url": .string(url)])) } }; leaf(text, in: host)
-        case "Popup": let popup = PopupSurface(); popup.requestClose = { [weak self, weak host] in if let id = host?.node.id { self?.session.input(id: id, value: .bool(false)) } }; host.popup = popup
+        case "Popup": let popup = PopupSurface();popup.motionGeometry={ [weak host] in host?.motion?.geometry() }; popup.requestClose = { [weak self, weak host] in if let id = host?.node.id { self?.session.input(id: id, value: .bool(false)) } }; host.popup = popup
         case "Gesture":
             if node.props["kind"]?.string == "longPress" { let gesture = UILongPressGestureRecognizer(target: self, action: #selector(gesture(_:))); gesture.minimumPressDuration = node.props["duration"]?.number ?? 0.5; host.addGestureRecognizer(gesture) }
             else { host.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(gesture(_:)))) }
@@ -705,7 +1241,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             image.requestLayoutReload = { [weak self, weak image, weak host] in guard let self, let image, let host else { return }; self.patchImage(image, node: host.node, host: host) }
             leaf(image, in: host)
         case "Scroll": let scroll = PagedScrollView(); scroll.alwaysBounceVertical = node.props["axis"]?.string != "horizontal"; scroll.alwaysBounceHorizontal = node.props["axis"]?.string == "horizontal"; scroll.onPageChange = { [weak self, weak host] index, count in if let id = host?.node.id { self?.session.dispatch(id: id, event: "pageChange", payload: .object(["index": .number(Double(index)), "count": .number(Double(count))])) } }; host.scrollView = scroll; host.addSubview(scroll)
-        case "List": leaf(ReloCollectionView(), in: host)
+        case "List": let list=ReloCollectionView();list.viewportChanged = { [weak self] in self?.motion.refreshLoopViewports() };leaf(list, in: host)
         default:
             if let factory = node.platform as? AnyViewFactory, let decoded = node.decoded {
                 do { let adapter = try factory.make { [weak self, weak host] event, payload in if let id = host?.node.id { self?.session.dispatch(id: id, event: event, payload: payload) } }; host.adapter = adapter; leaf(adapter.view, in: host) } catch { owner.report(error) }
@@ -853,6 +1389,8 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
 
     private func refreshImageViewport() {
+        guard !motion.preparingText else {return}
+        motion.refreshLoopViewports()
         for host in mounted.values { if let image = host.content as? ReloImageView { patchImage(image, node: host.node, host: host) } }
     }
 
@@ -893,10 +1431,21 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         field.autocorrectionType = node.props["autocorrect"]?.bool == false ? .no : .default
     }
     private func destroyPresentation(_ rootID: String) { for id in Array(mounted.keys) where id == rootID || id.hasPrefix(rootID + "/") { destroy(id) } }
-    private func destroy(_ id: String) { guard let value = mounted.removeValue(forKey: id) else { return }; value.popup?.unmount(); value.adapter?.dismantle(); (value.content as? ReloCollectionView)?.release(); if let image = value.content as? ReloImageView { image.requestLayoutReload = nil; image.task?.cancel() }; value.removeFromSuperview() }
-    func dismantle() { for id in Array(mounted.keys) { destroy(id) }; root = nil }
-    func reloadImages() { forcePatch = true; for value in mounted.values { (value.content as? ReloImageView)?.requestKey = "" }; render(session.graph) }
-    func pauseImages() { for value in mounted.values { value.adapter?.setVisible(false); value.layer.removeAnimation(forKey: "relo-spin"); value.layer.removeAnimation(forKey: "relo-pulse"); if let image = value.content as? ReloImageView { image.task?.cancel(); image.requestKey = ""; image.image = nil } } }
+    private func makeExit(_ id: String) {
+        guard ghosts.count < 32, let old=mounted[id], old.effectivelyVisible, old.node.type != "Popup", let presentation=old.motion, let plan=presentation.plan, !plan.exit.isEmpty, presentation.enabled, let snapshot=old.snapshotView(afterScreenUpdates:false) else { return }
+        let ghost=MountedNode(node:old.node);let base=CGRect(x:old.center.x-old.bounds.width/2,y:old.center.y-old.bounds.height/2,width:old.bounds.width,height:old.bounds.height);ghost.frame=old.superview?.convert(base,to:owner.contentView) ?? base;ghost.content=snapshot;snapshot.frame=ghost.bounds;ghost.addSubview(snapshot)
+        ghost.theme=old.theme;ghost.isUserInteractionEnabled=false;ghost.accessibilityElementsHidden=true;owner.contentView.addSubview(ghost)
+        let next=MotionPresentation(ghost,motion);ghost.motion=next;presentation.handoff(to:next)
+        next.commit(plan,target:presentation.targets,allow:true);next.ghost=true;next.leave()
+        next.completed={ [weak self,weak ghost,weak next] in next?.release();ghost?.removeFromSuperview();self?.ghosts.removeValue(forKey:id) }
+        ghosts[id]=ghost
+        if !next.running {next.completed?()}
+    }
+    private func destroy(_ id: String) { guard let value = mounted.removeValue(forKey: id) else { return }; value.motion?.release(); value.popup?.unmount(); value.adapter?.dismantle(); (value.content as? ReloCollectionView)?.release(); if let image = value.content as? ReloImageView { image.requestLayoutReload = nil; image.task?.cancel() }; value.removeFromSuperview() }
+    private func clearGhosts() {for ghost in ghosts.values {ghost.motion?.release();ghost.removeFromSuperview()};ghosts.removeAll()}
+    func dismantle() { motion.cancelTextTransitions();for id in Array(mounted.keys) { destroy(id) }; for ghost in ghosts.values {ghost.motion?.release();ghost.removeFromSuperview()};ghosts.removeAll();motion.stop(); root = nil }
+    func reloadImages() { motion.paused = false; motion.refreshLoopViewports(); forcePatch = true; for value in mounted.values { (value.content as? ReloImageView)?.requestKey = "" }; render(session.graph) }
+    func pauseImages() { motion.paused = true; for value in mounted.values { value.adapter?.setVisible(false); value.layer.removeAnimation(forKey: "relo-spin"); value.layer.removeAnimation(forKey: "relo-pulse"); if let image = value.content as? ReloImageView { image.task?.cancel(); image.requestKey = ""; image.image = nil } } }
     func keyboard(frame: CGRect) {
         for host in mounted.values {
             guard host.effectivelyVisible, let scroll = host.scrollView ?? host.content as? UIScrollView else { continue }
@@ -953,11 +1502,15 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     let focused = host.isFirstResponder || (host.content as? InputBox)?.editor.isFirstResponder == true
     let disabled = node.props["enabled"]?.bool == false || (host.content as? UIControl)?.isEnabled == false || ((host.content as? InputBox)?.editor as? UIControl)?.isEnabled == false
     let selected = host.selectedInGroup ?? (node.props["selected"]?.bool == true || node.type == "Checkable" && node.props["value"]?.bool == true || host.inheritedSelected)
-    let input = StyleInput(classes: node.classes, props: measurementProps(node), theme: theme, foreground: host.inheritedForeground, font: host.inheritedFont, weight: host.inheritedWeight, appearance: host.traitCollection.userInterfaceStyle, category: host.traitCollection.preferredContentSizeCategory, selected: selected, pressed: pressed, focused: focused, disabled: disabled, visible: host.effectivelyVisible, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+    let input = StyleInput(classes: node.classes, props: measurementProps(node), theme: theme, foreground: host.inheritedForeground, font: host.inheritedFont, weight: host.inheritedWeight, appearance: host.traitCollection.userInterfaceStyle, category: host.traitCollection.preferredContentSizeCategory, selected: selected, pressed: pressed, focused: focused, disabled: disabled, visible: host.effectivelyVisible, reduceMotion: !host.motionAllowed)
     guard host.styleInput != input else { return }
     host.styleInput = input
     ReloPerformance.increment("renderer.style")
-    for (state, active) in [("selected", selected), ("expanded", node.props["expanded"]?.bool == true), ("pressed",pressed),("focused",focused),("invalid",invalid),("disabled",disabled)] where active { tokens += allTokens.filter { $0.hasPrefix("\(state):") }.map { String($0.dropFirst(state.count + 1)) } }
+    let bits: UInt32 = (selected ? 1 : 0) | (node.props["expanded"]?.bool == true ? 2 : 0) | (pressed ? 4 : 0) | (focused ? 8 : 0) | (invalid ? 16 : 0) | (disabled ? 32 : 0)
+    guard let motionPlan = try? MotionPlan.compile(node.classes, states: bits, reduced: !host.motionAllowed) else { return }
+    tokens = motionPlan.style.split(whereSeparator: \.isWhitespace).map(String.init).filter { !$0.contains(":") }
+    let styleTokens = motionPlan.style.split(whereSeparator: \.isWhitespace).map(String.init)
+    for (state, active) in [("selected",selected),("expanded",node.props["expanded"]?.bool == true),("pressed",pressed),("focused",focused),("invalid",invalid),("disabled",disabled)] where active { tokens += styleTokens.filter { $0.hasPrefix("\(state):") }.map { String($0.dropFirst(state.count+1)) } }
     var foreground = host.inheritedForeground ?? theme.color("foreground", traits: host.traitCollection), background = UIColor.clear, border = theme.color("border", traits: host.traitCollection), borderWidth: CGFloat = 0, radius: CGFloat = 0, font = host.inheritedFont, weight = host.inheritedWeight
     if node.type == "Button" { font = "button"; weight = .bold; radius = 8; if tokens.contains("button-prominent") { background = theme.color("accent", traits: host.traitCollection); foreground = theme.color("on-accent", traits: host.traitCollection) }; if tokens.contains("button-bordered") { background = theme.color("card", traits: host.traitCollection); borderWidth = 1 } }
     for token in tokens {
@@ -976,6 +1529,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     let shadow = tokens.contains("shadow-sm")
     host.alpha = tokens.last(where: { $0.hasPrefix("opacity-") }).flatMap { Double($0.dropFirst(8)) }.map { CGFloat($0 / 100) } ?? 1
     host.desiredCornerRadius = radius
+    host.logicalForeground=foreground
     if host.tintColor != foreground { host.tintColor = foreground }
     if host.backgroundColor != background { host.backgroundColor = background }
     if host.layer.borderColor != border.cgColor { host.layer.borderColor = border.cgColor }
@@ -985,13 +1539,6 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     host.resolvedFont = font; host.resolvedWeight = weight; host.resolvedSelected = selected
     host.layer.shadowColor = UIColor.black.cgColor; host.layer.shadowOpacity = shadow ? 0.14 : 0; host.layer.shadowRadius = shadow ? 4 : 0; host.layer.shadowOffset = shadow ? CGSize(width: 0, height: 2) : .zero
     host.clipsToBounds = tokens.contains("overflow-hidden") || radius > 0 && !shadow
-    let motion = !UIAccessibility.isReduceMotionEnabled && host.effectivelyVisible
-    if motion && tokens.contains("animate-spin") {
-        if host.layer.animation(forKey: "relo-spin") == nil { let animation = CABasicAnimation(keyPath: "transform.rotation.z"); animation.fromValue = 0; animation.toValue = Double.pi * 2; animation.duration = 1; animation.repeatCount = .infinity; host.layer.add(animation, forKey: "relo-spin") }
-    } else { host.layer.removeAnimation(forKey: "relo-spin") }
-    if motion && tokens.contains("animate-pulse") {
-        if host.layer.animation(forKey: "relo-pulse") == nil { let animation = CABasicAnimation(keyPath: "opacity"); animation.fromValue = host.alpha; animation.toValue = host.alpha * 0.5; animation.duration = 1; animation.autoreverses = true; animation.repeatCount = .infinity; host.layer.add(animation, forKey: "relo-pulse") }
-    } else { host.layer.removeAnimation(forKey: "relo-pulse") }
     if let icon = host.content as? PathIconView { icon.tintColor = foreground }
     if let range = host.content as? RangeControl { range.first.tintColor = foreground; range.second.tintColor = foreground; range.setThumb(background: theme.color(node.theme.colors["rc-background"] != nil ? "rc-background" : "background", traits: host.traitCollection), border: foreground.withAlphaComponent(0.25)) }
     if let separator = host.content, node.type == "Divider" { separator.backgroundColor = tokens.contains(where: { $0.hasPrefix("bg-") }) ? background : theme.color("separator", traits: host.traitCollection) }
@@ -1017,7 +1564,32 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
             box.editor.layer.borderWidth = 0; box.editor.layer.cornerRadius = 0; box.editor.backgroundColor = .clear
         }
     }
+    let needsMotion = motionPlan.mask != 0 || motionPlan.layout || motionPlan.looping != 0 || !motionPlan.enter.isEmpty || !motionPlan.exit.isEmpty || motionPlan.transform != [0,0,1,1,0]
+    if needsMotion, host.motion == nil, let coordinator=host.motionCoordinator { host.motion=MotionPresentation(host,coordinator) }
+    if let presentation = host.motion {
+        var values = [Double](repeating: 0, count: 34)
+        values[0] = Double(host.alpha)
+        for i in 0..<5 { values[i+1] = motionPlan.transform[i] * (i < 2 && motionPlan.full[i] ? Double(i == 0 ? (host.popup?.panel.bounds.width ?? host.bounds.width) : (host.popup?.panel.bounds.height ?? host.bounds.height)) : 1) }
+        if motionPlan.logical_x,host.renderDirection == .rightToLeft {values[1] = -values[1]}
+        values[6] = Double(radius)
+        if radius>=999 {let layout=LayoutStyle.parse(motionPlan.style);let w=layout.width?.resolve(nil) ?? host.bounds.width;let h=layout.height?.resolve(nil) ?? host.bounds.height;if w>0 && h>0 {values[6]=Double(min(w,h)/2)}}
+        values[7] = Double(borderWidth); values[8] = shadow ? 1 : 0
+        for (offset,color) in [(9,background),(13,border),(17,foreground)] { values.replaceSubrange(offset..<offset+4, with: MotionPresentation.color(color)) }
+        host.padding = parsePadding(motionPlan.style, rtl: host.renderDirection == .rightToLeft)
+        host.style = LayoutStyle.parse(motionPlan.style)
+        values[21]=Double(host.padding.left);values[22]=Double(host.padding.top);values[23]=Double(host.padding.right);values[24]=Double(host.padding.bottom)
+        values[25]=host.style.gapX;values[26]=host.style.gapY
+        let wasVisible=host.motionVisible; host.motionVisible=true;host.measuringMotionTarget=true
+        let natural=motionPlan.mask & 64 != 0 || motionPlan.enter_target.height != nil || motionPlan.exit_target.height != nil ? host.naturalSizeThatFits(CGSize(width:host.bounds.width > 0 ? host.bounds.width : UIScreen.main.bounds.width,height:.greatestFiniteMagnitude)) : host.bounds.size
+        host.motionVisible=wasVisible;host.measuringMotionTarget=false;host.motionNaturalHeight=natural.height
+        values[27]=Double(natural.width);values[28]=node.shown ? Double(natural.height) : 0
+        if let meter=host.content as? MeterView { values[29]=Double(meter.progress.progress) }
+        if let scroll=host.content as? ScrollbarView { values[29]=scroll.value }
+        if let range=host.content as? RangeControl { values[29]=Double(range.first.value) }
+        presentation.commit(motionPlan,target:values,allow:host.motionAllowed)
+    }
     if recursive { for child in host.children { child.inheritedForeground = foreground; child.inheritedFont = font; child.inheritedWeight = weight; child.inheritedSelected = selected; applyStyle(child, child.node) } }
+    if recursive { host.motion?.refreshForeground() }
 }
 
 @MainActor final class RemoteContentView: UIView {
@@ -1032,10 +1604,11 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let root = subviews.first else { return }
-        if controller?.sizing == .viewport { root.frame = bounds }
+        let width = (root as? MountedNode)?.allocationStyle.width?.resolve(Double(bounds.width)).map { CGFloat($0) } ?? bounds.width
+        if controller?.sizing == .viewport { place(root,CGRect(x:0,y:0,width:width,height:bounds.height)) }
         else {
             let measured = root.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude))
-            root.frame = CGRect(x: 0, y: 0, width: bounds.width, height: measured.height)
+            place(root,CGRect(x: 0, y: 0, width: width, height: measured.height))
         }
     }
     override var intrinsicContentSize: CGSize { guard let root = subviews.first else { return .zero }; return root.sizeThatFits(CGSize(width: bounds.width > 0 ? bounds.width : UIScreen.main.bounds.width, height: .greatestFiniteMagnitude)) }

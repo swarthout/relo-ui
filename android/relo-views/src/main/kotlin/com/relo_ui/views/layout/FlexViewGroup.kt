@@ -3,6 +3,8 @@ package com.relo_ui.views.layout
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
+import com.relo_ui.views.R
+import com.relo_ui.views.MotionPresentation
 import com.relo_ui.core.layout.FlexLayout
 import com.relo_ui.core.layout.LayoutStyle
 import com.relo_ui.core.layout.Length
@@ -24,19 +26,28 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
     override fun generateDefaultLayoutParams(): LayoutParams = Params(LayoutStyle())
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val presentation=getTag(R.id.relo_motion_presentation) as? MotionPresentation
+        // A height animation cannot reuse placements based only on outer width:
+        // animated padding/gaps and descendants may have changed their constraints.
+        // Reveal keeps natural child geometry; ordinary resizing uses current bounds.
+        val contentHeightSpec=if(presentation?.heightReveal==true&&!presentation.measuringNatural)MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED)else heightMeasureSpec
         pageWidth?.let { page ->
             val visible=(0 until childCount).map(::getChildAt).filter {it.visibility!=GONE}
             visible.forEach {it.measure(MeasureSpec.makeMeasureSpec(page,MeasureSpec.EXACTLY),heightMeasureSpec)}
             setMeasuredDimension(page*visible.size,resolveSize(visible.maxOfOrNull {it.measuredHeight}?:0,heightMeasureSpec));return
         }
         val widthLimit = limit(widthMeasureSpec, paddingLeft + paddingRight)
-        val heightLimit = limit(heightMeasureSpec, paddingTop + paddingBottom)
+        val heightLimit = limit(contentHeightSpec, paddingTop + paddingBottom)
         val mainLimit = if (horizontal) widthLimit else heightLimit
         val crossLimit = if (horizontal) heightLimit else widthLimit
-        val mainSpec = if (horizontal) widthMeasureSpec else heightMeasureSpec
-        val crossSpec = if (horizontal) heightMeasureSpec else widthMeasureSpec
+        val mainSpec = if (horizontal) widthMeasureSpec else contentHeightSpec
+        val crossSpec = if (horizontal) contentHeightSpec else widthMeasureSpec
         val visible = (0 until childCount).map { getChildAt(it) }.filter { it.visibility != GONE }
-        val styles = visible.map { (it.layoutParams as Params).style }
+        val styles = visible.map {child ->
+            val original=(child.layoutParams as Params).style
+            val motion=child.getTag(R.id.relo_motion_presentation) as? MotionPresentation
+            if(motion==null||motion.measuringNatural)original else original.copy(width=motion.width?.let {Length.Fixed(it)}?:original.width,height=motion.height?.let {Length.Fixed(it)}?:original.height)
+        }
         val items =
             visible.mapIndexed { index, child ->
                 val childStyle = styles[index]
@@ -160,6 +171,8 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
                 heightMeasureSpec,
             ),
         )
+        presentation?.measuredHeight((height*density+paddingTop+paddingBottom)/density.toDouble())
+        if(presentation?.height!=null&&!presentation.measuringNatural)setMeasuredDimension(measuredWidth,(presentation.height!!*density).roundToInt())
     }
 
     /** Apply cross-axis maximums before measuring intrinsic text, not after its height is fixed. */

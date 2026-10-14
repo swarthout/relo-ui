@@ -1,0 +1,1 @@
+-keep class com.relo_ui.core.MotionNative { *; }

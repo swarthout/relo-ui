@@ -51,6 +51,9 @@ private final class ExecutionBudget {
 }
 
 @MainActor public final class RemoteSession {
+    public private(set) var motionEpoch: UInt64 = 0
+    public private(set) var hasPresented = false
+    public var motionPolicy: MotionPolicy = .system { didSet { if oldValue != motionPolicy { renderCallback?(graph) } } }
     public private(set) var data: JSONRecord
     public private(set) var graph: RenderNode
     public var onEvent: ((String, JSONValue) -> Void)?
@@ -74,6 +77,7 @@ private final class ExecutionBudget {
     private var bindingCancels: [@MainActor () -> Void] = []
 
     init(runtime: ReloRuntime, document: RemoteDocument) throws {
+        motionPolicy = runtime.motionPolicy
         self.document = document; data = document.data; actions = runtime.actions
         components = runtime.components.mapValues { registration in
             var copy = registration
@@ -91,7 +95,7 @@ private final class ExecutionBudget {
     public func reset(data: JSONRecord? = nil) throws { try replace(document: RemoteDocument(source: document.source, data: data ?? self.data, format: document.format)) }
     public func replace(document: RemoteDocument) throws {
         try checkOpen(); try validateDocument(document); let stage = try prepare(document: document, data: document.data, oldStates: [:])
-        cancelTasks(); self.document = document; data = document.data; commit(stage)
+        cancelTasks(); self.document = document; data = document.data; motionEpoch &+= 1; commit(stage, forcePublish: true)
     }
     public func close() {
         guard !isClosed else { return }; isClosed = true; cancelTasks(); bindingCancels.forEach { $0() }; bindingCancels.removeAll(); detachCallback?(); attachment = nil; detachCallback = nil; renderCallback = nil; command = nil; onEvent = nil; onError = nil
@@ -99,7 +103,7 @@ private final class ExecutionBudget {
 
     public func attach(owner: AnyObject, onGraph: @escaping (RenderNode) -> Void, command: @escaping @MainActor @Sendable (String, String, JSONValue) async throws -> JSONValue, onClose: @escaping () -> Void) throws {
         try checkOpen(); if let attachment, attachment !== owner { try fail("Session already attached", "attachmentConflict") }
-        attachment = owner; self.command = command; detachCallback = onClose; renderCallback = onGraph; onGraph(graph)
+        attachment = owner; self.command = command; detachCallback = onClose; renderCallback = onGraph; onGraph(graph); hasPresented = true
     }
     public func detach(owner: AnyObject) { if attachment === owner { for key in attachmentInvocations { generations[key, default: 0] += 1; tasks[key]?.cancel() }; attachmentInvocations.removeAll(); attachment = nil; command = nil; detachCallback = nil; renderCallback = nil } }
 
@@ -391,6 +395,10 @@ private final class ExecutionBudget {
                 } else { decoded = nil }
                 if values["semantics"]?.string == "table" { environment.gridColumns = values["columns"] ?? .number(3) }
                 if element.tag == "Theme", let tokens = values["tokens"]?.object { environment.theme = try environment.theme.merging(tokens) }
+                if element.tag == "Theme", let motion = values["motion"]?.string {
+                    guard let policy = MotionPolicy(rawValue: motion) else { try fail("Invalid motion policy") }
+                    if environment.theme.motion != .off && (policy == .off || environment.theme.motion == .system) { environment.theme.motion = policy }
+                }
             }
             else if let registration = components[element.tag] { if let cached = propsCache[id], cached.raw == props { decoded = cached.decoded } else { decoded = try registration.decode(props) }; values = props.mapValues(\.value); platform = registration.platform }
             else { try fail("Unknown component: \(element.tag)") }
@@ -467,7 +475,7 @@ private final class ExecutionBudget {
         return Stage(expansions: nextExpansions, expressions: nextExpressions, props: nextProps, classes: nextClasses, graph: try resolveAnchors(nodes[0]), states: nextStates, targets: nextTargets, boundaries: nextBoundaries, refs: nextRefs, busy: nextBusy)
     }
 
-    private func commit(_ stage: Stage) {
+    private func commit(_ stage: Stage, forcePublish: Bool = false) {
         var previous: [String: RenderNode] = [:]
         func collect(_ node: RenderNode) { previous[node.id] = node; node.children.forEach(collect) }
         collect(graph)
@@ -492,7 +500,7 @@ private final class ExecutionBudget {
             generations[key, default: 0] += 1; tasks[key]?.cancel(); tasks[key] = nil
         }
         graph = nextGraph; states = stage.states; targets = stage.targets; boundaries = stage.boundaries; refs = stage.refs; busy = stage.busy
-        if presentationChanged, let renderCallback {
+        if presentationChanged || forcePublish, let renderCallback {
             ReloPerformance.increment("core.publish")
             let start = ContinuousClock.now, previous = rendererCallbackTime
             renderCallback(graph)

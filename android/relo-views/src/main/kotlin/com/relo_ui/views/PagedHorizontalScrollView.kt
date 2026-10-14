@@ -20,9 +20,10 @@ internal class PagedHorizontalScrollView(context: Context) : HorizontalScrollVie
             if (value) post { snapToNearest(false) }
         }
     var viewportPages = false
+    var preparingTextLayout = false
     var onScroll: ((Double,Boolean,Double,Double)->Unit)? = null
     private var lastMetrics: List<Double> = emptyList()
-    private fun reportMetrics(){val density=resources.displayMetrics.density.toDouble();val viewport=width/density;if(viewport<=0)return;val content=maxOf(1,getChildAt(0)?.width?:0)/density;val offset=(scrollX/density).coerceIn(0.0,maxOf(0.0,content-viewport));val next=listOf(offset,content,viewport);if(next==lastMetrics)return;lastMetrics=next;post {onScroll?.invoke(offset,offset>=maxOf(0.0,content-viewport)-2,content,viewport)}}
+    private fun reportMetrics(){if(preparingTextLayout)return;val density=resources.displayMetrics.density.toDouble();val viewport=width/density;if(viewport<=0)return;val content=maxOf(1,getChildAt(0)?.width?:0)/density;val offset=(scrollX/density).coerceIn(0.0,maxOf(0.0,content-viewport));val next=listOf(offset,content,viewport);if(next==lastMetrics)return;lastMetrics=next;post {onScroll?.invoke(offset,offset>=maxOf(0.0,content-viewport)-2,content,viewport)}}
     override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){super.onLayout(changed,l,t,r,b);reportMetrics()}
     var onPageChange: ((Int, Int) -> Unit)? = null
     var boundPage: Int? = null
@@ -68,13 +69,13 @@ internal class PagedHorizontalScrollView(context: Context) : HorizontalScrollVie
     }
 
     private fun scheduleReport() {
-        if (!paging) return
+        if (preparingTextLayout || !paging) return
         removeCallbacks(reportSettled)
         postDelayed(reportSettled, 100)
     }
 
     private fun reportPage() {
-        if (!paging || pageCount == 0) return
+        if (preparingTextLayout || !paging || pageCount == 0) return
         val next = nearestPage() to pageCount
         if (next != lastReported) {
             lastReported = next
@@ -114,7 +115,7 @@ internal class PagedHorizontalScrollView(context: Context) : HorizontalScrollVie
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         val oldPage = if (oldw > 0) (scrollX.toDouble() / oldw).roundToInt() else 0
         super.onSizeChanged(w, h, oldw, oldh)
-        if (paging && oldw > 0 && w != oldw) post { scrollToPageNear(oldPage * width) }
+        if (!preparingTextLayout && paging && oldw > 0 && w != oldw) post { scrollToPageNear(oldPage * width) }
     }
 
     override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {

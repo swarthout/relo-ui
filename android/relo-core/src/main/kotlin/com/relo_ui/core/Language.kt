@@ -69,7 +69,7 @@ internal class Lexer(val source: String) {
             } else {
                 val two=source.substring(i,minOf(i+2,source.length))
                 val op=if (two in setOf("??","==","!=","<=",">=")) two else c.toString()
-                if (op !in setOf("??","==","!=","<=",">=","<",">","+","-","*","/","(",")","[","]","{","}",".",",",":",";","=")) fail("Unknown token at $i")
+                if (op !in setOf("?","??","==","!=","<=",">=","<",">","+","-","*","/","(",")","[","]","{","}",".",",",":",";","=")) fail("Unknown token at $i")
                 tokens += Token(op,start); i+=op.length
             }
             if (tokens.size > 100_000) fail("Too many tokens", "limitExceeded")
@@ -86,11 +86,17 @@ internal fun Expr.dependencies():Set<ExpressionDependency> = when(this) {
     is Expr.RecordValue -> entries.values.flatMap {it.dependencies()}.toSet()
     is Expr.Unary -> expr.dependencies()
     is Expr.Binary -> left.dependencies()+right.dependencies()
+    is Expr.Conditional -> condition.dependencies()+yes.dependencies()+no.dependencies()
 }
 internal sealed interface Expr {
     fun eval(read: (String)->JsonElement, budget: Budget): JsonElement
     data class Value(val value: JsonElement): Expr { override fun eval(read:(String)->JsonElement,budget:Budget)=value.also { budget.tick() } }
     data class Name(val name:String): Expr { override fun eval(read:(String)->JsonElement,budget:Budget)=read(name).also { budget.tick() } }
+    data class Conditional(val condition:Expr,val yes:Expr,val no:Expr):Expr {
+        override fun eval(read:(String)->JsonElement,budget:Budget):JsonElement {
+            budget.tick();return (if(condition.eval(read,budget).bool())yes else no).eval(read,budget)
+        }
+    }
     data class Access(val base:Expr,val key:Expr): Expr {
         override fun eval(read:(String)->JsonElement,budget:Budget):JsonElement {
             budget.tick(); val obj=base.eval(read,budget); val k=key.eval(read,budget)
@@ -161,6 +167,7 @@ internal class Language(source:String) {
             }
         }
         while((precedence[token.text] ?: 0)>=min) { val op=take().text;e=Expr.Binary(op,e,expression(precedence.getValue(op)+1)) }
+        if(min==1&&accept("?")){val yes=expression();expect(":");e=Expr.Conditional(e,yes,expression())}
         depth--;return e
     }
     fun path():String { var p=name();while(accept("."))p+="."+name();return p }

@@ -64,6 +64,7 @@ import ReloCore
         for slider in [first, second] { slider.minimumValue = min; slider.maximumValue = max; slider.isEnabled = props["enabled"]?.bool != false }
         for slider in [first, second] { (slider as? SteppedSlider)?.adjust = { [weak self, weak slider] sign in guard let self, let slider else { return }; slider.value += Float(self.step * sign); self.changed(slider) } }
         first.value = Float(values[0].number ?? Double(min)); second.value = Float(values.last?.number ?? Double(max))
+        first.accessibilityValue=String(values[0].number ?? Double(min));second.accessibilityValue=String(values.last?.number ?? Double(max))
         first.accessibilityLabel = (props["label"]?.string ?? "Value") + (multiple ? ", minimum" : "")
         second.accessibilityLabel = (props["label"]?.string ?? "Value") + ", maximum"
         setNeedsDisplay()
@@ -102,14 +103,15 @@ import ReloCore
 }
 
 @MainActor final class ScrollbarView: UIControl {
+    var logicalValue: Double = 0
     var value: Double = 0, fraction: Double = 1, horizontal = false
     var change: ((Double) -> Void)?
     override init(frame: CGRect) { super.init(frame: frame); isOpaque = false; isAccessibilityElement = true; accessibilityTraits = .adjustable; addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag(_:)))) }
     required init?(coder: NSCoder) { fatalError() }
-    func update(_ props: [String: JSONValue]) { value = props["value"]?.number ?? 0; fraction = props["thumbFraction"]?.number ?? 1; horizontal = props["axis"]?.string == "horizontal"; isEnabled = props["enabled"]?.bool != false; accessibilityValue = "\(Int(value * 100))%"; setNeedsDisplay() }
+    func update(_ props: [String: JSONValue]) { value = props["value"]?.number ?? 0;logicalValue=value; fraction = props["thumbFraction"]?.number ?? 1; horizontal = props["axis"]?.string == "horizontal"; isEnabled = props["enabled"]?.bool != false; accessibilityValue = "\(Int(value * 100))%"; setNeedsDisplay() }
     private func adjusted(_ value: Double) { guard isEnabled else { return }; change?(max(0, min(1, value))) }
-    override func accessibilityIncrement() { adjusted(value + 0.05) }
-    override func accessibilityDecrement() { adjusted(value - 0.05) }
+    override func accessibilityIncrement() { adjusted(logicalValue + 0.05) }
+    override func accessibilityDecrement() { adjusted(logicalValue - 0.05) }
     @objc private func drag(_ recognizer: UIPanGestureRecognizer) { let location = recognizer.location(in: self), extent = horizontal ? bounds.width : bounds.height; let thumb = max(16, extent * fraction); adjusted(Double(((horizontal ? location.x : location.y) - thumb / 2) / max(1, extent - thumb))) }
     override func sizeThatFits(_ size: CGSize) -> CGSize { horizontal ? CGSize(width: size.width.isFinite && size.width < 1e9 ? size.width : 200, height: 4) : CGSize(width: 4, height: size.height.isFinite && size.height < 1e9 ? size.height : 200) }
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.insetBy(dx: horizontal ? 0 : -20, dy: horizontal ? -20 : 0).contains(point) }
@@ -168,6 +170,7 @@ import ReloCore
 
 /// Child-controller containment with an attachment-owned presentation surface.
 @MainActor final class PopupSurface: UIViewController, UIGestureRecognizerDelegate {
+    var motionGeometry:(()->Void)?
     let panel = UIView(), backdrop = UIControl()
     let scroll = UIScrollView()
     weak var returnFocus: UIView?
@@ -179,6 +182,13 @@ import ReloCore
     var requestDetent: ((Int) -> Void)?
     private var focusLink: CADisplayLink?
     private var focusFrames = 0
+    private var dismissing = false
+    func beginDismissal() {
+        guard !dismissing else { return }; dismissing = true; cancelInitialFocus()
+        view.endEditing(true); body?.isUserInteractionEnabled = false; body?.accessibilityElementsHidden = true
+        backdrop.isEnabled = false
+        if mode != "notification" { (anchor ?? returnFocus)?.becomeFirstResponder() }
+    }
     private weak var focusBody: UIView?
     func cancelInitialFocus() { focusLink?.invalidate(); focusLink = nil; focusBody = nil }
     @objc private func focusAfterFrame(_ link: CADisplayLink) {
@@ -270,9 +280,10 @@ import ReloCore
             if origin.x < safe.minX { origin.x = rect.maxX + 8 }
             origin.x = min(max(safe.minX + 8, origin.x), safe.maxX - measured.width - 8); origin.y = min(max(safe.minY + 8, origin.y), safe.maxY - measured.height - 8)
         }
-        panel.frame = CGRect(origin: origin, size: measured); scroll.frame = panel.bounds; scroll.contentSize = CGSize(width: measured.width, height: max(measured.height, contentHeight)); body.frame = CGRect(x: 0, y: 0, width: measured.width, height: max(measured.height, contentHeight))
+        panel.bounds=CGRect(origin:.zero,size:measured);panel.center=CGPoint(x:origin.x+measured.width/2,y:origin.y+measured.height/2); scroll.frame = panel.bounds; scroll.contentSize = CGSize(width: measured.width, height: max(measured.height, contentHeight)); body.frame = CGRect(x: 0, y: 0, width: measured.width, height: max(measured.height, contentHeight))
         backdrop.isHidden = mode == "notification"; (view as? PresentationView)?.passthrough = mode == "notification"; view.accessibilityViewIsModal = mode != "notification"
         backdrop.backgroundColor = mode == "anchored" ? .clear : UIColor.black.withAlphaComponent(0.1)
+        motionGeometry?()
     }
     func mount(_ body: UIView, in owner: UIViewController) {
         loadViewIfNeeded()
@@ -294,6 +305,7 @@ import ReloCore
         }
         owner.view.bringSubviewToFront(view); view.setNeedsLayout()
     }
+    func resumeInteraction() { dismissing=false; body?.isUserInteractionEnabled=true;body?.accessibilityElementsHidden=false;backdrop.isEnabled=true }
     func unmount() {
         cancelInitialFocus()
         guard parent != nil else { return }; let returnTarget = anchor ?? returnFocus

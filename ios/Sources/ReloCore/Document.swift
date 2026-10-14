@@ -119,7 +119,18 @@ func validateClasses(_ value: String, tag: String, enforceApplicability: Bool = 
     let controls: Set<String> = ["button-prominent","button-plain","button-bordered","input-outlined","input-filled","toggle-default","border","border-0","border-2","rounded-none","rounded-sm","rounded-md","rounded-lg","rounded-xl","rounded-2xl","rounded-card","rounded-control","rounded-full","shadow-sm","shadow-none","font-medium","font-semibold","font-bold","font-normal","text-left","text-right","text-center","line-through"]
     let fonts: Set<String> = ["large-title","title","headline","body","callout","caption","button"]
     var controlStyle: String?
+    let motion = try MotionPlan.compile(value, states: 1 << 31)
     for full in value.split(whereSeparator: { $0.isWhitespace }).map(String.init) {
+        if motion.recognized.contains(full) {
+            let token = String(full.split(separator: ":").last!)
+            if (motion.enter + motion.exit).contains(token) && !token.hasPrefix("scale-") && !token.contains("translate-") && !token.contains("rotate-") && !token.hasPrefix("origin-") {
+                try validateClasses(token, tag: tag, enforceApplicability: enforceApplicability)
+            } else if full.hasPrefix("motion-safe:") || full.hasPrefix("motion-reduce:") {
+                let stripped = full.split(separator: ":").dropFirst().joined(separator: ":")
+                if stripped != full { try validateClasses(stripped, tag: tag, enforceApplicability: enforceApplicability) }
+            }
+            continue
+        }
         let parts = full.split(separator: ":").map(String.init); guard parts.count <= 2 else { try fail("Unknown style: \(full)") }
         let token = parts.last!
         if parts.count == 2 {

@@ -1,0 +1,88 @@
+package com.relo_ui.core
+
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlinx.serialization.json.*
+
+enum class MotionPolicy { System, Reduced, Off }
+
+/** Production Rust ABI. There is intentionally no JVM or legacy solver fallback. */
+object MotionNative {
+    init {
+        val host = System.getProperty("relo.motion.library")
+        if (host != null) System.load(host) else System.loadLibrary("relo_motion")
+    }
+    external fun compile(source: String, states: Int, reduced: Int): String
+    external fun retarget(rows:ByteBuffer,index:Int,target:Double,now:Double,animated:Int)
+    external fun rebase(rows:ByteBuffer,index:Int,delta:Double,now:Double,animated:Int)
+    external fun color(rows:ByteBuffer)
+    external fun sample(rows: ByteBuffer, count: Int, now: Double): Int
+}
+data class MotionSettings(val engine: Int, val mass: Double, val stiffness: Double, val damping: Double, val duration: Double, val ease: Int, val delay: Double)
+data class MotionEndpoint(val logicalX:Boolean,val transform:Array<Double?>,val full:BooleanArray,val opacity:Double?,val borderWidth:Double?,val shadow:Double?,val width:Double?,val height:Double?,val background:String?,val foreground:String?,val border:String?,val radius:String?)
+data class MotionPlan(val mask: Int, val settings: MotionSettings, val enterSettings: MotionSettings, val exitSettings: MotionSettings, val layout: Boolean, val disabled: Boolean, val looping: Int, val style: String, val enter: List<String>, val exit: List<String>, val transform: DoubleArray, val full: BooleanArray, val origin: DoubleArray, val recognized: Set<String>,val enterTarget:MotionEndpoint,val exitTarget:MotionEndpoint,val logicalX:Boolean) {
+    companion object {
+        private val cache=LinkedHashMap<Triple<String,Int,Boolean>,MotionPlan>()
+        @Synchronized
+        fun compile(source: String, states: Int = 0, reduced: Boolean = false): MotionPlan {
+            val key=Triple(source,states,reduced)
+            cache[key]?.let {return it}
+            val o = Json.parseToJsonElement(MotionNative.compile(source, states, if (reduced) 1 else 0)).jsonObject
+            o["error"]?.let { fail(it.jsonPrimitive.content) }
+            fun settings(key: String): MotionSettings { val s=o.getValue(key).jsonObject
+                fun n(k:String)=s.getValue(k).jsonPrimitive.double
+                return MotionSettings(n("engine").toInt(),n("mass"),n("stiffness"),n("damping"),n("duration"),n("ease").toInt(),n("delay")) }
+            fun strings(k:String)=o.getValue(k).jsonArray.map { it.jsonPrimitive.content }
+            fun doubles(k:String)=o.getValue(k).jsonArray.map { it.jsonPrimitive.double }.toDoubleArray()
+            fun b(k:String)=o.getValue(k).jsonPrimitive.boolean
+            fun endpoint(k:String):MotionEndpoint {val e=o.getValue(k).jsonObject
+                fun n(k:String)=(e[k] as? JsonPrimitive)?.doubleOrNull
+                fun s(k:String)=(e[k] as? JsonPrimitive)?.takeIf {it.isString}?.content
+                return MotionEndpoint(e.getValue("logical_x").jsonPrimitive.boolean,e.getValue("transform").jsonArray.map {(it as? JsonPrimitive)?.doubleOrNull}.toTypedArray(),e.getValue("full").jsonArray.map {it.jsonPrimitive.boolean}.toBooleanArray(),n("opacity"),n("border_width"),n("shadow"),n("width"),n("height"),s("background"),s("foreground"),s("border"),s("radius"))}
+            val plan=MotionPlan(o.getValue("mask").jsonPrimitive.int,settings("settings"),settings("enter_settings"),settings("exit_settings"),b("layout"),b("disabled"),o.getValue("looping").jsonPrimitive.int,o.getValue("style").jsonPrimitive.content,strings("enter"),strings("exit"),doubles("transform"),o.getValue("full").jsonArray.map { it.jsonPrimitive.boolean }.toBooleanArray(),doubles("origin"),strings("recognized").toSet(),endpoint("enter_target"),endpoint("exit_target"),b("logical_x"))
+            if(cache.size>=512)cache.clear();cache[key]=plan;return plan
+        }
+    }
+}
+/** One direct buffer per attachment, reused for every batch and retarget. */
+class MotionBuffer {
+    companion object { const val CAPACITY=1024; const val STRIDE=32 }
+    private val bytes = ByteBuffer.allocateDirect(CAPACITY*STRIDE*8).order(ByteOrder.nativeOrder())
+    private val rows = bytes.asDoubleBuffer()
+    private val colorBytes = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder())
+    private val colorRows = colorBytes.asDoubleBuffer()
+    private val used = BooleanArray(CAPACITY)
+    private var count=0
+    fun allocate(values:DoubleArray, normalized:Boolean=false, color:Boolean=false):Int? {
+        if(values.isEmpty()||values.size>CAPACITY)return null
+        for(i in 0..CAPACITY-values.size) {
+            if((i until i+values.size).any { used[it] })continue
+            values.forEachIndexed {j,x->val index=i+j;used[index]=true;val r=index*STRIDE
+                for(k in 0 until STRIDE)rows.put(r+k,0.0)
+                rows.put(r,x);rows.put(r+2,x);rows.put(r+3,x)
+                rows.put(r+13,if(normalized)0.001 else 0.1);rows.put(r+14,if(normalized)0.01 else 1.0)
+                rows.put(r+15,if(normalized)0.0 else -Double.MAX_VALUE);rows.put(r+16,if(normalized)1.0 else Double.MAX_VALUE)
+                rows.put(r+18,if(color&&j==0)1.0 else 0.0)
+            }
+            count=maxOf(count,i+values.size);return i
+        }
+        return null
+    }
+    fun free(index:Int,n:Int=1){for(i in index until index+n){used[i]=false;rows.put(i*STRIDE+17,0.0);rows.put(i*STRIDE+18,0.0)};while(count>0&&!used[count-1])count--}
+    fun value(i:Int)=rows.get(i*STRIDE)
+    fun seed(i:Int,value:Double,velocity:Double){val r=i*STRIDE;rows.put(r,value);rows.put(r+1,velocity);rows.put(r+2,value);rows.put(r+3,value);rows.put(r+4,velocity);rows.put(r+17,0.0)}
+    fun display(i:Int)=rows.get(i*STRIDE+20)
+    fun color(rgba:DoubleArray):DoubleArray { for(i in 0..3)colorRows.put(i,rgba[i]);MotionNative.color(colorBytes);return DoubleArray(4){colorRows.get(it)} }
+    fun velocity(i:Int)=rows.get(i*STRIDE+1)
+    fun active(i:Int)=rows.get(i*STRIDE+17)!=0.0
+    fun target(i:Int)=rows.get(i*STRIDE+2)
+    fun set(i:Int,target:Double,settings:MotionSettings,now:Double,animated:Boolean,lower:Double?=null,upper:Double?=null){
+        val r=i*STRIDE;lower?.let {rows.put(r+15,it)};upper?.let {rows.put(r+16,it)}
+        configure(r,settings)
+        MotionNative.retarget(bytes,i,target,now,if(animated)1 else 0)
+    }
+    private fun configure(r:Int,s:MotionSettings){rows.put(r+6,s.mass);rows.put(r+7,s.stiffness);rows.put(r+8,s.damping);rows.put(r+9,s.engine.toDouble());rows.put(r+10,s.duration);rows.put(r+11,s.ease.toDouble());rows.put(r+21,s.delay)}
+    fun rebase(i:Int,delta:Double,settings:MotionSettings,now:Double,animated:Boolean){configure(i*STRIDE,settings);MotionNative.rebase(bytes,i,delta,now,if(animated)1 else 0)}
+    fun loop(i:Int,mode:Int,start:Double){val r=i*STRIDE;rows.put(r+9,if(mode==0)0.0 else (mode+1).toDouble());rows.put(r+5,start);rows.put(r+17,if(mode==0)0.0 else 1.0)}
+    fun sample(now:Double)=MotionNative.sample(bytes,count,now)
+}

@@ -1,5 +1,5 @@
 [workspace]
-members = ["relo-core", "relo-ffi", "relo-cli"]
+members = ["relo-core", "relo-ffi", "relo-cli", "relo-motion"]
 resolver = "3"
 
 [workspace.package]

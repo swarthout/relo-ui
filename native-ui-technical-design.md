@@ -1844,3 +1844,27 @@ and 512 KiB of combined source/canonical geometry across all instances, includin
 repeated cached geometry. Segment work is charged to the evaluation budget.
 Exceeding these limits retains the previous graph; caches cannot bypass the
 per-document rendering budget.
+
+
+### Motion contract (11 October 2026)
+
+The additive format-1 motion contract is defined in
+[relo-ui-motion-design.md](relo-ui-motion-design.md). Shared Rust is canonical for
+motion grammar, settings and sampling; the native duplicate animation math is
+legacy. UIKit and Android Views link `relo-motion` directly and have no solver
+fallback. The motion bridge uses a fixed, native-owned numeric batch per attached
+surface, outside document evaluation. Native code resolves colors/measurements,
+paints values and applies real layout only for explicitly selected size/spacing.
+
+`class`/`bind-class` support transition selectors, critically damped spring
+presets/overrides, explicit tweens, transform utilities, enter/exit endpoints,
+position projection, spin/pulse and motion environment variants. Pure boolean
+ternaries are lazy, retain ordinary node identity, and have lower precedence than
+existing expression operators. Session motion policy and optional inherited
+`Theme.motion` support system/reduced/off; restrictions cannot be relaxed by a
+nested theme. Props and accessibility remain logically current during motion.
+Reset/replace and detach discard presentation history; failed updates do not.
+
+All existing document envelopes and architecture targets remain unchanged.
+Motion is the production Rust slice; the separate Rust structural validator still
+does not replace full document preparation in existing clients.

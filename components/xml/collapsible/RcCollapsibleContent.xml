@@ -1,5 +1,5 @@
 <Component name="RcCollapsibleContent" props="expanded=false">
-  <Column show="props.expanded" class="gap-2 pb-2.5">
+  <Column show="props.expanded" class="gap-2 pb-2.5 transition-size spring-fast overflow-hidden">
     <Slot />
   </Column>
 </Component>
