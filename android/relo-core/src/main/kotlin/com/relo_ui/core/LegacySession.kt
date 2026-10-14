@@ -4,8 +4,6 @@ import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import kotlin.coroutines.coroutineContext
 
-/** Immutable, evaluated native node. No Android objects are stored in a logical session. */
-data class RenderNode(val id:String,val type:String,val props:JsonObject,val decoded:Any?,val classes:String,val shown:Boolean,val children:List<RenderNode>,val ref:String?=null,val theme:DocumentTheme=DocumentTheme(),val presentationAnchor:String?=null,val labelTarget:String?=null,val revision:Long=0)
 internal data class Environment(val values:Map<String,JsonElement>,val scopes:List<String>,val boundary:String,val refScope:String,val theme:DocumentTheme=DocumentTheme(),val parentRefScope:String?=null,val gridColumns:JsonElement?=null)
 internal data class Target(val element:Element,val env:Environment)
 internal data class Boundary(val caller:String?,val root:Boolean)
@@ -13,10 +11,6 @@ internal data class FillContent(val children:List<Element>,val env:Environment,v
 private class Returned:RuntimeException()
 
 class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocument) : AutoCloseable {
-    var motionEpoch=0L;private set
-    var hasPresented=false;private set
-    var motionPolicy:MotionPolicy=runtime.motionPolicy
-        set(value){if(field!=value){field=value;render?.invoke(graph)}}
     private val owner=Thread.currentThread()
     private val dispatcher=runtime.dispatcher
     private val scope=CoroutineScope(SupervisorJob()+dispatcher)
@@ -47,15 +41,6 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
     private var eventsEnabled:()->Boolean={true}
     private val queue=ArrayDeque<Triple<String,String,JsonElement>>()
     private var draining=false
-    private var renderDirty=false
-    private var nextRevision=0L
-    private data class ExpressionKey(val expression:Expr,val refScope:String)
-    private data class CachedExpression(val dependencies:Set<ExpressionDependency>,val inputs:Map<ExpressionDependency,JsonElement?>,val value:JsonElement,val work:Int)
-    private data class CachedProps(val raw:Map<String,PropValue>,val values:JsonObject,val decoded:Any?)
-    private data class CachedClasses(val authored:String,val theme:DocumentTheme,val expanded:String)
-    private var expressionCache=emptyMap<ExpressionKey,CachedExpression>()
-    private var propsCache=emptyMap<String,CachedProps>()
-    private var classesCache=emptyMap<String,CachedClasses>()
     private val outputs=ArrayDeque<()->Unit>()
     private var destroying=false
     private var publishing=false
@@ -63,7 +48,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
     init {
         validateDocument(document,components,actions.keys,navigation,bindings.keys)
         val stage=prepare(document,data,emptyMap());graph=stage.graph;commit(stage,false)
-        bindings.values.forEach{b->unsubscribers+=b.observe{checkThread();if(!isClosed){renderDirty=true;flush()}}}
+        bindings.values.forEach{b->unsubscribers+=b.observe{checkThread();if(!isClosed)flush()}}
     }
     private fun checkThread(){if(Thread.currentThread()!=owner)fail("Session must be used on its owning thread")}
     private fun checkOpen(){checkThread();if(isClosed)fail("Session is closed","closedSession")}
@@ -73,19 +58,11 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         for(id in env.scopes.asReversed())store[id]?.get(name)?.let{return it}
         return env.values[name]?:fail("Unbound identifier: $name","expressionError")
     }
-    private data class Stage(val graph:RenderNode,val states:LinkedHashMap<String,JsonObject>,val targets:Map<String,Target>,val boundaries:Map<String,Boundary>,val refs:Map<String,String>,val busy:Map<Pair<String,String>,String>,val expressions:Map<ExpressionKey,CachedExpression>,val props:Map<String,CachedProps>,val classes:Map<String,CachedClasses>)
+    private data class Stage(val graph:RenderNode,val states:LinkedHashMap<String,JsonObject>,val targets:Map<String,Target>,val boundaries:Map<String,Boundary>,val refs:Map<String,String>,val busy:Map<Pair<String,String>,String>)
     private fun prepare(doc:RemoteDocument,data:JsonObject,old:Map<String,JsonObject>):Stage {
-        val cachedExpressions=linkedMapOf<ExpressionKey,CachedExpression>();val cachedProps=linkedMapOf<String,CachedProps>();val cachedClasses=linkedMapOf<String,CachedClasses>()
         val budget=Budget();val next=linkedMapOf<String,JsonObject>();val infos=linkedMapOf<String,Target>();val bounds=linkedMapOf("root" to Boundary(null,true));val refMap=linkedMapOf<String,String>();val busy=linkedMapOf<Pair<String,String>,String>()
         var count=0;var iconSegments=0;var iconBytes=0
-        fun eval(e:Expr,env:Environment):JsonElement {
-            val key=ExpressionKey(e,env.refScope);val cached=expressionCache[key]
-            val dependencies=cached?.dependencies?:e.dependencies()
-            val inputs=dependencies.associateWith { d->val value=try{read(env,d.name,next)}catch(_:ReloError){null};if(d.field!=null)(value as? JsonObject)?.get(d.field)else value }
-            if(cached!=null&&cached.inputs==inputs){budget.tick(cached.work);cachedExpressions[key]=cached;return cached.value}
-            val before=budget.work;val value=e.eval({read(env,it,next)},budget)
-            cachedExpressions[key]=CachedExpression(dependencies,inputs,value,budget.work-before);return value
-        }
+        fun eval(e:Expr,env:Environment)=e.eval({read(env,it,next)},budget)
         fun key(v:JsonElement):String = when {v is JsonPrimitive&&v.isString->"s${v.content.length}:${v.content}";v is JsonPrimitive&&v.doubleOrNull!=null->"n${v.number()}";else->fail("Key must be string or number")}
         fun expand(e:Element,outer:Environment,parent:String,fills:Map<String,FillContent> = emptyMap(),extraClass:String="",root:Boolean=false):List<RenderNode> {
             budget.tick();if(++count>10_000)fail("Instance limit","limitExceeded")
@@ -126,19 +103,15 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
                 e.attributes["ref"]?.let {ref->if(rendered.size!=1)fail("Template ref requires one native root");val k="${env.refScope}/$ref";if(refMap.put(k,rendered.single().id)!=null)fail("Duplicate ref")}
                 return rendered
             }
-            if(e.tag=="Grid"&&"columns" !in props)props["columns"]=PropValue(env.gridColumns?:JsonPrimitive(1))
             val native=components[e.tag]
-            val cached=propsCache[id]?.takeIf {it.raw==props}
-            val decoded=try{if(cached!=null)cached.decoded else native?.decode?.invoke(props)}catch(error:ReloError){throw error}catch(error:Exception){fail("Invalid ${e.tag} props")}
+            val decoded=try{native?.decode?.invoke(props)}catch(error:ReloError){throw error}catch(error:Exception){fail("Invalid ${e.tag} props")}
             if(e.tag=="Grid"&&"columns" !in props)props["columns"]=PropValue(env.gridColumns?:JsonPrimitive(1))
-            val values=if(cached!=null)cached.values else if(native==null)validateBuiltin(e.tag,props)else JsonObject(props.mapValues{it.value.value})
-            cachedProps[id]=CachedProps(props.toMap(),values,decoded)
+            val values=if(native==null)validateBuiltin(e.tag,props)else JsonObject(props.mapValues{it.value.value})
             if(values["semantics"]==JsonPrimitive("table"))env=env.copy(gridColumns=values["columns"]?:JsonPrimitive(3))
             if(e.tag=="Theme")env=env.copy(theme=env.theme.merging(values.getValue("tokens").record()))
-            if(e.tag=="Theme"&&values.containsKey("motion")){val policy=when(values.getValue("motion").string()){ "system"->MotionPolicy.System;"reduced"->MotionPolicy.Reduced;"off"->MotionPolicy.Off;else->fail("Invalid motion policy") };if(env.theme.motion!=MotionPolicy.Off&&(policy==MotionPolicy.Off||env.theme.motion==MotionPolicy.System))env=env.copy(theme=env.theme.copy(motion=policy))}
-            val classCache=classesCache[id]?.takeIf {it.authored==classes&&it.theme==env.theme}
-            val expandedClasses=if(classCache!=null)classCache.expanded else {env.theme.validateTokens(classes);val expanded=env.theme.expand(classes,e.tag in setOf("Pressable","Button","TextField","TextArea","Toggle","Checkable","Range","Split"));env.theme.validateTokens(expanded);validateClasses(expanded,e.tag);expanded}
-            cachedClasses[id]=CachedClasses(classes,env.theme,expandedClasses)
+            env.theme.validateTokens(classes)
+            val expandedClasses=env.theme.expand(classes,e.tag in setOf("Pressable","Button","TextField","TextArea","Toggle","Checkable","Range","Split"))
+            env.theme.validateTokens(expandedClasses);validateClasses(expandedClasses,e.tag)
             e.attributes["ref"]?.let{ref->val k="${env.refScope}/$ref";if(refMap.put(k,id)!=null)fail("Duplicate ref: $ref")}
             val children=if(e.tag=="List") {
                 val item=e.children[0];val variable=item.attributes.getValue("name");val seen=mutableSetOf<String>();val entries=values.getValue("items").list()
@@ -169,28 +142,18 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
             if(node.type=="Text"&&name!=null&&labelTarget==null)fail("Label target unavailable","missingRef")
             return node.copy(children=node.children.map(::anchors),presentationAnchor=anchor,labelTarget=labelTarget)
         }
-        return Stage(anchors(roots.single()),next,infos,bounds,refMap,busy,cachedExpressions,cachedProps,cachedClasses)
+        return Stage(anchors(roots.single()),next,infos,bounds,refMap,busy)
     }
-    private fun commit(stage:Stage,publish:Boolean=true,forcePublish:Boolean=false) {
+    private fun commit(stage:Stage,publish:Boolean=true) {
         val removed=targets.keys-stage.targets.keys
         destroying=true;try{for(id in removed)jobs.keys.filter{it.startsWith("$id/")}.toList().forEach{generations[it]=(generations[it]?:0)+1;jobs.remove(it)?.cancel()}}finally{destroying=false}
-        val previous=linkedMapOf<String,RenderNode>()
-        fun collect(node:RenderNode){previous[node.id]=node;node.children.forEach(::collect)}
-        collect(graph)
-        fun retain(node:RenderNode):RenderNode {
-            val children=node.children.map(::retain);val old=previous[node.id]
-            if(old!=null&&old.revision!=0L&&old.type==node.type&&equal(old.props,node.props)&&old.classes==node.classes&&old.shown==node.shown&&old.ref==node.ref&&old.theme==node.theme&&old.presentationAnchor==node.presentationAnchor&&old.labelTarget==node.labelTarget&&old.children.map {it.revision}==children.map {it.revision})return old
-            return node.copy(children=children,revision=++nextRevision)
-        }
-        val nextGraph=retain(stage.graph);val changed=nextGraph.revision!=graph.revision
-        expressionCache=stage.expressions;propsCache=stage.props;classesCache=stage.classes;renderDirty=false
-        states=stage.states;targets=stage.targets;boundaries=stage.boundaries;refs=stage.refs;busyOwners=stage.busy;graph=nextGraph
-        if(publish&&(changed||forcePublish)){publishing=true;try{render?.invoke(graph)}finally{publishing=false};while(deferred.isNotEmpty())deferred.removeFirst().invoke()}
+        states=stage.states;targets=stage.targets;boundaries=stage.boundaries;refs=stage.refs;busyOwners=stage.busy;graph=stage.graph
+        if(publish){publishing=true;try{render?.invoke(graph)}finally{publishing=false};while(deferred.isNotEmpty())deferred.removeFirst().invoke()}
     }
-    private fun flush(){if(isClosed)return;if(renderDirty)try{commit(prepare(document,data,states))}catch(e:ReloError){report(e)};var count=0;while(outputs.isNotEmpty()&&!isClosed){if(++count>64){outputs.clear();report(ReloError("limitExceeded","Event cycle limit"));break};outputs.removeFirst().invoke()}}
-    fun updateData(data:JsonObject){checkOpen();if(publishing){deferred.add{updateData(data)};return};val value=snapshot(data).record();if(equal(value,this.data)&&!renderDirty)return;val stage=prepare(document,value,states);this.data=value;commit(stage)}
+    private fun flush(){if(isClosed)return;try{commit(prepare(document,data,states))}catch(e:ReloError){report(e)};var count=0;while(outputs.isNotEmpty()&&!isClosed){if(++count>64){outputs.clear();report(ReloError("limitExceeded","Event cycle limit"));break};outputs.removeFirst().invoke()}}
+    fun updateData(data:JsonObject){checkOpen();if(publishing){deferred.add{updateData(data)};return};val value=snapshot(data).record();val stage=prepare(document,value,states);this.data=value;commit(stage)}
     fun reset(data:JsonObject=this.data){replace(RemoteDocument(document.source,data,document.format))}
-    fun replace(document:RemoteDocument){checkOpen();validateDocument(document,components,actions.keys,navigation,bindings.keys);val stage=prepare(document,document.data,emptyMap());destroying=true;try{jobs.values.toList().forEach{it.cancel()}}finally{destroying=false};jobs.clear();outputs.clear();generations.keys.toList().forEach{generations[it]=generations.getValue(it)+1};this.document=document;data=document.data;motionEpoch++;commit(stage,forcePublish=true)}
+    fun replace(document:RemoteDocument){checkOpen();validateDocument(document,components,actions.keys,navigation,bindings.keys);val stage=prepare(document,document.data,emptyMap());destroying=true;try{jobs.values.toList().forEach{it.cancel()}}finally{destroying=false};jobs.clear();outputs.clear();generations.keys.toList().forEach{generations[it]=generations.getValue(it)+1};this.document=document;data=document.data;commit(stage)}
     /** Acquiring a second presentation is forbidden even if both use the same logical session. */
     fun attach(
         owner: Any,
@@ -209,7 +172,6 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         eventsEnabled = active
         try {
             render(graph)
-            hasPresented=true
         } catch (error: Exception) {
             detach(owner)
             throw error
@@ -240,8 +202,7 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
         val state=env.scopes.lastOrNull{states[it]?.containsKey(parts[0])==true}?:fail("Not writable: $path")
         if(!allowBusy&&(state to parts[0]) in busyOwners)fail("Busy field is runtime-owned")
         fun patch(record:JsonObject,index:Int):JsonObject {val key=parts[index];if(key !in record)fail("Cannot create state field");return JsonObject(record+(key to if(index==parts.lastIndex)value else patch(record.getValue(key).record(),index+1)))}
-        val updated=patch(states.getValue(state),0)
-        if(!equal(updated,states.getValue(state))){states[state]=updated;renderDirty=true}
+        states[state]=patch(states.getValue(state),0)
     }
     private fun assignAndFlush(env:Environment,path:String,value:JsonElement,cleanup:Boolean=false) {
         assign(env,path,value,cleanup);flush()

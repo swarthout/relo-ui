@@ -1,3 +1,4 @@
+#if RELO_LEGACY_CORE
 import Foundation
 
 private struct Environment: Equatable {
@@ -697,3 +698,5 @@ private func validateDynamicClasses(_ value: String, tag: String) throws {
     }
     return try result.get()
 }
+
+#endif

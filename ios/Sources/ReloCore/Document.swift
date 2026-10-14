@@ -1,3 +1,4 @@
+#if RELO_LEGACY_CORE
 import Foundation
 
 private final class CachedSyntax: NSObject, @unchecked Sendable {
@@ -205,3 +206,5 @@ private func parseProps(_ source: String) throws -> [(String, Expression?)] {
     } while parser.takeSymbol(",")
     try parser.finish(); return values
 }
+
+#endif

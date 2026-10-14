@@ -25,6 +25,7 @@ kotlin {
 }
 dependencies {
     api(project(":relo-core"))
+    api(project(":relo-rust-android"))
     implementation(libs.core)
     implementation(libs.appcompat)
     implementation(libs.recyclerview)

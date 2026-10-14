@@ -1,0 +1,569 @@
+[
+  {
+    "name": "unbounded",
+    "request": {
+      "items": [
+        {
+          "basis": 20,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        },
+        {
+          "basis": 30,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": null,
+        "exactMain": false,
+        "crossLimit": null,
+        "exactCross": false,
+        "wrap": false,
+        "mainGap": 0,
+        "crossGap": 0,
+        "align": "stretch",
+        "justify": "start",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [
+      10,
+      20
+    ],
+    "expected": {
+      "mainSize": 50,
+      "crossSize": 20,
+      "boxes": [
+        {
+          "main": 0,
+          "cross": 0,
+          "mainSize": 20,
+          "crossSize": 20
+        },
+        {
+          "main": 20,
+          "cross": 0,
+          "mainSize": 30,
+          "crossSize": 20
+        }
+      ]
+    }
+  },
+  {
+    "name": "growth freezes maximum",
+    "request": {
+      "items": [
+        {
+          "basis": 20,
+          "grow": 1,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": 40,
+          "align": null
+        },
+        {
+          "basis": 20,
+          "grow": 1,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": 120,
+        "exactMain": true,
+        "crossLimit": 50,
+        "exactCross": true,
+        "wrap": false,
+        "mainGap": 10,
+        "crossGap": 0,
+        "align": "center",
+        "justify": "start",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [
+      10,
+      20
+    ],
+    "expected": {
+      "mainSize": 120,
+      "crossSize": 50,
+      "boxes": [
+        {
+          "main": 0,
+          "cross": 20,
+          "mainSize": 40,
+          "crossSize": 10
+        },
+        {
+          "main": 50,
+          "cross": 15,
+          "mainSize": 70,
+          "crossSize": 20
+        }
+      ]
+    }
+  },
+  {
+    "name": "shrink freezes minimum",
+    "request": {
+      "items": [
+        {
+          "basis": 80,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 70,
+          "maxMain": null,
+          "align": null
+        },
+        {
+          "basis": 80,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": 100,
+        "exactMain": true,
+        "crossLimit": null,
+        "exactCross": false,
+        "wrap": false,
+        "mainGap": 0,
+        "crossGap": 0,
+        "align": "stretch",
+        "justify": "start",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [
+      10,
+      10
+    ],
+    "expected": {
+      "mainSize": 100,
+      "crossSize": 10,
+      "boxes": [
+        {
+          "main": 0,
+          "cross": 0,
+          "mainSize": 70,
+          "crossSize": 10
+        },
+        {
+          "main": 70,
+          "cross": 0,
+          "mainSize": 30,
+          "crossSize": 10
+        }
+      ]
+    }
+  },
+  {
+    "name": "wrapping stretched lines",
+    "request": {
+      "items": [
+        {
+          "basis": 40,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        },
+        {
+          "basis": 40,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        },
+        {
+          "basis": 40,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": 100,
+        "exactMain": true,
+        "crossLimit": 80,
+        "exactCross": true,
+        "wrap": true,
+        "mainGap": 10,
+        "crossGap": 5,
+        "align": "stretch",
+        "justify": "start",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [
+      10,
+      20,
+      30
+    ],
+    "expected": {
+      "mainSize": 100,
+      "crossSize": 80,
+      "boxes": [
+        {
+          "main": 0,
+          "cross": 0,
+          "mainSize": 40,
+          "crossSize": 32.5
+        },
+        {
+          "main": 50,
+          "cross": 0,
+          "mainSize": 40,
+          "crossSize": 32.5
+        },
+        {
+          "main": 0,
+          "cross": 37.5,
+          "mainSize": 40,
+          "crossSize": 42.5
+        }
+      ]
+    }
+  },
+  {
+    "name": "rtl and reverse cross",
+    "request": {
+      "items": [
+        {
+          "basis": 20,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        },
+        {
+          "basis": 30,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": 100,
+        "exactMain": true,
+        "crossLimit": 40,
+        "exactCross": true,
+        "wrap": false,
+        "mainGap": 10,
+        "crossGap": 0,
+        "align": "start",
+        "justify": "start",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": true,
+        "reverseCross": true
+      }
+    },
+    "crosses": [
+      10,
+      20
+    ],
+    "expected": {
+      "mainSize": 100,
+      "crossSize": 40,
+      "boxes": [
+        {
+          "main": 80,
+          "cross": 30,
+          "mainSize": 20,
+          "crossSize": 10
+        },
+        {
+          "main": 40,
+          "cross": 20,
+          "mainSize": 30,
+          "crossSize": 20
+        }
+      ]
+    }
+  },
+  {
+    "name": "empty exact",
+    "request": {
+      "items": [],
+      "config": {
+        "mainLimit": 100,
+        "exactMain": true,
+        "crossLimit": 200,
+        "exactCross": true,
+        "wrap": false,
+        "mainGap": 0,
+        "crossGap": 0,
+        "align": "stretch",
+        "justify": "start",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [],
+    "expected": {
+      "mainSize": 100,
+      "crossSize": 200,
+      "boxes": []
+    }
+  },
+  {
+    "name": "single wrapped content around",
+    "request": {
+      "items": [
+        {
+          "basis": 20,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": 100,
+        "exactMain": true,
+        "crossLimit": 50,
+        "exactCross": true,
+        "wrap": true,
+        "mainGap": 0,
+        "crossGap": 0,
+        "align": "stretch",
+        "justify": "start",
+        "content": "around",
+        "stretchLines": false,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [
+      10
+    ],
+    "expected": {
+      "mainSize": 100,
+      "crossSize": 50,
+      "boxes": [
+        {
+          "main": 0,
+          "cross": 20,
+          "mainSize": 20,
+          "crossSize": 10
+        }
+      ]
+    }
+  },
+  {
+    "name": "gaps overflow constrained width",
+    "request": {
+      "items": [
+        {
+          "basis": 10,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        },
+        {
+          "basis": 10,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": 20,
+        "exactMain": true,
+        "crossLimit": null,
+        "exactCross": false,
+        "wrap": false,
+        "mainGap": 50,
+        "crossGap": 0,
+        "align": "stretch",
+        "justify": "start",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [
+      10,
+      10
+    ],
+    "expected": {
+      "mainSize": 20,
+      "crossSize": 10,
+      "boxes": [
+        {
+          "main": 0,
+          "cross": 0,
+          "mainSize": 0,
+          "crossSize": 10
+        },
+        {
+          "main": 50,
+          "cross": 0,
+          "mainSize": 0,
+          "crossSize": 10
+        }
+      ]
+    }
+  },
+  {
+    "name": "space between",
+    "request": {
+      "items": [
+        {
+          "basis": 20,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        },
+        {
+          "basis": 20,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": 100,
+        "exactMain": true,
+        "crossLimit": null,
+        "exactCross": false,
+        "wrap": false,
+        "mainGap": 0,
+        "crossGap": 0,
+        "align": "stretch",
+        "justify": "between",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [
+      10,
+      10
+    ],
+    "expected": {
+      "mainSize": 100,
+      "crossSize": 10,
+      "boxes": [
+        {
+          "main": 0,
+          "cross": 0,
+          "mainSize": 20,
+          "crossSize": 10
+        },
+        {
+          "main": 80,
+          "cross": 0,
+          "mainSize": 20,
+          "crossSize": 10
+        }
+      ]
+    }
+  },
+  {
+    "name": "self alignment",
+    "request": {
+      "items": [
+        {
+          "basis": 20,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": "end"
+        },
+        {
+          "basis": 20,
+          "grow": 0,
+          "shrink": 1,
+          "minMain": 0,
+          "maxMain": null,
+          "align": null
+        }
+      ],
+      "config": {
+        "mainLimit": null,
+        "exactMain": false,
+        "crossLimit": 30,
+        "exactCross": true,
+        "wrap": false,
+        "mainGap": 0,
+        "crossGap": 0,
+        "align": "start",
+        "justify": "start",
+        "content": "start",
+        "stretchLines": true,
+        "reverseMain": false,
+        "reverseCross": false
+      }
+    },
+    "crosses": [
+      10,
+      20
+    ],
+    "expected": {
+      "mainSize": 40,
+      "crossSize": 30,
+      "boxes": [
+        {
+          "main": 0,
+          "cross": 20,
+          "mainSize": 20,
+          "crossSize": 10
+        },
+        {
+          "main": 20,
+          "cross": 0,
+          "mainSize": 20,
+          "crossSize": 20
+        }
+      ]
+    }
+  }
+]

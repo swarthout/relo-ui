@@ -12,7 +12,7 @@ fi
 channel="$(sed -n 's/^channel = "\([^"]*\)"/\1/p' "$repo_root/rust/rust-toolchain.toml")"
 rustup toolchain install "$channel" --profile minimal --component rustfmt --component clippy
 rustup target add --toolchain "$channel" \
-  aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios \
+  aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios x86_64-apple-darwin \
   aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
 cd "$repo_root/rust"
 if [[ "$(cargo ndk --version 2>/dev/null || true)" != 'cargo-ndk 4.1.2' ]]; then

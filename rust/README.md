@@ -1,11 +1,42 @@
 # Shared Rust core
 
 The architecture and migration proposal is in [rust-sharing-plan.md](../rust-sharing-plan.md).
-The `motion` module and `relo-motion` bridge are the canonical production motion contract and analytical sampler, used directly by UIKit and Android Views. Motion has no native solver fallback. The separate document validator remains a proof of concept sharing **envelope and XML structure checks only**.
-Every report says `scope: "envelope-xml-structure"` and `complete: false`.
-`valid: true` does not establish mountability, valid expressions/props, dependency
-availability, correct behavior, or correct native layout. The existing Swift chat
-validator and mobile cores remain in use.
+Phases 0–6 implement portable parsing/preflight, evaluated graph preparation and a
+resumable logical runtime. Swift/Kotlin/Python bindings expose internal session
+operations. Native renderers, custom decoders and host executors remain local.
+The native facades and backend now use Rust. See [DISTRIBUTION.md](DISTRIBUTION.md)
+for maintainer packaging and consumption without Rust.
+
+```sh
+scripts/rust build
+rust/target/debug/relo validate document.json
+cat screens.ndjson | rust/target/debug/relo validate --json-lines -
+rust/target/debug/relo verify chat-request.json
+```
+
+`validate` runs portable syntax and evaluated built-in checks, discovers native
+requirements, and always reports `complete: false`. Documents needing live host
+binding values receive preflight coverage with evaluated checks explicitly
+deferred. Custom native payload decoding stays on clients. `verify` executes
+mocked chat behavior; it reports custom decoding as deferred when applicable.
+The original `relo-validate` remains a structural-only compatibility experiment.
+Both commands read bounded UTF-8, emit JSON on stdout, and return 0 for passing
+checks, 1 for invalid input, or 2 for usage/I/O failures. NDJSON adds a zero-based
+`index` to each independent report; it stops after an oversized record.
+
+The session adapter accepts an initial graph only after native decoding. For each
+turn it decodes a returned candidate, commits its token, applies the graph, and
+processes subsequent turns before executing effects outside Rust locks. Abort a
+rejected graph and process the returned continuation/errors; script state writes
+remain accepted while the last coherent graph is retained. External data updates
+and replacements are transactional. Execute each effect once and return one
+completion; cancelled/stale IDs cannot resume. Schedule the advertised timeout.
+Call internal `shutdown` when closing a native session (`close` is reserved by
+UniFFI's generated Kotlin object lifetime API).
+
+Run `python3 rust/tests/chat_parity.py` after `scripts/rust build` and
+`scripts/ios chat-validator` to compare existing shared backend fixture traces
+against the actual Swift verifier. No templates are copied into Rust.
 
 ## Local setup
 
@@ -102,24 +133,4 @@ Build output stays in ignored `rust/target/`, `.android-dev/`, and `artifacts/`.
 Keep generated bindings out of source control; keep the lockfile in source
 control. No existing production API or validator is switched to Rust here.
 
-## Motion integration
-
-Run `scripts/motion apple` before opening the Apple package directly. It generates
-an ignored XCFramework for iOS 16 devices, both simulator architectures, and the
-host Mac. `scripts/ios` runs this build for package/app build and test commands.
-Android builds generate API 24 JNI libraries for all four ABIs and include them
-in `relo-views`; core JVM tests load a separately built host JNI library.
-A standalone consumer of `relo-core` must supply `librelo_motion` as well.
-Source checkouts require the pinned Rust toolchain, Xcode/NDK, and cargo-ndk;
-prebuilt SDK distribution is a separate release step.
-
-`relo-core/src/motion.rs` owns grammar, state/environment precedence, physical
-settings, color conversion/projection, retargeting, analytical spring sampling,
-tween easing/velocity, and spin/pulse curves. Native adapters resolve platform
-colors and measurements, retain bounded presentation state, schedule one frame
-callback per attachment, and paint sampled values. The existing native document
-and layout runtimes are still used; this change does not migrate that runtime.
-
-See [the API and implementation notes](../relo-ui-motion-design.md).
-`fixtures/motion/contract.json` is run through Rust, Swift, and Kotlin.
-`scripts/rust motion-bench` asserts allocation-free sampling in release mode.
+Shared primitive policy and experimental batched geometry are described in [LAYOUT.md](LAYOUT.md).

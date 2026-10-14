@@ -1,4 +1,5 @@
 import Foundation
+import ReloRustInternal
 
 /// A portable, scoped theme. Dictionaries contain values, never executable CSS.
 public struct DocumentTheme: Sendable, Equatable {
@@ -8,7 +9,16 @@ public struct DocumentTheme: Sendable, Equatable {
     public var fonts: JSONRecord = [:]
     public var recipes: JSONRecord = [:]
     public init() {}
+    private var rustValue:JSONValue {.object(["colors":.object(colors),"radii":.object(radii),"fonts":.object(fonts),"recipes":.object(recipes)])}
     public func merging(_ value: JSONRecord) throws -> DocumentTheme {
+#if RELO_LEGACY_CORE
+        return try legacyMerging(value)
+#else
+        let v=try StrictJSON.decode(Data(rustCall {try mergeTheme(themeJson:rustString(rustValue),tokensJson:rustString(.object(value)))}.utf8)).object!
+        var result=DocumentTheme();result.colors=v["colors"]!.object!;result.radii=v["radii"]!.object!;result.fonts=v["fonts"]!.object!;result.recipes=v["recipes"]!.object!;return result
+#endif
+    }
+    func legacyMerging(_ value:JSONRecord) throws -> DocumentTheme {
         guard Set(value.keys).isSubset(of: ["colors", "radii", "fonts", "recipes"]), value.count <= 4 else { try fail("Unknown theme field") }
         var result = self
         for (family, entries) in value {
@@ -35,6 +45,13 @@ public struct DocumentTheme: Sendable, Equatable {
         return result
     }
     public func expand(_ classes: String, control: Bool = true) throws -> String {
+#if RELO_LEGACY_CORE
+        return try legacyExpand(classes,control:control)
+#else
+        return try rustCall {try expandTheme(themeJson:rustString(rustValue),classes:classes,control:control)}
+#endif
+    }
+    func legacyExpand(_ classes:String,control:Bool=true) throws -> String {
         var bases: [String] = [], utilities: [String] = [], states: [String] = []
         for token in classes.split(whereSeparator: \.isWhitespace).map(String.init) {
             if let recipe = recipes[token]?.object {
