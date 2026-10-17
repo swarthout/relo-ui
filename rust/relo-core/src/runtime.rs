@@ -1,6 +1,7 @@
 //! Resumable logical scripts. Hosts execute effects outside this engine and its locks.
 use crate::{
     Diagnostic,
+    clock::Instant,
     contracts::builtins,
     document::{CompiledDocument, Registrations},
     error, invalid,
@@ -11,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeMap, VecDeque},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
