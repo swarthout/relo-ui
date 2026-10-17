@@ -1,28 +1,25 @@
 # ReloUI
 
-ReloUI is an experimental server-driven native UI runtime with native Android
-View and iOS UIKit renderers. Both clients consume the same versioned document
-format and the same Python example backend.
+ReloUI is an experimental server-driven native UI runtime. Android Views and iOS
+UIKit render the same versioned documents, backed by a shared Rust engine and
+one Python example backend. Compose and SwiftUI provide hosting integrations.
 
-- `android/` contains the Kotlin core facade, View renderer, Compose host, and examples.
-- `ios/` contains the Swift core facade, UIKit renderer, SwiftUI host, and examples.
-- `backend/` owns shared example documents, data, images, and services.
-- `native-ui-technical-design.md` defines the cross-platform contracts.
+| Directory | Purpose |
+| --- | --- |
+| [android/](android/) | Kotlin facade, View renderer, Compose host, examples and smoke app |
+| [ios/](ios/) | Swift facade, UIKit renderer, SwiftUI host, examples and smoke app |
+| [rust/](rust/README.md) | Shared parsing, validation, expressions, sessions, layout and motion |
+| [components/](components/README.md) | Editable XML library, copy CLI, native support and pinned icon geometry |
+| [backend/](backend/README.md) | Shared demo templates, data, services and optional AI assistant |
+| [examples/](examples/README.md) | Runnable demo index and shared offline motion sources |
+| [fixtures/](fixtures/README.md) | Cross-platform regression inputs |
+| [docs/](docs/README.md) | Design contracts, development guides and verification methodology |
+| [scripts/](scripts/README.md) | Supported development commands |
 
-See `android-development.md` and `ios/README.md` for platform setup and commands.
+Start with the [examples](examples/README.md), [Android setup](docs/development/android.md),
+or [iOS setup](ios/README.md). The [technical design](docs/design/native-ui-technical-design.md)
+defines the document contract; the [Rust migration decisions](docs/design/rust-sharing-plan.md)
+explain engine ownership. Native facades retain rendering, custom decoding and host scheduling.
 
-The shared Rust engine owns parsing, validation, expressions, logical sessions,
-layout and primitive policy. Native facades retain rendering, custom decoding, and
-host scheduling. See [the migration decisions](rust-sharing-plan.md) and
-[Rust setup, tests and packaging](rust/README.md).
-
-[Relo UI Components](components/README.md) provides a copy CLI, editable XML
-components, a neutral theme, and secure Lucide geometry. Its approved
-[design](relo-ui-components-design.md) and [coverage ledger](components/COVERAGE.md)
-track the iOS-first implementation and Android parity work.
-
-The [animation and transition API](relo-ui-motion-design.md) covers
-shared motion utilities, Wave-inspired critically damped springs, presence,
-layout, and component defaults. Its canonical Rust implementation is integrated with both native renderers.
-
-Motion compilation and sampling use shared Rust through C/JNI, with one native frame clock per attachment. Source builds require the pinned Rust toolchain; use `scripts/ios` and `scripts/android` to generate and link the native libraries. See [Rust setup and motion packaging](rust/README.md#motion-integration).
+Generated projects, binaries, screenshots and logs are ignored. See
+[artifact ownership and cleanup](docs/development/artifacts.md) before removing local output.

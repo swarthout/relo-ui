@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Shared backend commands; no Android or Apple SDK is required.
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+backend_root="$repo_root/backend"
+output="$repo_root/artifacts/backend"
+label="com.reloui.demo-backend"
+base_python="${RELO_PYTHON:-python3}"
+if [[ -z "${RELO_PYTHON:-}" ]] && command -v python3.12 >/dev/null; then base_python=python3.12; fi
+python="$base_python"
+if [[ -z "${RELO_PYTHON:-}" && -x "$backend_root/.venv/bin/python" ]]; then python="$backend_root/.venv/bin/python"; fi
+health() {
+  local body
+  body="$(curl --silent --show-error --fail --max-time 1 http://127.0.0.1:8080/health)"
+  [[ "$body" == '{"status": "ok"}' ]] || return 1
+  printf '%s\n' "$body"
+}
+command="${1:-help}"
+if (( $# )); then shift; fi
+case "$command" in
+  serve) exec "$python" "$backend_root/server.py" "$@" ;;
+  test) cd "$backend_root"; exec "$python" -m unittest discover -s tests "$@" ;;
+  evaluate) cd "$backend_root"; exec "$python" -m evaluations.evaluate_chat "$@" ;;
+  setup)
+    "$base_python" -m venv "$backend_root/.venv"
+    "$backend_root/.venv/bin/python" -m pip install -r "$backend_root/requirements-chat.txt"
+    case "${RELO_CHAT_ENGINE:-rust-cli}" in
+      swift) "$repo_root/scripts/ios" chat-validator ;;
+      rust-python) "$backend_root/.venv/bin/python" -c 'import relo_core' ;;
+      rust-cli) [[ -x "${RELO_CHAT_VALIDATOR:-$repo_root/artifacts/rust/server/relo}" ]] || { echo 'Install a prebuilt Rust server archive first (rust/DISTRIBUTION.md).' >&2; exit 1; } ;;
+      *) echo "Unknown RELO_CHAT_ENGINE: $RELO_CHAT_ENGINE" >&2; exit 2 ;;
+    esac
+    ;;
+  start)
+    if health >/dev/null 2>&1; then health; exit; fi
+    if lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then echo 'Port 8080 is occupied by a process that is not the Relo demo backend.' >&2; exit 1; fi
+    mkdir -p "$output"
+    if [[ "$(uname -s)" == Darwin ]]; then
+      launch_agent="$HOME/Library/LaunchAgents/$label.plist"
+      mkdir -p "$(dirname "$launch_agent")"
+      "$python" - "$backend_root/config/com.reloui.demo-backend.plist.in" "$launch_agent" "$repo_root" <<'PY'
+import plistlib, sys
+from pathlib import Path
+source, destination, root = sys.argv[1:]
+config = plistlib.loads(Path(source).read_bytes())
+config['ProgramArguments'][0] = sys.executable
+config['ProgramArguments'][1] = str(Path(root) / 'backend/server.py')
+config['WorkingDirectory'] = root
+for name in ('StandardOutPath', 'StandardErrorPath'):
+    config[name] = str(Path(root) / 'artifacts/backend/backend.log')
+Path(destination).write_bytes(plistlib.dumps(config))
+PY
+      launchctl bootout "gui/$UID/$label" >/dev/null 2>&1 || true
+      launchctl bootstrap "gui/$UID" "$launch_agent"
+    else
+      if ! systemctl --user is-active --quiet relo-demo-backend; then
+        systemd-run --user --quiet --collect --unit=relo-demo-backend \
+          --working-directory="$repo_root" \
+          --property="StandardOutput=append:$output/backend.log" \
+          --property="StandardError=append:$output/backend.log" \
+          "$(command -v "$python")" "$backend_root/server.py"
+      fi
+    fi
+    for _ in $(seq 1 50); do if health >/dev/null 2>&1; then health; exit; fi; sleep 0.1; done
+    echo 'Backend did not become healthy. See artifacts/backend/backend.log' >&2; exit 1
+    ;;
+  status)
+    health
+    if [[ "$(uname -s)" == Darwin ]]; then launchctl print "gui/$UID/$label" 2>/dev/null | head -40 || true
+    else systemctl --user status relo-demo-backend --no-pager; fi
+    ;;
+  stop)
+    if [[ "$(uname -s)" == Darwin ]]; then launchctl bootout "gui/$UID/$label" 2>/dev/null || true
+    else systemctl --user stop relo-demo-backend; fi
+    ;;
+  help)
+    echo 'Usage: scripts/backend {serve|start|status|stop|test|setup|evaluate}'
+    echo 'serve accepts server.py options; test accepts unittest discover options.'
+    echo 'setup installs optional AI dependencies; evaluate makes live model calls.'
+    echo 'RELO_PYTHON overrides the interpreter; otherwise backend/.venv is preferred.'
+    ;;
+  *) echo "Unknown command: $command" >&2; exit 2 ;;
+esac
