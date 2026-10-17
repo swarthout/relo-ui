@@ -1,0 +1,5 @@
+<Column state="{rating:3}" class="p-4 gap-3">
+  <Text text="A registered host component" class="font-headline"/>
+  <NativeRating label="Your rating" model="rating"/>
+  <Text bind-text="rating == 3 ? 'Initial rating' : 'Changed through a declared event'"/>
+</Column>

@@ -20,6 +20,9 @@ case "$command" in
   typecheck) cd "$repo_root/web"; npm run typecheck ;;
   build) "$repo_root/scripts/web" wasm; cd "$repo_root/web"; npm run build ;;
   package) cd "$repo_root/web"; npm run pack:check ;;
+  export) python3 "$repo_root/web/tools/export_examples.py" ;;
+  playground) "$repo_root/scripts/web" build; "$repo_root/scripts/web" export; cd "$repo_root/web"; npx vite build --config playground/vite.config.ts ;;
+  preview) cd "$repo_root/web"; npx vite preview --config playground/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort ;;
   dev) cd "$repo_root/web"; npm run dev -- "$@" ;;
   help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|build|package|typecheck|test|dev}' ;;
   *) echo "Unknown web command: $command" >&2; exit 2 ;;
