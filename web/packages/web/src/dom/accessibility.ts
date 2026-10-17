@@ -1,7 +1,10 @@
 import type { Mounted } from './renderer.js';
 let sequence = 0;
 const id = (element: Element) => (element.id ||= `relo-semantics-${++sequence}`);
-const target = (value: Mounted) => value.content ?? value.element;
+const target = (value: Mounted) =>
+  value.node.props.semantics && value.node.props.semantics !== 'none'
+    ? value.element
+    : (value.content ?? value.element);
 export function coordinateTables(nodes: Iterable<Mounted>) {
   const all = [...nodes];
   for (const value of all)

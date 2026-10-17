@@ -1,4 +1,4 @@
-import { fail, snapshot, type JsonValue } from './value.js';
+import { ActionError, asError, fail, snapshot, type JsonValue } from './value.js';
 
 /** Structural Standard Schema v1 compatibility, with no validator runtime dependency. */
 export interface Schema<T = unknown> {
@@ -56,32 +56,45 @@ export interface PropsDecoder<P> {
   decode(props: Readonly<Record<string, PropValue>>): P;
 }
 export type InferProps<S> = S extends PropsDecoder<infer P> ? P : never;
+export class NativePropError extends ActionError {
+  constructor(
+    readonly prop: string,
+    message: string,
+  ) {
+    super('invalidArguments', message);
+  }
+}
 export function nativeProps<F extends Record<string, Field>>(
   fields: F,
 ): PropsDecoder<{ [K in keyof F]: FieldType<F[K]> }> {
   return {
     decode(props) {
       for (const key of Object.keys(props))
-        if (!Object.hasOwn(fields, key)) fail(`Unknown native prop: ${key}`);
+        if (!Object.hasOwn(fields, key))
+          throw new NativePropError(key, `Unknown native prop: ${key}`);
       const result = Object.create(null);
       for (const [key, field] of Object.entries(fields)) {
-        const prop = props[key];
-        let value: unknown = prop?.value;
-        const wrapped = 'literalKind' in field;
-        if (wrapped && prop?.literal) {
-          if (typeof value !== 'string') fail(`Invalid literal prop: ${key}`);
-          if (field.literalKind === 'boolean') {
-            if (value !== 'true' && value !== 'false') fail(`Expected literal boolean: ${key}`);
-            value = value === 'true';
-          } else {
-            if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value))
-              fail(`Expected literal number: ${key}`);
-            value = Number(value);
-            if (!Number.isFinite(value)) fail(`Expected finite literal: ${key}`);
+        try {
+          const prop = props[key];
+          let value: unknown = prop?.value;
+          const wrapped = 'literalKind' in field;
+          if (wrapped && prop?.literal) {
+            if (typeof value !== 'string') fail(`Invalid literal prop: ${key}`);
+            if (field.literalKind === 'boolean') {
+              if (value !== 'true' && value !== 'false') fail(`Expected literal boolean: ${key}`);
+              value = value === 'true';
+            } else {
+              if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value))
+                fail(`Expected literal number: ${key}`);
+              value = Number(value);
+              if (!Number.isFinite(value)) fail(`Expected finite literal: ${key}`);
+            }
           }
+          const decoded = validateSync(wrapped ? field.schema : field, value);
+          if (decoded !== undefined) result[key] = snapshot(decoded);
+        } catch (error) {
+          throw new NativePropError(key, asError(error).message);
         }
-        const decoded = validateSync(wrapped ? field.schema : field, value);
-        if (decoded !== undefined) result[key] = snapshot(decoded);
       }
       return Object.freeze(result);
     },

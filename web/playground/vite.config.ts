@@ -10,7 +10,7 @@ export default defineConfig({
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src http://127.0.0.1:4174; img-src https: http:; object-src 'none'; base-uri 'self'; frame-src 'self'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src http://127.0.0.1:4174; img-src https: http: blob:; object-src 'none'; base-uri 'self'; frame-src 'self'",
     },
   },
   build: {

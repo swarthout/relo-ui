@@ -20,7 +20,8 @@ def export():
     for name, title in [("counter", "Local state"), ("settings", "Settings · bundled API"),
                         ("bindings", "Host binding"), ("custom", "Custom DOM component"),
                         ("components", "Shared XML components"), ("components-controls", "Components gallery"),
-                        ("motion-transforms", "Motion · transforms"), ("airbnb-explore", "Airbnb reference"), ("steam-home", "Steam reference")]:
+                        ("motion-transforms", "Motion · transforms"), ("motion-presence", "Motion · presence"),
+                        ("motion-layout", "Motion · layout"), ("airbnb-explore", "Airbnb reference"), ("steam-home", "Steam reference")]:
         origins = {}
         if name in {"settings", "components-controls", "airbnb-explore", "steam-home"}:
             item = next(item for item in CATALOG if item["id"] == name)

@@ -61,7 +61,7 @@ retained session to `RemoteView` for attachment only. See the package READMEs fo
 provider setup in an imperative DOM host. No packages have been published.
 
 Build the [static playground](playground/README.md) with `scripts/web playground`;
-`scripts/web preview` serves its production output and headers locally. Its nine
+`scripts/web preview` serves its production output and headers locally. Its eleven
 examples use shared authoring sources and bundled host services. The
 docs website can embed the live SDK without depending on this editor shell.
 
@@ -95,3 +95,33 @@ bundled vector paths. Normal editors include visible labels/errors; `presentatio
 keeps only the editing surface for XML-authored chrome. Compact authored controls
 retain expanded pointer targets. Sheets support controlled pointer/keyboard detents;
 anchored and notification surfaces use the browser top layer.
+
+Images use a bounded, visibility-aware raster loader. Supply a loader per surface
+to integrate an application's image service; React `RemoteView` accepts the same
+`imageLoader` option:
+
+```ts
+import { DefaultImageLoader } from '@relo-ui/web';
+
+const images = new DefaultImageLoader({ concurrency: 4, cacheBytes: 16 * 1024 * 1024 });
+const surface = runtime.mount(container, { session, imageLoader: images.load });
+// Drops cached resources; currently displayed images retain their own references.
+images.clearMemoryCache();
+```
+
+Custom `RemoteImageLoader` functions receive `{source, width, height, signal}` and
+return `{url, width, height, release()}`. Honor cancellation and make `release`
+idempotent. The renderer releases replaced, hidden, disposed and late resources.
+The default loader omits credentials, bounds response bytes, raster dimensions,
+decoded targets, concurrency, timeout and memory cache, and keeps placeholders and
+failures within the authored image allocation. It loads first-frame raster content;
+SVG requires a trusted host loader. HTTP image servers need CORS, and CSP must
+permit `blob:` image URLs. Browsers own redirects, HTTP caching and decoder internals;
+see the release notes for the resulting differences from native image pipelines.
+
+Variable-height lists preserve keyed viewport anchors as measurements and data
+change. Viewport paging uses browser snap points and logical RTL page indices.
+Retained visibility and popup exits reverse the same live subtree. Size/spacing
+motion crossfades bounded inert copies of browser-shaped text while the single
+live editor, current accessibility tree and real layout remain active. Custom
+prop decoder errors include original XML attribute line/column and UTF-8 byte spans.

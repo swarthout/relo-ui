@@ -1,3 +1,4 @@
+import { color } from './style.js';
 import type { Mounted } from './renderer.js';
 import type { PrimitiveHost } from './primitives.js';
 let nextOpen = 0;
@@ -28,15 +29,38 @@ export function closePresentation(value: Mounted) {
   )
     target.focus({ preventScroll: true });
   value.extra.restoreFocus = undefined;
+  value.element.hidden = true;
 }
 export function initializePresentation(value: Mounted, host: PrimitiveHost) {
   const dialog = value.content as HTMLDialogElement;
+  value.extra.onPresentationHidden = () => closePresentation(value);
   dialog.classList.add('relo-popup');
   const on = (target: EventTarget, name: string, handler: EventListener) =>
     target.addEventListener(name, handler, { signal: value.controller.signal });
   const dismiss = () => {
     if (value.node.props.dismissible !== false) host.dispatch(value, 'change', { value: false });
   };
+  on(dialog, 'keydown', (event) => {
+    const key = event as KeyboardEvent;
+    if (key.key !== 'Tab' || dialog.inert || value.node.props.mode === 'notification') return;
+    const targets = [
+      ...dialog.querySelectorAll<HTMLElement>('input,textarea,button,select,a[href],[tabindex]'),
+    ].filter(
+      (element) =>
+        element.tabIndex >= 0 &&
+        !element.matches(':disabled') &&
+        !element.closest('[hidden],[inert]') &&
+        element.getClientRects().length > 0,
+    );
+    if (!targets.length) {
+      key.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const current = targets.indexOf(document.activeElement as HTMLElement);
+    key.preventDefault();
+    targets[(current + (key.shiftKey ? -1 : 1) + targets.length) % targets.length].focus();
+  });
   on(dialog, 'cancel', (event) => {
     event.preventDefault();
     dismiss();
@@ -196,11 +220,22 @@ export function initializePresentation(value: Mounted, host: PrimitiveHost) {
 export function updatePresentation(value: Mounted, host: PrimitiveHost) {
   const props = value.node.props,
     dialog = value.content as HTMLDialogElement;
-  value.element.hidden = !value.node.shown || !props.value;
+  value.element.hidden = (!value.node.shown || !props.value) && !value.extra.retaining;
+  const wasInert = dialog.inert;
+  if (!value.node.shown || !props.value) {
+    if (dialog.contains(document.activeElement)) value.extra.popupFocus = document.activeElement;
+  }
+  dialog.inert = !value.node.shown || !props.value;
+  dialog.setAttribute('aria-hidden', String(dialog.inert));
   if (!props.value || !value.node.shown) {
-    closePresentation(value);
+    if (!value.extra.retaining) closePresentation(value);
     return;
   }
+  dialog.hidden = false;
+  if (wasInert && value.extra.popupFocus?.isConnected)
+    queueMicrotask(() => {
+      if (!dialog.inert) value.extra.popupFocus?.focus({ preventScroll: true });
+    });
   const mode = props.mode ?? 'modal',
     modal = ['modal', 'edge'].includes(mode);
   if (value.extra.presentationMode !== mode && dialog.open) {
@@ -215,8 +250,8 @@ export function updatePresentation(value: Mounted, host: PrimitiveHost) {
     padding: '16px',
     border: '1px solid #9995',
     borderRadius: '12px',
-    background: 'Canvas',
-    color: 'CanvasText',
+    background: color(value.extra.paintNode ?? value.node, 'surface', value.extra.dark),
+    color: color(value.extra.paintNode ?? value.node, 'foreground', value.extra.dark),
     maxWidth: 'calc(100vw - 16px)',
     maxHeight: 'calc(100dvh - 16px)',
     overflow: 'auto',
@@ -225,7 +260,7 @@ export function updatePresentation(value: Mounted, host: PrimitiveHost) {
     pointerEvents: 'auto',
   });
   if (!dialog.open && dialog.isConnected) {
-    value.extra.restoreFocus = document.activeElement;
+    value.extra.restoreFocus = host.focusOrigin();
     opened.set(value, ++nextOpen);
     if (modal) {
       dialog.removeAttribute('popover');

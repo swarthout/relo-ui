@@ -16,6 +16,13 @@ policy. Network documents should be decoded from response text to preserve stric
 duplicate-key validation. Close sessions when their logical owner is discarded;
 detaching a surface retains the session.
 
-This experimental SDK has staged renderer coverage; consult the repository's web
-parity matrix before using additional primitives. It does not execute downloaded
+Mount options include host `tokens`, appearance/direction, and an optional
+`imageLoader`. `DefaultImageLoader` provides bounded raster loading, cancellation,
+reference-counted memory caching and `clearMemoryCache()`. Custom loaders receive
+requested pixel dimensions and an `AbortSignal`, and return a URL, decoded size
+and idempotent `release()`. Browser CORS/CSP still apply. React hosting accepts the
+same options without making React a dependency of this package.
+
+Consult the repository's web parity matrix for tested behavior and the release
+checks for physical-device and screen-reader verification. It does not execute downloaded
 JavaScript, arbitrary HTML/CSS or plugins.

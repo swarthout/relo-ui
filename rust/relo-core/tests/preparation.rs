@@ -152,6 +152,15 @@ fn custom_input_origin_survives_for_client_decode() {
     let inputs = &s.stage.native_inputs[&s.stage.graph.id];
     assert!(inputs["zoom"].literal);
     assert!(!inputs["center"].literal);
+    let source = &s.stage.native_sources[&s.stage.graph.id];
+    let literal = &source.attributes["zoom"];
+    let binding = &source.attributes["bind-center"];
+    assert_eq!(&s.document.source[literal.start..literal.end], "2");
+    assert_eq!(
+        &s.document.source[binding.start..binding.end],
+        "data.center"
+    );
+    assert_eq!(source.location, "line 1, column 1");
 }
 #[test]
 fn geometry_and_scoped_theme_inputs_are_checked() {

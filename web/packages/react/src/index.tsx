@@ -171,6 +171,7 @@ export function RemoteView({ session, className, style, onError, ...options }: R
     options.tokens,
     options.direction,
     options.imageAllowed,
+    options.imageLoader,
     options.imageBaseUrl,
   ]);
   return (
