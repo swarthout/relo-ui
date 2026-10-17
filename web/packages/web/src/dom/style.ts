@@ -18,8 +18,7 @@ export function length(value: Length | null, limit?: number): number | undefined
 const colors: Record<string, string> = { foreground: '#18181b', primary: '#18181b', background: '#fafafa', surface: '#ffffff', card: '#ffffff', 'card-foreground': '#18181b', muted: '#f4f4f5', secondary: '#71717a', 'muted-foreground': '#71717a', 'secondary-foreground': '#18181b', border: '#e4e4e7', separator: '#e4e4e7', input: '#e4e4e7', ring: '#146c52', accent: '#146c52', 'accent-foreground': '#ffffff', 'on-accent': '#ffffff', 'primary-foreground': '#fafafa', danger: '#b91c1c', destructive: '#b91c1c', 'on-danger': '#ffffff', 'destructive-foreground': '#ffffff', 'surface-disabled': '#f4f4f5', disabled: '#71717a', success: '#4d7c0f', 'on-success': '#102100', warning: '#c24d1a' };
 const darkColors: Record<string, string> = { foreground: '#fafafa', primary: '#fafafa', background: '#09090b', surface: '#18181b', card: '#18181b', 'card-foreground': '#fafafa', muted: '#27272a', secondary: '#a1a1aa', 'muted-foreground': '#a1a1aa', border: '#3f3f46', separator: '#3f3f46', input: '#3f3f46', accent: '#a7f3d0', ring: '#a7f3d0', 'primary-foreground': '#09090b', 'on-accent': '#052e21', 'accent-foreground': '#052e21' };
 export function color(node: RenderNode, name: string, dark: boolean): string {
-  const key = name.startsWith('rc-') ? name.slice(3) : name;
-  const scoped = node.theme.colors[key];
+  const scoped = node.theme.colors[name];
   return scoped?.[dark ? 'dark' : 'light'] ?? scoped?.light ?? scoped?.dark ?? (dark ? darkColors[name] : undefined) ?? colors[name] ?? 'transparent';
 }
 export function paint(element: HTMLElement, control: HTMLElement | SVGElement | undefined, node: RenderNode, dark: boolean, focused = false, pressed = false): string {
@@ -40,7 +39,7 @@ export function paint(element: HTMLElement, control: HTMLElement | SVGElement | 
     else if (utility.startsWith('border-') && !/^border-\d/.test(utility)) style.borderColor = color(node, utility.slice(7), dark);
     else if (utility === 'border' || /^border-[02]$/.test(utility)) { style.borderStyle = 'solid'; style.borderWidth = `${utility === 'border' ? 1 : Number(utility.slice(7))}px`; }
     else if (utility.startsWith('rounded-')) {
-      const radius = utility.slice(8), scoped = node.theme.radii[radius.replace(/^rc-/, '')];
+      const radius = utility.slice(8), scoped = node.theme.radii[radius];
       style.borderRadius = `${scoped ?? ({ none: 0, sm: 4, md: 6, lg: 8, xl: 12, '2xl': 16, card: 12, control: 8, full: 9999 } as Record<string, number>)[radius] ?? 0}px`;
     } else if (/^opacity-/.test(utility)) style.opacity = String(Number(utility.slice(8)) / 100);
     else if (utility === 'overflow-hidden') style.overflow = 'hidden';
@@ -54,7 +53,7 @@ export function paint(element: HTMLElement, control: HTMLElement | SVGElement | 
       else style.color = color(node, role, dark);
     } else if (utility.startsWith('font-')) {
       const role = utility.slice(5); const weight = ({ normal: '400', medium: '500', semibold: '600', bold: '700' } as Record<string, string>)[role];
-      if (weight) style.fontWeight = weight; else { const size = node.theme.fonts[role.replace(/^rc-/, '')] ?? ({ 'large-title':34,title:28,headline:18,body:15,callout:14,caption:12,button:14 } as Record<string,number>)[role]; if (size) style.fontSize = `${size}px`; }
+      if (weight) style.fontWeight = weight; else { const size = node.theme.fonts[role] ?? ({ 'large-title':34,title:28,headline:18,body:15,callout:14,caption:12,button:14 } as Record<string,number>)[role]; if (size) style.fontSize = `${size}px`; }
     }
   }
   target.color = 'inherit'; target.font = 'inherit'; target.textAlign = 'inherit';

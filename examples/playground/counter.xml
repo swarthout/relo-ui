@@ -1,0 +1,5 @@
+<Column state="{clicked:false}" class="p-4 gap-3">
+  <Text text="Hello, ReloUI" class="font-title"/>
+  <Text bind-text="clicked ? 'You changed local state.' : 'Ready when you are.'"/>
+  <Button title="Try it" on-press="set clicked to not clicked"/>
+</Column>
