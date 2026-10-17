@@ -25,6 +25,15 @@ export function initializeInput(value: Mounted) {
     },
     { signal: value.controller.signal },
   );
+  box.addEventListener(
+    'click',
+    (event) => {
+      if (event.target !== box || value.extra.disabled) return;
+      editor.focus();
+      if (value.node.type === 'Toggle') editor.click();
+    },
+    { signal: value.controller.signal },
+  );
 }
 export function updateInput(value: Mounted) {
   const box = value.extra.inputBox as HTMLElement | undefined;
@@ -69,7 +78,17 @@ export function measureInput(value: Mounted, width: number, height?: number): nu
     (label.hidden ? 0 : label.getBoundingClientRect().height + 4) +
     (message.hidden ? 0 : message.getBoundingClientRect().height + 4);
   editor.style.width = value.node.type === 'Toggle' ? 'auto' : '100%';
-  editor.style.height = `${height === undefined ? (value.node.type === 'TextArea' ? 104 : compact ? 32 : 48) : Math.max(compact ? 0 : 48, height - chrome)}px`;
+  const css = getComputedStyle(editor),
+    line = parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.4,
+    insets = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce(
+      (sum, key) => sum + (parseFloat(css[key as keyof CSSStyleDeclaration] as string) || 0),
+      0,
+    ),
+    natural = Math.max(
+      value.node.type === 'TextArea' ? 104 : compact ? 32 : 48,
+      Math.ceil(line * (value.node.type === 'TextArea' ? 3 : 1) + insets),
+    );
+  editor.style.height = `${height === undefined ? natural : Math.max(compact ? 0 : 48, height - chrome)}px`;
   return box.getBoundingClientRect().height;
 }
 export const inputCSS = `

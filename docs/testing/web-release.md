@@ -50,7 +50,7 @@ because both regenerate the shared bindings.
 | --- | --- | --- |
 | Chromium 156.0.8078.4, macOS arm64 | Local integration, package and desktop measurement runs | Desktop development baseline |
 | WebKit 27.2, macOS arm64 | Local integration and desktop measurement runs | Engine baseline; not physical Safari certification |
-| Firefox 157.0, macOS arm64 | 44 control-parity follow-up tests pass using isolated automation app data | Desktop development baseline; Linux CI configured |
+| Firefox 157.0, macOS arm64 | Local integration, touch emulation, accessibility and desktop measurement runs using isolated automation app data | Desktop development baseline; Linux CI configured |
 | Physical Safari/iOS and Android Chrome | Not run in this environment | Required before claiming mobile support |
 | VoiceOver/Safari, NVDA/Firefox or Chrome | Not run in this environment | Required before claiming assistive-technology parity |
 
@@ -62,16 +62,41 @@ autofill/password behavior and background/resume timers. Repeat inside the opaqu
 playground frame with deployed CSP/CORS and a non-root asset base. Record failures
 in the coverage ledger; a passing headless engine does not clear these gates.
 
-Built-in contract registration does not certify complete native visual or platform
-behavior. Current differences include browser-native fonts/control chrome/Intl
-labels, estimated list row heights before measurement, browser-managed image
-loading, and browser-specific popup/gesture behavior. In particular, audit anchored
-popups in transformed/clipped ancestors and list anchoring with variable-height
-rows before advertising those combinations. Custom prop decoder failures are
-transactional but do not yet include XML attribute source spans. XML/data previews
-have no general network or user-code bridge. Native minimum touch-target and
-visible input-label conventions require device/accessibility review before a
-parity claim.
+The control/lifecycle follow-ups implement the previously identified gaps: visible
+editor labels/validation, host theme defaults and vector icons, shared-track ranges,
+minimum pointer targets, vertical dividers, controlled sheet detents, anchored
+collision/repositioning, variable-height list anchors, LTR/RTL paging, reversible
+retained visibility/popup motion, fixed lifecycle size endpoints, stable text-layout
+crossfades, bounded/custom image loading, table relationships, validation announcements
+and original XML attribute diagnostics. Touch-enabled browser contexts and Axe
+WCAG A/AA checks supplement the keyboard/integration tests. Their evidence does
+not replace real assistive technology, IME, autofill or device testing.
+
+Reasonable browser differences remain:
+
+- Fonts, control chrome, locale labels and named symbols follow browser/platform
+  conventions. Bundled vector symbols preserve semantic names, without matching
+  SF Symbols or Android system glyph pixels. Browser rem sizing plus host
+  `textScale` replaces native OS font-scale APIs.
+- Fetch must obey CORS and CSP. The default image loader omits credentials;
+  authenticated services require an explicitly supplied host loader. The browser
+  hides redirect hops and controls its HTTP cache, so native redirect-count and
+  HTTP disk-cache limits cannot be reproduced. The SDK bounds streamed bytes,
+  decoded targets and its own reference-counted memory cache, and rejects unsafe
+  final redirects. Browser metadata decoding can allocate internally before a
+  source-dimension check; a strict native decoder peak-allocation guarantee is
+  unavailable. Default decoding selects the first raster frame and excludes SVG.
+- Text crossfades use inert copies of browser-shaped text rather than native
+  bitmap captures. They use the shared Rust sampler and the same 150 ms fade,
+  64-effect, one-million-pixel capture and four-million-pixel surface ceilings;
+  retained DOM complexity is additionally bounded. Over-budget captures use live
+  text. Editors and accessibility keep their single live logical instance.
+
+Unmeasured list rows use estimates until mounted, as native virtualized lists do.
+Browser snap/scroll and presentation mechanics remain browser-owned; the portable
+controlled event, focus, cancellation and state-retention contracts are tested.
+The XML/data playground deliberately has only bundled capabilities, as specified
+in the plan; it does not expose an arbitrary host-code bridge.
 
 Firefox startup is fixed in the control-parity follow-up. On macOS the test
 configuration gives Firefox an ignored app-data directory using `CFFIXED_USER_HOME`,
@@ -86,7 +111,7 @@ validators/services. These are separate reports, not additive costs. The editor
 shell's own entry chunk is reported separately. No editor dependency enters the
 base SDK package. `package` records fresh-realm local HTTP SDK/Wasm readiness and
 compile/mount time, Wasm memory and batched motion crossing cost. Browser tests
-attach synchronous typing, layout-motion frame timing, two-frame list-scroll
+attach synchronous typing, actual layout execution, layout-motion frame timing, two-frame list-scroll
 latency, mounted-node bounds and repeated lifecycle cleanup metrics to their JSON
 and HTML reports. Local HTTP timings exclude real network latency and are not
 mobile claims.
@@ -94,7 +119,7 @@ mobile claims.
 Desktop CI regression ceilings are gzip Wasm 900,000 bytes, SDK ESM 150,000 bytes,
 complete playground JS 200,000 bytes, packed SDK/Wasm readiness 5,000 ms,
 compile/mount 1,000 ms, 100 motion samples of 256 rows in 250 ms, initial Wasm
-memory at most 128 MiB, typing p95 250 ms, layout-motion frame p95 250 ms,
+memory at most 128 MiB, typing p95 250 ms, layout execution p95 16 ms, layout-motion frame p95 250 ms,
 list-scroll two-frame p95 500 ms, fewer
 than 130 mounted nodes in the 100-row scenario, and zero remaining surfaces after
 50 create/mount/dispose/close cycles. These deliberately broad ceilings catch
@@ -109,28 +134,40 @@ Measured on macOS arm64 with the pinned tools above, headless engines and local
 HTTP assets. Browser timing samples are the bounded scenarios in the test suite,
 not a statistically representative mobile benchmark.
 
-| Metric | Chromium 156 | WebKit 27.2 |
-| --- | ---: | ---: |
-| Synchronous input p95 | 0.7 ms | 2 ms |
-| List two-frame scroll p95 | 264.7 ms | 40 ms |
-| Layout-motion frame p95 | 141.6 ms | 29 ms |
-| Maximum mounted list nodes | 22 | 22 |
-| Surfaces after 50 disposal cycles | 0 | 0 |
+The final parity run passed 177 tests, 59 per engine, including the production
+playground, touch contexts and Axe checks. The shared WebKit layout/draft reversal
+also passed six consecutive runs. Rust workspace checks and 43-case Swift/Kotlin
+binding regressions passed; packed bare ESM, React SPA and Astro island consumers
+loaded their packaged Wasm successfully.
 
-The packed Chromium consumer measured 30.4 ms for local HTTP SDK/Wasm readiness,
-22.7 ms for compile/mount, 0.6 ms for 100 batches of 256 motion rows, and
+| Metric | Chromium 156 | Firefox 157 | WebKit 27.2 |
+| --- | ---: | ---: | ---: |
+| Synchronous input p95 | 1 ms | 2 ms | 2 ms |
+| Actual layout execution p95 | 2 ms | 2 ms | 2 ms |
+| List two-frame scroll p95 | 224 ms | 34 ms | 39 ms |
+| Layout-motion frame p95 | 138.9 ms | 19 ms | 26 ms |
+| Maximum mounted list nodes | 22 | 22 | 22 |
+| Surfaces after 50 disposal cycles | 0 | 0 | 0 |
+
+The packed Chromium consumer measured 32.4 ms for local HTTP SDK/Wasm readiness,
+26.2 ms for compile/mount, 0.5 ms for 100 batches of 256 motion rows, and
 1,703,936 bytes of Wasm memory after that scenario.
 
-The Chromium scroll/layout-motion numbers need optimization before a smooth-mobile
-claim; broad CI ceilings do not erase these observed costs. Optimized Wasm is
-2,438,374 raw / 742,236 gzip bytes. SDK ESM is 163,949 raw / 37,403 gzip bytes;
-optional React adapter is 5,636 / 1,708 and Components is 19,064 / 5,427. The editor
+Frame intervals include browser scheduling and must be reported separately from
+SDK layout work. A local diagnostic measured Chromium's default headless frames
+about 133 ms apart while layout calls took roughly 0.1–1.3 ms. Removing the frame
+rate limit in a separate diagnostic changed frame spacing, confirming that frame
+intervals alone were insufficient evidence of renderer CPU cost. Regression tests
+keep default browser settings and measure layout execution directly; no smooth-mobile
+claim follows from these desktop numbers. Optimized Wasm is
+2,456,238 raw / 743,685 gzip bytes. SDK ESM is 230,372 raw / 55,269 gzip bytes;
+optional React adapter is 5,689 / 1,720 and Components is 19,064 / 5,427. The editor
 entry is 2,972 / 1,311 bytes; complete playground JS including SDK/validators/services
-is reported separately by the size tool. Counts exclude framework runtimes and
+is 216,690 / 65,511 bytes. Counts exclude framework runtimes and
 shared example images unless explicitly stated.
 
 Phase 0's hosted native matrix passed Linux x86-64/arm64, Apple SDK and Android
-API 24/35 packaging/device smoke checks. Phase 4's hosted run did not start:
+API 24/35 packaging/device smoke checks. Phase 4 and the control-parity hosted runs did not start:
 GitHub reported account payment/spending-limit restrictions. The new browser
 workflow therefore needs a hosted run once that account restriction is resolved.
 

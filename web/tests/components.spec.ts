@@ -92,8 +92,8 @@ test('shared reference apps render local assets and delegate navigation to the b
       name === 'airbnb-explore' ? /name="PhotoCard"/ : /name="SteamGameCard"/,
     );
     await expect(page.locator('#state')).toHaveText('Live');
-    await expect(preview.locator('img').first()).toBeVisible();
-    await preview.locator('img').first().scrollIntoViewIfNeeded();
+    await expect(preview.locator('[data-relo-type="Image"]').first()).toBeVisible();
+    await preview.locator('[data-relo-type="Image"]').first().scrollIntoViewIfNeeded();
     await expect
       .poll(() =>
         preview
@@ -142,6 +142,26 @@ test('shared motion example retargets and honors playground motion policy', asyn
   await preview.getByRole('button', { name: 'Retarget transforms', exact: true }).click();
   await expect(page.locator('#diagnostic')).toBeEmpty();
 });
+
+for (const scenario of [
+  { name: 'presence', toggle: 'Toggle retained', editor: 'Retained note' },
+  { name: 'layout', toggle: 'Expand panel', editor: 'Retained draft' },
+])
+  test(`shared ${scenario.name} motion example preserves its live draft`, async ({ page }) => {
+    await page.goto('/playground/');
+    await expect(page.locator('#state')).toHaveText('Live');
+    await page.getByLabel('Example', { exact: true }).selectOption(`motion-${scenario.name}`);
+    const preview = page.frameLocator('#preview');
+    const toggle = preview.getByRole('button', { name: scenario.toggle, exact: true });
+    if (scenario.name === 'layout') await toggle.click();
+    const editor = preview.getByRole('textbox', { name: scenario.editor, exact: true });
+    await editor.fill('Kept across motion');
+    await toggle.click();
+    await toggle.click();
+    await expect(editor).toHaveValue('Kept across motion');
+    await expect(editor).toBeVisible();
+    await expect(page.locator('#diagnostic')).toBeEmpty();
+  });
 
 test('notification timers pause and resume without duplicate expirations', async ({ page }) => {
   await page.goto('/examples/dom/');

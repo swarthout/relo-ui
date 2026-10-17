@@ -311,7 +311,7 @@ export const surfaceCSS = `
 .relo-surface .relo-control{box-sizing:border-box;display:block;margin:0;max-width:100%;font:inherit;color:inherit}
 .relo-surface button.relo-control{cursor:pointer;min-height:44px;padding:8px 12px;border:1px solid #aaa;border-radius:6px;background:transparent}
 .relo-surface input.relo-control:not([type=checkbox]),.relo-surface textarea.relo-control{min-height:44px;padding:8px;border:1px solid #aaa;border-radius:6px;background:transparent;width:100%}
-.relo-surface [data-relo-activation]{position:relative;cursor:pointer;isolation:isolate}
+.relo-surface [data-relo-activation]{position:relative;cursor:pointer;isolation:isolate;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .relo-surface [data-relo-activation]::after,.relo-surface button.relo-control::after{content:'';position:absolute;top:50%;left:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%);z-index:-1}
 .relo-surface .relo-control:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .relo-surface .relo-box[hidden]{display:none!important}
