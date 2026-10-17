@@ -513,24 +513,7 @@ pub fn decode_json_nodes(value_json: String) -> Result<Vec<NativeJsonNode>, Core
 }
 #[uniffi::export]
 pub fn valid_registration_name(name: String, kind: String) -> bool {
-    use relo_core::{contracts::builtins, document::STRUCTURAL, identifier, language::RESERVED};
-    match kind.as_str() {
-        "identifier" => identifier(&name),
-        "binding" => identifier(&name) && !RESERVED.contains(&name.as_str()),
-        "component" => {
-            identifier(&name)
-                && !builtins().contains_key(&name)
-                && !STRUCTURAL.contains(&name.as_str())
-        }
-        "action" => {
-            let pieces: Vec<_> = name.split('.').collect();
-            pieces.len() == 2
-                && pieces
-                    .iter()
-                    .all(|part| identifier(part) && !RESERVED.contains(part))
-        }
-        _ => false,
-    }
+    relo_core::document::valid_registration_name(&name, &kind)
 }
 
 #[cfg(test)]
