@@ -56,7 +56,7 @@ targets:
     platform: iOS
     sources:
       - ExamplesAppTests
-      - path: ../backend/chat-scenarios.json
+      - path: ../backend/evaluations/chat-scenarios.json
         buildPhase: resources
     dependencies:
       - target: ExamplesApp

@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Preview disposable local artifacts; delete only with --apply."""
+import argparse
+from pathlib import Path
+import shutil
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+# Build/SDK output, downloaded upstream inputs, virtualenvs and runtime state
+# are intentionally absent. Unknown paths are retained until classified.
+PATTERNS = (
+    '.DS_Store', 'ReloUISmoke.xcodeproj', 'ios/ReloUISmoke.xcodeproj',
+    'artifacts/*.log', 'artifacts/*.py', 'artifacts/*.swift', 'artifacts/*.md',
+    'artifacts/.DS_Store', 'artifacts/airbnb-current.json',
+    'artifacts/prune-reference-args.json', 'artifacts/prune-pr-metadata.json',
+    'artifacts/pr', 'artifacts/phase6-inventory', 'artifacts/reference-import',
+    'artifacts/ios/*.log', 'artifacts/ios/*.png', 'artifacts/ios/*.json',
+    'artifacts/ios/*.xcresult', 'artifacts/ios/*.trace',
+    'artifacts/ios/*-attachments', 'artifacts/ios/screenshots',
+    'artifacts/ios/legacy-root-docs', 'artifacts/ios/performance-after',
+    'artifacts/ios/performance-assessment', 'artifacts/ios/steam-media-debug*',
+    'artifacts/android/*.log', 'artifacts/android/*.png',
+    'artifacts/android/*.xml', 'artifacts/android/*.html',
+    'artifacts/android/screenshots*', 'artifacts/android/test-report*',
+    'artifacts/chat/*.log', 'artifacts/chat/*.png', 'artifacts/chat/*.jsonl',
+    'artifacts/chat/*.xcresult', 'artifacts/chat/*-attachments',
+    'artifacts/chat/local-repair-replay.json', 'artifacts/chat/prompt-candidates.json',
+    'artifacts/chat/images-shopping*.json', 'artifacts/chat/post-review-shopping.json',
+    'artifacts/chat/live-shopping.json', 'artifacts/chat/evaluation-before-images.json',
+    *('artifacts/chat/' + name + suffix for name in ('native-tests.sqlite3', 'native-live.sqlite3')
+      for suffix in ('', '-wal', '-shm')),
+)
+TEST_DATABASES = {'native-tests.sqlite3', 'native-live.sqlite3'}
+
+
+def protected_file(path):
+    return (
+        path.name == 'pyvenv.cfg' or path.name.startswith('.env')
+        or path.suffix in {'.db', '.sqlite', '.sqlite3', '.sqlite3-wal', '.sqlite3-shm'}
+    )
+
+
+def safe(root, path, tracked):
+    relative = path.relative_to(root)
+    if any((root / parent).is_symlink() for parent in (relative, *relative.parents)):
+        return False
+    if any(p == relative or relative in p.parents for p in tracked):
+        return False
+    if path.is_dir():
+        # A directory with state, a virtualenv or links needs individual review.
+        return not any(p.is_symlink() or protected_file(p) for p in path.rglob('*'))
+    if protected_file(path):
+        return path.parent == root / 'artifacts/chat' and any(
+            path.name == name + suffix
+            for name in TEST_DATABASES for suffix in ('', '-wal', '-shm')
+        )
+    return True
+
+
+def candidates(root, tracked):
+    if (root / 'artifacts').is_symlink():
+        raise ValueError('Refusing to clean a symlinked artifacts directory')
+    selected = set()
+    for pattern in PATTERNS:
+        for path in root.glob(pattern):
+            if safe(root, path, tracked):
+                selected.add(path)
+    return [p for p in sorted(selected) if not any(parent in selected for parent in p.parents)]
+
+
+def size(path):
+    if path.is_file():
+        return path.stat().st_size
+    return sum(p.stat().st_size for p in path.rglob('*') if p.is_file())
+
+
+def clean(root, *, apply=False):
+    output = subprocess.check_output(['git', '-C', str(root), 'ls-files', '-z'])
+    tracked = {Path(p) for p in output.decode().split('\0') if p}
+    paths = candidates(root, tracked)
+    total = sum(size(p) for p in paths)
+    for path in paths:
+        print(('Remove ' if apply else 'Would remove ') + str(path.relative_to(root)))
+        if apply:
+            # Recheck protection immediately before each mutation.
+            if not safe(root, path, tracked):
+                raise RuntimeError(f'Artifact changed during cleanup: {path}')
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+    print(f'{len(paths)} paths; {total / 1024 / 1024:.1f} MiB; ' + ('removed' if apply else 'dry run'))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--apply', action='store_true', help='Delete the listed disposable paths')
+    mode.add_argument('--dry-run', action='store_true', help='Preview only (the default)')
+    args = parser.parse_args()
+    clean(ROOT, apply=args.apply)
+
+
+if __name__ == '__main__':
+    main()
