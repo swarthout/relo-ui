@@ -46,9 +46,9 @@ jobs:
           /tmp/relo-consumer/bin/python rust/tests/wheel_consumer.py
       - name: Test shared backend through CLI and installed binding
         run: |
-          cd backend
-          RELO_CHAT_ENGINE=rust-cli /tmp/relo-consumer/bin/python -m unittest discover -v
-          RELO_CHAT_ENGINE=rust-python /tmp/relo-consumer/bin/python -m unittest discover -v
+          /tmp/relo-consumer/bin/python -m unittest discover -s scripts/tests -v
+          RELO_CHAT_ENGINE=rust-cli RELO_PYTHON=/tmp/relo-consumer/bin/python scripts/backend test -v
+          RELO_CHAT_ENGINE=rust-python RELO_PYTHON=/tmp/relo-consumer/bin/python scripts/backend test -v
       - name: Collect native server artifacts
         run: |
           mkdir -p artifacts/rust/server-jvm

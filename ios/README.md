@@ -2,7 +2,7 @@
 
 The Apple implementation is a local Swift package at `ios/Package.swift` with four products:
 
-- `ReloCore`: strict document/value language, sessions, reconciliation, and portable flex layout. It has no UIKit or SwiftUI dependency.
+- `ReloCore`: Swift core facade over shared Rust parsing, language, sessions and layout. It has no UIKit or SwiftUI dependency.
 - `ReloUIKit`: the single native renderer, controls, themes, images, custom `UIView` adapters, and `RemoteViewController`.
 - `ReloUI`: the UIKit-facing convenience runtime.
 - `ReloSwiftUI`: `RemoteView`, a thin `UIViewControllerRepresentable` host. It is not a second renderer.
@@ -24,7 +24,7 @@ scripts/ios screenshot
 scripts/ios stop
 ```
 
-Set `IOS_SIMULATOR_NAME` or `IOS_SIMULATOR_UDID` to override the iPhone 18 Pro. Set `RELO_PYTHON` if Python 3.12 is elsewhere. The backend is an owned user LaunchAgent named `com.reloui.demo-backend`; `backend-stop` never searches for or kills unrelated Python processes. Port 8080 must be free or already serving the Relo health endpoint.
+Set `IOS_SIMULATOR_NAME` or `IOS_SIMULATOR_UDID` to override the iPhone 18 Pro. Set `RELO_PYTHON` if Python 3.12 is elsewhere. The shared `scripts/backend` helper owns a user LaunchAgent named `com.reloui.demo-backend`; `backend-stop` never searches for or kills unrelated Python processes. Port 8080 must be free or already serving the Relo health endpoint.
 
 Smoke compatibility commands are `smoke-build`, `smoke-test`, and `smoke-launch`. Canonical demo commands are `examples`, `examples-test`, and `examples-screenshots`.
 The gallery includes **SwiftUI hosting** as a list entry alongside the other demos.
@@ -32,13 +32,13 @@ The gallery includes **SwiftUI hosting** as a list entry alongside the other dem
 Run `scripts/ios performance-test` for opt-in optimized 60 Hz scroll workloads on
 the components, Airbnb and Steam examples. Export JSON attachments with
 `scripts/ios test-attachments RESULT.xcresult OUTPUT_DIRECTORY`. See
-[performance results and methodology](../docs/performance.md) for loading/focus
+[performance results and methodology](../docs/testing/performance.md) for loading/focus
 benchmarks, regression checks and the limits of simulator frame measurements.
 
 The gallery's **AI chat · interactive responses** uses a general-purpose assistant
 with persistent local history, AI-authored Rc component layouts, todo/shopping-list
 mini apps, curated shopping and native MapKit cards. Run `scripts/ios chat-setup`
-before starting the backend. See [AI chat](../docs/ai-chat.md) for setup, action
+before starting the backend. See [AI chat](../docs/examples/ai-chat.md) for setup, action
 contracts and the `chat-test`, `chat-eval` and `chat-live-test` workflows.
 
 The Airbnb-style stress example is available in the ExamplesApp gallery as
@@ -53,8 +53,7 @@ Every demo has an **Examples** button in the host navigation bar to return direc
 to the gallery, including direct launches, nested detail screens, chat history
 and SwiftUI hosting. The native back button remains available for individual steps.
 Both experiences use server-defined cards, media, icon actions, and purchase or
-booking panels built from shared primitives. Steam's app navigation chrome
-remains native. Wishlists use the example backend's session-scoped favorites service.
+booking panels built from shared primitives. Steam's application chrome is composed from shared XML; the native host owns routing. Wishlists use the example backend's session-scoped favorites service.
 
 ## Host API sketch
 
@@ -68,4 +67,5 @@ let controller = RemoteViewController(session: session, sizing: .viewport)
 
 Register native views with `viewComponent`. Props are inferred from the adapter's `Decodable` associated type; XML primitive literals retain their origin and bound strings are not coerced into numbers. Sessions snapshot registrations. A session has one active native attachment and must be explicitly closed when its logical owner is permanently discarded.
 
-See `docs/ios-parity-matrix.md` and `docs/ios-verification.md`.
+See [the parity matrix](../docs/testing/ios-parity-matrix.md) and
+[testing and verification](../docs/testing/README.md).

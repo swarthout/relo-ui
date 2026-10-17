@@ -8,8 +8,6 @@ python="${RELO_PYTHON:-/opt/homebrew/bin/python3.12}"
 project="$ios_root/ReloUIApple.xcodeproj"
 device_name="${IOS_SIMULATOR_NAME:-iPhone 18 Pro}"
 derived="$repo_root/artifacts/ios/DerivedData"
-launch_agent="$HOME/Library/LaunchAgents/com.reloui.demo-backend.plist"
-label="com.reloui.demo-backend"
 
 generate() { command -v xcodegen >/dev/null; (cd "$ios_root" && xcodegen generate --spec project.yml); }
 device_id() {
@@ -20,20 +18,7 @@ destination() { printf 'platform=iOS Simulator,id=%s' "$(device_id)"; }
 ensure_project() { [[ -d "$project" ]] || generate; mkdir -p "$derived"; }
 build_scheme() { local scheme="$1"; shift; ensure_project; xcodebuild -project "$project" -scheme "$scheme" -destination "$(destination)" -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO "$@"; }
 boot() { local id; id="$(device_id)"; [[ -n "$id" ]] || { echo "Simulator not found: $device_name" >&2; exit 1; }; xcrun simctl boot "$id" 2>/dev/null || true; xcrun simctl bootstatus "$id" -b; echo "$device_name is ready ($id)"; }
-backend_health() { local body; body="$(curl --silent --show-error --fail --max-time 1 http://127.0.0.1:8080/health)"; [[ "$body" == '{"status": "ok"}' ]] || return 1; printf '%s\n' "$body"; }
-backend_start() {
-  mkdir -p "$repo_root/artifacts/ios" "$HOME/Library/LaunchAgents"
-  if backend_health >/dev/null 2>&1; then backend_health; return; fi
-  if lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then echo "Port 8080 is occupied by a process that is not the Relo demo backend." >&2; lsof -nP -iTCP:8080 -sTCP:LISTEN >&2; exit 1; fi
-  [[ -x "$python" ]] || { echo "Python 3.12 is missing at $python. Run: brew install python@3.12" >&2; exit 1; }
-  backend_python="$python"
-  [[ ! -x "$repo_root/backend/.venv/bin/python" ]] || backend_python="$repo_root/backend/.venv/bin/python"
-  sed -e "s|__ROOT__|$repo_root|g" -e "s|__PYTHON__|$backend_python|g" "$ios_root/Config/com.reloui.demo-backend.plist.in" > "$launch_agent"
-  launchctl bootout "gui/$UID/$label" >/dev/null 2>&1 || true
-  launchctl bootstrap "gui/$UID" "$launch_agent"
-  for _ in $(seq 1 50); do if backend_health >/dev/null 2>&1; then backend_health; return; fi; sleep 0.1; done
-  echo "Backend did not become healthy. See artifacts/ios/backend.log" >&2; exit 1
-}
+backend_start() { "$repo_root/scripts/backend" start; }
 
 command="${1:-help}"; if (( $# )); then shift; fi
 case "$command" in
@@ -74,14 +59,8 @@ case "$command" in
     mkdir -p "$repo_root/artifacts/chat"
     cp "$bin_path/relo-chat-validate" "$repo_root/artifacts/chat/relo-chat-validate"
     ;;
-  chat-setup)
-    "$python" -m venv "$repo_root/backend/.venv"
-    "$repo_root/backend/.venv/bin/pip" install -r "$repo_root/backend/requirements-chat.txt"
-    if [[ "${RELO_CHAT_ENGINE:-rust-cli}" == swift ]]; then "$0" chat-validator;
-    elif [[ "${RELO_CHAT_ENGINE:-rust-cli}" == rust-python ]]; then "$repo_root/backend/.venv/bin/python" -c "import relo_core";
-    else [[ -x "${RELO_CHAT_VALIDATOR:-$repo_root/artifacts/rust/server/relo}" ]] || { echo "Install a prebuilt Rust server archive first (rust/DISTRIBUTION.md)." >&2; exit 1; }; fi
-    ;;
-  chat-eval) "$repo_root/backend/.venv/bin/python" "$repo_root/backend/evaluate_chat.py" "$@" ;;
+  chat-setup) exec "$repo_root/scripts/backend" setup "$@" ;;
+  chat-eval) exec "$repo_root/scripts/backend" evaluate "$@" ;;
   chat-latency-test)
     export RELO_CHAT_LATENCY_TESTS=1
     generate
@@ -173,9 +152,7 @@ PY
     [[ $# -eq 2 ]] || { echo "Usage: scripts/ios test-attachments RESULT.xcresult OUTPUT_DIRECTORY" >&2; exit 2; }
     xcrun xcresulttool export attachments --path "$1" --output-path "$2"
     ;;
-  backend-start) backend_start ;;
-  backend-status) if backend_health; then launchctl print "gui/$UID/$label" 2>/dev/null | head -40 || true; else echo "Backend is not healthy" >&2; exit 1; fi ;;
-  backend-stop) launchctl bootout "gui/$UID/$label" 2>/dev/null || true ;;
+  backend-start|backend-status|backend-stop) exec "$repo_root/scripts/backend" "${command#backend-}" "$@" ;;
   examples-test) backend_start; build_scheme ExamplesApp test -parallel-testing-enabled NO "$@" ;;
   examples-screenshots)
     backend_start; build_scheme ExamplesApp test -only-testing:ExamplesAppUITests "$@"; build_scheme ExamplesApp build; boot

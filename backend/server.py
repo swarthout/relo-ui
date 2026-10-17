@@ -4,7 +4,7 @@
 import argparse
 from http.server import ThreadingHTTPServer
 from app.http import handler
-from app.store import DemoStore
+from app.demos.store import DemoStore
 
 
 def main():

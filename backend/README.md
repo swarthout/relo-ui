@@ -1,51 +1,50 @@
 # Relo example backend
 
-The optional [interactive AI chat extension](../docs/ai-chat.md) uses LangGraph,
+The optional [interactive AI chat extension](../docs/examples/ai-chat.md) uses LangGraph,
 GPT-6 Luna with low reasoning, SQLite persistence and a real ReloCore UI/script
-verifier. Run `scripts/ios chat-setup` to install its dependencies and executable.
+verifier. Run `scripts/backend setup` to install its optional dependencies and check
+the configured verifier.
 The rest of the example server remains usable with the standard library.
 
-Run from any working directory with Python 3.12 or newer:
+From the repository root, with Python 3.12 or newer:
 
 ```bash
-python3 /path/to/relo-ui/backend/server.py --host 127.0.0.1 --port 8080
+scripts/backend serve --host 127.0.0.1 --port 8080
 ```
 
 The server uses the Python standard library. It can be copied out of this
-repository and run independently; it never loads Markdown or imports code from
-`examples/`. The Android development wrapper can start it as a persistent local
-user service with `scripts/android backend-start`.
+repository and launched with `python3 /path/to/backend/server.py` from any working
+directory. It never loads Markdown or imports code from
+`examples/`. The shared helper can start it as a persistent local
+user service with `scripts/backend start`. The Android and iOS `backend-*` commands
+delegate to this shared helper.
 
 ## Application structure
 
 ```text
 server.py                       CLI and server startup
+config/                         Shared local service configuration
 app/
   http.py                       HTTP routes, JSON parsing, ETags, errors
   documents.py                  Screen/component assembly
-  store.py                      In-memory persistence and session isolation
-  services/
-    settings.py                 Save and normalize account settings
-    feed.py                     Set desired like state
-    cart.py                     Validate and add catalog selections
-    hotels.py                   Search and filter hotels
-    favorites.py                Shared favorite state
-    chat.py                     Accept a message and start the demo response
-  data/products/                Additional product records, such as the Daypack
+  errors.py                     Shared service errors and validation
+  demos/
+    store.py                    In-memory persistence and session isolation
+    services/                   Settings, feed, cart, hotels, favorites and simulated chat
+  assistant/                    Optional AI graph, persistence, verification and skills
+  data/products/                Additional product records
+  static/images/                Served demo assets, editable sources and attribution
   ui/
     catalog.json                Screen metadata and explicit component dependencies
-    screens/<screen>/
-      screen.xml                Screen's rendered root
-      data.json                 Initial data for the local demo
-    components/                 Templates shared across screens
-      settings/                 Feature-specific templates
-      social-feed/
-      ecommerce/
-      travel-hotels/
-      ai-chat/
+    screens/<screen>/           screen.xml and seed data.json
+    components/                 Shared templates and application-owned library copies
+    licenses/                   Copied component licenses
+tests/                          HTTP, assembly, demo and assistant regression suites
+evaluations/                    Live AI evaluation runner and scenario inputs
+requirements-chat.txt           Optional AI dependencies
 ```
 
-`data.json` files seed the demo's in-memory store. Service functions own validation
+`data.json` files seed the demo's in-memory store. Demo service functions own validation
 and mutations. Replacing that store with database-backed repositories would not
 change the document contract or Android bindings. Demo state is isolated by
 `X-Demo-Session` and lasts until the backend process exits.
@@ -75,8 +74,7 @@ in the HTTP response.
 | `GET /api/chat-state` | Complete conversation snapshot during simulated streaming |
 
 GET responses have ETags and private caching partitioned by demo session. Actions
-return JSON results or structured error responses. The original chat stream and
-map screen are local demos. The optional AI extension calls OpenAI from the
+return JSON results or structured error responses. The simulated chat stream and map screen are local demos. The optional AI extension calls OpenAI from the
 backend and exposes `/api/assistant/conversations`, `/api/assistant/snapshot`,
 `/api/assistant/chrome`, and the `assistant.*` actions documented in the AI guide.
 
@@ -84,20 +82,20 @@ backend and exposes `/api/assistant/conversations`, `/api/assistant/snapshot`,
 
 1. Edit `app/ui/screens/<screen>/screen.xml` and its seed `data.json`.
 2. Put reusable definitions in `app/ui/components/` and list them in the catalog.
-3. Add or update the corresponding function in `app/services/` for host actions.
-4. Register the action in that Android screen's ViewModel.
+3. Add or update the corresponding function in `app/demos/services/` for host actions.
+4. Register the action in the applicable Android ViewModel and iOS host model.
 5. Restart the backend to reload templates and seed data.
 
 Run the tests from the repository root:
 
 ```bash
-python3 -m unittest discover -s backend
+scripts/backend test
 ```
 
 Tests cover HTTP validation/cache behavior, action semantics, session isolation,
 resource selection, component assembly, and loading a copied UI tree outside the
-repository. The documentation examples and backend-owned files are intentionally
-independent; backend changes do not rewrite the reference examples.
+repository. The [authoring guide](../docs/examples/authoring.md) explains composition and state
+ownership using these runnable sources.
 
 The example documents use the native [styling and flex layout utilities](../android/relo-views/README.md).
 Reusable cards and feature components live under `app/ui/components`; visual changes can
@@ -111,5 +109,26 @@ paths from a request are opened. The Android examples use their normal HTTP imag
 The iOS Airbnb and Steam references use copied Relo UI Components with server-owned
 brand tokens and application copy. Their session-isolated demo search, quote,
 booking, cancellation, cart, and checkout operations live in
-`app/services/component_demos.py`. See the [reference guide](../docs/components-reference-apps.md)
+`app/demos/services/component_demos.py`. See the [reference guide](../docs/examples/components-reference-apps.md)
 for flows, dependency rebuilding, themes, and the production service boundaries.
+
+## Shared commands
+
+```sh
+scripts/backend start
+scripts/backend status
+scripts/backend stop
+scripts/backend test -v
+```
+
+`RELO_PYTHON` selects an explicit interpreter. Otherwise the helper prefers
+`backend/.venv` when installed and uses Python 3.12 from PATH when available.
+Tests run without live API calls. `scripts/backend setup` installs optional AI
+packages; `scripts/backend evaluate --scenario all` makes live model calls.
+The existing `scripts/ios chat-setup` and `chat-eval` aliases remain available.
+The assistant uses the Rust CLI verifier by default; [AI setup](../docs/examples/ai-chat.md)
+describes alternate engines and required binaries.
+
+Shared service logs are in `artifacts/backend/backend.log`. Persistent assistant
+state remains in `artifacts/chat/conversations.sqlite3`; see
+[artifact ownership](../docs/development/artifacts.md) before cleaning output.
