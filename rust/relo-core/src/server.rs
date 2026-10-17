@@ -1,4 +1,5 @@
 //! Server entry points run portable checks. Application-specific decoding stays on clients.
+use crate::clock::Instant;
 use crate::{
     document::{CompiledDocument, NativeContract, Registrations, Requirements},
     error, invalid,
@@ -7,7 +8,7 @@ use crate::{
     runtime::{Runtime, Turn},
 };
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, time::Instant};
+use std::collections::BTreeSet;
 
 fn portable_registrations(requirements: &Requirements) -> Registrations {
     Registrations {
