@@ -180,14 +180,14 @@ consumers also passed locally.
 The small form missed significant latency in the 279-node shared Components
 gallery. On the same macOS arm64 machine, six trusted clicks (checkbox, switch,
 checkbox, switch, next month, previous month) with the same profiling setup gave
-these Event Timing input-to-next-paint ranges in visible Google Chrome 154 and
+these Event Timing input-to-next-paint ranges in visible Google Chrome 155 and
 Firefox 157 windows. The
 baseline SDK and matching original Wasm were built separately from merged main;
 both runs used the same unchanged shared gallery and Components services.
 This is one bounded comparison,
 not a population p95 or a mobile result.
 
-| Interaction | Chrome 154 before | Chrome 154 after | Firefox 157 before | Firefox 157 after |
+| Interaction | Chrome 155 before | Chrome 155 after | Firefox 157 before | Firefox 157 after |
 | --- | ---: | ---: | ---: | ---: |
 | Checkbox / switch | 272–296 ms | 56–88 ms | 600–608 ms | 48–56 ms |
 | Calendar month buttons | 368 ms | 136–152 ms | 768–816 ms | 136–144 ms |
