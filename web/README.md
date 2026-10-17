@@ -12,9 +12,11 @@ tools on PATH. SDK consumers do not need Rust or wasm-bindgen.
 scripts/web doctor
 scripts/web install
 scripts/web wasm
+scripts/web build
 scripts/web browsers
 scripts/web typecheck
 scripts/web test
+scripts/web package
 scripts/web dev
 ```
 
@@ -44,5 +46,15 @@ updates preserve compatible local state and explicit replacement resets it.
 Network envelope text goes through `RemoteDocument.decode` before JSON parsing.
 
 The staged renderer rejects unsupported built-ins during graph preparation.
-See the [coverage ledger](../docs/testing/web-parity-matrix.md). Package artifacts
-and React integration are added in phase 2; this phase's example imports source.
+See the [coverage ledger](../docs/testing/web-parity-matrix.md). `scripts/web build`
+emits distributable ES modules, declarations and matching Wasm. `scripts/web package`
+packs tarballs into ignored artifacts, installs them in a separate application,
+checks server-safe imports and runs bare ESM and Vite/React browser consumers.
+For Vite, use `import wasmUrl from '@relo-ui/web/wasm?url'` and pass `wasmUrl` to
+`ReloUI.create` so the app's asset pipeline owns the URL.
+
+The `/examples/react/` page demonstrates a registered ordinary React component,
+parent context, controlled changes and route ownership under Strict Mode. Use
+`useRemoteSession(runtime,{document})` for hook-owned lifetime, or pass an externally
+retained session to `RemoteView` for attachment only. See the package READMEs for
+provider setup in an imperative DOM host. No packages have been published.
