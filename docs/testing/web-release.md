@@ -50,7 +50,7 @@ because both regenerate the shared bindings.
 | --- | --- | --- |
 | Chromium 156.0.8078.4, macOS arm64 | Local integration, package and desktop measurement runs | Desktop development baseline |
 | WebKit 27.2, macOS arm64 | Local integration and desktop measurement runs | Engine baseline; not physical Safari certification |
-| Firefox 157, macOS arm64 | Runner installed; exits before tests with `Could not find profile folder` | Local coverage unavailable; Linux CI configured |
+| Firefox 157.0, macOS arm64 | 44 control-parity follow-up tests pass using isolated automation app data | Desktop development baseline; Linux CI configured |
 | Physical Safari/iOS and Android Chrome | Not run in this environment | Required before claiming mobile support |
 | VoiceOver/Safari, NVDA/Firefox or Chrome | Not run in this environment | Required before claiming assistive-technology parity |
 
@@ -72,6 +72,11 @@ transactional but do not yet include XML attribute source spans. XML/data previe
 have no general network or user-code bridge. Native minimum touch-target and
 visible input-label conventions require device/accessibility review before a
 parity claim.
+
+Firefox startup is fixed in the control-parity follow-up. On macOS the test
+configuration gives Firefox an ignored app-data directory using `CFFIXED_USER_HOME`,
+leaving the user's browser data untouched. This addresses
+[Playwright issue 42768](https://github.com/microsoft/playwright/issues/42768).
 
 ## Measurements and budgets
 
