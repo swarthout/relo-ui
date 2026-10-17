@@ -1,0 +1,130 @@
+import { test, expect } from '@playwright/test';
+test('browser support services match native calendar, selection, query and toast contracts', async ({
+  page,
+}) => {
+  await page.goto('/examples/dom/');
+  await page.waitForFunction(() => 'sdk' in window);
+  const result = await page.evaluate(async () => {
+    const s = await import('/packages/components/src/index.ts' as string);
+    const page = s.calendarPage({ month: '2024-02', weekStart: 1, today: '2024-02-29' });
+    let toasts: any[] = [];
+    for (let id = 0; id < 4; id++)
+      toasts = s.toastPush({ value: toasts, item: { id, title: 'Saved' } });
+    const range = s.select({
+      mode: 'range',
+      value: s.select({ mode: 'range', value: null, item: '2026-10-08' }),
+      item: '2026-10-04',
+    });
+    const query = s.query({
+      query: 'CAFE',
+      items: [
+        { id: '1', label: 'Cafe Latte' },
+        { id: '2', label: 'Café' },
+        { id: '3', label: 'Tea' },
+      ],
+    });
+    const invalid = [
+      () => s.calendarPage({ month: '2024-13' }),
+      () => s.select({ mode: 'multiple', value: ['a', 'a'], item: 'b' }),
+      () => s.toastPush({ item: { id: 'a', duration: 'fast' } }),
+      () => s.query({ query: '', items: [], unexpected: true }),
+    ].map((run) => {
+      try {
+        run();
+        return false;
+      } catch {
+        return true;
+      }
+    });
+    return {
+      first: page.days[0].id,
+      days: page.days.length,
+      leap: page.days.find((day: any) => day.id === '2024-02-29').today,
+      range,
+      query: query.map((row: any) => row.id),
+      active: toasts.map((row) => row.active),
+      after: s.toastRemove({ value: toasts, id: 0 }).map((row: any) => row.active),
+      invalid,
+    };
+  });
+  expect(result).toEqual({
+    first: '2024-01-29',
+    days: 42,
+    leap: true,
+    range: { start: '2026-10-04', end: '2026-10-08' },
+    query: ['1', '2'],
+    active: [true, true, true, false],
+    after: [true, true, true],
+    invalid: [true, true, true, true],
+  });
+});
+test('shared Components gallery supports choices, one-buffer OTP and retained dialog editors', async ({
+  page,
+}) => {
+  await page.goto('/playground/');
+  await expect(page.locator('#state')).toHaveText('Live');
+  await page.getByLabel('Example', { exact: true }).selectOption('components-controls');
+  const preview = page.frameLocator('#preview');
+  await preview.getByRole('textbox', { name: 'Name', exact: true }).fill('Draft');
+  await preview.getByRole('checkbox', { name: 'Accept terms', exact: true }).click();
+  await expect(
+    preview.getByRole('checkbox', { name: 'Accept terms', exact: true }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await preview.getByRole('textbox', { name: 'Verification code', exact: true }).fill('12-34');
+  await expect(
+    preview.getByRole('textbox', { name: 'Verification code', exact: true }),
+  ).toHaveValue('1234');
+  await preview.getByRole('button', { name: 'Continue', exact: true }).click();
+  await preview.getByRole('textbox', { name: 'Name in dialog', exact: true }).fill('Retained');
+  await preview.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(preview.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Retained');
+  await expect(page.locator('#diagnostic')).toBeEmpty();
+});
+test('shared reference apps render local assets and delegate navigation to the bundled host', async ({
+  page,
+}) => {
+  await page.goto('/playground/');
+  await expect(page.locator('#state')).toHaveText('Live');
+  const preview = page.frameLocator('#preview');
+  for (const name of ['airbnb-explore', 'steam-home']) {
+    await page.getByLabel('Example', { exact: true }).selectOption(name);
+    await expect(page.locator('#state')).toHaveText('Live');
+    await expect(preview.locator('img').first()).toBeVisible();
+    await preview.locator('img').first().scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        preview
+          .locator('img')
+          .first()
+          .evaluate((image) => (image as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
+    await expect(page.locator('#diagnostic')).toBeEmpty();
+  }
+});
+
+test('notification timers pause and resume without duplicate expirations', async ({ page }) => {
+  await page.goto('/examples/dom/');
+  await page.waitForFunction(() => 'sdk' in window);
+  await page.evaluate(async () => {
+    const sdk = await import('/packages/web/dist/index.js' as string),
+      components = await import('/packages/components/dist/index.js' as string);
+    const runtime = await sdk.ReloUI.create();
+    components.installComponents(runtime);
+    const session = runtime.session(
+      sdk.RemoteDocument.create({
+        data: { paused: true },
+        source: `<Column state="{active:true}"><RcNativeTimer bind-value="active" duration="40" bind-paused="data.paused" on-change="set active to event.value"/><Text bind-text="active ? 'Timer paused' : 'Timer expired'"/></Column>`,
+      }),
+    );
+    const host = document.createElement('div');
+    host.style.width = '300px';
+    document.body.append(host);
+    runtime.mount(host, { session });
+    Object.assign(window, { timerSession: session });
+  });
+  await page.waitForTimeout(100);
+  await expect(page.getByText('Timer paused', { exact: true })).toBeVisible();
+  await page.evaluate(() => (window as any).timerSession.updateData({ paused: false }));
+  await expect(page.getByText('Timer expired', { exact: true })).toBeVisible();
+});

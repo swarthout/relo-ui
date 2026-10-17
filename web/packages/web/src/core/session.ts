@@ -42,11 +42,13 @@ export class RemoteSession {
   data: JsonRecord;
   isClosed = false;
   motionEpoch = 0;
-  motionPolicy: ReloRuntime['motionPolicy'];
+  private policy:ReloRuntime['motionPolicy']='system';
+  get motionPolicy():ReloRuntime['motionPolicy']{return this.policy;}
+  set motionPolicy(value:ReloRuntime['motionPolicy']){if(!['system','reduced','off'].includes(value))fail('Invalid motion policy');if(this.policy===value)return;this.policy=value;if(this.graph)this.mutate(()=>this.publish());}
   constructor(runtime: ReloRuntime, public document: RemoteDocument) {
     this.components = new Map([...runtime.components].map(([name, value]) => [name, value.snapshot()]));
     this.actions = new Map(runtime.actions); this.bindings = new Map(runtime.bindings); this.navigation = runtime.navigation;
-    this.motionPolicy = runtime.motionPolicy; this.supported = runtime.supportedBuiltins; this.data = document.data;
+    this.policy = runtime.motionPolicy; this.supported = runtime.supportedBuiltins; this.data = document.data;
     const requirements = JSON.parse(call(() => getEngine().requirements(document.envelope)));
     const registrations = { components: Object.fromEntries([...this.components].map(([name, value]) => [name, { events: [...value.events], commands: [...value.commands.keys()], maximum_children: value.maximumChildren }])), actions: [...this.actions.keys()], bindings: [...this.bindings.keys()], navigation: !!this.navigation, unsupported_routes: requirements.routes.filter((route: string) => this.navigation?.supports?.(route) === false) };
     this.engine = call(() => new (getEngine().WasmSession)(document.envelope, JSON.stringify(registrations), JSON.stringify(this.host())));

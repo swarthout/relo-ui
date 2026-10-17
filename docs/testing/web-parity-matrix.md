@@ -14,7 +14,7 @@ Android remains the parity baseline. Web uses the production Rust engine through
 | Public SDK and renderer | Core/DOM facade, typed registrations and Rust-based layout | SDK browser suite: unchanged native settings, synchronous models, rejected graphs, cancellation, bindings, JSON, IME and attachment lifecycle |
 | React public API and packaging | Optional hooks, DOM host, portals and one imperative adapter root per surface | Strict Mode/route/context/controlled-value browser tests, inferred API types, packed bare ESM and Vite/React consumers, server-safe imports |
 | Playground | Static exports, XML/data editors, opaque sandbox, environment controls, logs and download | Browser edits/recovery/reset/message filtering; shared settings/components; built static deployment with CSP/CORS |
-| Broader rendering/motion/components | Pending phase 4 | — |
+| Broader rendering/motion/components | All 28 built-in contracts; windowed List, paging, selection, modal presentation, gestures, rich text, split and scrollbar; shared Rust motion; Components services/OTP/timer | 64 Chromium/WebKit checks: controlled choices, keyboard ranges, retained popup drafts, list drafts/window bounds, paging, split/link/drag intents, retarget/off and retained-size reflow; shared gallery OTP/dialog, local reference-app assets, native service expectations and shared expression/motion/runtime corpora |
 | Release/browser/accessibility/performance hardening | Pending phase 5 | — |
 
 Run `scripts/web test` for configured Chromium, Firefox and WebKit engine tests.
@@ -27,3 +27,9 @@ Firefox 157 runner exits before test startup with `Could not find profile folder
 Firefox coverage is configured but unverified on this host. Initial optimized
 Wasm is 2,430,077 bytes (724,646 gzip bytes), before release size tuning. These
 are development measurements, not a mobile performance guarantee.
+
+Phase-4 local verification: 64 browser tests passed on Chromium 156 and WebKit
+27.2. Full Rust format/clippy/workspace tests and packed ESM/Vite React consumers
+passed. The gallery and reference examples are shared exports; passing these
+checks does not certify every reference-app interaction or native presentation
+detail. Firefox still fails during runner startup on this host.

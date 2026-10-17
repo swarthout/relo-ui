@@ -2,14 +2,18 @@
   "name": "relo-ui-web-workspace",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*"],
-  "engines": { "node": ">=24.10.0 <25" },
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.10.0 <25"
+  },
   "packageManager": "npm@11.6.1",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "test": "playwright test",
     "typecheck": "tsc --noEmit",
-    "build": "tsc -p packages/web/tsconfig.build.json && tsc -p packages/react/tsconfig.build.json",
+    "build": "tsc -p packages/web/tsconfig.build.json && tsc -p packages/react/tsconfig.build.json && tsc -p packages/components/tsconfig.build.json",
     "pack:check": "node tools/packed-consumer.mjs"
   },
   "devDependencies": {
@@ -17,6 +21,7 @@
     "@types/node": "24.10.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
+    "prettier": "3.6.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.9.3",

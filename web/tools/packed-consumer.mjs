@@ -6,16 +6,16 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname,'../..');
 const output = resolve(root,'artifacts/web/packages'); mkdirSync(output,{recursive:true});
 const npm = process.platform==='win32' ? 'npm.cmd' : 'npm';
-const packs = ['web','react'].map(name => {
+const packs = ['web','react','components'].map(name => {
   const result = JSON.parse(execFileSync(npm,['pack','--json','--pack-destination',output],{cwd:resolve(root,`web/packages/${name}`),encoding:'utf8'}))[0];
   if (!result.files.some(file=>file.path==='dist/index.d.ts')) throw new Error(`Missing declarations: ${name}`);
   if (name==='web' && !result.files.some(file=>file.path.endsWith('.wasm'))) throw new Error('Missing Wasm artifact');
   return resolve(output,result.filename);
 });
 const consumer = mkdtempSync(resolve(root,'artifacts/web/consumer-'));
-writeFileSync(resolve(consumer,'package.json'),JSON.stringify({private:true,type:'module',dependencies:{'@relo-ui/web':`file:${packs[0]}`,'@relo-ui/react':`file:${packs[1]}`,react:'19.3.1','react-dom':'19.3.1'}}));
+writeFileSync(resolve(consumer,'package.json'),JSON.stringify({private:true,type:'module',dependencies:{'@relo-ui/web':`file:${packs[0]}`,'@relo-ui/react':`file:${packs[1]}`,'@relo-ui/components':`file:${packs[2]}`,react:'19.3.1','react-dom':'19.3.1'}}));
 execFileSync(npm,['install','--ignore-scripts','--no-audit','--no-fund'],{cwd:consumer,stdio:'inherit'});
-execFileSync(process.execPath,['--input-type=module','-e',`const core = await import('@relo-ui/web/core'); const dom = await import('@relo-ui/web'); const react = await import('@relo-ui/react'); if (!core.RemoteDocument || !dom.ReloUI || !react.RemoteView) throw new Error('Broken package exports');`],{cwd:consumer,stdio:'inherit'});
+execFileSync(process.execPath,['--input-type=module','-e',`const core = await import('@relo-ui/web/core'); const dom = await import('@relo-ui/web'); const react = await import('@relo-ui/react'); const components = await import('@relo-ui/components'); if (!core.RemoteDocument || !dom.ReloUI || !react.RemoteView || !components.installComponents) throw new Error('Broken package exports');`],{cwd:consumer,stdio:'inherit'});
 const base = JSON.parse(readFileSync(resolve(consumer,'node_modules/@relo-ui/web/package.json'),'utf8'));
 if (JSON.stringify(base).includes('react')) throw new Error('Base SDK must not depend on React');
 console.log(`Packed imports verified without browser globals: ${consumer}`);

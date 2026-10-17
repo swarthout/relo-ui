@@ -120,6 +120,7 @@ test('JSON boundary rejects lossy JS values and preserves dangerous/exact record
 test('unsupported renderer features fail before attachment and keyed editor survives data refresh', async ({ page }) => {
   const result = await page.evaluate(() => {
     const { sdk } = window as any, runtime = new sdk.ReloUI();
+    runtime.supportedBuiltins=new Set(['TextField']);
     let unsupported = '';
     try { runtime.session(sdk.RemoteDocument.create({source:'<Grid columns="2"/>'})); } catch (error:any) { unsupported = error.code; }
     const session = runtime.session(sdk.RemoteDocument.create({data:{name:'first'},source:'<TextField label="Name" bind-value="data.name"/>'}));
@@ -139,6 +140,7 @@ test('shared runtime traces execute through Wasm exports', async ({ page }) => {
   for (const trace of traces) {
     const result = await page.evaluate(async request => {
       const wasm = await import('/packages/web/dist/wasm/relo_wasm.js' as string);
+      await wasm.default();
       return JSON.parse(wasm.verify(JSON.stringify(request)));
     },trace);
     expect(result.valid,trace.name).toBe(true);
