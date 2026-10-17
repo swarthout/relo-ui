@@ -6,7 +6,7 @@ import {
   type HostBinding,
   type RemoteNavigation,
 } from './contracts.js';
-import { validate, type PropValue } from './schema.js';
+import { NativePropError, validate, type PropValue } from './schema.js';
 import {
   ActionError,
   asError,
@@ -36,6 +36,13 @@ export interface RenderNode {
 interface Candidate {
   graph: RenderNode;
   native_inputs: Record<string, Record<string, PropValue>>;
+  native_sources?: Record<
+    string,
+    {
+      location: string;
+      attributes: Record<string, { start: number; end: number; line: number; column: number }>;
+    }
+  >;
   token?: string;
 }
 interface Effect {
@@ -176,10 +183,28 @@ export class RemoteSession {
       const registration = this.components.get(node.type);
       if (registration) {
         const inputs = candidate.native_inputs[node.id];
-        node.decoded =
-          JSON.stringify(inputs) === JSON.stringify(this.nativeInputs[node.id]) && old.has(node.id)
-            ? old.get(node.id)!.decoded
-            : registration.definition.props.decode(inputs);
+        try {
+          node.decoded =
+            JSON.stringify(inputs) === JSON.stringify(this.nativeInputs[node.id]) &&
+            old.has(node.id)
+              ? old.get(node.id)!.decoded
+              : registration.definition.props.decode(inputs);
+        } catch (error) {
+          const diagnostic = asError(error),
+            source = candidate.native_sources?.[node.id];
+          const prop = error instanceof NativePropError ? error.prop : undefined;
+          const span = prop
+            ? (source?.attributes[`bind-${prop}`] ?? source?.attributes[prop])
+            : undefined;
+          const location = span
+            ? `line ${span.line}, column ${span.column}, attribute ${prop}, bytes ${span.start}..${span.end}`
+            : source?.location;
+          throw new ActionError(
+            diagnostic.code,
+            `${node.type}: ${diagnostic.message}`,
+            location ?? diagnostic.location,
+          );
+        }
       } else if (this.supported && !this.supported.has(node.type))
         fail(`Web renderer does not support ${node.type}`, 'unsupportedComponent');
       node.children = node.children.map(visit);

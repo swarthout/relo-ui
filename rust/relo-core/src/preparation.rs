@@ -55,6 +55,11 @@ struct Fill {
     env: Environment,
     inherited: BTreeMap<String, Fill>,
 }
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NativeSource {
+    pub location: String,
+    pub attributes: BTreeMap<String, crate::document::SourceSpan>,
+}
 #[derive(Debug, Clone)]
 pub struct Stage {
     pub graph: RenderNode,
@@ -64,6 +69,7 @@ pub struct Stage {
     pub refs: BTreeMap<String, String>,
     pub busy: BTreeMap<(String, String), String>,
     pub native_inputs: BTreeMap<String, BTreeMap<String, PropValue>>,
+    pub native_sources: BTreeMap<String, NativeSource>,
 }
 impl Stage {
     pub fn retained_bytes(&self) -> usize {
@@ -73,9 +79,10 @@ impl Stage {
             .sum::<usize>()
             + serde_json::to_vec(&self.graph).map_or(usize::MAX, |bytes| bytes.len())
             + serde_json::to_vec(&self.native_inputs).map_or(usize::MAX, |bytes| bytes.len())
+            + serde_json::to_vec(&self.native_sources).map_or(usize::MAX, |bytes| bytes.len())
     }
     pub fn public_value(&self) -> Value {
-        json!({"graph":self.graph,"native_inputs":self.native_inputs})
+        json!({"graph":self.graph,"native_inputs":self.native_inputs,"native_sources":self.native_sources})
     }
 }
 pub fn read(
@@ -122,6 +129,7 @@ pub fn prepare(
         refs: BTreeMap::new(),
         busy: BTreeMap::new(),
         native_inputs: BTreeMap::new(),
+        native_sources: BTreeMap::new(),
         count: 0,
         icon_segments: 0,
         icon_bytes: 0,
@@ -145,6 +153,7 @@ pub fn prepare(
         refs: builder.refs,
         busy: builder.busy,
         native_inputs: builder.native_inputs,
+        native_sources: builder.native_sources,
     };
     if stage.retained_bytes() + Value::Object(data.clone()).to_string().len() > 8 * 1024 * 1024 {
         return Err(error("limitExceeded", "Retained value limit"));
@@ -163,6 +172,7 @@ struct Builder<'a> {
     refs: BTreeMap<String, String>,
     busy: BTreeMap<(String, String), String>,
     native_inputs: BTreeMap<String, BTreeMap<String, PropValue>>,
+    native_sources: BTreeMap<String, NativeSource>,
     count: usize,
     icon_segments: usize,
     icon_bytes: usize,
@@ -449,6 +459,13 @@ impl Builder<'_> {
         let native = self.registrations.components.get(&e.tag);
         if native.is_some() {
             self.native_inputs.insert(id.clone(), props.clone());
+            self.native_sources.insert(
+                id.clone(),
+                NativeSource {
+                    location: e.location.clone(),
+                    attributes: e.attribute_spans.clone(),
+                },
+            );
         }
         if e.tag == "Grid" && !props.contains_key("columns") {
             props.insert(

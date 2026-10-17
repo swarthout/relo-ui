@@ -65,6 +65,16 @@ test('input, list scrolling and repeated lifecycle stay within desktop regressio
     );
     const motionSurface = runtime.mount(host, { session: motionSession, sizing: 'viewport' });
     const layoutMotionFrames: number[] = [];
+    const layoutWorkMs: number[] = [];
+    const originalLayout = motionSurface.layout.bind(motionSurface);
+    motionSurface.layout = () => {
+      const start = performance.now();
+      try {
+        return originalLayout();
+      } finally {
+        layoutWorkMs.push(performance.now() - start);
+      }
+    };
     motionSession.updateData({ active: true });
     let previous = performance.now();
     for (let i = 0; i < 15; i++) {
@@ -87,6 +97,7 @@ test('input, list scrolling and repeated lifecycle stay within desktop regressio
       inputP95Ms: percentile(inputMs),
       scrollFrameP95Ms: percentile(scrollFrameMs),
       layoutMotionFrameP95Ms: percentile(layoutMotionFrames),
+      layoutWorkP95Ms: percentile(layoutWorkMs),
       maxMounted,
       remainingSurfaces: host.querySelectorAll('.relo-surface').length,
       text,
@@ -111,6 +122,7 @@ test('input, list scrolling and repeated lifecycle stay within desktop regressio
   expect(result.inputP95Ms).toBeLessThan(250);
   expect(result.scrollFrameP95Ms).toBeLessThan(500);
   expect(result.layoutMotionFrameP95Ms).toBeLessThan(250);
+  expect(result.layoutWorkP95Ms).toBeLessThan(16);
   expect(result.maxMounted).toBeLessThan(130);
   expect(result.remainingSurfaces).toBe(0);
 });
