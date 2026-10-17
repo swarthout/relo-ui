@@ -11,7 +11,7 @@ Android remains the parity baseline. Web uses the production Rust engine through
 | Monotonic timing | web-time on Wasm; std Instant unchanged elsewhere | Browser evaluation and async completion |
 | Flex geometry | Rust measure/finish exports with browser measurements | All authored layout fixtures across browser projects; wrapping/nested-scroll spike |
 | React custom control | Raw phase-0 adapter harness | Controlled registered Rating input in spike |
-| Public SDK and renderer | Pending phase 1 | — |
+| Public SDK and renderer | Core/DOM facade, typed registrations and Rust-based layout | SDK browser suite: unchanged native settings, synchronous models, rejected graphs, cancellation, bindings, JSON, IME and attachment lifecycle |
 | React public API and packaging | Pending phase 2 | — |
 | Playground | Pending phase 3 | — |
 | Broader rendering/motion/components | Pending phase 4 | — |

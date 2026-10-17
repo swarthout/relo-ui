@@ -70,6 +70,10 @@ pub fn builtin_contracts() -> String {
     json!(relo_core::contracts::builtins()).to_string()
 }
 #[wasm_bindgen]
+pub fn valid_registration(name: &str, kind: &str) -> bool {
+    relo_core::document::valid_registration_name(name, kind)
+}
+#[wasm_bindgen]
 pub fn layout_style(classes: &str) -> String {
     relo_core::layout_style::parse(classes).to_string()
 }

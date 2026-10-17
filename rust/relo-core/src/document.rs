@@ -80,6 +80,24 @@ pub struct Requirements {
 }
 
 pub const STRUCTURAL: &[&str] = &["UI", "Component", "For", "Item", "Empty", "Slot", "Fill"];
+/// Shared host registration policy for every facade.
+pub fn valid_registration_name(name: &str, kind: &str) -> bool {
+    match kind {
+        "identifier" => identifier(name),
+        "binding" => identifier(name) && !RESERVED.contains(&name),
+        "component" => {
+            identifier(name) && !builtins().contains_key(name) && !STRUCTURAL.contains(&name)
+        }
+        "action" => {
+            let pieces: Vec<_> = name.split('.').collect();
+            pieces.len() == 2
+                && pieces
+                    .iter()
+                    .all(|part| identifier(part) && !RESERVED.contains(part))
+        }
+        _ => false,
+    }
+}
 impl Element {
     pub fn walk(&self, visitor: &mut dyn FnMut(&Element) -> Result<()>) -> Result<()> {
         visitor(self)?;
