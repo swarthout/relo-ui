@@ -43,3 +43,11 @@ Airbnb favorite/navigation and Steam navigation interactions, the exported motio
 example, label relationships, nested keyboard activation, direct disposal and
 inert exit presentation. Rust workspace checks and 43-case Swift/Kotlin binding
 regressions passed. Firefox startup was retried and remains unavailable locally.
+
+Control parity follow-up: 132 tests passed across Chromium 156, Firefox 157 and
+WebKit 27.2. Firefox was reinstalled and now runs with isolated automation app data
+on macOS 27; no access to the user's browser profile is required. Added visible
+editor labels/errors and compact presentation, selection-preserving external text,
+host appearance overrides, vector named symbols, shared-track dual ranges,
+vertical dividers, controlled sheet drag/keyboard detents, anchored top-layer
+presentation with scroll repositioning, and table indices/header relationships.

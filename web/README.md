@@ -70,3 +70,28 @@ maintainer setup, CI coverage, measurement definitions and outstanding manual
 browser/accessibility gates. Imports are safe on the server; initialize the
 runtime, documents and sessions inside a client island. The packed compatibility
 check includes a server-rendered Astro shell and an interactive React island.
+
+Host appearance overrides can be supplied at mount time and updated without
+replacing the session or editors:
+
+```ts
+const surface = runtime.mount(container, {
+  session,
+  tokens: {
+    colors: { accent: '#146C52', 'on-accent': '#FFFFFF' },
+    radii: { control: 10 },
+    fonts: { body: 17 },
+    textScale: 1.25,
+  },
+});
+surface.setTheme({ colors: { accent: '#654321', 'on-accent': '#FFFFFF' } });
+```
+
+`tokens` also works on React `RemoteView`. XML `Theme` scopes override host defaults.
+Host colors accept hex RGB/RGBA strings or `{light,dark}` variants; dictionaries
+are bounded and validated. Browser rem units honor the user's default font size,
+and `textScale` provides an explicit app text-size preference. Named icons use
+bundled vector paths. Normal editors include visible labels/errors; `presentation="editor"`
+keeps only the editing surface for XML-authored chrome. Compact authored controls
+retain expanded pointer targets. Sheets support controlled pointer/keyboard detents;
+anchored and notification surfaces use the browser top layer.
