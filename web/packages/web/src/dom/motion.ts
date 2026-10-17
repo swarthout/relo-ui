@@ -3,6 +3,7 @@ import type { Mounted } from './renderer.js';
 import { color } from './style.js';
 import { motionPlan, type Settings, type Endpoint, type Plan } from './motion-plan.js';
 import { TextMotion } from './text-motion.js';
+import { paintRange } from './range.js';
 interface Presentation {
   id: string;
   element: HTMLElement;
@@ -316,7 +317,7 @@ export class MotionCoordinator {
       ids.add(node.node.id);
       const existing = this.entries.get(node.node.id);
       if (
-        viewportOnly &&
+        (viewportOnly || !node.extra.paintDirty) &&
         existing?.node === node &&
         !existing.plan.mask &&
         !existing.plan.enter.length &&
@@ -600,8 +601,8 @@ export class MotionCoordinator {
     if (entry.plan.mask & 256) {
       const props = entry.node.node.props;
       if (entry.node.node.type === 'Range') {
+        paintRange(entry.node, Array.isArray(props.value) ? values.slice(31, 33) : [values[31]]);
         entry.node.content?.querySelectorAll('input').forEach((input, index) => {
-          input.value = String(values[31 + index]);
           input.setAttribute(
             'aria-valuenow',
             String(Array.isArray(props.value) ? props.value[index] : props.value),

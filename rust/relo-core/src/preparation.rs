@@ -9,7 +9,7 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 pub type States = BTreeMap<String, Map<String, Value>>;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -31,7 +31,7 @@ pub struct RenderNode {
 }
 #[derive(Debug, Clone, Default)]
 pub struct Environment {
-    pub values: Map<String, Value>,
+    pub values: Arc<Map<String, Value>>,
     pub scopes: Vec<String>,
     pub boundary: String,
     pub ref_scope: String,
@@ -51,9 +51,9 @@ pub struct Boundary {
 }
 #[derive(Debug, Clone)]
 struct Fill {
-    children: Vec<Element>,
+    children: Arc<Vec<Element>>,
     env: Environment,
-    inherited: BTreeMap<String, Fill>,
+    inherited: Arc<BTreeMap<String, Fill>>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NativeSource {
@@ -70,19 +70,59 @@ pub struct Stage {
     pub busy: BTreeMap<(String, String), String>,
     pub native_inputs: BTreeMap<String, BTreeMap<String, PropValue>>,
     pub native_sources: BTreeMap<String, NativeSource>,
+    // Graph and native inputs/sources are immutable for the life of a stage.
+    // Runtime writes only states, whose current size is counted on every check.
+    serialized_payload_bytes: usize,
+}
+fn serialized_bytes(value: &impl Serialize) -> usize {
+    struct Counter(usize);
+    impl std::io::Write for Counter {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0 = self.0.saturating_add(bytes.len());
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut counter = Counter(0);
+    serde_json::to_writer(&mut counter, value).map_or(usize::MAX, |_| counter.0)
 }
 impl Stage {
     pub fn retained_bytes(&self) -> usize {
-        self.states
-            .values()
-            .map(|state| Value::Object(state.clone()).to_string().len())
-            .sum::<usize>()
-            + serde_json::to_vec(&self.graph).map_or(usize::MAX, |bytes| bytes.len())
-            + serde_json::to_vec(&self.native_inputs).map_or(usize::MAX, |bytes| bytes.len())
-            + serde_json::to_vec(&self.native_sources).map_or(usize::MAX, |bytes| bytes.len())
+        self.states.values().map(serialized_bytes).sum::<usize>() + self.serialized_payload_bytes
     }
     pub fn public_value(&self) -> Value {
         json!({"graph":self.graph,"native_inputs":self.native_inputs,"native_sources":self.native_sources})
+    }
+    /// Internal browser transport: send each scoped theme once rather than once per node.
+    /// The native public graph and retained-value accounting remain unchanged.
+    pub fn browser_value(&self) -> Value {
+        fn node_value(node: &RenderNode, themes: &mut Vec<Theme>) -> Value {
+            let index = themes
+                .iter()
+                .position(|theme| theme == &node.theme)
+                .unwrap_or_else(|| {
+                    themes.push(node.theme.clone());
+                    themes.len() - 1
+                });
+            let children: Vec<_> = node
+                .children
+                .iter()
+                .map(|node| node_value(node, themes))
+                .collect();
+            let mut value = json!({"id":node.id,"type":node.tag,"props":node.props,"classes":node.classes,
+                "shown":node.shown,"ref":node.r#ref,"theme":index,
+                "presentation_anchor":node.presentation_anchor,"label_target":node.label_target,
+                "geometry":node.geometry,"observed_events":node.observed_events});
+            value["children"] = Value::Array(children);
+            value
+        }
+        let mut themes = vec![];
+        let graph = node_value(&self.graph, &mut themes);
+        let mut value = json!({"themes":themes,"native_inputs":self.native_inputs,"native_sources":self.native_sources});
+        value["graph"] = graph;
+        value
     }
 }
 pub fn read(
@@ -135,7 +175,10 @@ pub fn prepare(
         icon_bytes: 0,
     };
     let env = Environment {
-        values: Map::from_iter([("data".into(), Value::Object(data.clone()))]),
+        values: Arc::new(Map::from_iter([(
+            "data".into(),
+            Value::Object(data.clone()),
+        )])),
         boundary: "root".into(),
         ref_scope: "root".into(),
         ..Default::default()
@@ -145,6 +188,9 @@ pub fn prepare(
         return Err(invalid("Document root must render exactly one node"));
     }
     let graph = builder.anchors(roots.remove(0))?;
+    let serialized_payload_bytes = serialized_bytes(&graph)
+        + serialized_bytes(&builder.native_inputs)
+        + serialized_bytes(&builder.native_sources);
     let stage = Stage {
         graph,
         states: builder.states,
@@ -154,6 +200,7 @@ pub fn prepare(
         busy: builder.busy,
         native_inputs: builder.native_inputs,
         native_sources: builder.native_sources,
+        serialized_payload_bytes,
     };
     if stage.retained_bytes() + Value::Object(data.clone()).to_string().len() > 8 * 1024 * 1024 {
         return Err(error("limitExceeded", "Retained value limit"));
@@ -204,14 +251,16 @@ impl Builder<'_> {
                     .unwrap_or("default"),
             );
             let children = content
-                .map(|content| &content.children)
+                .map(|content| content.children.as_ref())
                 .unwrap_or(&e.children);
             let mut env = content
                 .map(|content| content.env.clone())
                 .unwrap_or(outer.clone());
             env.theme = outer.theme.clone();
             env.grid_columns = outer.grid_columns.clone();
-            let inherited = content.map(|content| &content.inherited).unwrap_or(fills);
+            let inherited = content
+                .map(|content| content.inherited.as_ref())
+                .unwrap_or(fills);
             let mut nodes = vec![];
             for child in children {
                 nodes.extend(self.expand(
@@ -244,7 +293,7 @@ impl Builder<'_> {
             let mut nodes = vec![];
             for item in items {
                 let mut env = outer.clone();
-                env.values.insert(variable.clone(), item.clone());
+                Arc::make_mut(&mut env.values).insert(variable.clone(), item.clone());
                 let key = key(&self.eval(&e.expressions["key"], &env)?)?;
                 if !seen.insert(key.clone()) {
                     return Err(invalid("Duplicate repetition key"));
@@ -383,7 +432,6 @@ impl Builder<'_> {
             );
         }
         if let Some(definition) = self.document.definitions.get(&e.tag) {
-            let definition = definition.clone();
             let mut resolved = Map::new();
             for (name, default) in &definition.props {
                 let value = if let Some(prop) = props.get(name) {
@@ -403,7 +451,7 @@ impl Builder<'_> {
                 },
             );
             let child_env = Environment {
-                values: Map::from_iter([("props".into(), Value::Object(resolved))]),
+                values: Arc::new(Map::from_iter([("props".into(), Value::Object(resolved))])),
                 boundary: id.clone(),
                 ref_scope: id.clone(),
                 parent_ref_scope: Some(env.ref_scope.clone()),
@@ -416,9 +464,9 @@ impl Builder<'_> {
                 supplied.insert(
                     child.attributes["slot"].clone(),
                     Fill {
-                        children: child.children.clone(),
+                        children: Arc::new(child.children.clone()),
                         env: env.clone(),
-                        inherited: fills.clone(),
+                        inherited: Arc::new(fills.clone()),
                     },
                 );
             }
@@ -432,9 +480,9 @@ impl Builder<'_> {
                 supplied.insert(
                     "default".into(),
                     Fill {
-                        children: default,
+                        children: Arc::new(default),
                         env: env.clone(),
-                        inherited: fills.clone(),
+                        inherited: Arc::new(fills.clone()),
                     },
                 );
             }
@@ -553,7 +601,7 @@ impl Builder<'_> {
                 let mut seen = std::collections::BTreeSet::new();
                 for value in entries {
                     let mut item_env = env.clone();
-                    item_env.values.insert(variable.clone(), value.clone());
+                    Arc::make_mut(&mut item_env.values).insert(variable.clone(), value.clone());
                     let key = key(&self.eval(&item.expressions["key"], &item_env)?)?;
                     if !seen.insert(key.clone()) {
                         return Err(invalid("Duplicate list key"));
@@ -702,15 +750,18 @@ pub fn key(value: &Value) -> Result<String> {
     }
 }
 
+type PendingPreparation = (u64, Arc<CompiledDocument>, Map<String, Value>, Stage);
 /// No host code is invoked while preparing or committing a Rust candidate.
 pub struct PreparedSession {
-    pub document: CompiledDocument,
+    pub document: Arc<CompiledDocument>,
     pub registrations: Registrations,
     pub host: Map<String, Value>,
     pub data: Map<String, Value>,
     pub stage: Stage,
     pub revision: u64,
-    pending: Option<(u64, CompiledDocument, Map<String, Value>, Stage)>,
+    /// Selected only by the Wasm bridge; native graph serialization is stable.
+    pub browser_transport: bool,
+    pending: Option<PendingPreparation>,
 }
 impl PreparedSession {
     pub fn new(
@@ -722,12 +773,13 @@ impl PreparedSession {
         let data = document.data.clone();
         let stage = prepare(&document, &data, &States::new(), &registrations, &host)?;
         Ok(Self {
-            document,
+            document: Arc::new(document),
             registrations,
             host,
             data,
             stage,
             revision: 0,
+            browser_transport: false,
             pending: None,
         })
     }
@@ -738,11 +790,11 @@ impl PreparedSession {
         self.abort();
         document.validate(Some(&self.registrations))?;
         let data = document.data.clone();
-        self.prepare_document(document, data, true)
+        self.prepare_document(Arc::new(document), data, true)
     }
     fn prepare_document(
         &mut self,
-        document: CompiledDocument,
+        document: Arc<CompiledDocument>,
         data: Map<String, Value>,
         reset: bool,
     ) -> Result<Value> {
@@ -769,7 +821,11 @@ impl PreparedSession {
         {
             return Err(error("limitExceeded", "Replacement retained value limit"));
         }
-        let mut value = stage.public_value();
+        let mut value = if self.browser_transport {
+            stage.browser_value()
+        } else {
+            stage.public_value()
+        };
         value
             .as_object_mut()
             .unwrap()
