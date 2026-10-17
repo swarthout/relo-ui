@@ -61,6 +61,6 @@ retained session to `RemoteView` for attachment only. See the package READMEs fo
 provider setup in an imperative DOM host. No packages have been published.
 
 Build the [static playground](playground/README.md) with `scripts/web playground`;
-`scripts/web preview` serves its production output and headers locally. Its five
-initial examples use shared authoring sources and bundled host services. The
+`scripts/web preview` serves its production output and headers locally. Its nine
+examples use shared authoring sources and bundled host services. The
 docs website can embed the live SDK without depending on this editor shell.

@@ -1,0 +1,16 @@
+# @relo-ui/components
+
+Browser support services and native adapters for the existing copied XML library.
+
+```ts
+import { installComponents } from '@relo-ui/components';
+installComponents(runtime); // before creating sessions
+```
+
+Registers calendar projection, selection, query matching, toast reducers, a
+single-buffer OTP editor and visibility-aware notification timers. XML definitions
+remain shared and application-owned through the existing Components copy/build
+CLI; this package does not fork or automatically install those definitions.
+Calendar inputs explicitly supply month, locale, week start, today and optional
+bounds; no hidden device timezone is used. Localized labels follow browser Intl,
+while date identities and selection/reducer behavior follow native contracts.
