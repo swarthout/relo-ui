@@ -1,0 +1,527 @@
+import { getEngine } from '../core/engine.js';
+import type { Mounted } from './renderer.js';
+import { color } from './style.js';
+import { motionPlan, type Settings, type Endpoint, type Plan } from './motion-plan.js';
+interface Presentation {
+  id: string;
+  element: HTMLElement;
+  node: Mounted;
+  plan: Plan;
+  target: number[];
+  rows: number[];
+  left: number;
+  top: number;
+  ghost?: boolean;
+  pixels?: number;
+  collapsing?: boolean;
+}
+const STRIDE = 32,
+  CAPACITY = 1024;
+const masks = [
+  2, 4, 4, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 16, 32, 64, 64, 128, 128, 128, 128, 128,
+  128, 4, 4, 256, 256,
+];
+function rgba(text: string): number[] {
+  const numbers = text.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
+  return [numbers[0] / 255, numbers[1] / 255, numbers[2] / 255, numbers[3] ?? 1];
+}
+function cssColor(values: number[]): string {
+  const c = getEngine().motion_display_color(new Float64Array(values));
+  return `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${c[3]})`;
+}
+function linear(text: string): number[] {
+  return Array.from(getEngine().motion_linear_color(new Float64Array(rgba(text))));
+}
+export class MotionCoordinator {
+  private rows = new Float64Array(CAPACITY * STRIDE);
+  private used = new Set<number>();
+  private high = 0;
+  private frame = 0;
+  private disposed = false;
+  private readonly entries = new Map<string, Presentation>();
+  private readonly media = matchMedia('(prefers-reduced-motion: reduce)');
+  private epoch = -1;
+  private ghostCount = 0;
+  private time = performance.now() / 1000;
+  private real = this.time;
+  private paused = document.hidden;
+  private readonly controller = new AbortController();
+  constructor(
+    private readonly onFrame: () => void,
+    refresh: () => void,
+  ) {
+    this.media.addEventListener('change', refresh, { signal: this.controller.signal });
+  }
+  private now() {
+    const real = performance.now() / 1000;
+    if (!this.paused) this.time += real - this.real;
+    this.real = real;
+    return this.time;
+  }
+  setVisible(visible: boolean) {
+    this.now();
+    this.paused = !visible;
+    if (!visible) {
+      cancelAnimationFrame(this.frame);
+      this.frame = 0;
+    } else this.wake();
+  }
+  begin(epoch: number) {
+    if (epoch !== this.epoch) {
+      this.clear();
+      this.epoch = epoch;
+    }
+    getEngine().motion_sample(this.rows.subarray(0, this.high * STRIDE), this.now());
+    for (const entry of this.entries.values())
+      if (!entry.ghost) {
+        this.paint(entry, entry.target);
+        entry.element.style.transform = 'none';
+      }
+  }
+  private allocate(value: number, channel: number): number {
+    for (let index = 0; index < CAPACITY; index++)
+      if (!this.used.has(index)) {
+        this.used.add(index);
+        this.high = Math.max(this.high, index + 1);
+        const row = this.rows.subarray(index * STRIDE, (index + 1) * STRIDE);
+        row.fill(0);
+        row[0] = row[2] = row[3] = value;
+        row[13] = channel === 0 || (channel >= 6 && channel <= 17) ? 0.001 : 0.1;
+        row[14] = 0.01;
+        row[15] = channel === 0 || (channel >= 6 && channel <= 17) ? 0 : -1e9;
+        row[16] = channel === 0 || (channel >= 6 && channel <= 17) ? 1 : 1e9;
+        return index;
+      }
+    return -1;
+  }
+  private configure(index: number, target: number, settings: Settings, animated: boolean) {
+    const row = this.rows.subarray(index * STRIDE, (index + 1) * STRIDE);
+    row[6] = settings.mass;
+    row[7] = settings.stiffness;
+    row[8] = settings.damping;
+    row[9] = settings.engine;
+    row[10] = settings.duration;
+    row[11] = settings.ease;
+    row[21] = settings.delay;
+    getEngine().motion_retarget(row, target, this.now(), animated);
+  }
+  beforeUpdate(node: Mounted, shown: boolean) {
+    const entry = this.entries.get(node.node.id);
+    if (entry && node.node.shown && !shown && entry.plan.mask & 64 && !entry.plan.disabled) {
+      entry.collapsing = true;
+      entry.target[22] = 0;
+      if (entry.rows[22] < 0) entry.rows[22] = this.allocate(node.element.offsetHeight, 22);
+      if (entry.rows[22] >= 0) this.configure(entry.rows[22], 0, entry.plan.settings, true);
+    }
+  }
+  isCollapsing(id: string) {
+    const entry = this.entries.get(id);
+    return !!(
+      entry?.collapsing &&
+      entry.rows[22] >= 0 &&
+      this.rows[entry.rows[22] * STRIDE + 17] !== 0
+    );
+  }
+  get layoutActive() {
+    return [...this.entries.values()].some(
+      (entry) =>
+        !entry.ghost &&
+        entry.plan.mask & 192 &&
+        entry.rows.some((index) => index >= 0 && this.rows[index * STRIDE + 17] !== 0),
+    );
+  }
+  private values(entry: Presentation) {
+    return entry.target.map((target, index) =>
+      entry.rows[index] >= 0 ? this.rows[entry.rows[index] * STRIDE] : target,
+    );
+  }
+  private targets(node: Mounted, plan: Plan, dark: boolean): number[] {
+    const element = node.element,
+      css = getComputedStyle(element),
+      transform = [...plan.transform];
+    for (let index = 0; index < 2; index++)
+      if (plan.full[index])
+        transform[index] *= index === 0 ? element.offsetWidth : element.offsetHeight;
+    if (plan.logical_x && css.direction === 'rtl') transform[0] *= -1;
+    const value = node.node.props.value;
+    const values = Array.isArray(value) ? value : [value];
+    return [
+      Number(css.opacity),
+      ...transform,
+      ...linear(css.backgroundColor),
+      ...linear(css.color),
+      ...linear(css.borderColor),
+      parseFloat(css.borderRadius) || 0,
+      parseFloat(css.borderWidth) || 0,
+      css.boxShadow === 'none' ? 0 : 1,
+      element.offsetWidth,
+      element.offsetHeight,
+      parseFloat(css.paddingTop),
+      parseFloat(css.paddingRight),
+      parseFloat(css.paddingBottom),
+      parseFloat(css.paddingLeft),
+      node.style.gapX,
+      node.style.gapY,
+      0,
+      0,
+      typeof values[0] === 'number' ? values[0] : 0,
+      typeof values[1] === 'number' ? values[1] : 0,
+    ];
+  }
+  private endpoint(entry: Presentation, endpoint: Endpoint, dark: boolean): number[] {
+    const result = [...entry.target],
+      element = entry.element;
+    endpoint.transform.forEach((value, index) => {
+      if (value !== null)
+        result[index + 1] =
+          value *
+          (index < 2 && endpoint.full[index]
+            ? index === 0
+              ? element.offsetWidth
+              : element.offsetHeight
+            : 1);
+    });
+    if (endpoint.opacity !== null) result[0] = endpoint.opacity;
+    for (const [field, start] of [
+      ['background', 6],
+      ['foreground', 10],
+      ['border', 14],
+    ] as const) {
+      const name = endpoint[field];
+      if (name) {
+        const probe = document.createElement('span');
+        probe.style.color = color(entry.node.node, name, dark);
+        element.append(probe);
+        const channels = linear(getComputedStyle(probe).color);
+        probe.remove();
+        result.splice(start, 4, ...channels);
+      }
+    }
+    if (endpoint.radius)
+      result[18] =
+        entry.node.node.theme.radii[endpoint.radius] ??
+        ({ none: 0, sm: 4, md: 6, lg: 8, xl: 12, '2xl': 16, full: 9999 } as Record<string, number>)[
+          endpoint.radius
+        ] ??
+        0;
+    if (endpoint.border_width !== null) result[19] = endpoint.border_width;
+    if (endpoint.shadow !== null) result[20] = endpoint.shadow;
+    if (endpoint.width !== null) result[21] = endpoint.width;
+    if (endpoint.height !== null) result[22] = endpoint.height;
+    return result;
+  }
+  commit(nodes: Iterable<Mounted>, policy: 'system' | 'reduced' | 'off', dark: boolean) {
+    const ids = new Set<string>();
+    for (const node of nodes) {
+      ids.add(node.node.id);
+      const states =
+        (node.extra.selected ||
+        node.node.props.selected ||
+        (node.node.type === 'Checkable' && node.node.props.value === true)
+          ? 1
+          : 0) |
+        (node.node.props.expanded ? 2 : 0) |
+        (node.pressed ? 4 : 0) |
+        (node.focused ? 8 : 0) |
+        (node.node.props.validationMessage ? 16 : 0) |
+        (node.extra.disabled ? 32 : 0);
+      const reduced =
+        policy !== 'system' || node.node.theme.motion !== 'system' || this.media.matches;
+      const classes = node.extra.expanded ?? node.node.classes;
+      const plan: Plan = { ...motionPlan(classes, states, reduced) };
+      if (reduced) plan.disabled = true;
+      let entry = this.entries.get(node.node.id);
+      if (!node.node.shown) {
+        if (plan.mask & 64) {
+          if (!entry) {
+            const target = this.targets(node, plan, dark);
+            target[21] = node.parent?.element.offsetWidth ?? target[21];
+            target[22] = 0;
+            entry = {
+              id: node.node.id,
+              element: node.element,
+              node,
+              plan,
+              target,
+              rows: Array(33).fill(-1),
+              left: 0,
+              top: 0,
+              collapsing: true,
+            };
+            this.entries.set(entry.id, entry);
+          }
+          entry.collapsing = true;
+          entry.plan = plan;
+          if (plan.disabled && entry.rows[22] >= 0)
+            this.configure(entry.rows[22], 0, plan.settings, false);
+          entry.element.hidden = !this.isCollapsing(entry.id);
+          continue;
+        }
+        if (entry) {
+          this.entries.delete(entry.id);
+          this.depart(entry, dark);
+        }
+        continue;
+      }
+      if (!entry) {
+        entry = {
+          id: node.node.id,
+          element: node.element,
+          node,
+          plan,
+          target: this.targets(node, plan, dark),
+          rows: Array(33).fill(-1),
+          left: parseFloat(node.element.style.left) || 0,
+          top: parseFloat(node.element.style.top) || 0,
+        };
+        this.entries.set(entry.id, entry);
+        const seed = plan.enter.length
+          ? this.endpoint(entry, plan.enter_target, dark)
+          : entry.target;
+        entry.target.forEach((target, index) => {
+          if (!plan.disabled && (plan.mask & masks[index] || seed[index] !== target)) {
+            const row = this.allocate(seed[index], index);
+            entry!.rows[index] = row;
+            if (row >= 0)
+              this.configure(
+                row,
+                target,
+                plan.enter.length ? plan.enter_settings : plan.settings,
+                true,
+              );
+          }
+        });
+      } else {
+        const targets = this.targets(node, plan, dark),
+          left = parseFloat(node.element.style.left) || 0,
+          top = parseFloat(node.element.style.top) || 0;
+        entry.node = node;
+        entry.element = node.element;
+        entry.plan = plan;
+        entry.collapsing = false;
+        if (plan.layout && !plan.disabled) {
+          for (const [index, delta] of [
+            [29, entry.left - left],
+            [30, entry.top - top],
+          ])
+            if (delta) {
+              if (entry.rows[index] < 0) entry.rows[index] = this.allocate(0, index);
+              const indexRow = entry.rows[index];
+              if (indexRow >= 0) {
+                const row = this.rows.subarray(indexRow * STRIDE, (indexRow + 1) * STRIDE),
+                  s = plan.settings;
+                row[6] = s.mass;
+                row[7] = s.stiffness;
+                row[8] = s.damping;
+                row[9] = s.engine;
+                row[10] = s.duration;
+                row[11] = s.ease;
+                row[21] = s.delay;
+                getEngine().motion_rebase(row, delta, this.now(), true);
+              }
+            }
+        }
+        entry.left = left;
+        entry.top = top;
+        targets.forEach((target, index) => {
+          const selected = !plan.disabled && !!(plan.mask & masks[index]);
+          if (entry!.rows[index] < 0 && selected && target !== entry!.target[index])
+            entry!.rows[index] = this.allocate(entry!.target[index], index);
+          const row = entry!.rows[index];
+          if (row >= 0 && index !== 29 && index !== 30)
+            this.configure(row, target, plan.settings, selected);
+        });
+        entry.target = targets;
+      }
+      if (plan.looping && !plan.disabled && node.element.getBoundingClientRect().bottom > 0) {
+        const index = plan.looping === 1 ? 5 : 0;
+        if (entry.rows[index] < 0) entry.rows[index] = this.allocate(entry.target[index], index);
+        const rowIndex = entry.rows[index];
+        if (rowIndex >= 0) {
+          const row = this.rows.subarray(rowIndex * STRIDE, (rowIndex + 1) * STRIDE);
+          if (row[9] !== plan.looping + 1) {
+            row[9] = plan.looping + 1;
+            row[5] = this.now();
+          }
+          row[17] = 1;
+        }
+      }
+      this.paint(entry, this.values(entry));
+    }
+    for (const [id, entry] of this.entries)
+      if (!entry.ghost && !ids.has(id)) {
+        this.release(entry);
+        this.entries.delete(id);
+      }
+    this.wake();
+  }
+  private depart(entry: Presentation, dark: boolean) {
+    if (!entry.plan.exit.length || entry.plan.disabled || this.ghostCount >= 64) {
+      this.release(entry);
+      return;
+    }
+    const rect = entry.element.getBoundingClientRect(),
+      pixels = rect.width * rect.height;
+    if (
+      [...this.entries.values()]
+        .filter((value) => value.ghost)
+        .reduce((sum, value) => sum + (value.pixels ?? 0), pixels) > 4_000_000
+    ) {
+      this.release(entry);
+      return;
+    }
+    this.paint(entry, this.values(entry));
+    const clone = entry.element.cloneNode(true) as HTMLElement;
+    clone.inert = true;
+    clone.setAttribute('aria-hidden', 'true');
+    clone.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+    Object.assign(clone.style, {
+      position: 'fixed',
+      left: `${rect.left}px`,
+      top: `${rect.top}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      pointerEvents: 'none',
+      margin: '0',
+    });
+    entry.element.parentElement?.closest('.relo-surface')?.append(clone);
+    entry.ghost = true;
+    entry.pixels = pixels;
+    entry.element = clone;
+    entry.id = `ghost-${++this.ghostCount}-${performance.now()}`;
+    this.entries.set(entry.id, entry);
+    const target = this.endpoint(entry, entry.plan.exit_target, dark),
+      start = this.values(entry);
+    entry.target = target;
+    target.forEach((value, index) => {
+      if (start[index] !== value) {
+        if (entry.rows[index] < 0) entry.rows[index] = this.allocate(start[index], index);
+        if (entry.rows[index] >= 0)
+          this.configure(entry.rows[index], value, entry.plan.exit_settings, true);
+      }
+    });
+  }
+  remove(id: string, dark: boolean) {
+    const entry = this.entries.get(id);
+    if (entry) {
+      this.entries.delete(id);
+      this.depart(entry, dark);
+    }
+  }
+  private paint(entry: Presentation, values: number[]) {
+    const s = entry.element.style;
+    s.opacity = String(values[0]);
+    s.transformOrigin = `${entry.plan.origin[0] * 100}% ${entry.plan.origin[1] * 100}%`;
+    s.transform =
+      values[1] ||
+      values[2] ||
+      values[29] ||
+      values[30] ||
+      values[3] !== 1 ||
+      values[4] !== 1 ||
+      values[5]
+        ? `translate(${values[1] + values[29]}px,${values[2] + values[30]}px) scale(${values[3]},${values[4]}) rotate(${values[5]}deg)`
+        : 'none';
+    s.backgroundColor = cssColor(values.slice(6, 10));
+    s.color = cssColor(values.slice(10, 14));
+    s.borderColor = cssColor(values.slice(14, 18));
+    s.borderRadius = `${Math.max(0, values[18])}px`;
+    s.borderWidth = `${Math.max(0, values[19])}px`;
+    s.boxShadow = values[20] > 0 ? `0 1px 3px rgba(0,0,0,${0.14 * values[20]})` : 'none';
+    if (entry.plan.mask & 64) {
+      s.width = `${Math.max(0, values[21])}px`;
+      s.height = `${Math.max(0, values[22])}px`;
+    }
+    if (entry.plan.mask & 128) {
+      s.paddingTop = `${values[23]}px`;
+      s.paddingRight = `${values[24]}px`;
+      s.paddingBottom = `${values[25]}px`;
+      s.paddingLeft = `${values[26]}px`;
+    }
+    if (entry.plan.mask & 256) {
+      const props = entry.node.node.props;
+      if (entry.node.node.type === 'Range') {
+        entry.node.content?.querySelectorAll('input').forEach((input, index) => {
+          input.value = String(values[31 + index]);
+          input.setAttribute(
+            'aria-valuenow',
+            String(Array.isArray(props.value) ? props.value[index] : props.value),
+          );
+        });
+      } else if (
+        entry.node.node.type === 'Meter' &&
+        props.value !== null &&
+        props.value !== undefined
+      ) {
+        (entry.node.content as HTMLProgressElement).value = values[31] - (props.min ?? 0);
+        entry.node.content!.setAttribute('aria-valuenow', String(props.value));
+      }
+    }
+  }
+  overrides(id: string) {
+    const entry = this.entries.get(id);
+    if (!entry) return {};
+    const v = this.values(entry);
+    return {
+      ...(entry.plan.mask & 64
+        ? { width: { fixed: Math.max(0, v[21]) }, height: { fixed: Math.max(0, v[22]) } }
+        : {}),
+      ...(entry.plan.mask & 128 ? { gapX: v[27], gapY: v[28] } : {}),
+    };
+  }
+  paintAll() {
+    for (const entry of this.entries.values()) this.paint(entry, this.values(entry));
+  }
+  private wake() {
+    if (
+      this.disposed ||
+      this.paused ||
+      this.frame ||
+      ![...this.used].some((index) => this.rows[index * STRIDE + 17] !== 0)
+    )
+      return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      const layout = this.layoutActive;
+      getEngine().motion_sample(this.rows.subarray(0, this.high * STRIDE), this.now());
+      if (layout) this.onFrame();
+      this.paintAll();
+      for (const [id, entry] of this.entries) {
+        if (entry.collapsing && !this.isCollapsing(id)) entry.element.hidden = true;
+        if (
+          entry.ghost &&
+          entry.rows.every((index) => index < 0 || this.rows[index * STRIDE + 17] === 0)
+        ) {
+          entry.element.remove();
+          this.release(entry);
+          this.entries.delete(id);
+          this.ghostCount--;
+        }
+      }
+      this.wake();
+    });
+  }
+  private release(entry: Presentation) {
+    for (const index of entry.rows)
+      if (index >= 0) {
+        this.rows[index * STRIDE + 17] = 0;
+        this.used.delete(index);
+      }
+    if (entry.ghost) entry.element.remove();
+    while (this.high && !this.used.has(this.high - 1)) this.high--;
+  }
+  clear() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    for (const entry of this.entries.values()) this.release(entry);
+    this.entries.clear();
+    this.used.clear();
+    this.high = 0;
+    this.ghostCount = 0;
+  }
+  dispose() {
+    this.clear();
+    this.controller.abort();
+    this.disposed = true;
+  }
+}
