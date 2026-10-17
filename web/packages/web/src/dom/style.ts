@@ -30,12 +30,21 @@ export interface LayoutStyle {
   stretchLines: boolean;
 }
 const cache = new Map<string, LayoutStyle>();
+let cacheBytes = 0;
 export function layoutStyle(classes: string): LayoutStyle {
   let value = cache.get(classes);
   if (!value) {
     value = JSON.parse(getEngine().layout_style(classes));
-    if (cache.size >= 64) cache.delete(cache.keys().next().value!);
-    cache.set(classes, value!);
+    const bytes = classes.length * 2 + 1024;
+    if (bytes <= 512 * 1024) {
+      while (cache.size && (cache.size >= 64 || cacheBytes + bytes > 512 * 1024)) {
+        const oldest = cache.keys().next().value!;
+        cacheBytes -= oldest.length * 2 + 1024;
+        cache.delete(oldest);
+      }
+      cacheBytes += bytes;
+      cache.set(classes, value!);
+    }
   }
   return value!;
 }

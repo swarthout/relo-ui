@@ -81,6 +81,11 @@ export interface Mounted {
   parent?: Mounted;
   extra: Record<string, any>;
 }
+interface GeometryFrame {
+  element: HTMLElement;
+  geometry: { width: string; height: string; left: string; top: string; position: string };
+}
+let labelSequence = 0;
 export class RemoteSurface implements Attachment {
   readonly element: HTMLElement;
   private readonly styleElement: HTMLStyleElement;
@@ -114,9 +119,10 @@ export class RemoteSurface implements Attachment {
   };
   private readonly hosts = new Map<symbol, ComponentHost>();
   private measureWork = 0;
+  private measurementBytes = 0;
   private measurements = new Map<
     string,
-    { width: number; height: number; frames: { element: HTMLElement; css: string }[] }
+    { width: number; height: number; frames: GeometryFrame[] }
   >();
   constructor(
     readonly container: HTMLElement,
@@ -222,8 +228,11 @@ export class RemoteSurface implements Attachment {
             (value.content as HTMLButtonElement).type = 'button';
             break;
           case 'Pressable':
-            value.content = document.createElement('button');
-            (value.content as HTMLButtonElement).type = 'button';
+            // A Pressable may contain other controls. A native button would
+            // flatten their semantics and create invalid nested buttons.
+            value.content = document.createElement('div');
+            value.content.setAttribute('role', 'button');
+            value.content.tabIndex = 0;
             value.childHost = value.content;
             break;
           case 'TextField':
@@ -300,10 +309,33 @@ export class RemoteSurface implements Attachment {
     const on = (name: string, handler: EventListener) =>
       content.addEventListener(name, handler, { signal: value.controller.signal });
     if (node.type === 'Button' || node.type === 'Pressable')
+      content.setAttribute('data-relo-activation', '');
+    if (node.type === 'Button' || node.type === 'Pressable')
       on('click', (event) => {
-        if (event.target !== content && node.type !== 'Pressable') return;
+        const target = event.target as Element;
+        if (
+          target.closest(
+            '[data-relo-activation],button,input,textarea,select,a,[role="checkbox"],[role="slider"]',
+          ) !== content
+        )
+          return;
         activate(value, this.primitiveHost);
       });
+    if (node.type === 'Pressable') {
+      on('keydown', (event) => {
+        const key = event as KeyboardEvent;
+        if (event.target !== content || (key.key !== 'Enter' && key.key !== ' ')) return;
+        key.preventDefault();
+        if (key.key === 'Enter' && !key.repeat) activate(value, this.primitiveHost);
+      });
+      on('keyup', (event) => {
+        const key = event as KeyboardEvent;
+        if (event.target === content && key.key === ' ') {
+          key.preventDefault();
+          activate(value, this.primitiveHost);
+        }
+      });
+    }
     if (node.type === 'Toggle')
       on('change', () =>
         this.dispatch(value, 'change', { value: (content as HTMLInputElement).checked }),
@@ -410,11 +442,12 @@ export class RemoteSurface implements Attachment {
       }
     this.layout();
     for (const value of this.mounted.values()) coordinateSelection(value, this.primitiveHost);
+    for (const value of this.mounted.values()) value.content?.removeAttribute('aria-labelledby');
     for (const value of this.mounted.values())
       if (value.node.label_target && value.content) {
         const target = this.mounted.get(value.node.label_target)?.content;
         if (target) {
-          value.content.id ||= `relo-label-${value.node.id.replace(/[^\w-]/g, '_')}`;
+          value.content.id ||= `relo-label-${++labelSequence}`;
           target.setAttribute('aria-labelledby', value.content.id);
         }
       }
@@ -508,7 +541,9 @@ export class RemoteSurface implements Attachment {
         content!.textContent = props.title;
         break;
       case 'Pressable':
-        if (props.role) content!.setAttribute('role', props.role);
+        content!.setAttribute('role', props.role ?? 'button');
+        content!.setAttribute('aria-disabled', String(value.extra.disabled));
+        (content as HTMLElement).tabIndex = value.extra.disabled ? -1 : 0;
         if (props.selected !== undefined)
           content!.setAttribute('aria-selected', String(props.selected));
         if (props.expanded !== undefined)
@@ -652,6 +687,7 @@ export class RemoteSurface implements Attachment {
     this.layingOut = true;
     try {
       this.measureWork = 0;
+      this.measurementBytes = 0;
       this.measurements.clear();
       const width = this.container.clientWidth;
       const height = this.options.sizing === 'viewport' ? this.container.clientHeight : undefined;
@@ -682,7 +718,7 @@ export class RemoteSurface implements Attachment {
     if (cached) {
       const left = value.element.style.left,
         top = value.element.style.top;
-      for (const frame of cached.frames) frame.element.style.cssText = frame.css;
+      for (const frame of cached.frames) Object.assign(frame.element.style, frame.geometry);
       // A container owns its child's position; the cached subtree owns sizes
       // and descendant positions, never the root's offset in its parent.
       value.element.style.left = left;
@@ -737,7 +773,9 @@ export class RemoteSurface implements Attachment {
           child.element.style.top = '0px';
         });
         if (node.props.mode !== 'edge')
-          dialog.style.height = `${Math.min(innerHeight ?? window.innerHeight - 32, panelHeight + 32)}px`;
+          // Popup contributes zero size to its parent. Its presentation is
+          // constrained by the viewport, never that zero-size layout slot.
+          dialog.style.height = `${Math.min(window.innerHeight - 32, panelHeight + 32)}px`;
       }
       return { width: 0, height: 0 };
     } else if (node.type === 'List') {
@@ -1012,18 +1050,29 @@ export class RemoteSurface implements Attachment {
     if (!Number.isFinite(width) || !Number.isFinite(height)) fail('Nonfinite browser measurement');
     element.style.width = `${width}px`;
     element.style.height = `${height}px`;
-    const frames: { element: HTMLElement; css: string }[] = [];
+    const frames: GeometryFrame[] = [];
+    let bytes = 0;
     const collect = (node: Mounted) => {
-      frames.push({ element: node.element, css: node.element.style.cssText });
-      if (node.content instanceof HTMLElement)
-        frames.push({ element: node.content, css: node.content.style.cssText });
+      if (bytes + this.measurementBytes > 16_000_000) return;
+      // Store geometry only: duplicating complete painted CSS for every
+      // ancestor/constraint wastes memory and can restore stale presentation.
+      for (const element of new Set([node.element, node.content, node.childHost])) {
+        if (!(element instanceof HTMLElement)) continue;
+        const { width, height, left, top, position } = element.style;
+        const geometry = { width, height, left, top, position };
+        frames.push({ element, geometry });
+        bytes += 128 + Object.values(geometry).reduce((sum, value) => sum + value.length * 2, 0);
+      }
       node.children.forEach(collect);
     };
     // Cache within this layout pass only, including descendant geometry: restoring a
     // measured constraint must restore the layout that produced that measurement.
     if (this.measurements.size < 2048) {
       collect(value);
-      this.measurements.set(key, { width, height, frames });
+      if (bytes + this.measurementBytes <= 16_000_000) {
+        this.measurementBytes += bytes;
+        this.measurements.set(key, { width, height, frames });
+      }
     }
     return { width, height };
   }
@@ -1042,7 +1091,13 @@ export class RemoteSurface implements Attachment {
     )
       fail('Ref is not attached, visible and enabled', 'missingRef');
     if (value.adapter)
-      return this.options.session.componentCommand(id, name, value.adapter, payload, signal);
+      return this.options.session.componentCommand(
+        id,
+        name,
+        value.adapter,
+        payload,
+        AbortSignal.any([signal, value.controller.signal]),
+      );
     const content = value.content as HTMLElement | undefined;
     if (name === 'focus') {
       content?.focus();
@@ -1075,6 +1130,7 @@ export class RemoteSurface implements Attachment {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.detach();
     this.controller.abort();
     this.resize.disconnect();
     cancelAnimationFrame(this.frame);

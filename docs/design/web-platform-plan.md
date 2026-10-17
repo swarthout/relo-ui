@@ -1,6 +1,10 @@
 # ReloUI web platform implementation plan
 
-Status: proposal; APIs below are illustrative and are not implemented.
+Status: implementation delivered as phases 0–5 in stacked PRs. The APIs below
+record the approved design; executable APIs/examples are in `web/`. Automated
+coverage and outstanding manual release gates are tracked in
+[the coverage ledger](../testing/web-parity-matrix.md) and
+[release checks](../testing/web-release.md).
 Date: 16 October 2026.
 
 ## 1. Product scope and agreed requirements

@@ -24,3 +24,8 @@ providers; dispose that externally supplied host when its owner is discarded.
 Do not mutate DOM subtrees owned by React. Hooks belong inside your normal
 components, not the registration's render callback. Imports are server-safe;
 live surfaces render on the client and are not remotely hydrated.
+
+For an SSR framework, keep the document envelope as plain data on the server,
+initialize `ReloUI.create({wasmUrl})` in a client effect, and only then call
+`RemoteDocument.create` and render the session owner. The package test exercises
+this pattern in an Astro `client:load` island under a server-rendered shell.

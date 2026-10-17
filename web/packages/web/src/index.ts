@@ -4,7 +4,15 @@ import { RemoteSurface, supportedBuiltins, type MountOptions } from './dom/rende
 export * from './core/index.js';
 export * from './dom/index.js';
 export class ReloUI extends ReloRuntime {
-  constructor() { super(); this.supportedBuiltins = supportedBuiltins; }
-  static override async create(options: EngineOptions = {}): Promise<ReloUI> { await loadEngine(options); return new ReloUI(); }
-  mount(container: HTMLElement, options: MountOptions): RemoteSurface { return new RemoteSurface(container,options); }
+  constructor() {
+    super();
+    this.supportedBuiltins = supportedBuiltins;
+  }
+  static override async create(options: EngineOptions = {}): Promise<ReloUI> {
+    await loadEngine(options);
+    return new ReloUI();
+  }
+  mount(container: HTMLElement, options: MountOptions): RemoteSurface {
+    return new RemoteSurface(container, options);
+  }
 }
