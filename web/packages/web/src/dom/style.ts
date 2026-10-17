@@ -141,10 +141,54 @@ export function paint(
   style.opacity = '1';
   style.backgroundColor = 'transparent';
   style.color = color(node, 'foreground', dark);
-  style.font = '15px/1.4 system-ui, sans-serif';
+  const scale = node.theme.textScale ?? 1;
+  style.font = `${(15 * scale) / 16}rem/1.4 system-ui, sans-serif`;
   style.textDecoration = 'none';
   style.textAlign = 'start';
-  for (const token of styles.split(/\s+/)) {
+  const tokens = styles.split(/\s+/);
+  const input = ['TextField', 'TextArea'].includes(node.type);
+  style.setProperty('--relo-danger', color(node, 'danger', dark));
+  style.setProperty('--relo-accent', color(node, 'accent', dark));
+  style.setProperty(
+    '--relo-input-background',
+    color(node, tokens.includes('input-filled') ? 'muted' : 'card', dark),
+  );
+  style.setProperty(
+    '--relo-input-border',
+    color(node, node.props.validationMessage ? 'danger' : focused ? 'ring' : 'input', dark),
+  );
+  style.setProperty('--relo-input-border-width', focused ? '2px' : '1px');
+  style.setProperty('--relo-input-radius', `${node.theme.radii.control ?? 8}px`);
+  if (node.type === 'Button') {
+    style.fontSize = `${((node.theme.fonts.button ?? 14) * scale) / 16}rem`;
+    style.fontWeight = '700';
+    style.padding = '10px 16px';
+    style.borderRadius = `${node.theme.radii.control ?? 8}px`;
+    if (tokens.includes('button-prominent')) {
+      style.backgroundColor = color(node, 'accent', dark);
+      style.color = color(node, 'on-accent', dark);
+    }
+    if (tokens.includes('button-bordered')) {
+      style.backgroundColor = color(node, 'card', dark);
+      style.border = `1px solid ${color(node, 'border', dark)}`;
+    }
+    if (node.props.enabled === false) {
+      style.backgroundColor = color(node, 'surface-disabled', dark);
+      style.color = color(node, 'disabled', dark);
+    }
+  }
+  const priority = (token: string) =>
+    Math.max(
+      0,
+      ...token
+        .split(':')
+        .slice(0, -1)
+        .map(
+          (part) =>
+            ['selected', 'expanded', 'pressed', 'focused', 'invalid', 'disabled'].indexOf(part) + 1,
+        ),
+    );
+  for (const token of tokens.sort((a, b) => priority(a) - priority(b))) {
     const parts = token.split(':');
     const utility = parts.pop()!;
     if (
@@ -184,19 +228,24 @@ export function paint(
         e: ['InlineEnd'],
       };
       for (const side of sides[spacing[1]]) (style as any)[`padding${side}`] = size;
-    } else if (utility.startsWith('bg-'))
-      style.backgroundColor = color(node, utility.slice(3), dark);
-    else if (utility.startsWith('border-') && !/^border-\d/.test(utility))
+    } else if (utility.startsWith('bg-')) {
+      const value = color(node, utility.slice(3), dark);
+      if (input) style.setProperty('--relo-input-background', value);
+      else style.backgroundColor = value;
+    } else if (utility.startsWith('border-') && !/^border-\d/.test(utility)) {
       style.borderColor = color(node, utility.slice(7), dark);
-    else if (utility === 'border' || /^border-[02]$/.test(utility)) {
+      if (input) style.setProperty('--relo-input-border', style.borderColor);
+    } else if (utility === 'border' || /^border-[02]$/.test(utility)) {
       style.borderStyle = 'solid';
       style.borderWidth = `${utility === 'border' ? 1 : Number(utility.slice(7))}px`;
+      if (input) style.setProperty('--relo-input-border-width', style.borderWidth);
     } else if (utility.startsWith('rounded-')) {
       const radius = utility.slice(8),
         scoped = node.theme.radii[radius];
       style.borderRadius = `${scoped ?? ({ none: 0, sm: 4, md: 6, lg: 8, xl: 12, '2xl': 16, card: 12, control: 8, full: 9999 } as Record<string, number>)[radius] ?? 0}px`;
     } else if (/^opacity-/.test(utility)) style.opacity = String(Number(utility.slice(8)) / 100);
     else if (utility === 'overflow-hidden') style.overflow = 'hidden';
+    else if (utility === 'shadow-none') style.boxShadow = 'none';
     else if (utility === 'shadow-sm') style.boxShadow = '0 1px 3px #0002';
     else if (utility === 'underline' || utility === 'line-through') style.textDecoration = utility;
     else if (utility.startsWith('text-')) {
@@ -212,7 +261,7 @@ export function paint(
           button: 14,
         } as Record<string, number>
       )[role];
-      if (size !== undefined) style.fontSize = `${size}px`;
+      if (size !== undefined) style.fontSize = `${(size * scale) / 16}rem`;
       else if (['left', 'right', 'center', 'start', 'end'].includes(role)) style.textAlign = role;
       else style.color = color(node, role, dark);
     } else if (utility.startsWith('font-')) {
@@ -235,9 +284,19 @@ export function paint(
               button: 14,
             } as Record<string, number>
           )[role];
-        if (size) style.fontSize = `${size}px`;
+        if (size) style.fontSize = `${(size * scale) / 16}rem`;
       }
     }
+  }
+  if (node.type === 'Button' && control) {
+    Object.assign(target, {
+      padding: '0',
+      border: '0',
+      background: 'transparent',
+      borderRadius: 'inherit',
+      width: '100%',
+      minHeight: '0',
+    });
   }
   target.color = 'inherit';
   target.font = 'inherit';
@@ -252,6 +311,8 @@ export const surfaceCSS = `
 .relo-surface .relo-control{box-sizing:border-box;display:block;margin:0;max-width:100%;font:inherit;color:inherit}
 .relo-surface button.relo-control{cursor:pointer;min-height:44px;padding:8px 12px;border:1px solid #aaa;border-radius:6px;background:transparent}
 .relo-surface input.relo-control:not([type=checkbox]),.relo-surface textarea.relo-control{min-height:44px;padding:8px;border:1px solid #aaa;border-radius:6px;background:transparent;width:100%}
+.relo-surface [data-relo-activation]{position:relative;cursor:pointer;isolation:isolate}
+.relo-surface [data-relo-activation]::after,.relo-surface button.relo-control::after{content:'';position:absolute;top:50%;left:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%);z-index:-1}
 .relo-surface .relo-control:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .relo-surface .relo-box[hidden]{display:none!important}
 .relo-surface .relo-scroll{position:relative;width:100%;height:100%;overflow:auto;overscroll-behavior:contain}

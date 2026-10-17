@@ -8,6 +8,9 @@ test('opaque sandbox previews local edits and retains the last valid graph', asy
   const preview = page.frameLocator('#preview');
   await preview.getByRole('button', { name: 'Try it' }).click();
   await expect(preview.getByText('You changed local state.')).toBeVisible();
+  // Click back from the opaque iframe, as a user would. Firefox's automation
+  // insertText does not reliably change the focused frame on fill alone.
+  await page.getByRole('textbox', { name: 'Relo XML', exact: true }).click();
   await page
     .getByRole('textbox', { name: 'Relo XML', exact: true })
     .fill('<Text text="Edited live"/>');

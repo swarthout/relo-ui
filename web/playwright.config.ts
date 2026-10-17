@@ -1,4 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+// macOS 27 protects the real Firefox app-data directory even with -profile.
+// Keep the automation browser's bookkeeping separate from the user's browser.
+// https://github.com/microsoft/playwright/issues/42768
+const firefoxHome = resolve(import.meta.dirname, '../artifacts/web/firefox-home');
+if (process.platform === 'darwin') mkdirSync(firefoxHome, { recursive: true });
 
 export default defineConfig({
   testDir: './tests',
@@ -28,7 +36,16 @@ export default defineConfig({
   ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions:
+          process.platform === 'darwin'
+            ? { env: { ...process.env, CFFIXED_USER_HOME: firefoxHome } }
+            : {},
+      },
+    },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
 });

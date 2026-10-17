@@ -1,3 +1,5 @@
+import { initializePresentation, updatePresentation } from './presentation.js';
+import { initializeRange, updateRange } from './range.js';
 import { equal, fail, type JsonValue } from '../core/value.js';
 import type { Mounted } from './renderer.js';
 
@@ -64,7 +66,7 @@ function candidates(value: Mounted): Mounted[] {
     if (node.node.type === 'SelectionGroup' && node !== value) return;
     if (
       visible(node) &&
-      node.node.props.enabled !== false &&
+      !node.extra.disabled &&
       (node.node.props.itemValue !== undefined ||
         (value.node.props.mode === 'focus' && node.node.type === 'Checkable'))
     )
@@ -78,9 +80,11 @@ export function coordinateSelection(value: Mounted, host: PrimitiveHost) {
   if (value.node.type !== 'SelectionGroup') return;
   const items = candidates(value),
     selected =
+      items.find((item) => item.node.id === value.extra.rovingId) ??
       items.find((item) =>
         equal(item.node.props.itemValue ?? null, value.node.props.value ?? null),
-      ) ?? items[0];
+      ) ??
+      items[0];
   for (const item of items) {
     const target = (item.content ?? item.element) as HTMLElement;
     target.tabIndex = item === selected ? 0 : -1;
@@ -102,6 +106,7 @@ export function initializeAdvanced(value: Mounted, host: PrimitiveHost): boolean
     }
     case 'Range': {
       control(value, document.createElement('div'));
+      initializeRange(value, host);
       return true;
     }
     case 'Meter': {
@@ -119,24 +124,7 @@ export function initializeAdvanced(value: Mounted, host: PrimitiveHost): boolean
       child.style.position = 'relative';
       dialog.append(child);
       value.childHost = child;
-      on(dialog, 'cancel', (event) => {
-        event.preventDefault();
-        if (value.node.props.dismissible !== false)
-          host.dispatch(value, 'change', { value: false });
-      });
-      on(dialog, 'click', (event) => {
-        const pointer = event as MouseEvent,
-          box = dialog.getBoundingClientRect();
-        if (
-          event.target === dialog &&
-          (pointer.clientX < box.left ||
-            pointer.clientX > box.right ||
-            pointer.clientY < box.top ||
-            pointer.clientY > box.bottom) &&
-          value.node.props.dismissible !== false
-        )
-          host.dispatch(value, 'change', { value: false });
-      });
+      initializePresentation(value, host);
       return true;
     }
     case 'SelectionGroup': {
@@ -182,6 +170,7 @@ export function initializeAdvanced(value: Mounted, host: PrimitiveHost): boolean
         }
         if (index !== undefined) {
           key.preventDefault();
+          value.extra.rovingId = items[index].node.id;
           ((items[index].content as HTMLElement) ?? items[index].element).focus();
           if (
             props.mode !== 'multiple' &&
@@ -344,51 +333,9 @@ export function updateAdvanced(value: Mounted, host: PrimitiveHost) {
         props.value === null ? 'mixed' : String(props.value),
       );
       break;
-    case 'Range': {
-      const values = Array.isArray(props.value) ? props.value : [props.value],
-        container = content as HTMLElement;
-      while (container.children.length > values.length) container.lastChild!.remove();
-      values.forEach((current: number, index: number) => {
-        let input = container.children[index] as HTMLInputElement | undefined;
-        if (!input) {
-          input = document.createElement('input');
-          input.type = 'range';
-          input.style.width = '100%';
-          container.append(input);
-          input.addEventListener(
-            'input',
-            () => {
-              const values = Array.isArray(value.node.props.value)
-                ? [...value.node.props.value]
-                : [value.node.props.value];
-              values[index] = Math.max(
-                index ? values[0] : (value.node.props.min ?? 0),
-                Math.min(
-                  index === 0 && values.length === 2 ? values[1] : (value.node.props.max ?? 100),
-                  input!.valueAsNumber,
-                ),
-              );
-              host.dispatch(value, 'change', {
-                value: Array.isArray(value.node.props.value) ? values : values[0],
-              });
-            },
-            { signal: value.controller.signal },
-          );
-        }
-        input.min = String(props.min ?? 0);
-        input.max = String(props.max ?? 100);
-        input.step = String(props.step ?? 1);
-        input.value = String(current);
-        input.disabled = props.enabled === false;
-        input.setAttribute(
-          'aria-label',
-          values.length === 1
-            ? props.label
-            : `${props.label} ${index === 0 ? 'minimum' : 'maximum'}`,
-        );
-      });
+    case 'Range':
+      updateRange(value);
       break;
-    }
     case 'Meter': {
       const progress = content as HTMLProgressElement;
       progress.max = (props.max ?? 100) - (props.min ?? 0);
@@ -432,87 +379,9 @@ export function updateAdvanced(value: Mounted, host: PrimitiveHost) {
       }
       break;
     }
-    case 'Popup': {
-      const dialog = content as HTMLDialogElement;
-      const modal = ['modal', 'edge'].includes(props.mode ?? 'modal');
-      element.hidden = !node.shown || !props.value;
-      if (!props.value) {
-        if (dialog.open) {
-          dialog.close();
-          const target = value.extra.restoreFocus as HTMLElement | undefined;
-          if (target?.isConnected) queueMicrotask(() => target.focus());
-        }
-        break;
-      }
-      Object.assign(dialog.style, {
-        position: 'fixed',
-        boxSizing: 'border-box',
-        padding: '16px',
-        border: '1px solid #9995',
-        borderRadius: '12px',
-        background: 'Canvas',
-        color: 'CanvasText',
-        maxWidth: 'calc(100vw - 32px)',
-        maxHeight: 'calc(100vh - 32px)',
-        overflow: 'auto',
-        width: 'min(420px, calc(100vw - 32px))',
-        margin: 'auto',
-      });
-      if (props.mode === 'edge') {
-        const side = props.side ?? 'bottom';
-        dialog.style.margin = '0';
-        dialog.style[side as 'top'] = '0px';
-        if (side === 'top' || side === 'bottom') {
-          dialog.style.left = '0';
-          dialog.style.width = '100vw';
-          dialog.style.maxWidth = '100vw';
-          dialog.style.height = `${(props.detents?.[props.detent ?? 0] ?? 0.7) * innerHeight}px`;
-        } else {
-          dialog.style.top = '0';
-          dialog.style.height = '100vh';
-          dialog.style.maxHeight = '100vh';
-        }
-      }
-      if (!dialog.open && dialog.isConnected) {
-        value.extra.restoreFocus = document.activeElement;
-        modal ? dialog.showModal() : dialog.show();
-      }
-      if (props.mode === 'anchored' && node.presentation_anchor) {
-        const anchor = host.find(node.presentation_anchor)?.element.getBoundingClientRect();
-        if (anchor) {
-          dialog.style.margin = '0';
-          dialog.style.left = `${Math.min(innerWidth - dialog.offsetWidth - 8, Math.max(8, anchor.left))}px`;
-          dialog.style.top = `${Math.min(innerHeight - dialog.offsetHeight - 8, anchor.bottom + 4)}px`;
-        }
-      }
-      if (props.mode === 'notification') {
-        dialog.style.margin = '0';
-        dialog.style.right = '16px';
-        dialog.style.bottom = '16px';
-        dialog.style.left = 'auto';
-        dialog.style.top = 'auto';
-      }
-      if (props.detents) {
-        let selector = value.extra.detentSelector as HTMLInputElement | undefined;
-        if (!selector) {
-          selector = document.createElement('input');
-          selector.type = 'range';
-          selector.setAttribute('aria-label', `${props.label ?? 'Sheet'} detent`);
-          dialog.prepend(selector);
-          value.extra.detentSelector = selector;
-          selector.addEventListener(
-            'input',
-            () => host.dispatch(value, 'detentChange', { value: selector!.valueAsNumber }),
-            { signal: value.controller.signal },
-          );
-        }
-        selector.min = '0';
-        selector.max = String(props.detents.length - 1);
-        selector.step = '1';
-        selector.value = String(props.detent ?? 0);
-      }
+    case 'Popup':
+      updatePresentation(value, host);
       break;
-    }
     case 'Scrollbar': {
       const input = content as HTMLInputElement;
       input.classList.add('relo-scrollbar');
