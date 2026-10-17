@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
+case "${1:-}" in
+  backend-start|backend-status|backend-stop)
+    command="$1"; shift
+    exec "$(dirname -- "$0")/backend" "${command#backend-}" "$@"
+    ;;
+esac
 source "$(dirname -- "${BASH_SOURCE[0]}")/android-env.sh"
 cd "$RELO_ROOT"
 serial="${ANDROID_SERIAL:-emulator-5554}"
@@ -38,33 +44,6 @@ case "$command" in
   release) gradle :smoke-app:assembleRelease "$@" ;;
   gradle) gradle "$@" ;;
   devices) adb devices -l ;;
-  backend-start)
-    if [[ "$(uname -s)" == Darwin ]]; then
-      "$RELO_ROOT/scripts/ios" backend-start
-      exit
-    fi
-    if ! systemctl --user is-active --quiet relo-demo-backend; then
-      systemd-run --user --quiet --collect --unit=relo-demo-backend \
-        --working-directory="$RELO_ROOT" \
-        --property="StandardOutput=append:$RELO_ROOT/artifacts/android/backend.log" \
-        --property="StandardError=append:$RELO_ROOT/artifacts/android/backend.log" \
-        /usr/bin/python3 "$RELO_ROOT/backend/server.py"
-    fi
-    python3 - <<'PY'
-import time, urllib.request
-for attempt in range(50):
-    try:
-        with urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=1) as response:
-            print(response.read().decode()); break
-    except OSError:
-        if attempt == 49: raise
-        time.sleep(.1)
-PY
-    ;;
-  backend-stop)
-    if [[ "$(uname -s)" == Darwin ]]; then "$RELO_ROOT/scripts/ios" backend-stop
-    else systemctl --user stop relo-demo-backend; fi
-    ;;
   examples)
     "$0" backend-start
     adb_device reverse tcp:8080 tcp:8080

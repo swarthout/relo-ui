@@ -1,6 +1,0 @@
-<Component name="Rating" props="value, label">
-  <Row class="gap-2 items-center">
-    <NativeRating bind-value="props.value" bind-label="props.label" />
-    <Text bind-text="props.label" class="font-caption text-secondary" />
-  </Row>
-</Component>

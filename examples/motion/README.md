@@ -33,7 +33,7 @@ backend; the UI tests use `--backend-url http://127.0.0.1:1` to verify this.
 Numeric utility families are demonstrated with valid concrete values rather than
 an exhaustive enumeration of every numeric suffix. Invalid combinations remain
 validation errors, not selectable demo options. See the
-[complete motion contract](../../relo-ui-motion-design.md) for bounds and semantics.
+[complete motion contract](../../docs/design/relo-ui-motion-design.md) for bounds and semantics.
 
 ## Authoring and custom components
 

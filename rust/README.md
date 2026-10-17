@@ -1,6 +1,6 @@
 # Shared Rust core
 
-The architecture and migration proposal is in [rust-sharing-plan.md](../rust-sharing-plan.md).
+The architecture and migration proposal is in [docs/design/rust-sharing-plan.md](../docs/design/rust-sharing-plan.md).
 Phases 0–6 implement portable parsing/preflight, evaluated graph preparation and a
 resumable logical runtime. Swift/Kotlin/Python bindings expose internal session
 operations. Native renderers, custom decoders and host executors remain local.
@@ -108,7 +108,7 @@ style/icon/theme policy copy, native flex oracle, or legacy core selector remain
 
 Rust owns motion grammar and sampling. Native adapters resolve colors/measurements,
 manage presentation state, schedule frames, and paint samples. See
-[the motion contract](../relo-ui-motion-design.md) and [shared layout policy](LAYOUT.md).
+[the motion contract](../docs/design/relo-ui-motion-design.md) and [shared layout policy](LAYOUT.md).
 
 Build output stays under ignored `rust/target/`, `.android-dev/`, and `artifacts/`. Bindings and native libraries must be regenerated together after
 an internal API change; SDKs, caches, credentials, and build artifacts stay out of Git.
