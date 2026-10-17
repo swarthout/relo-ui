@@ -7,13 +7,16 @@ remains the parity baseline; the browser coverage ledger records actual evidence
 ## Reproduce the checks
 
 Use Node 24.10.0/npm 11.6.1, Python 3.12 or newer, and the repository's Rust 1.99.0
-with wasm-bindgen-cli 0.2.129. Install Node with your usual version manager; SDK
+with wasm-bindgen-cli 0.2.129 and Binaryen 125. Install Node with your usual version manager; SDK
 applications do not need these maintainer tools. From the repository root:
 
 ```sh
 # Install the pinned Rust toolchain via rust/rust-toolchain.toml.
 (cd rust && rustup show && rustup target add wasm32-unknown-unknown)
 cargo install --locked wasm-bindgen-cli --version 0.2.129
+# Install Binaryen 125's platform archive from:
+# https://github.com/WebAssembly/binaryen/releases/tag/version_125
+# Put its bin directory on PATH, or extract under artifacts/web/toolchain/.
 scripts/web doctor
 scripts/web install
 scripts/web browsers --with-deps
@@ -27,7 +30,11 @@ scripts/rust test
 ```
 
 `playground` builds matching Wasm, ESM/declarations, shared exports and static
-assets. Run it before tests or packaging. `package` installs actual tarballs in
+assets. The browser-only Cargo profile uses LTO, one codegen unit and aborting
+panics; pinned `wasm-opt -O3` removes unused code after wasm-bindgen. Fixed grammar
+regexes retain Unicode Perl semantics but omit unused Unicode tables and matcher
+engines. Native build profiles and serialized graph contracts remain unchanged.
+Run it before tests or packaging. `package` installs actual tarballs in
 an isolated consumer and tests bare ESM, Vite 8.3.4/React 19.3.1, and an Astro
 5.13.5/@astrojs/react 4.3.0 server-rendered shell with a hydrated client island.
 Imports are server-safe; creating documents/sessions waits for browser runtime
@@ -134,11 +141,13 @@ Measured on macOS arm64 with the pinned tools above, headless engines and local
 HTTP assets. Browser timing samples are the bounded scenarios in the test suite,
 not a statistically representative mobile benchmark.
 
-The final parity run passed 177 tests, 59 per engine, including the production
+The earlier parity run passed 177 tests, 59 per engine, including the production
 playground, touch contexts and Axe checks. The shared WebKit layout/draft reversal
 also passed six consecutive runs. Rust workspace checks and 43-case Swift/Kotlin
 binding regressions passed; packed bare ESM, React SPA and Astro island consumers
 loaded their packaged Wasm successfully.
+
+These earlier microbenchmarks use a small form, not the Components gallery:
 
 | Metric | Chromium 156 | Firefox 157 | WebKit 27.2 |
 | --- | ---: | ---: | ---: |
@@ -159,12 +168,64 @@ about 133 ms apart while layout calls took roughly 0.1–1.3 ms. Removing the fr
 rate limit in a separate diagnostic changed frame spacing, confirming that frame
 intervals alone were insufficient evidence of renderer CPU cost. Regression tests
 keep default browser settings and measure layout execution directly; no smooth-mobile
-claim follows from these desktop numbers. Optimized Wasm is
-2,456,238 raw / 743,685 gzip bytes. SDK ESM is 230,372 raw / 55,269 gzip bytes;
-optional React adapter is 5,689 / 1,720 and Components is 19,064 / 5,427. The editor
-entry is 2,972 / 1,311 bytes; complete playground JS including SDK/validators/services
-is 216,690 / 65,511 bytes. Counts exclude framework runtimes and
-shared example images unless explicitly stated.
+claim follows from these desktop numbers.
+
+### Full-gallery interaction triage
+
+The post-fix suite passed 195 tests (65 per engine), including the production
+playground and compressed HTTP delivery. Rust workspace formatting, Clippy and
+tests, 43-case Swift and Kotlin binding checks, and packed bare ESM/React/Astro
+consumers also passed locally.
+
+The small form missed significant latency in the 279-node shared Components
+gallery. On the same macOS arm64 machine, six trusted clicks (checkbox, switch,
+checkbox, switch, next month, previous month) with the same profiling setup gave
+these Event Timing input-to-next-paint ranges in visible Google Chrome 154 and
+Firefox 157 windows. The
+baseline SDK and matching original Wasm were built separately from merged main;
+both runs used the same unchanged shared gallery and Components services.
+This is one bounded comparison,
+not a population p95 or a mobile result.
+
+| Interaction | Chrome 154 before | Chrome 154 after | Firefox 157 before | Firefox 157 after |
+| --- | ---: | ---: | ---: | ---: |
+| Checkbox / switch | 272–296 ms | 56–88 ms | 600–608 ms | 48–56 ms |
+| Calendar month buttons | 368 ms | 136–152 ms | 768–816 ms | 136–144 ms |
+
+Input queuing was generally only a few milliseconds; repeated evaluation, copying/serializing
+themes, full-tree painting and synchronous browser measurement dominated. The
+fix shares immutable Rust documents, environments, slot trees and copy-on-write
+themes, avoids repeatedly allocating serialized graph buffers for retained-size
+checks, sends each theme once in the internal Wasm transport, shares unchanged
+decoded nodes, caches theme expansion, skips unchanged paints and reuses bounded
+subtree geometry. Size/spacing motion, changed content/constraints, direction,
+fonts and adapter layout requests invalidate the relevant measurements. The
+native serialized graph, checkpoints and retained-value limits remain intact.
+
+Reproduce the committed trusted-click regression after building:
+
+```sh
+scripts/web test --grep 'trusted gallery'
+```
+
+`artifacts/web/metrics/<browser>-gallery.json` and the Playwright attachment contain
+each click's input delay, actual engine/renderer work, first/two-RAF scheduling
+barriers and Event Timing entries where available. RAF callbacks are not paint
+timestamps. The work ceiling covers the full gallery in all three engines;
+headless presentation scheduling is reported separately.
+
+The visible-browser comparison avoids Chrome headless frame-pacing artifacts:
+headless runs sometimes reported 224–264 ms to paint even after click processing
+fell to about 30–62 ms. Engine/renderer work and real presentation timing must be
+read together; two-RAF time alone would misdiagnose that delay.
+
+Wasm fell from 2,456,238 raw / 743,685 gzip bytes to 1,225,277 raw / 471,337 gzip /
+356,951 Brotli bytes. `scripts/web sizes` reports current ESM, editor, and complete
+playground sizes separately and enforces tighter Wasm ceilings. Production preview
+HTTP tests negotiate and decompress the actual sidecars, asserting MIME, CORS,
+encoding, immutable caching, Vary and transferred Content-Length. Hosting must enable this serving
+behavior; a precompressed file alone does not change download bytes. These counts
+exclude framework runtimes and shared example images.
 
 Phase 0's hosted native matrix passed Linux x86-64/arm64, Apple SDK and Android
 API 24/35 packaging/device smoke checks. Phase 4 and the control-parity hosted runs did not start:

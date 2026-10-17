@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-export PATH="$repo_root/artifacts/web/toolchain/node-v24.10.0-darwin-arm64/bin:$repo_root/artifacts/web/toolchain/wasm-bindgen-0.2.129-aarch64-apple-darwin:$PATH"
+export PATH="$repo_root/artifacts/web/toolchain/node-v24.10.0-darwin-arm64/bin:$repo_root/artifacts/web/toolchain/wasm-bindgen-0.2.129-aarch64-apple-darwin:$repo_root/artifacts/web/toolchain/binaryen-version_125/bin:$PATH"
 export npm_config_cache="$repo_root/artifacts/web/npm-cache"
 export PLAYWRIGHT_BROWSERS_PATH="$repo_root/artifacts/web/browsers"
 export TMPDIR="$repo_root/artifacts/web/tmp"
@@ -12,13 +12,14 @@ case "$command" in
   format-check) cd "$repo_root/web"; npm run format:check ;;
   sizes) cd "$repo_root/web"; npm run sizes ;;
   doctor)
-    for tool in node npm cargo rustup wasm-bindgen python3; do
+    for tool in node npm cargo rustup wasm-bindgen wasm-opt python3; do
       command -v "$tool" >/dev/null || { echo "Missing $tool; see web/README.md maintainer setup" >&2; exit 1; }
     done
     node --version; npm --version; python3 --version
     [[ "$(node --version)" == v24.10.0 ]] || { echo 'Use Node 24.10.0 (web/.node-version)' >&2; exit 1; }
     [[ "$(npm --version)" == 11.6.1 ]] || { echo 'Use npm 11.6.1 (web/package.json)' >&2; exit 1; }
     [[ "$(wasm-bindgen --version)" == 'wasm-bindgen 0.2.129' ]] || { echo 'Use wasm-bindgen-cli 0.2.129' >&2; exit 1; }
+    [[ "$(wasm-opt --version)" == 'wasm-opt version 125 (version_125)' ]] || { echo 'Use Binaryen 125' >&2; exit 1; }
     cd "$repo_root/rust"
     cargo --version; wasm-bindgen --version
     [[ "$(rustup target list --installed)" == *wasm32-unknown-unknown* ]] || { echo 'Run rustup target add wasm32-unknown-unknown from rust/' >&2; exit 1; }
@@ -27,8 +28,11 @@ case "$command" in
   browsers) cd "$repo_root/web"; npx playwright install "$@" ;;
   wasm)
     cd "$repo_root/rust"
-    cargo build --locked --release -p relo-wasm --target wasm32-unknown-unknown
-    wasm-bindgen --target web --out-dir "$repo_root/web/packages/web/dist/wasm" target/wasm32-unknown-unknown/release/relo_wasm.wasm
+    cargo build --locked --profile web-release -p relo-wasm --target wasm32-unknown-unknown
+    wasm-bindgen --target web --out-dir "$repo_root/web/packages/web/dist/wasm" target/wasm32-unknown-unknown/web-release/relo_wasm.wasm
+    [[ "$(wasm-opt --version)" == 'wasm-opt version 125 (version_125)' ]] || { echo 'Use Binaryen 125; see docs/testing/web-release.md' >&2; exit 1; }
+    wasm-opt -O3 --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals "$repo_root/web/packages/web/dist/wasm/relo_wasm_bg.wasm" -o "$repo_root/web/packages/web/dist/wasm/relo_wasm_bg.optimized.wasm"
+    mv "$repo_root/web/packages/web/dist/wasm/relo_wasm_bg.optimized.wasm" "$repo_root/web/packages/web/dist/wasm/relo_wasm_bg.wasm"
     ;;
   test) cd "$repo_root/web"; npm test -- "$@" ;;
   typecheck) cd "$repo_root/web"; npm run typecheck ;;

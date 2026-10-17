@@ -5,7 +5,10 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, OnceLock},
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PropValue {
@@ -14,10 +17,10 @@ pub struct PropValue {
 }
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Theme {
-    pub colors: Map<String, Value>,
-    pub radii: Map<String, Value>,
-    pub fonts: Map<String, Value>,
-    pub recipes: Map<String, Value>,
+    pub colors: Arc<Map<String, Value>>,
+    pub radii: Arc<Map<String, Value>>,
+    pub fonts: Arc<Map<String, Value>>,
+    pub recipes: Arc<Map<String, Value>>,
     #[serde(default)]
     pub motion: crate::motion::Policy,
 }
@@ -147,10 +150,10 @@ impl Theme {
                     _ => return Err(invalid("Unknown theme field")),
                 };
                 match family.as_str() {
-                    "colors" => result.colors.insert(name.clone(), value),
-                    "radii" => result.radii.insert(name.clone(), value),
-                    "fonts" => result.fonts.insert(name.clone(), value),
-                    _ => result.recipes.insert(name.clone(), value),
+                    "colors" => Arc::make_mut(&mut result.colors).insert(name.clone(), value),
+                    "radii" => Arc::make_mut(&mut result.radii).insert(name.clone(), value),
+                    "fonts" => Arc::make_mut(&mut result.fonts).insert(name.clone(), value),
+                    _ => Arc::make_mut(&mut result.recipes).insert(name.clone(), value),
                 };
             }
         }

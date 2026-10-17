@@ -33,6 +33,12 @@ jobs:
           rustup show
           rustup target add wasm32-unknown-unknown
           cargo install --locked wasm-bindgen-cli --version 0.2.129
+      - name: Install pinned Binaryen optimizer
+        run: |
+          mkdir -p artifacts/web/toolchain
+          curl -fsSL https://github.com/WebAssembly/binaryen/releases/download/version_125/binaryen-version_125-x86_64-linux.tar.gz -o artifacts/web/toolchain/binaryen.tar.gz
+          echo '7c3bc16599c8274a04d34a504fe4be2047884f900e0e2da2f6fb9cd667183be4  artifacts/web/toolchain/binaryen.tar.gz' | sha256sum --check
+          tar -xzf artifacts/web/toolchain/binaryen.tar.gz -C artifacts/web/toolchain
       - run: scripts/web install
       - run: scripts/web browsers --with-deps ${{ matrix.browser }}
       - run: scripts/web doctor
