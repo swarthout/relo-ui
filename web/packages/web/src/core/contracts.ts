@@ -20,14 +20,21 @@ export interface RemoteNavigation {
 export interface ComponentContext {
   emit(event: string, payload?: JsonValue): void;
   requestLayout(): void;
+  report(error: unknown): void;
   readonly signal: AbortSignal;
+  /** Optional platform integration supplied once per surface. */
+  readonly host?: unknown;
 }
 export interface ComponentAdapter<P = any> {
   update(props: P): void;
   dispose(): void;
   setVisible?(visible: boolean): void;
 }
-export interface ComponentDefinition<P, A extends ComponentAdapter<P>> { props: PropsDecoder<P>; create(context: ComponentContext): A }
+export interface ComponentHost { context: unknown; dispose(): void }
+export interface ComponentDefinition<P, A extends ComponentAdapter<P>> {
+  props: PropsDecoder<P>; create(context: ComponentContext): A;
+  host?: { key: symbol; create(): ComponentHost };
+}
 export class ComponentRegistration<P, A extends ComponentAdapter<P>> {
   readonly events = new Set<string>();
   readonly commands = new Map<string, { input: Schema<any>; handler: (adapter: A, input: any, context: EffectContext) => unknown }>();
