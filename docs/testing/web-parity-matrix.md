@@ -13,7 +13,7 @@ Android remains the parity baseline. Web uses the production Rust engine through
 | React custom control | Raw phase-0 adapter harness | Controlled registered Rating input in spike |
 | Public SDK and renderer | Core/DOM facade, typed registrations and Rust-based layout | SDK browser suite: unchanged native settings, synchronous models, rejected graphs, cancellation, bindings, JSON, IME and attachment lifecycle |
 | React public API and packaging | Optional hooks, DOM host, portals and one imperative adapter root per surface | Strict Mode/route/context/controlled-value browser tests, inferred API types, packed bare ESM and Vite/React consumers, server-safe imports |
-| Playground | Pending phase 3 | — |
+| Playground | Static exports, XML/data editors, opaque sandbox, environment controls, logs and download | Browser edits/recovery/reset/message filtering; shared settings/components; built static deployment with CSP/CORS |
 | Broader rendering/motion/components | Pending phase 4 | — |
 | Release/browser/accessibility/performance hardening | Pending phase 5 | — |
 

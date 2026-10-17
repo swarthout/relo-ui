@@ -1,0 +1,6 @@
+<Column state="{name:host.name}" class="p-4 gap-3">
+  <Text text="Host-owned state" class="font-title"/>
+  <TextField label="Name" model="name"/>
+  <Button title="Update host binding" on-press="set host.name to name"/>
+  <Text bind-text="host.name"/>
+</Column>

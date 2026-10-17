@@ -1,0 +1,9 @@
+<RcTheme>
+  <Column state="{name:''}" class="p-4 gap-4">
+    <RcCard>
+      <RcCardTitle text="Composed from shared XML"/>
+      <RcInput label="Your name" model="name" placeholder="Type here"/>
+      <RcButton label="Clear" on-press="set name to ''"/>
+    </RcCard>
+  </Column>
+</RcTheme>

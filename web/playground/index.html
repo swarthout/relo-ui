@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ReloUI Playground</title></head>
+<body>
+  <header><a class="brand" href="#">relo<span>ui</span><small> / playground</small></a><span class="tag">Shared Rust. Native ideas. Now in your browser.</span></header>
+  <main>
+    <section class="intro"><p class="eyebrow">BUILD WITH THE SAME DOCUMENT</p><h1>Small changes.<br>Live possibilities.</h1><p>Edit the XML. Change the data. See ReloUI respond locally.</p></section>
+    <nav class="toolbar" aria-label="Playground controls">
+      <label>Example<select id="example" aria-label="Example"></select></label>
+      <label>Viewport<select id="viewport"><option value="100%">Responsive</option><option value="390px">Mobile · 390</option><option value="768px">Tablet · 768</option></select></label>
+      <label>Theme<select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label>
+      <label>Direction<select id="direction"><option value="ltr">LTR</option><option value="rtl">RTL</option></select></label>
+      <label>Motion<select id="motion"><option value="system">System</option><option value="reduced">Reduced</option><option value="off">Off</option></select></label>
+      <button id="reset">Reset preview</button><button id="download">Download</button>
+    </nav>
+    <div class="workspace">
+      <section class="panel editors"><div class="panel-title"><span>01 / SOURCE</span><span>XML + JSON</span></div><label class="editor-label" for="source">Relo XML</label><textarea id="source" spellcheck="false" aria-label="Relo XML"></textarea><label class="editor-label" for="data">Document data</label><textarea id="data" spellcheck="false" aria-label="Document data"></textarea></section>
+      <section class="panel preview-panel"><div class="panel-title"><span>02 / LIVE PREVIEW</span><span id="state" role="status">Loading engine…</span></div><div class="preview-stage"><iframe id="preview" title="ReloUI live preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div></section>
+    </div>
+    <p id="diagnostic" role="alert"></p>
+    <section class="panel log-panel"><div class="panel-title"><span>03 / HOST EVENTS</span><button id="clear-log">Clear log</button></div><p class="note">Capabilities are bundled demos. Save actions do not persist to a backend. Successful XML edits reset local state; data edits preserve compatible state.</p><pre id="log" aria-live="polite"></pre></section>
+  </main>
+  <footer>One document contract · Android, UIKit and web</footer>
+  <script type="module" src="./main.ts"></script>
+</body></html>
