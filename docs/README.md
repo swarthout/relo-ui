@@ -7,7 +7,7 @@ Paths in commands are relative to the repository root unless a guide says otherw
 | --- | --- |
 | Document contract and native integration design | [Technical design](design/native-ui-technical-design.md) |
 | Shared engine ownership and migration decisions | [Rust sharing](design/rust-sharing-plan.md) |
-| Proposed browser SDK, React integration and playground | [Web platform plan](design/web-platform-plan.md) |
+| Browser SDK, React integration and playground | [Web platform plan](design/web-platform-plan.md) |
 | Component architecture and approved scope | [Component design](design/relo-ui-components-design.md) |
 | Animation and transition contract | [Motion design](design/relo-ui-motion-design.md) |
 | Android setup | [Android development](development/android.md) |
@@ -23,3 +23,5 @@ Design documents retain API sketches and historical implementation decisions.
 For executable setup and current package APIs, use the package READMEs and source.
 Recorded measurements describe the environment and revision that produced them;
 they are not a substitute for running the current checks.
+
+- [Web SDK release checks and upgrade policy](testing/web-release.md)
