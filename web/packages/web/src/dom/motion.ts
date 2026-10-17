@@ -2,6 +2,7 @@ import { getEngine } from '../core/engine.js';
 import type { Mounted } from './renderer.js';
 import { color } from './style.js';
 import { motionPlan, type Settings, type Endpoint, type Plan } from './motion-plan.js';
+import { TextMotion } from './text-motion.js';
 interface Presentation {
   id: string;
   element: HTMLElement;
@@ -14,7 +15,20 @@ interface Presentation {
   ghost?: boolean;
   pixels?: number;
   collapsing?: boolean;
+  exiting?: boolean;
+  settledHidden?: boolean;
   painted?: number[];
+}
+function lifecycleSize(plan: Plan) {
+  return (
+    plan.enter_target.width !== null ||
+    plan.enter_target.height !== null ||
+    plan.exit_target.width !== null ||
+    plan.exit_target.height !== null
+  );
+}
+function sized(entry: Presentation) {
+  return !!(entry.plan.mask & 64) || lifecycleSize(entry.plan);
 }
 const STRIDE = 32,
   CAPACITY = 1024;
@@ -22,6 +36,12 @@ const masks = [
   2, 4, 4, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 16, 32, 64, 64, 128, 128, 128, 128, 128,
   128, 4, 4, 256, 256,
 ];
+function shown(node: Mounted) {
+  return node.node.shown && (node.node.type !== 'Popup' || node.node.props.value === true);
+}
+function presentation(node: Mounted) {
+  return node.node.type === 'Popup' ? (node.content as HTMLElement) : node.element;
+}
 function rgba(text: string): number[] {
   const numbers = text.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
   return [numbers[0] / 255, numbers[1] / 255, numbers[2] / 255, numbers[3] ?? 1];
@@ -48,6 +68,20 @@ function linear(text: string): number[] {
   return result;
 }
 export class MotionCoordinator {
+  private readonly text = new TextMotion();
+  captureText(nodes: Iterable<Mounted>, policy: 'system' | 'reduced' | 'off', epoch: number) {
+    return epoch === this.epoch && policy === 'system' && !this.media.matches
+      ? this.text.before(nodes)
+      : undefined;
+  }
+  finishText(
+    captures: ReturnType<MotionCoordinator['captureText']>,
+    nodes: Iterable<Mounted>,
+    policy: 'system' | 'reduced' | 'off',
+  ) {
+    if (policy !== 'system' || this.media.matches) this.text.clear();
+    else if (captures) this.text.after(captures, nodes, this.now());
+  }
   private rows = new Float64Array(CAPACITY * STRIDE);
   private used = new Set<number>();
   private high = 0;
@@ -89,6 +123,16 @@ export class MotionCoordinator {
     getEngine().motion_sample(this.rows.subarray(0, this.high * STRIDE), this.now());
     for (const entry of this.entries.values())
       if (!entry.ghost) {
+        if (
+          !entry.exiting &&
+          entry.rows.every((index) => index < 0 || this.rows[index * STRIDE + 17] === 0) &&
+          entry.target[1] === 0 &&
+          entry.target[2] === 0 &&
+          entry.target[3] === 1 &&
+          entry.target[4] === 1 &&
+          entry.target[5] === 0
+        )
+          continue;
         entry.painted = undefined;
         this.paint(entry, entry.target);
         entry.element.style.transform = 'none';
@@ -122,28 +166,53 @@ export class MotionCoordinator {
     row[21] = settings.delay;
     getEngine().motion_retarget(row, target, this.now(), animated);
   }
-  beforeUpdate(node: Mounted, shown: boolean) {
+  beforeUpdate(node: Mounted, nextShown: boolean, dark: boolean) {
     const entry = this.entries.get(node.node.id);
-    if (entry && node.node.shown && !shown && entry.plan.mask & 64 && !entry.plan.disabled) {
-      entry.collapsing = true;
-      entry.target[22] = 0;
-      if (entry.rows[22] < 0) entry.rows[22] = this.allocate(node.element.offsetHeight, 22);
-      if (entry.rows[22] >= 0) this.configure(entry.rows[22], 0, entry.plan.settings, true);
-    }
+    if (!entry || !shown(node) || nextShown || entry.plan.disabled) return;
+    const target = this.endpoint(entry, entry.plan.exit_target, dark);
+    if (entry.plan.mask & 64) target[22] = 0;
+    if (!entry.plan.exit.length && !(entry.plan.mask & 64)) return;
+    entry.exiting = true;
+    entry.settledHidden = false;
+    entry.collapsing =
+      !!(entry.plan.mask & 64) ||
+      entry.plan.exit_target.width !== null ||
+      entry.plan.exit_target.height !== null;
+    const values = this.values(entry);
+    entry.target = target;
+    target.forEach((next, index) => {
+      if (next === values[index] && entry.rows[index] < 0) return;
+      if (entry.rows[index] < 0) entry.rows[index] = this.allocate(values[index], index);
+      if (entry.rows[index] >= 0)
+        this.configure(
+          entry.rows[index],
+          next,
+          entry.plan.exit.length ? entry.plan.exit_settings : entry.plan.settings,
+          true,
+        );
+    });
   }
-  isCollapsing(id: string) {
+  isRetaining(id: string) {
     const entry = this.entries.get(id);
     return !!(
-      entry?.collapsing &&
-      entry.rows[22] >= 0 &&
-      this.rows[entry.rows[22] * STRIDE + 17] !== 0
+      entry?.exiting &&
+      entry.rows.some((index) => index >= 0 && this.rows[index * STRIDE + 17] !== 0)
     );
+  }
+  isCollapsing(id: string) {
+    return !!(this.entries.get(id)?.collapsing && this.isRetaining(id));
+  }
+  private finishHidden(entry: Presentation) {
+    if (!entry.exiting || entry.settledHidden || this.isRetaining(entry.id)) return;
+    entry.settledHidden = true;
+    entry.element.hidden = true;
+    entry.node.extra.onPresentationHidden?.();
   }
   get layoutActive() {
     return [...this.entries.values()].some(
       (entry) =>
         !entry.ghost &&
-        entry.plan.mask & 192 &&
+        (entry.plan.mask & 192 || sized(entry)) &&
         entry.rows.some((index) => index >= 0 && this.rows[index * STRIDE + 17] !== 0),
     );
   }
@@ -153,7 +222,7 @@ export class MotionCoordinator {
     );
   }
   private targets(node: Mounted, plan: Plan, dark: boolean): number[] {
-    const element = node.element,
+    const element = presentation(node),
       css = getComputedStyle(element),
       transform = [...plan.transform];
     for (let index = 0; index < 2; index++)
@@ -207,7 +276,7 @@ export class MotionCoordinator {
       const name = endpoint[field];
       if (name) {
         const probe = document.createElement('span');
-        probe.style.color = color(entry.node.node, name, dark);
+        probe.style.color = color(entry.node.extra.paintNode ?? entry.node.node, name, dark);
         element.append(probe);
         const channels = linear(getComputedStyle(probe).color);
         probe.remove();
@@ -216,7 +285,7 @@ export class MotionCoordinator {
     }
     if (endpoint.radius)
       result[18] =
-        entry.node.node.theme.radii[endpoint.radius] ??
+        (entry.node.extra.paintNode ?? entry.node.node).theme.radii[endpoint.radius] ??
         ({ none: 0, sm: 4, md: 6, lg: 8, xl: 12, '2xl': 16, full: 9999 } as Record<string, number>)[
           endpoint.radius
         ] ??
@@ -227,7 +296,12 @@ export class MotionCoordinator {
     if (endpoint.height !== null) result[22] = endpoint.height;
     return result;
   }
-  commit(nodes: Iterable<Mounted>, policy: 'system' | 'reduced' | 'off', dark: boolean) {
+  commit(
+    nodes: Iterable<Mounted>,
+    policy: 'system' | 'reduced' | 'off',
+    dark: boolean,
+    viewportOnly = false,
+  ) {
     const ids = new Set<string>();
     let loops = 0;
     if (policy !== 'system' || this.media.matches) {
@@ -240,6 +314,22 @@ export class MotionCoordinator {
     }
     for (const node of nodes) {
       ids.add(node.node.id);
+      const existing = this.entries.get(node.node.id);
+      if (
+        viewportOnly &&
+        existing?.node === node &&
+        !existing.plan.mask &&
+        !existing.plan.enter.length &&
+        !existing.plan.exit.length &&
+        !existing.plan.layout &&
+        !existing.plan.looping &&
+        existing.target[1] === 0 &&
+        existing.target[2] === 0 &&
+        existing.target[3] === 1 &&
+        existing.target[4] === 1 &&
+        existing.target[5] === 0
+      )
+        continue;
       const states =
         (node.extra.selected ||
         node.node.props.selected ||
@@ -257,42 +347,41 @@ export class MotionCoordinator {
       const plan: Plan = { ...motionPlan(classes, states, reduced) };
       if (reduced) plan.disabled = true;
       let entry = this.entries.get(node.node.id);
-      if (!node.node.shown) {
-        if (plan.mask & 64) {
-          if (!entry) {
-            const target = this.targets(node, plan, dark);
-            target[21] = node.parent?.element.offsetWidth ?? target[21];
-            target[22] = 0;
-            entry = {
-              id: node.node.id,
-              element: node.element,
-              node,
-              plan,
-              target,
-              rows: Array(33).fill(-1),
-              left: 0,
-              top: 0,
-              collapsing: true,
-            };
-            this.entries.set(entry.id, entry);
-          }
-          entry.collapsing = true;
-          entry.plan = plan;
-          if (plan.disabled && entry.rows[22] >= 0)
-            this.configure(entry.rows[22], 0, plan.settings, false);
-          entry.element.hidden = !this.isCollapsing(entry.id);
-          continue;
-        }
+      if (!shown(node)) {
         if (entry) {
-          this.entries.delete(entry.id);
-          this.depart(entry, dark);
+          entry.node = node;
+          entry.plan = plan;
+          if (plan.disabled) {
+            for (const row of entry.rows)
+              if (row >= 0) this.configure(row, this.rows[row * STRIDE + 2], plan.settings, false);
+          }
+          entry.element.hidden = !this.isRetaining(entry.id);
+          this.paint(entry, this.values(entry));
+          this.finishHidden(entry);
+        } else if (plan.mask & 64) {
+          const target = this.targets(node, plan, dark);
+          target[21] = node.parent?.element.offsetWidth ?? target[21];
+          target[22] = 0;
+          entry = {
+            id: node.node.id,
+            element: presentation(node),
+            node,
+            plan,
+            target,
+            rows: Array(33).fill(-1),
+            left: 0,
+            top: 0,
+            exiting: true,
+            collapsing: true,
+          };
+          this.entries.set(entry.id, entry);
         }
         continue;
       }
       if (!entry) {
         entry = {
           id: node.node.id,
-          element: node.element,
+          element: presentation(node),
           node,
           plan,
           target: this.targets(node, plan, dark),
@@ -322,7 +411,11 @@ export class MotionCoordinator {
           left = parseFloat(node.element.style.left) || 0,
           top = parseFloat(node.element.style.top) || 0;
         entry.node = node;
-        entry.element = node.element;
+        entry.element = presentation(node);
+        const reversing = entry.exiting;
+        entry.exiting = false;
+        entry.settledHidden = false;
+        entry.element.hidden = false;
         entry.plan = plan;
         entry.collapsing = false;
         if (plan.layout && !plan.disabled) {
@@ -350,7 +443,7 @@ export class MotionCoordinator {
         entry.left = left;
         entry.top = top;
         targets.forEach((target, index) => {
-          const selected = !plan.disabled && !!(plan.mask & masks[index]);
+          const selected = !plan.disabled && (!!(plan.mask & masks[index]) || !!reversing);
           if (entry!.rows[index] < 0 && selected && target !== entry!.target[index])
             entry!.rows[index] = this.allocate(entry!.target[index], index);
           const row = entry!.rows[index];
@@ -494,7 +587,7 @@ export class MotionCoordinator {
     s.borderRadius = `${Math.max(0, values[18])}px`;
     s.borderWidth = `${Math.max(0, values[19])}px`;
     s.boxShadow = values[20] > 0 ? `0 1px 3px rgba(0,0,0,${0.14 * values[20]})` : 'none';
-    if (entry.plan.mask & 64) {
+    if (sized(entry)) {
       s.width = `${Math.max(0, values[21])}px`;
       s.height = `${Math.max(0, values[22])}px`;
     }
@@ -529,7 +622,7 @@ export class MotionCoordinator {
     if (!entry) return {};
     const v = this.values(entry);
     return {
-      ...(entry.plan.mask & 64
+      ...(sized(entry)
         ? { width: { fixed: Math.max(0, v[21]) }, height: { fixed: Math.max(0, v[22]) } }
         : {}),
       ...(entry.plan.mask & 128 ? { gapX: v[27], gapY: v[28] } : {}),
@@ -543,7 +636,7 @@ export class MotionCoordinator {
       this.disposed ||
       this.paused ||
       this.frame ||
-      ![...this.used].some((index) => this.rows[index * STRIDE + 17] !== 0)
+      (!this.text.active && ![...this.used].some((index) => this.rows[index * STRIDE + 17] !== 0))
     )
       return;
     this.frame = requestAnimationFrame(() => {
@@ -552,8 +645,9 @@ export class MotionCoordinator {
       getEngine().motion_sample(this.rows.subarray(0, this.high * STRIDE), this.now());
       if (layout) this.onFrame();
       this.paintAll();
+      this.text.sample(this.now(), this.layoutActive);
       for (const [id, entry] of this.entries) {
-        if (entry.collapsing && !this.isCollapsing(id)) entry.element.hidden = true;
+        this.finishHidden(entry);
         if (
           entry.ghost &&
           entry.rows.every((index) => index < 0 || this.rows[index * STRIDE + 17] === 0)
@@ -577,6 +671,7 @@ export class MotionCoordinator {
     while (this.high && !this.used.has(this.high - 1)) this.high--;
   }
   clear() {
+    this.text.clear();
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     for (const entry of this.entries.values()) this.release(entry);

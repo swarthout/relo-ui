@@ -6,6 +6,8 @@ import type { Mounted } from './renderer.js';
 export interface PrimitiveHost {
   dispatch(value: Mounted, event: string, payload?: JsonValue): void;
   requestLayout(): void;
+  viewportChanged(): void;
+  focusOrigin(): Element | null;
   refresh(): void;
   find(id: string): Mounted | undefined;
 }
@@ -312,7 +314,7 @@ export function initializeAdvanced(value: Mounted, host: PrimitiveHost): boolean
       scroll.append(canvas);
       value.childHost = canvas;
       value.extra.rowSizes = new Map();
-      on(scroll, 'scroll', () => host.refresh());
+      on(scroll, 'scroll', () => host.viewportChanged());
       return true;
     }
     default:
