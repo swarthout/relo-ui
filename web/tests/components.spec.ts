@@ -88,6 +88,9 @@ test('shared reference apps render local assets and delegate navigation to the b
   const preview = page.frameLocator('#preview');
   for (const name of ['airbnb-explore', 'steam-home']) {
     await page.getByLabel('Example', { exact: true }).selectOption(name);
+    await expect(page.locator('#source')).toHaveValue(
+      name === 'airbnb-explore' ? /name="PhotoCard"/ : /name="SteamGameCard"/,
+    );
     await expect(page.locator('#state')).toHaveText('Live');
     await expect(preview.locator('img').first()).toBeVisible();
     await preview.locator('img').first().scrollIntoViewIfNeeded();
@@ -99,8 +102,45 @@ test('shared reference apps render local assets and delegate navigation to the b
           .evaluate((image) => (image as HTMLImageElement).naturalWidth),
       )
       .toBeGreaterThan(0);
+    await page.locator('#clear-log').click();
+    if (name === 'airbnb-explore') {
+      const save = preview.getByRole('button', { name: /^Save / }).first();
+      const label = (await save.getAttribute('aria-label'))!;
+      await save.click();
+      await expect(
+        preview
+          .getByRole('button', { name: `Remove ${label.slice(5)} from wishlists`, exact: true })
+          .first(),
+      ).toBeVisible();
+      await expect(page.locator('#log')).toContainText('favorites.save');
+      await preview.getByRole('button', { name: 'Step onto Edge sky deck', exact: true }).click();
+    } else {
+      await preview.getByRole('button', { name: 'Forza Horizon 6', exact: true }).first().click();
+    }
+    await expect(page.locator('#log')).toContainText('navigation');
     await expect(page.locator('#diagnostic')).toBeEmpty();
   }
+});
+
+test('shared motion example retargets and honors playground motion policy', async ({ page }) => {
+  await page.goto('/playground/');
+  await expect(page.locator('#state')).toHaveText('Live');
+  await page.getByLabel('Example', { exact: true }).selectOption('motion-transforms');
+  const preview = page.frameLocator('#preview');
+  const tile = preview.locator('[data-relo-type="View"]');
+  await preview.getByRole('button', { name: 'Retarget transforms', exact: true }).click();
+  await expect
+    .poll(() =>
+      tile.evaluateAll((elements) =>
+        elements.some(
+          (element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41 > 50,
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.getByRole('combobox', { name: 'Motion', exact: true }).selectOption('off');
+  await preview.getByRole('button', { name: 'Retarget transforms', exact: true }).click();
+  await expect(page.locator('#diagnostic')).toBeEmpty();
 });
 
 test('notification timers pause and resume without duplicate expirations', async ({ page }) => {

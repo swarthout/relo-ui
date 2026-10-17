@@ -14,13 +14,18 @@
     "test": "playwright test",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p packages/web/tsconfig.build.json && tsc -p packages/react/tsconfig.build.json && tsc -p packages/components/tsconfig.build.json",
-    "pack:check": "node tools/packed-consumer.mjs"
+    "pack:check": "node tools/packed-consumer.mjs",
+    "format": "prettier --write \"packages/*/src/**/*.{ts,tsx}\" \"tests/*.ts\" \"examples/**/*.{ts,tsx}\" \"playground/*.ts\" \"spike/*.tsx\" \"tools/*.mjs\" \"*config.ts\"",
+    "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx}\" \"tests/*.ts\" \"examples/**/*.{ts,tsx}\" \"playground/*.ts\" \"spike/*.tsx\" \"tools/*.mjs\" \"*config.ts\"",
+    "sizes": "node tools/measure-sizes.mjs"
   },
   "devDependencies": {
+    "@astrojs/react": "4.3.0",
     "@playwright/test": "1.64.1",
     "@types/node": "24.10.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
+    "astro": "5.13.5",
     "prettier": "3.6.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
