@@ -18,7 +18,9 @@ case "$command" in
     ;;
   test) cd "$repo_root/web"; npm test -- "$@" ;;
   typecheck) cd "$repo_root/web"; npm run typecheck ;;
+  build) "$repo_root/scripts/web" wasm; cd "$repo_root/web"; npm run build ;;
+  package) cd "$repo_root/web"; npm run pack:check ;;
   dev) cd "$repo_root/web"; npm run dev -- "$@" ;;
-  help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|typecheck|test|dev}' ;;
+  help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|build|package|typecheck|test|dev}' ;;
   *) echo "Unknown web command: $command" >&2; exit 2 ;;
 esac

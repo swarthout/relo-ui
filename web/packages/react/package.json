@@ -1,0 +1,8 @@
+{
+  "name": "@relo-ui/react", "version": "0.1.0", "type": "module",
+  "description": "React hosting and custom component adapters for ReloUI",
+  "license": "UNLICENSED", "files": ["dist", "README.md"], "sideEffects": false,
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "dependencies": { "@relo-ui/web": "0.1.0" },
+  "peerDependencies": { "react": ">=19.2.0 <20", "react-dom": ">=19.2.0 <20" }
+}

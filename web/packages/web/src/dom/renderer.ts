@@ -1,11 +1,11 @@
 import { getEngine } from '../core/engine.js';
 import { RemoteSession, type RenderNode, type Attachment } from '../core/session.js';
 import { fail, type JsonValue } from '../core/value.js';
-import { type ComponentAdapter, type ComponentContext } from '../core/contracts.js';
+import { type ComponentAdapter, type ComponentContext, type ComponentHost } from '../core/contracts.js';
 import { paint, color, surfaceCSS, layoutStyle, length, type LayoutStyle } from './style.js';
 
 export const supportedBuiltins = new Set(['Column','Row','Overlay','View','Theme','Direction','Text','Button','TextField','TextArea','Toggle','Progress','Image','Icon','Pressable','Scroll','Spacer','Divider']);
-export interface MountOptions { session: RemoteSession; sizing?: 'content' | 'viewport'; theme?: 'system' | 'light' | 'dark'; direction?: 'ltr' | 'rtl'; imageAllowed?: (url: URL) => boolean }
+export interface MountOptions { session: RemoteSession; sizing?: 'content' | 'viewport'; theme?: 'system' | 'light' | 'dark'; direction?: 'ltr' | 'rtl'; imageAllowed?: (url: URL) => boolean; componentHosts?: ReadonlyMap<symbol, unknown> }
 export interface DomAdapter<P = any> extends ComponentAdapter<P> { element: HTMLElement; childrenHost?: HTMLElement; measure?(width: number): { width: number; height: number } }
 export interface Mounted {
   node: RenderNode; element: HTMLElement; content?: HTMLElement | SVGElement; childHost: HTMLElement;
@@ -24,6 +24,7 @@ export class RemoteSurface implements Attachment {
   private frame = 0;
   private layingOut = false;
   private disposed = false;
+  private readonly hosts = new Map<symbol, ComponentHost>();
   private measureWork = 0;
   private measurements = new Map<string, { width:number; height:number; frames:{element:HTMLElement;css:string}[] }>();
   constructor(readonly container: HTMLElement, readonly options: MountOptions) {
@@ -42,7 +43,13 @@ export class RemoteSurface implements Attachment {
     this.mounted.set(node.id, value);
     const registration = this.options.session.components.get(node.type);
     if (registration) {
-      const context: ComponentContext = { signal: value.controller.signal, requestLayout: () => this.requestLayout(), emit: (event, payload = {}) => { if (!registration.events.has(event)) { this.options.session.report(new Error('Undeclared component event')); return; } this.dispatch(value, event, payload); } };
+      const requirement = registration.definition.host;
+      let host:unknown;
+      if (requirement) {
+        if (this.options.componentHosts?.has(requirement.key)) host = this.options.componentHosts.get(requirement.key);
+        else { if (!this.hosts.has(requirement.key)) this.hosts.set(requirement.key,requirement.create()); host = this.hosts.get(requirement.key)!.context; }
+      }
+      const context: ComponentContext = { host, report: error => this.options.session.report(error), signal: value.controller.signal, requestLayout: () => this.requestLayout(), emit: (event, payload = {}) => { if (!registration.events.has(event)) { this.options.session.report(new Error('Undeclared component event')); return; } this.dispatch(value, event, payload); } };
       value.adapter = registration.definition.create(context) as DomAdapter;
       if (!(value.adapter.element instanceof HTMLElement)) fail('DOM adapters must supply an HTMLElement');
       value.content = value.adapter.element; element.append(value.content);
@@ -269,6 +276,7 @@ export class RemoteSurface implements Attachment {
   dispose(): void {
     if (this.disposed) return; this.disposed = true; this.controller.abort(); this.resize.disconnect(); cancelAnimationFrame(this.frame);
     for (const value of [...this.mounted.values()]) this.destroy(value);
+    for (const host of this.hosts.values()) host.dispose(); this.hosts.clear();
     this.styleElement.remove(); this.element.remove();
   }
 }
