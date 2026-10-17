@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+export PATH="$repo_root/artifacts/web/toolchain/node-v24.10.0-darwin-arm64/bin:$repo_root/artifacts/web/toolchain/wasm-bindgen-0.2.129-aarch64-apple-darwin:$PATH"
+export npm_config_cache="$repo_root/artifacts/web/npm-cache"
+export PLAYWRIGHT_BROWSERS_PATH="$repo_root/artifacts/web/browsers"
+export TMPDIR="$repo_root/artifacts/web/tmp"
+mkdir -p "$TMPDIR"
+command="${1:-help}"; if (( $# )); then shift; fi
+case "$command" in
+  doctor) node --version; npm --version; cargo --version; wasm-bindgen --version; rustup target list --installed ;;
+  install) cd "$repo_root/web"; npm ci "$@" ;;
+  browsers) cd "$repo_root/web"; npx playwright install "$@" ;;
+  wasm)
+    cd "$repo_root/rust"
+    cargo build --locked --release -p relo-wasm --target wasm32-unknown-unknown
+    wasm-bindgen --target web --out-dir "$repo_root/web/packages/web/dist/wasm" target/wasm32-unknown-unknown/release/relo_wasm.wasm
+    ;;
+  test) cd "$repo_root/web"; npm test -- "$@" ;;
+  typecheck) cd "$repo_root/web"; npm run typecheck ;;
+  dev) cd "$repo_root/web"; npm run dev -- "$@" ;;
+  help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|typecheck|test|dev}' ;;
+  *) echo "Unknown web command: $command" >&2; exit 2 ;;
+esac

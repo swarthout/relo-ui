@@ -7,6 +7,7 @@ Paths in commands are relative to the repository root unless a guide says otherw
 | --- | --- |
 | Document contract and native integration design | [Technical design](design/native-ui-technical-design.md) |
 | Shared engine ownership and migration decisions | [Rust sharing](design/rust-sharing-plan.md) |
+| Proposed browser SDK, React integration and playground | [Web platform plan](design/web-platform-plan.md) |
 | Component architecture and approved scope | [Component design](design/relo-ui-components-design.md) |
 | Animation and transition contract | [Motion design](design/relo-ui-motion-design.md) |
 | Android setup | [Android development](development/android.md) |

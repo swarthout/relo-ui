@@ -1,7 +1,7 @@
+use crate::clock::Instant;
 use crate::{Diagnostic, error, identifier, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
-use std::time::Instant;
 
 pub type Result<T> = std::result::Result<T, Diagnostic>;
 pub const RESERVED: &[&str] = &["data", "props", "host", "event", "refs"];
