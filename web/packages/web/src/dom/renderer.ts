@@ -18,6 +18,12 @@ import {
 } from './primitives.js';
 import { initializeScroll, captureScroll, finishScroll, scrollCommand } from './scroll.js';
 import { MotionCoordinator } from './motion.js';
+import { initializeInput, updateInput, measureInput, inputCSS } from './inputs.js';
+import { namedIcons } from './icons.js';
+import { rangeCSS } from './range.js';
+import { coordinateTables } from './accessibility.js';
+import { presentationCSS, presentationSize, positionPresentation } from './presentation.js';
+import { themedNode, validateTheme, type RemoteTheme } from './theme.js';
 
 export const supportedBuiltins = new Set([
   'Column',
@@ -55,6 +61,7 @@ export interface MountOptions {
   sizing?: 'content' | 'viewport';
   theme?: 'system' | 'light' | 'dark';
   direction?: 'ltr' | 'rtl';
+  tokens?: RemoteTheme;
   imageAllowed?: (url: URL) => boolean;
   imageBaseUrl?: string | URL;
   componentHosts?: ReadonlyMap<symbol, unknown>;
@@ -128,11 +135,12 @@ export class RemoteSurface implements Attachment {
     readonly container: HTMLElement,
     readonly options: MountOptions,
   ) {
+    if (options.tokens) options.tokens = validateTheme(options.tokens);
     this.element = document.createElement('div');
     this.element.className = 'relo-surface';
     this.element.dir = options.direction ?? 'ltr';
     this.styleElement = document.createElement('style');
-    this.styleElement.textContent = surfaceCSS;
+    this.styleElement.textContent = surfaceCSS + inputCSS + rangeCSS + presentationCSS;
     container.append(this.styleElement, this.element);
     this.resize = new ResizeObserver(() => this.requestLayout());
     this.resize.observe(container);
@@ -157,6 +165,10 @@ export class RemoteSurface implements Attachment {
       this.dispose();
       throw error;
     }
+  }
+  setTheme(tokens: RemoteTheme): void {
+    this.options.tokens = validateTheme(tokens);
+    this.render(this.options.session.graph);
   }
   get dark() {
     return this.options.theme === 'dark' || (this.options.theme !== 'light' && this.media.matches);
@@ -264,6 +276,7 @@ export class RemoteSurface implements Attachment {
         value.content.classList.add('relo-control');
         element.append(value.content);
       }
+      initializeInput(value);
       if (!advanced) this.listen(value);
     }
     element.addEventListener(
@@ -343,14 +356,23 @@ export class RemoteSurface implements Attachment {
     if (node.type === 'TextField' || node.type === 'TextArea') {
       on('compositionstart', () => {
         value.composing = true;
+        value.extra.committedText = (content as HTMLInputElement).value;
       });
       on('compositionend', () => {
         value.composing = false;
-        this.dispatch(value, 'change', { value: (content as HTMLInputElement).value });
+        const text = (content as HTMLInputElement).value;
+        if (text !== value.extra.committedText) this.dispatch(value, 'change', { value: text });
+        value.extra.compositionText = text;
       });
       on('input', (event) => {
+        const text = (content as HTMLInputElement).value;
+        if (value.extra.compositionText === text) {
+          delete value.extra.compositionText;
+          return;
+        }
+        delete value.extra.compositionText;
         if (!value.composing && !(event as InputEvent).isComposing)
-          this.dispatch(value, 'change', { value: (content as HTMLInputElement).value });
+          this.dispatch(value, 'change', { value: text });
       });
       if (node.type === 'TextField')
         on('keydown', (event) => {
@@ -451,6 +473,7 @@ export class RemoteSurface implements Attachment {
           target.setAttribute('aria-labelledby', value.content.id);
         }
       }
+    coordinateTables(this.mounted.values());
     this.motion.commit(this.mounted.values(), this.options.session.motionPolicy, this.dark);
     this.rendering = false;
     if (this.motion.layoutActive) {
@@ -480,7 +503,7 @@ export class RemoteSurface implements Attachment {
       element,
       content,
       {
-        ...node,
+        ...themedNode(node, this.options.tokens ?? {}),
         props: { ...props, selected: value.extra.selected, enabled: !value.extra.disabled },
         classes: `${inherited} ${node.classes}`,
       },
@@ -522,6 +545,7 @@ export class RemoteSurface implements Attachment {
       value.adapter.update(node.decoded);
       return;
     }
+    updateInput(value);
     updateAdvanced(value, this.primitiveHost);
     switch (node.type) {
       case 'Text':
@@ -552,8 +576,20 @@ export class RemoteSurface implements Attachment {
       case 'TextField':
       case 'TextArea': {
         const input = content as HTMLInputElement;
-        if (!value.composing && input.value !== (props.value ?? ''))
+        if (!value.composing && input.value !== (props.value ?? '')) {
+          const start = input.selectionStart,
+            end = input.selectionEnd,
+            direction = input.selectionDirection;
           input.value = props.value ?? '';
+          if (document.activeElement === input && start !== null && end !== null)
+            try {
+              input.setSelectionRange(
+                Math.min(start, input.value.length),
+                Math.min(end, input.value.length),
+                direction ?? undefined,
+              );
+            } catch {}
+        }
         input.placeholder = props.placeholder ?? '';
         input.setAttribute(
           'autocomplete',
@@ -642,37 +678,18 @@ export class RemoteSurface implements Attachment {
       path.setAttribute('stroke-linejoin', props.lineJoin ?? 'round');
       path.setAttribute('fill-rule', props.fillRule ?? 'nonzero');
     } else {
-      const icons: Record<string, string> = {
-        search: '⌕',
-        heart: '♡',
-        'heart.fill': '♥',
-        suitcase: '▣',
-        ski: '⛷',
-        gift: '▣',
-        tag: '◆',
-        news: '▤',
-        shield: '⬟',
-        bell: '♟',
-        menu: '☰',
-        back: '‹',
-        more: '•••',
-        check: '✓',
-        star: '★',
-        circle: '●',
-        person: '●',
-      };
-      let text = svg.firstChild as SVGTextElement | null;
-      if (!text || text.nodeName !== 'text') {
+      let path = svg.firstChild as SVGPathElement | null;
+      if (!path || path.nodeName !== 'path') {
         svg.replaceChildren();
-        text = document.createElementNS(svg.namespaceURI, 'text') as SVGTextElement;
-        svg.append(text);
-        text.setAttribute('x', '12');
-        text.setAttribute('y', '18');
-        text.setAttribute('text-anchor', 'middle');
-        text.setAttribute('font-size', '22');
-        text.setAttribute('fill', 'currentColor');
+        path = document.createElementNS(svg.namespaceURI, 'path') as SVGPathElement;
+        svg.append(path);
       }
-      text.textContent = icons[props.name] ?? '';
+      path.setAttribute('d', namedIcons[props.name] ?? '');
+      path.setAttribute('stroke', 'currentColor');
+      path.setAttribute('stroke-width', '2');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      path.setAttribute('fill', props.name === 'heart.fill' ? 'currentColor' : 'none');
     }
   }
   requestLayout(): void {
@@ -686,6 +703,15 @@ export class RemoteSurface implements Attachment {
     if (!this.root || this.layingOut || this.disposed) return;
     this.layingOut = true;
     try {
+      // Intrinsic measurement temporarily clears absolute content heights.
+      // Preserve scroll offsets while the browser clamps those transient boxes.
+      const scrollPositions = [...this.mounted.values()]
+        .filter((value) => value.node.type === 'Scroll' || value.node.type === 'List')
+        .map((value) => ({
+          element: value.content as HTMLElement,
+          left: (value.content as HTMLElement).scrollLeft,
+          top: (value.content as HTMLElement).scrollTop,
+        }));
       this.measureWork = 0;
       this.measurementBytes = 0;
       this.measurements.clear();
@@ -696,6 +722,12 @@ export class RemoteSurface implements Attachment {
       this.element.style.height = `${height ?? size.height}px`;
       this.root.element.style.left = '0px';
       this.root.element.style.top = '0px';
+      for (const position of scrollPositions) {
+        position.element.scrollLeft = position.left;
+        position.element.scrollTop = position.top;
+      }
+      for (const value of this.mounted.values())
+        if (value.node.type === 'Popup') positionPresentation(value, this.primitiveHost);
       for (const value of this.mounted.values())
         value.adapter?.layout?.({
           width: value.element.offsetWidth,
@@ -763,7 +795,8 @@ export class RemoteSurface implements Attachment {
     if (node.type === 'Popup') {
       if (node.props.value && node.shown) {
         const dialog = value.content as HTMLDialogElement,
-          panelWidth = Math.max(0, dialog.clientWidth - 32);
+          panelBounds = presentationSize(value),
+          panelWidth = panelBounds.width;
         const sizes = children.map((child) => this.measure(child, panelWidth, undefined, true));
         const panelHeight = Math.max(0, ...sizes.map((size) => size.height));
         value.childHost.style.width = `${panelWidth}px`;
@@ -775,7 +808,7 @@ export class RemoteSurface implements Attachment {
         if (node.props.mode !== 'edge')
           // Popup contributes zero size to its parent. Its presentation is
           // constrained by the viewport, never that zero-size layout slot.
-          dialog.style.height = `${Math.min(window.innerHeight - 32, panelHeight + 32)}px`;
+          dialog.style.height = `${Math.min(panelBounds.height, panelHeight + 32)}px`;
       }
       return { width: 0, height: 0 };
     } else if (node.type === 'List') {
@@ -993,6 +1026,16 @@ export class RemoteSurface implements Attachment {
           width =
             (horizontal ? geometry.mainSize : Math.min(innerWidth, geometry.crossSize)) + pl + pr;
       }
+    } else if (value.extra.inputBox) {
+      height ??=
+        measureInput(
+          value,
+          innerWidth,
+          height === undefined ? undefined : Math.max(0, height - pt - pb),
+        ) +
+        pt +
+        pb;
+      if (height !== undefined) measureInput(value, innerWidth, Math.max(0, height - pt - pb));
     } else if (value.adapter?.measure) {
       const size = value.adapter.measure(innerWidth);
       if (
@@ -1023,7 +1066,16 @@ export class RemoteSurface implements Attachment {
       height ??= defaultHeight + pt + pb;
       if (node.type === 'Image' || node.type === 'Icon' || node.type === 'Pressable')
         content.style.height = `${Math.max(0, height - pt - pb)}px`;
-    } else height ??= node.type === 'Divider' ? 1 : 0;
+    } else if (node.type === 'Divider') {
+      if (node.props.orientation === 'vertical') {
+        if (explicitWidth === undefined && !exactWidth) width = 1;
+        height ??= availableHeight ?? 24;
+      } else height ??= 1;
+    } else height ??= 0;
+    if (node.type === 'Button') {
+      if (explicitHeight === undefined && !exactHeight) height = Math.max(height ?? 0, 48);
+      if (explicitWidth === undefined && !exactWidth) width = Math.max(width, 48);
+    }
     height = clamp(
       height ?? 0,
       length(s.minHeight, availableHeight),
@@ -1056,7 +1108,12 @@ export class RemoteSurface implements Attachment {
       if (bytes + this.measurementBytes > 16_000_000) return;
       // Store geometry only: duplicating complete painted CSS for every
       // ancestor/constraint wastes memory and can restore stale presentation.
-      for (const element of new Set([node.element, node.content, node.childHost])) {
+      for (const element of new Set([
+        node.element,
+        node.content,
+        node.childHost,
+        node.extra.inputBox,
+      ])) {
         if (!(element instanceof HTMLElement)) continue;
         const { width, height, left, top, position } = element.style;
         const geometry = { width, height, left, top, position };
