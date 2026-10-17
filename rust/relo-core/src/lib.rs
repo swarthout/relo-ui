@@ -1,4 +1,5 @@
 //! Experimental envelope/XML-structure validation, not full Relo validation.
+mod clock;
 pub mod contracts;
 pub mod document;
 pub mod icon;

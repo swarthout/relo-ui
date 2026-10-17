@@ -28,3 +28,10 @@ components/*.egg-info/
 components/android/build/
 
 ios/.rust/
+
+# Browser dependencies and generated packages remain local.
+web/node_modules/
+web/**/dist/
+web/**/build/
+web/test-results/
+web/playwright-report/

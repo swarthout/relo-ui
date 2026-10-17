@@ -1,0 +1,29 @@
+# Web implementation coverage
+
+This ledger describes implemented checks, not a claim of full native parity.
+Android remains the parity baseline. Web uses the production Rust engine through
+`relo-wasm`; there is no JavaScript interpreter or layout-solver fallback.
+
+| Area | Current implementation | Evidence |
+| --- | --- | --- |
+| Envelope, parsing, preparation, scripts | Rust Wasm bridge | Browser counter, async/latest cancellation and strict JSON test |
+| Internal handles/tokens | Explicit Wasm lifetime; u64 IDs transported as strings | Rust token boundary test; browser effect IDs |
+| Monotonic timing | web-time on Wasm; std Instant unchanged elsewhere | Browser evaluation and async completion |
+| Flex geometry | Rust measure/finish exports with browser measurements | All authored layout fixtures across browser projects; wrapping/nested-scroll spike |
+| React custom control | Raw phase-0 adapter harness | Controlled registered Rating input in spike |
+| Public SDK and renderer | Pending phase 1 | — |
+| React public API and packaging | Pending phase 2 | — |
+| Playground | Pending phase 3 | — |
+| Broader rendering/motion/components | Pending phase 4 | — |
+| Release/browser/accessibility/performance hardening | Pending phase 5 | — |
+
+Run `scripts/web test` for configured Chromium, Firefox and WebKit engine tests.
+Record tested versions and measurements in the release phase. Automated WebKit
+does not replace physical Safari/mobile or screen-reader verification.
+
+Phase-0 local verification (16 October 2026): six tests passed across Chromium
+156 and WebKit 27.2, including all ten authored layout fixtures. The installed
+Firefox 157 runner exits before test startup with `Could not find profile folder`;
+Firefox coverage is configured but unverified on this host. Initial optimized
+Wasm is 2,430,077 bytes (724,646 gzip bytes), before release size tuning. These
+are development measurements, not a mobile performance guarantee.
