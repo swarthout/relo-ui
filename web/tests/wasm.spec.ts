@@ -60,3 +60,10 @@ test('browser clock supports async effects, cancellation and strict JSON', async
   expect(result.errors).toEqual([]);
   expect(result.rejected).toBe(true);
 });
+
+test('browser expressions and motion compilation match the shared authored corpora',async({page})=>{
+  const expressions=JSON.parse(readFileSync(new URL('../../fixtures/core-parity.json',import.meta.url),'utf8')).filter((item:any)=>item.kind==='expression');
+  for(const fixture of expressions){const result=await page.evaluate(fixture=>{const{wasm}=(window as any).spike;try{return{value:JSON.parse(wasm.evaluate_expression(fixture.source,'{}'))};}catch{return{error:true};}},fixture);if(fixture.valid===false)expect(result.error,fixture.name).toBe(true);else expect(result.value,fixture.name).toEqual(fixture.expected);}
+  const motion=JSON.parse(readFileSync(new URL('../../fixtures/motion/contract.json',import.meta.url),'utf8'));
+  for(const fixture of motion){const result=await page.evaluate(fixture=>{const{wasm}=(window as any).spike;try{return JSON.parse(wasm.motion_compile(fixture.classes,0,false));}catch{return{error:true};}},fixture);if(fixture.error)expect(result.error,fixture.classes).toBe(true);else{expect(result.mask,fixture.classes).toBe(fixture.mask);expect(result.settings.engine).toBe(fixture.engine);expect(result.transform).toEqual(fixture.transform);}}
+});

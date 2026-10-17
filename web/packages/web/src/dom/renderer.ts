@@ -1,16 +1,85 @@
 import { getEngine } from '../core/engine.js';
 import { RemoteSession, type RenderNode, type Attachment } from '../core/session.js';
 import { fail, type JsonValue } from '../core/value.js';
-import { type ComponentAdapter, type ComponentContext, type ComponentHost } from '../core/contracts.js';
+import {
+  type ComponentAdapter,
+  type ComponentContext,
+  type ComponentHost,
+} from '../core/contracts.js';
 import { paint, color, surfaceCSS, layoutStyle, length, type LayoutStyle } from './style.js';
+import {
+  initializeAdvanced,
+  updateAdvanced,
+  activate,
+  coordinateSelection,
+  visible,
+  selected,
+  type PrimitiveHost,
+} from './primitives.js';
+import { initializeScroll, captureScroll, finishScroll, scrollCommand } from './scroll.js';
+import { MotionCoordinator } from './motion.js';
 
-export const supportedBuiltins = new Set(['Column','Row','Overlay','View','Theme','Direction','Text','Button','TextField','TextArea','Toggle','Progress','Image','Icon','Pressable','Scroll','Spacer','Divider']);
-export interface MountOptions { session: RemoteSession; sizing?: 'content' | 'viewport'; theme?: 'system' | 'light' | 'dark'; direction?: 'ltr' | 'rtl'; imageAllowed?: (url: URL) => boolean; componentHosts?: ReadonlyMap<symbol, unknown> }
-export interface DomAdapter<P = any> extends ComponentAdapter<P> { element: HTMLElement; childrenHost?: HTMLElement; measure?(width: number): { width: number; height: number } }
+export const supportedBuiltins = new Set([
+  'Column',
+  'Row',
+  'Overlay',
+  'View',
+  'Theme',
+  'Direction',
+  'Text',
+  'Button',
+  'TextField',
+  'TextArea',
+  'Toggle',
+  'Progress',
+  'Image',
+  'Icon',
+  'Pressable',
+  'Scroll',
+  'Spacer',
+  'Divider',
+  'Grid',
+  'Checkable',
+  'SelectionGroup',
+  'Range',
+  'Meter',
+  'Popup',
+  'Gesture',
+  'RichText',
+  'Split',
+  'Scrollbar',
+  'List',
+]);
+export interface MountOptions {
+  session: RemoteSession;
+  sizing?: 'content' | 'viewport';
+  theme?: 'system' | 'light' | 'dark';
+  direction?: 'ltr' | 'rtl';
+  imageAllowed?: (url: URL) => boolean;
+  imageBaseUrl?: string | URL;
+  componentHosts?: ReadonlyMap<symbol, unknown>;
+}
+export interface DomAdapter<P = any> extends ComponentAdapter<P> {
+  element: HTMLElement;
+  childrenHost?: HTMLElement;
+  measure?(width: number): { width: number; height: number };
+  layout?(size: { width: number; height: number }): void;
+}
 export interface Mounted {
-  node: RenderNode; element: HTMLElement; content?: HTMLElement | SVGElement; childHost: HTMLElement;
-  children: Mounted[]; adapter?: DomAdapter; controller: AbortController; composing: boolean;
-  focused: boolean; pressed: boolean; prior: string; style: LayoutStyle;
+  node: RenderNode;
+  element: HTMLElement;
+  content?: HTMLElement | SVGElement;
+  childHost: HTMLElement;
+  children: Mounted[];
+  adapter?: DomAdapter;
+  controller: AbortController;
+  composing: boolean;
+  focused: boolean;
+  pressed: boolean;
+  prior: string;
+  style: LayoutStyle;
+  parent?: Mounted;
+  extra: Record<string, any>;
 }
 export class RemoteSurface implements Attachment {
   readonly element: HTMLElement;
@@ -18,265 +87,1003 @@ export class RemoteSurface implements Attachment {
   private readonly mounted = new Map<string, Mounted>();
   private readonly resize: ResizeObserver;
   private readonly media = matchMedia('(prefers-color-scheme: dark)');
+  private readonly reducedMedia = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly controller = new AbortController();
   private release?: () => void;
   private root?: Mounted;
   private frame = 0;
   private layingOut = false;
   private disposed = false;
+  private rendering = false;
+  private readonly motion = new MotionCoordinator(
+    () => this.layout(),
+    () => this.primitiveHost.refresh(),
+  );
+  private refreshFrame = 0;
+  private readonly primitiveHost: PrimitiveHost = {
+    dispatch: (value, event, payload) => this.dispatch(value, event, payload),
+    requestLayout: () => this.requestLayout(),
+    refresh: () => {
+      if (!this.disposed && !this.refreshFrame)
+        this.refreshFrame = requestAnimationFrame(() => {
+          this.refreshFrame = 0;
+          this.render(this.options.session.graph);
+        });
+    },
+    find: (id) => this.mounted.get(id),
+  };
   private readonly hosts = new Map<symbol, ComponentHost>();
   private measureWork = 0;
-  private measurements = new Map<string, { width:number; height:number; frames:{element:HTMLElement;css:string}[] }>();
-  constructor(readonly container: HTMLElement, readonly options: MountOptions) {
-    this.element = document.createElement('div'); this.element.className = 'relo-surface'; this.element.dir = options.direction ?? 'ltr';
-    this.styleElement = document.createElement('style'); this.styleElement.textContent = surfaceCSS;
+  private measurements = new Map<
+    string,
+    { width: number; height: number; frames: { element: HTMLElement; css: string }[] }
+  >();
+  constructor(
+    readonly container: HTMLElement,
+    readonly options: MountOptions,
+  ) {
+    this.element = document.createElement('div');
+    this.element.className = 'relo-surface';
+    this.element.dir = options.direction ?? 'ltr';
+    this.styleElement = document.createElement('style');
+    this.styleElement.textContent = surfaceCSS;
     container.append(this.styleElement, this.element);
-    this.resize = new ResizeObserver(() => this.requestLayout()); this.resize.observe(container);
-    this.media.addEventListener('change', () => this.render(options.session.graph), { signal: this.controller.signal });
-    document.fonts?.addEventListener('loadingdone', () => this.requestLayout(), { signal: this.controller.signal });
-    try { this.release = options.session.attach(this); } catch (error) { this.dispose(); throw error; }
+    this.resize = new ResizeObserver(() => this.requestLayout());
+    this.resize.observe(container);
+    this.media.addEventListener('change', () => this.render(options.session.graph), {
+      signal: this.controller.signal,
+    });
+    document.fonts?.addEventListener('loadingdone', () => this.requestLayout(), {
+      signal: this.controller.signal,
+    });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        this.motion.setVisible(!document.hidden);
+        for (const value of this.mounted.values())
+          value.adapter?.setVisible?.(visible(value) && !document.hidden);
+      },
+      { signal: this.controller.signal },
+    );
+    try {
+      this.release = options.session.attach(this);
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
   }
-  get dark() { return this.options.theme === 'dark' || this.options.theme !== 'light' && this.media.matches; }
+  get dark() {
+    return this.options.theme === 'dark' || (this.options.theme !== 'light' && this.media.matches);
+  }
   private create(node: RenderNode): Mounted {
-    const element = document.createElement('div'); element.className = 'relo-box'; element.dataset.reloId = node.id; element.dataset.reloType = node.type;
-    const value: Mounted = { node, element, childHost: element, children: [], controller: new AbortController(), composing: false, focused: false, pressed: false, prior: '', style: layoutStyle(node.classes) };
+    const element = document.createElement('div');
+    element.className = 'relo-box';
+    element.dataset.reloId = node.id;
+    element.dataset.reloType = node.type;
+    const value: Mounted = {
+      node,
+      element,
+      childHost: element,
+      children: [],
+      controller: new AbortController(),
+      composing: false,
+      focused: false,
+      pressed: false,
+      prior: '',
+      style: layoutStyle(node.classes),
+      extra: {},
+    };
     this.mounted.set(node.id, value);
     const registration = this.options.session.components.get(node.type);
     if (registration) {
       const requirement = registration.definition.host;
-      let host:unknown;
+      let host: unknown;
       if (requirement) {
-        if (this.options.componentHosts?.has(requirement.key)) host = this.options.componentHosts.get(requirement.key);
-        else { if (!this.hosts.has(requirement.key)) this.hosts.set(requirement.key,requirement.create()); host = this.hosts.get(requirement.key)!.context; }
+        if (this.options.componentHosts?.has(requirement.key))
+          host = this.options.componentHosts.get(requirement.key);
+        else {
+          if (!this.hosts.has(requirement.key))
+            this.hosts.set(requirement.key, requirement.create());
+          host = this.hosts.get(requirement.key)!.context;
+        }
       }
-      const context: ComponentContext = { host, report: error => this.options.session.report(error), signal: value.controller.signal, requestLayout: () => this.requestLayout(), emit: (event, payload = {}) => { if (!registration.events.has(event)) { this.options.session.report(new Error('Undeclared component event')); return; } this.dispatch(value, event, payload); } };
+      const context: ComponentContext = {
+        host,
+        report: (error) => this.options.session.report(error),
+        signal: value.controller.signal,
+        requestLayout: () => this.requestLayout(),
+        emit: (event, payload = {}) => {
+          if (!registration.events.has(event)) {
+            this.options.session.report(new Error('Undeclared component event'));
+            return;
+          }
+          this.dispatch(value, event, payload);
+        },
+      };
       value.adapter = registration.definition.create(context) as DomAdapter;
-      if (!(value.adapter.element instanceof HTMLElement)) fail('DOM adapters must supply an HTMLElement');
-      value.content = value.adapter.element; element.append(value.content);
-      if (registration.maximumChildren) { if (!value.adapter.childrenHost) fail('Child-hosting adapters must supply childrenHost'); value.childHost = value.adapter.childrenHost; }
+      if (!(value.adapter.element instanceof HTMLElement))
+        fail('DOM adapters must supply an HTMLElement');
+      value.content = value.adapter.element;
+      element.append(value.content);
+      if (registration.maximumChildren) {
+        if (!value.adapter.childrenHost) fail('Child-hosting adapters must supply childrenHost');
+        value.childHost = value.adapter.childrenHost;
+      }
       this.resize.observe(value.content);
     } else {
-      switch (node.type) {
-        case 'Text': value.content = document.createElement('span'); break;
-        case 'Button': value.content = document.createElement('button'); (value.content as HTMLButtonElement).type = 'button'; break;
-        case 'Pressable': value.content = document.createElement('button'); (value.content as HTMLButtonElement).type = 'button'; value.childHost = value.content; break;
-        case 'TextField': value.content = document.createElement('input'); break;
-        case 'TextArea': value.content = document.createElement('textarea'); break;
-        case 'Toggle': value.content = document.createElement('input'); (value.content as HTMLInputElement).type = 'checkbox'; break;
-        case 'Progress': value.content = document.createElement('progress'); break;
-        case 'Image': value.content = document.createElement('img'); break;
-        case 'Icon': value.content = document.createElementNS('http://www.w3.org/2000/svg','svg'); break;
-        case 'Scroll': value.content = document.createElement('div'); value.content.className = 'relo-scroll'; value.childHost = value.content; break;
+      const advanced = initializeAdvanced(value, this.primitiveHost);
+      if (!advanced)
+        switch (node.type) {
+          case 'Text':
+            value.content = document.createElement('span');
+            break;
+          case 'Button':
+            value.content = document.createElement('button');
+            (value.content as HTMLButtonElement).type = 'button';
+            break;
+          case 'Pressable':
+            value.content = document.createElement('button');
+            (value.content as HTMLButtonElement).type = 'button';
+            value.childHost = value.content;
+            break;
+          case 'TextField':
+            value.content = document.createElement('input');
+            break;
+          case 'TextArea':
+            value.content = document.createElement('textarea');
+            break;
+          case 'Toggle':
+            value.content = document.createElement('input');
+            (value.content as HTMLInputElement).type = 'checkbox';
+            break;
+          case 'Progress':
+            value.content = document.createElement('progress');
+            break;
+          case 'Image':
+            value.content = document.createElement('img');
+            break;
+          case 'Icon':
+            value.content = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            break;
+          case 'Scroll':
+            value.content = document.createElement('div');
+            value.content.className = 'relo-scroll';
+            value.childHost = value.content;
+            break;
+        }
+      if (value.content && !advanced) {
+        value.content.classList.add('relo-control');
+        element.append(value.content);
       }
-      if (value.content) { value.content.classList.add('relo-control'); element.append(value.content); }
-      this.listen(value);
+      if (!advanced) this.listen(value);
     }
-    element.addEventListener('focusin', () => { value.focused = true; this.update(value); }, { signal: value.controller.signal });
-    element.addEventListener('focusout', () => { value.focused = false; this.update(value); }, { signal: value.controller.signal });
+    element.addEventListener(
+      'focusin',
+      () => {
+        value.focused = true;
+        this.primitiveHost.refresh();
+      },
+      { signal: value.controller.signal },
+    );
+    element.addEventListener(
+      'focusout',
+      () => {
+        value.focused = false;
+        this.primitiveHost.refresh();
+      },
+      { signal: value.controller.signal },
+    );
+    element.addEventListener(
+      'pointerdown',
+      () => {
+        value.pressed = true;
+        this.primitiveHost.refresh();
+      },
+      { signal: value.controller.signal },
+    );
+    for (const event of ['pointerup', 'pointercancel', 'pointerleave'])
+      element.addEventListener(
+        event,
+        () => {
+          if (value.pressed) {
+            value.pressed = false;
+            this.primitiveHost.refresh();
+          }
+        },
+        { signal: value.controller.signal },
+      );
     return value;
   }
   private listen(value: Mounted): void {
-    const { content, node } = value; if (!content) return;
-    const on = (name: string, handler: EventListener) => content.addEventListener(name, handler, { signal: value.controller.signal });
-    if (node.type === 'Button' || node.type === 'Pressable') on('click', event => { if (event.target !== content && node.type !== 'Pressable') return; this.dispatch(value, 'press'); });
-    if (node.type === 'Toggle') on('change', () => this.dispatch(value, 'change', { value: (content as HTMLInputElement).checked }));
+    const { content, node } = value;
+    if (!content) return;
+    const on = (name: string, handler: EventListener) =>
+      content.addEventListener(name, handler, { signal: value.controller.signal });
+    if (node.type === 'Button' || node.type === 'Pressable')
+      on('click', (event) => {
+        if (event.target !== content && node.type !== 'Pressable') return;
+        activate(value, this.primitiveHost);
+      });
+    if (node.type === 'Toggle')
+      on('change', () =>
+        this.dispatch(value, 'change', { value: (content as HTMLInputElement).checked }),
+      );
     if (node.type === 'TextField' || node.type === 'TextArea') {
-      on('compositionstart', () => { value.composing = true; });
-      on('compositionend', () => { value.composing = false; this.dispatch(value, 'change', { value: (content as HTMLInputElement).value }); });
-      on('input', event => { if (!value.composing && !(event as InputEvent).isComposing) this.dispatch(value, 'change', { value: (content as HTMLInputElement).value }); });
-      if (node.type === 'TextField') on('keydown', event => { const key = event as KeyboardEvent; if (key.key === 'Enter' && !key.isComposing && !value.composing) this.dispatch(value, 'submit', { value: (content as HTMLInputElement).value }); });
+      on('compositionstart', () => {
+        value.composing = true;
+      });
+      on('compositionend', () => {
+        value.composing = false;
+        this.dispatch(value, 'change', { value: (content as HTMLInputElement).value });
+      });
+      on('input', (event) => {
+        if (!value.composing && !(event as InputEvent).isComposing)
+          this.dispatch(value, 'change', { value: (content as HTMLInputElement).value });
+      });
+      if (node.type === 'TextField')
+        on('keydown', (event) => {
+          const key = event as KeyboardEvent;
+          if (key.key === 'Enter' && !key.isComposing && !value.composing)
+            this.dispatch(value, 'submit', { value: (content as HTMLInputElement).value });
+        });
     }
-    if (node.type === 'Image') { on('load', () => { this.dispatch(value, 'load', { success: true }); this.requestLayout(); }); on('error', () => this.dispatch(value, 'load', { success: false })); }
+    if (node.type === 'Image') {
+      on('load', () => {
+        this.dispatch(value, 'load', { success: true });
+        this.requestLayout();
+      });
+      on('error', () => this.dispatch(value, 'load', { success: false }));
+    }
+    if (node.type === 'Scroll') initializeScroll(value, this.primitiveHost);
   }
   private dispatch(value: Mounted, event: string, payload: JsonValue = {}) {
-    if (this.disposed || value.controller.signal.aborted || !value.node.shown || value.node.props.enabled === false || !value.element.isConnected) return;
-    for (let parent = value.element.parentElement; parent && parent !== this.element; parent = parent.parentElement) if (parent.hidden || parent.getAttribute('aria-disabled') === 'true') return;
+    if (
+      this.disposed ||
+      value.controller.signal.aborted ||
+      !visible(value) ||
+      value.node.props.enabled === false ||
+      !value.element.isConnected
+    )
+      return;
+    for (
+      let parent = value.element.parentElement;
+      parent && parent !== this.element;
+      parent = parent.parentElement
+    )
+      if (parent.hidden || parent.getAttribute('aria-disabled') === 'true') return;
     this.options.session.dispatch(value.node.id, event, payload);
   }
   render(graph: RenderNode): void {
     if (this.disposed) return;
+    this.rendering = true;
+    this.motion.begin(this.options.session.motionEpoch);
+    for (const value of this.mounted.values())
+      if (value.node.type === 'Scroll') captureScroll(value);
     const retained = new Set<string>();
-    const reconcile = (node: RenderNode, parent: HTMLElement): Mounted => {
+    const reconcile = (node: RenderNode, parent: HTMLElement, owner?: Mounted): Mounted => {
       let value = this.mounted.get(node.id);
-      if (value && value.node.type !== node.type) { this.destroy(value); value = undefined; }
-      value ??= this.create(node); retained.add(node.id); value.node = node;
+      if (value && value.node.type !== node.type) {
+        this.destroy(value);
+        value = undefined;
+      }
+      value ??= this.create(node);
+      retained.add(node.id);
+      this.motion.beforeUpdate(value, node.shown);
+      value.node = node;
+      value.parent = owner;
       if (value.element.parentElement !== parent) parent.append(value.element);
       this.update(value);
-      value.children = node.children.map(child => reconcile(child, value!.childHost));
+      let children = node.children;
+      if (node.type === 'List') {
+        const scroll = value.content as HTMLElement,
+          heights = value.extra.rowSizes as Map<string, number>;
+        let offset = 0,
+          start = 0,
+          end = children.length;
+        const top = Math.max(0, scroll.scrollTop - 300),
+          bottom = scroll.scrollTop + (scroll.clientHeight || 300) + 300;
+        value.extra.offsets = children.map((child, index) => {
+          const previous = offset;
+          offset += heights.get(child.id) ?? 64;
+          if (offset < top) start = index + 1;
+          if (previous < bottom) end = index + 1;
+          return previous;
+        });
+        value.extra.totalHeight = offset;
+        value.extra.start = start;
+        children = children.slice(start, Math.min(end, start + 128));
+      }
+      value.children = children.map((child) => reconcile(child, value!.childHost, value));
       // Preserve DOM order without replacing nodes or stealing editor focus.
-      value.children.forEach((child, i) => { const current = value!.childHost.children[i]; if (current !== child.element) value!.childHost.insertBefore(child.element, current ?? null); });
+      value.children.forEach((child, i) => {
+        const current = value!.childHost.children[i];
+        if (current !== child.element)
+          value!.childHost.insertBefore(child.element, current ?? null);
+      });
       return value;
     };
     this.root = reconcile(graph, this.element);
-    for (const [id, value] of this.mounted) if (!retained.has(id)) this.destroy(value);
+    for (const [id, value] of this.mounted)
+      if (!retained.has(id)) {
+        if (!value.parent || retained.has(value.parent.node.id)) this.motion.remove(id, this.dark);
+        this.destroy(value);
+      }
     this.layout();
-    for (const value of this.mounted.values()) if (value.node.label_target && value.content) {
-      const target = this.mounted.get(value.node.label_target)?.content;
-      if (target) { value.content.id ||= `relo-label-${value.node.id.replace(/[^\w-]/g,'_')}`; target.setAttribute('aria-labelledby', value.content.id); }
+    for (const value of this.mounted.values()) coordinateSelection(value, this.primitiveHost);
+    for (const value of this.mounted.values())
+      if (value.node.label_target && value.content) {
+        const target = this.mounted.get(value.node.label_target)?.content;
+        if (target) {
+          value.content.id ||= `relo-label-${value.node.id.replace(/[^\w-]/g, '_')}`;
+          target.setAttribute('aria-labelledby', value.content.id);
+        }
+      }
+    this.motion.commit(this.mounted.values(), this.options.session.motionPolicy, this.dark);
+    this.rendering = false;
+    if (this.motion.layoutActive) {
+      this.layout();
+      this.motion.paintAll();
     }
+    for (const value of this.mounted.values())
+      if (value.node.type === 'Scroll') finishScroll(value, this.primitiveHost);
   }
   private update(value: Mounted): void {
-    const { node, element, content } = value, props = node.props;
-    element.hidden = !node.shown; element.setAttribute('aria-disabled', String(props.enabled === false));
-    value.adapter?.setVisible?.(node.shown && !document.hidden);
-    const expanded = paint(element, content, node, this.dark, value.focused, value.pressed); value.style = layoutStyle(expanded);
+    const { node, element, content } = value,
+      props = node.props;
+    value.extra.selected = selected(value);
+    value.extra.disabled = props.enabled === false || value.parent?.extra.disabled === true;
+    element.hidden = !node.shown && !this.motion.isCollapsing(node.id);
+    element.inert = !visible(value);
+    if (!visible(value)) element.setAttribute('aria-hidden', 'true');
+    else element.removeAttribute('aria-hidden');
+    element.setAttribute('aria-disabled', String(value.extra.disabled));
+    value.adapter?.setVisible?.(visible(value) && !document.hidden);
+    const inherited = value.parent?.extra.inheritedClasses ?? '';
+    const reduced =
+      this.options.session.motionPolicy !== 'system' ||
+      node.theme.motion !== 'system' ||
+      this.reducedMedia.matches;
+    const expanded = paint(
+      element,
+      content,
+      {
+        ...node,
+        props: { ...props, selected: value.extra.selected, enabled: !value.extra.disabled },
+        classes: `${inherited} ${node.classes}`,
+      },
+      this.dark,
+      value.focused,
+      value.pressed,
+      reduced,
+    );
+    value.style = layoutStyle(expanded);
+    value.extra.expanded = expanded;
+    value.extra.inheritedClasses = expanded
+      .split(/\s+/)
+      .filter((token) => token.startsWith('text-') || token.startsWith('font-'))
+      .join(' ');
+    if (node.props.part) element.dataset.reloPart = node.props.part;
     if (node.type === 'Direction') element.dir = props.value;
     const accessible = content ?? element;
-    if (props.label !== undefined) accessible.setAttribute('aria-label', props.label); else accessible.removeAttribute('aria-label');
-    if (props.accessibilityHint || props.description) accessible.setAttribute('aria-description', props.description ?? props.accessibilityHint); else accessible.removeAttribute('aria-description');
-    if (props.semantics && props.semantics !== 'none') { accessible.setAttribute('role', ({ columnHeader: 'columnheader', rowHeader: 'rowheader' } as Record<string,string>)[props.semantics] ?? props.semantics); if (props.semantics === 'heading') accessible.setAttribute('aria-level','2'); }
-    else if (node.type === 'Text') accessible.removeAttribute('role');
-    if (props.validationMessage) { accessible.setAttribute('aria-invalid','true'); accessible.setAttribute('aria-description', props.validationMessage); } else accessible.removeAttribute('aria-invalid');
-    if (content && 'disabled' in content) (content as HTMLInputElement).disabled = props.enabled === false;
-    if (value.adapter) { value.adapter.update(node.decoded); return; }
+    if (props.label !== undefined) accessible.setAttribute('aria-label', props.label);
+    else accessible.removeAttribute('aria-label');
+    if (props.accessibilityHint || props.description)
+      accessible.setAttribute('aria-description', props.description ?? props.accessibilityHint);
+    else accessible.removeAttribute('aria-description');
+    if (props.semantics && props.semantics !== 'none') {
+      accessible.setAttribute(
+        'role',
+        ({ columnHeader: 'columnheader', rowHeader: 'rowheader' } as Record<string, string>)[
+          props.semantics
+        ] ?? props.semantics,
+      );
+      if (props.semantics === 'heading') accessible.setAttribute('aria-level', '2');
+    } else if (node.type === 'Text') accessible.removeAttribute('role');
+    if (props.validationMessage) {
+      accessible.setAttribute('aria-invalid', 'true');
+      accessible.setAttribute('aria-description', props.validationMessage);
+    } else accessible.removeAttribute('aria-invalid');
+    if (content && 'disabled' in content)
+      (content as HTMLInputElement).disabled = value.extra.disabled;
+    if (value.adapter) {
+      value.adapter.update(node.decoded);
+      return;
+    }
+    updateAdvanced(value, this.primitiveHost);
     switch (node.type) {
       case 'Text':
-        content!.textContent = props.text; (content as HTMLElement).style.whiteSpace = 'pre-wrap';
+        content!.textContent = props.text;
+        (content as HTMLElement).style.whiteSpace = 'pre-wrap';
         if (props.live) content!.setAttribute('aria-live', props.live);
-        if (props.maxLines) { Object.assign(content!.style, { display: '-webkit-box', webkitBoxOrient: 'vertical', webkitLineClamp: String(props.maxLines), overflow: 'hidden' }); }
+        if (props.maxLines) {
+          Object.assign(content!.style, {
+            display: '-webkit-box',
+            webkitBoxOrient: 'vertical',
+            webkitLineClamp: String(props.maxLines),
+            overflow: 'hidden',
+          });
+        }
         break;
-      case 'Button': content!.textContent = props.title; break;
+      case 'Button':
+        content!.textContent = props.title;
+        break;
       case 'Pressable':
         if (props.role) content!.setAttribute('role', props.role);
-        if (props.selected !== undefined) content!.setAttribute('aria-selected', String(props.selected));
-        if (props.expanded !== undefined) content!.setAttribute('aria-expanded', String(props.expanded));
+        if (props.selected !== undefined)
+          content!.setAttribute('aria-selected', String(props.selected));
+        if (props.expanded !== undefined)
+          content!.setAttribute('aria-expanded', String(props.expanded));
         break;
-      case 'TextField': case 'TextArea': {
-        const input = content as HTMLInputElement; if (!value.composing && input.value !== (props.value ?? '')) input.value = props.value ?? '';
-        input.placeholder = props.placeholder ?? ''; input.setAttribute('autocomplete', ({ newPassword: 'new-password', oneTimeCode: 'one-time-code', none: 'off' } as Record<string,string>)[props.contentType] ?? props.contentType ?? 'off');
-        input.inputMode = ({ number: 'numeric', decimal: 'decimal', phone: 'tel', email: 'email' } as Record<string,string>)[props.keyboard] ?? 'text';
+      case 'TextField':
+      case 'TextArea': {
+        const input = content as HTMLInputElement;
+        if (!value.composing && input.value !== (props.value ?? ''))
+          input.value = props.value ?? '';
+        input.placeholder = props.placeholder ?? '';
+        input.setAttribute(
+          'autocomplete',
+          (
+            { newPassword: 'new-password', oneTimeCode: 'one-time-code', none: 'off' } as Record<
+              string,
+              string
+            >
+          )[props.contentType] ??
+            props.contentType ??
+            'off',
+        );
+        input.inputMode =
+          (
+            { number: 'numeric', decimal: 'decimal', phone: 'tel', email: 'email' } as Record<
+              string,
+              string
+            >
+          )[props.keyboard] ?? 'text';
         if (node.type === 'TextField') input.type = props.secure ? 'password' : 'text';
-        input.spellcheck = props.autocorrect !== false; break;
+        input.spellcheck = props.autocorrect !== false;
+        break;
       }
-      case 'Toggle': { const input = content as HTMLInputElement; input.checked = props.value ?? false; input.setAttribute('role','switch'); break; }
-      case 'Progress': content!.removeAttribute('value'); break;
+      case 'Toggle': {
+        const input = content as HTMLInputElement;
+        input.checked = props.value ?? false;
+        input.setAttribute('role', 'switch');
+        break;
+      }
+      case 'Progress':
+        content!.removeAttribute('value');
+        break;
       case 'Image': {
-        const image = content as HTMLImageElement; image.alt = props.label ?? ''; image.loading = 'lazy'; image.decoding = 'async'; image.style.objectFit = props.fit === 'contain' ? 'contain' : 'cover';
+        const image = content as HTMLImageElement;
+        image.alt = props.label ?? '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.style.objectFit = props.fit === 'contain' ? 'contain' : 'cover';
         const source = props.source ?? '';
         if (source !== value.prior) {
-          const url = new URL(source, document.baseURI);
-          if (!['https:','http:'].includes(url.protocol) || (this.options.imageAllowed && !this.options.imageAllowed(url))) fail('Image URL disallowed');
-          image.src = url.href; value.prior = source;
-        } break;
+          const url = new URL(source, this.options.imageBaseUrl ?? document.baseURI);
+          if (
+            !['https:', 'http:'].includes(url.protocol) ||
+            (this.options.imageAllowed && !this.options.imageAllowed(url))
+          )
+            fail('Image URL disallowed');
+          image.src = url.href;
+          value.prior = source;
+        }
+        break;
       }
-      case 'Icon': this.icon(value); break;
-      case 'Divider': element.style.backgroundColor = color(node, 'separator', this.dark); break;
-      case 'Scroll': (content as HTMLElement).style.overflowX = props.axis === 'horizontal' ? 'auto' : 'hidden'; (content as HTMLElement).style.overflowY = props.axis === 'horizontal' ? 'hidden' : 'auto'; break;
+      case 'Icon':
+        this.icon(value);
+        break;
+      case 'Divider':
+        element.style.backgroundColor = color(node, 'separator', this.dark);
+        break;
+      case 'Scroll':
+        (content as HTMLElement).style.overflowX = props.axis === 'horizontal' ? 'auto' : 'hidden';
+        (content as HTMLElement).style.overflowY = props.axis === 'horizontal' ? 'hidden' : 'auto';
+        break;
     }
   }
   private icon(value: Mounted) {
-    const svg = value.content as SVGSVGElement, props = value.node.props;
-    svg.setAttribute('viewBox', (props.viewBox ?? [0,0,24,24]).join(' ')); svg.setAttribute('aria-hidden', String(!props.label));
+    const svg = value.content as SVGSVGElement,
+      props = value.node.props;
+    svg.setAttribute('viewBox', (props.viewBox ?? [0, 0, 24, 24]).join(' '));
+    svg.setAttribute('aria-hidden', String(!props.label));
     if (value.node.geometry) {
-      let path = svg.firstChild as SVGPathElement | null; if (!path || path.nodeName !== 'path') { svg.replaceChildren(); path = document.createElementNS(svg.namespaceURI,'path') as SVGPathElement; svg.append(path); }
-      path.setAttribute('d', value.node.geometry.map(command => `${command.kind}${command.values.join(' ')}`).join(' '));
-      path.setAttribute('fill', props.paint === 'fill' ? 'currentColor' : 'none'); path.setAttribute('stroke', props.paint === 'fill' ? 'none' : 'currentColor');
-      path.setAttribute('stroke-width', String(props.strokeWidth ?? 2)); path.setAttribute('stroke-linecap', props.lineCap ?? 'round'); path.setAttribute('stroke-linejoin', props.lineJoin ?? 'round'); path.setAttribute('fill-rule', props.fillRule ?? 'nonzero');
+      let path = svg.firstChild as SVGPathElement | null;
+      if (!path || path.nodeName !== 'path') {
+        svg.replaceChildren();
+        path = document.createElementNS(svg.namespaceURI, 'path') as SVGPathElement;
+        svg.append(path);
+      }
+      path.setAttribute(
+        'd',
+        value.node.geometry
+          .map((command) => `${command.kind}${command.values.join(' ')}`)
+          .join(' '),
+      );
+      path.setAttribute('fill', props.paint === 'fill' ? 'currentColor' : 'none');
+      path.setAttribute('stroke', props.paint === 'fill' ? 'none' : 'currentColor');
+      path.setAttribute('stroke-width', String(props.strokeWidth ?? 2));
+      path.setAttribute('stroke-linecap', props.lineCap ?? 'round');
+      path.setAttribute('stroke-linejoin', props.lineJoin ?? 'round');
+      path.setAttribute('fill-rule', props.fillRule ?? 'nonzero');
     } else {
-      const icons: Record<string,string> = { search: '⌕', heart: '♡', 'heart.fill': '♥', suitcase: '▣', ski: '⛷', gift: '▣', tag: '◆', news: '▤', shield: '⬟', bell: '♟', menu: '☰', back: '‹', more: '•••', check: '✓', star: '★', circle: '●', person: '●' };
-      let text = svg.firstChild as SVGTextElement | null; if (!text || text.nodeName !== 'text') { svg.replaceChildren(); text = document.createElementNS(svg.namespaceURI,'text') as SVGTextElement; svg.append(text); text.setAttribute('x','12'); text.setAttribute('y','18'); text.setAttribute('text-anchor','middle'); text.setAttribute('font-size','22'); text.setAttribute('fill','currentColor'); }
+      const icons: Record<string, string> = {
+        search: '⌕',
+        heart: '♡',
+        'heart.fill': '♥',
+        suitcase: '▣',
+        ski: '⛷',
+        gift: '▣',
+        tag: '◆',
+        news: '▤',
+        shield: '⬟',
+        bell: '♟',
+        menu: '☰',
+        back: '‹',
+        more: '•••',
+        check: '✓',
+        star: '★',
+        circle: '●',
+        person: '●',
+      };
+      let text = svg.firstChild as SVGTextElement | null;
+      if (!text || text.nodeName !== 'text') {
+        svg.replaceChildren();
+        text = document.createElementNS(svg.namespaceURI, 'text') as SVGTextElement;
+        svg.append(text);
+        text.setAttribute('x', '12');
+        text.setAttribute('y', '18');
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('font-size', '22');
+        text.setAttribute('fill', 'currentColor');
+      }
       text.textContent = icons[props.name] ?? '';
     }
   }
-  requestLayout(): void { if (!this.disposed && !this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.layout(); }); }
+  requestLayout(): void {
+    if (!this.disposed && !this.frame)
+      this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        this.layout();
+      });
+  }
   private layout(): void {
     if (!this.root || this.layingOut || this.disposed) return;
     this.layingOut = true;
     try {
-      this.measureWork = 0; this.measurements.clear();
-      const width = this.container.clientWidth; const height = this.options.sizing === 'viewport' ? this.container.clientHeight : undefined;
-      const size = this.measure(this.root, width, height, true);
-      this.element.style.width = `${width}px`; this.element.style.height = `${height ?? size.height}px`;
-      this.root.element.style.left = '0px'; this.root.element.style.top = '0px';
-    } finally { this.layingOut = false; }
+      this.measureWork = 0;
+      this.measurements.clear();
+      const width = this.container.clientWidth;
+      const height = this.options.sizing === 'viewport' ? this.container.clientHeight : undefined;
+      const size = this.measure(this.root, width, height, true, height !== undefined);
+      this.element.style.width = `${width}px`;
+      this.element.style.height = `${height ?? size.height}px`;
+      this.root.element.style.left = '0px';
+      this.root.element.style.top = '0px';
+      for (const value of this.mounted.values())
+        value.adapter?.layout?.({
+          width: value.element.offsetWidth,
+          height: value.element.offsetHeight,
+        });
+    } finally {
+      this.layingOut = false;
+    }
   }
-  private measure(value: Mounted, availableWidth: number, availableHeight?: number, exactWidth = false, exactHeight = false): { width: number; height: number } {
-    if (++this.measureWork > 100_000) fail('Browser measurement budget exceeded','limitExceeded');
+  private measure(
+    value: Mounted,
+    availableWidth: number,
+    availableHeight?: number,
+    exactWidth = false,
+    exactHeight = false,
+  ): { width: number; height: number } {
+    if (++this.measureWork > 100_000) fail('Browser measurement budget exceeded', 'limitExceeded');
     const key = `${value.node.id}|${availableWidth}|${availableHeight}|${exactWidth}|${exactHeight}`;
     const cached = this.measurements.get(key);
     if (cached) {
-      const left = value.element.style.left, top = value.element.style.top;
+      const left = value.element.style.left,
+        top = value.element.style.top;
       for (const frame of cached.frames) frame.element.style.cssText = frame.css;
       // A container owns its child's position; the cached subtree owns sizes
       // and descendant positions, never the root's offset in its parent.
-      value.element.style.left = left; value.element.style.top = top;
+      value.element.style.left = left;
+      value.element.style.top = top;
       return cached;
     }
-    if (!value.node.shown) return { width: 0, height: 0 };
-    const s = value.style, node = value.node;
-    const clamp = (n: number, min?: number, max?: number) => Math.max(min ?? 0, Math.min(max ?? Infinity, n));
-    const explicitWidth = length(s.width, availableWidth), explicitHeight = length(s.height, availableHeight);
-    let width = clamp(explicitWidth ?? (exactWidth ? availableWidth : availableWidth), length(s.minWidth, availableWidth), length(s.maxWidth, availableWidth));
+    if (!value.node.shown && !this.motion.isCollapsing(value.node.id))
+      return { width: 0, height: 0 };
+    const s = {
+        ...value.style,
+        ...(!this.rendering || this.motion.isCollapsing(value.node.id)
+          ? this.motion.overrides(value.node.id)
+          : {}),
+      },
+      node = value.node;
+    const clamp = (n: number, min?: number, max?: number) =>
+      Math.max(min ?? 0, Math.min(max ?? Infinity, n));
+    const explicitWidth =
+        value.parent?.extra.pageWidth ??
+        (value.extra.pageWidth ? undefined : length(s.width, availableWidth)),
+      explicitHeight = length(s.height, availableHeight);
+    let width = clamp(
+      explicitWidth ?? (exactWidth ? availableWidth : availableWidth),
+      length(s.minWidth, availableWidth),
+      length(s.maxWidth, availableWidth),
+    );
     let height = explicitHeight ?? (exactHeight ? availableHeight : undefined);
     if (s.aspect && height === undefined) height = width / s.aspect;
-    const element = value.element; element.style.width = `${width}px`; element.style.height = height === undefined ? 'auto' : `${height}px`;
-    const css = getComputedStyle(element), pl = parseFloat(css.paddingLeft), pr = parseFloat(css.paddingRight), pt = parseFloat(css.paddingTop), pb = parseFloat(css.paddingBottom);
-    const innerWidth = Math.max(0,width-pl-pr), innerHeight = height === undefined ? undefined : Math.max(0,height-pt-pb);
-    const children = value.children.filter(child => child.node.shown);
-    if (children.length) {
-      const horizontal = s.horizontal ?? node.type === 'Row';
-      const scroll = node.type === 'Scroll', overlay = node.type === 'Overlay';
-      const natural = children.map(child => this.measure(child, innerWidth, scroll ? undefined : innerHeight, !horizontal, false));
-      if (overlay) {
-        children.forEach(child => { child.element.style.left = `${pl}px`; child.element.style.top = `${pt}px`; this.measure(child, innerWidth, innerHeight, true, innerHeight !== undefined); });
-        height ??= Math.max(0,...natural.map(size => size.height))+pt+pb;
-      } else {
-        const mainLimit = horizontal ? innerWidth : scroll ? undefined : innerHeight;
-        const crossLimit = horizontal ? innerHeight : innerWidth;
-        const request = { items: children.map((child,i) => ({ basis: length(child.style.basis, mainLimit) ?? (horizontal ? natural[i].width : natural[i].height), grow: child.style.grow, shrink: child.style.shrink, minMain: length(horizontal ? child.style.minWidth : child.style.minHeight, mainLimit) ?? 0, maxMain: length(horizontal ? child.style.maxWidth : child.style.maxHeight, mainLimit) ?? null, align: child.style.self })), config: { mainLimit: mainLimit ?? null, exactMain: mainLimit !== undefined, crossLimit: crossLimit ?? null, exactCross: crossLimit !== undefined, wrap: s.wrap, mainGap: horizontal ? s.gapX : s.gapY, crossGap: horizontal ? s.gapY : s.gapX, align: s.align, justify: s.justify, content: s.content, stretchLines: s.stretchLines, reverseMain: s.reverse !== (horizontal && css.direction === 'rtl'), reverseCross: s.wrapReverse } };
-        const encoded = JSON.stringify(request), sizes = getEngine().flex_measure(encoded);
-        const measured = children.map((child,i) => horizontal ? this.measure(child, sizes[i], crossLimit, true) : this.measure(child, crossLimit ?? innerWidth, sizes[i], true, true));
-        const geometry = JSON.parse(getEngine().flex_finish(encoded, new Float64Array(measured.map(size => horizontal ? size.height : size.width))));
-        geometry.boxes.forEach((box: { main: number; cross: number; mainSize: number; crossSize: number }, i: number) => {
-          const child = children[i]; child.element.style.left = `${(scroll ? 0 : pl) + (horizontal ? box.main : box.cross)}px`; child.element.style.top = `${(scroll ? 0 : pt) + (horizontal ? box.cross : box.main)}px`;
-          this.measure(child, horizontal ? box.mainSize : box.crossSize, horizontal ? box.crossSize : box.mainSize, true, true);
+    const element = value.element;
+    element.style.width = `${width}px`;
+    element.style.height = height === undefined ? 'auto' : `${height}px`;
+    const css = getComputedStyle(element),
+      pl = parseFloat(css.paddingLeft),
+      pr = parseFloat(css.paddingRight),
+      pt = parseFloat(css.paddingTop),
+      pb = parseFloat(css.paddingBottom);
+    const innerWidth = Math.max(0, width - pl - pr),
+      innerHeight = height === undefined ? undefined : Math.max(0, height - pt - pb);
+    const children = value.children.filter(
+      (child) => child.node.shown || this.motion.isCollapsing(child.node.id),
+    );
+    if (node.type === 'Popup') {
+      if (node.props.value && node.shown) {
+        const dialog = value.content as HTMLDialogElement,
+          panelWidth = Math.max(0, dialog.clientWidth - 32);
+        const sizes = children.map((child) => this.measure(child, panelWidth, undefined, true));
+        const panelHeight = Math.max(0, ...sizes.map((size) => size.height));
+        value.childHost.style.width = `${panelWidth}px`;
+        value.childHost.style.height = `${panelHeight}px`;
+        children.forEach((child) => {
+          child.element.style.left = '0px';
+          child.element.style.top = '0px';
         });
+        if (node.props.mode !== 'edge')
+          dialog.style.height = `${Math.min(innerHeight ?? window.innerHeight - 32, panelHeight + 32)}px`;
+      }
+      return { width: 0, height: 0 };
+    } else if (node.type === 'List') {
+      height ??= Math.min(300, value.extra.totalHeight ?? 0);
+      const scroll = value.content as HTMLElement;
+      scroll.style.width = `${innerWidth}px`;
+      scroll.style.height = `${height}px`;
+      const sizes = value.extra.rowSizes as Map<string, number>;
+      children.forEach((child) => {
+        const size = this.measure(child, innerWidth, undefined, true);
+        sizes.set(child.node.id, size.height);
+      });
+      let offset = 0;
+      const offsets = new Map<string, number>();
+      for (const child of node.children) {
+        offsets.set(child.id, offset);
+        offset += sizes.get(child.id) ?? 64;
+      }
+      value.childHost.style.height = `${offset}px`;
+      value.childHost.style.width = `${innerWidth}px`;
+      children.forEach((child) => {
+        child.element.style.left = '0px';
+        child.element.style.top = `${offsets.get(child.node.id) ?? 0}px`;
+      });
+    } else if (
+      node.type === 'Grid' ||
+      (node.type === 'SelectionGroup' && node.props.orientation === 'grid')
+    ) {
+      const columns = node.props.columns ?? 1,
+        gap = node.props.gap ?? s.gapX,
+        cell = Math.max(0, (innerWidth - gap * (columns - 1)) / columns);
+      let top = pt;
+      for (let start = 0; start < children.length; start += columns) {
+        const row = children.slice(start, start + columns),
+          sizes = row.map((child) => this.measure(child, cell, undefined, true)),
+          rowHeight = Math.max(0, ...sizes.map((size) => size.height));
+        row.forEach((child, index) => {
+          child.element.style.left = `${pl + (css.direction === 'rtl' ? columns - 1 - index : index) * (cell + gap)}px`;
+          child.element.style.top = `${top}px`;
+          this.measure(child, cell, rowHeight, true, true);
+        });
+        top += rowHeight + (start + columns < children.length ? gap : 0);
+      }
+      height ??= top + pb;
+    } else if (node.type === 'Split' && children.length === 3) {
+      const vertical = node.props.orientation === 'vertical';
+      height ??= 240;
+      const extent = vertical ? height - pt - pb : innerWidth,
+        handle = length(vertical ? children[1].style.height : children[1].style.width, extent) ?? 8,
+        first = (Math.max(0, extent - handle) * node.props.value) / 100,
+        spans = [first, handle, Math.max(0, extent - handle - first)];
+      let origin = 0;
+      children.forEach((child, index) => {
+        this.measure(
+          child,
+          vertical ? innerWidth : spans[index],
+          vertical ? spans[index] : height! - pt - pb,
+          true,
+          true,
+        );
+        child.element.style.left = `${pl + (vertical ? 0 : origin)}px`;
+        child.element.style.top = `${pt + (vertical ? origin : 0)}px`;
+        origin += spans[index];
+      });
+      const separator = children[1].element;
+      separator.tabIndex = 0;
+      separator.setAttribute('role', 'separator');
+      separator.setAttribute('aria-label', node.props.label);
+      separator.setAttribute('aria-orientation', vertical ? 'horizontal' : 'vertical');
+      separator.setAttribute('aria-valuenow', String(node.props.value));
+      separator.setAttribute('aria-valuemin', String(node.props.min ?? 10));
+      separator.setAttribute('aria-valuemax', String(node.props.max ?? 90));
+      separator.style.touchAction = 'none';
+      separator.style.cursor = vertical ? 'row-resize' : 'col-resize';
+    } else if (children.length) {
+      const horizontal =
+        s.horizontal ??
+        (node.type === 'Row' ||
+          (node.type === 'SelectionGroup' && node.props.orientation !== 'vertical'));
+      const scroll = node.type === 'Scroll',
+        overlay = ['Overlay', 'Theme', 'Direction'].includes(node.type);
+      if (
+        scroll &&
+        node.props.axis === 'horizontal' &&
+        node.props.pageExtent === 'viewport' &&
+        children.length === 1
+      ) {
+        let strip = children[0];
+        while (strip.children.length === 1 && strip.node.type !== 'Row') strip = strip.children[0];
+        strip.extra.pageWidth = innerWidth;
+      }
+      const natural = children.map((child) =>
+        this.measure(
+          child,
+          innerWidth,
+          scroll ? undefined : innerHeight,
+          scroll && node.props.axis === 'horizontal' ? false : !horizontal,
+          false,
+        ),
+      );
+      if (scroll && node.props.axis === 'horizontal') {
+        // Scroll owns a bounded viewport; its strip is measured without an
+        // exact main constraint so canonical Rust geometry can exceed it.
+        height ??= Math.max(44, Math.min(300, ...natural.map((size) => size.height)));
+        children.forEach((child) => {
+          child.element.style.left = '0px';
+          child.element.style.top = '0px';
+        });
+        value.childHost.style.position = 'absolute';
+        value.childHost.style.left = `${pl}px`;
+        value.childHost.style.top = `${pt}px`;
+        value.childHost.style.width = `${innerWidth}px`;
+        value.childHost.style.height = `${Math.max(0, height - pt - pb)}px`;
+        element.style.width = `${width}px`;
+        element.style.height = `${height}px`;
+        return { width, height };
+      }
+      if (overlay) {
+        children.forEach((child) => {
+          child.element.style.left = `${pl}px`;
+          child.element.style.top = `${pt}px`;
+          this.measure(child, innerWidth, innerHeight, true, innerHeight !== undefined);
+        });
+        height ??= Math.max(0, ...natural.map((size) => size.height)) + pt + pb;
+      } else {
+        const mainLimit = horizontal
+          ? value.extra.pageWidth
+            ? undefined
+            : exactWidth || explicitWidth !== undefined
+              ? innerWidth
+              : undefined
+          : scroll
+            ? undefined
+            : innerHeight;
+        const crossLimit = horizontal
+          ? innerHeight
+          : exactWidth || explicitWidth !== undefined
+            ? innerWidth
+            : undefined;
+        const request = {
+          items: children.map((child, i) => ({
+            basis:
+              length(child.style.basis, mainLimit) ??
+              (horizontal ? natural[i].width : natural[i].height),
+            grow: child.style.grow,
+            shrink: child.style.shrink,
+            minMain:
+              length(horizontal ? child.style.minWidth : child.style.minHeight, mainLimit) ?? 0,
+            maxMain:
+              length(horizontal ? child.style.maxWidth : child.style.maxHeight, mainLimit) ?? null,
+            align: child.style.self,
+          })),
+          config: {
+            mainLimit: mainLimit ?? null,
+            exactMain: mainLimit !== undefined,
+            crossLimit: crossLimit ?? null,
+            exactCross: crossLimit !== undefined,
+            wrap: s.wrap,
+            mainGap: horizontal ? s.gapX : s.gapY,
+            crossGap: horizontal ? s.gapY : s.gapX,
+            align: s.align,
+            justify: s.justify,
+            content: s.content,
+            stretchLines: s.stretchLines,
+            reverseMain: s.reverse !== (horizontal && css.direction === 'rtl'),
+            reverseCross: s.wrapReverse,
+          },
+        };
+        const encoded = JSON.stringify(request),
+          sizes = getEngine().flex_measure(encoded);
+        const measured = children.map((child, i) =>
+          horizontal
+            ? this.measure(child, sizes[i], crossLimit, true)
+            : this.measure(
+                child,
+                crossLimit ?? innerWidth,
+                sizes[i],
+                crossLimit !== undefined,
+                true,
+              ),
+        );
+        const geometry = JSON.parse(
+          getEngine().flex_finish(
+            encoded,
+            new Float64Array(measured.map((size) => (horizontal ? size.height : size.width))),
+          ),
+        );
+        geometry.boxes.forEach(
+          (
+            box: { main: number; cross: number; mainSize: number; crossSize: number },
+            i: number,
+          ) => {
+            const child = children[i];
+            child.element.style.left = `${(scroll ? 0 : pl) + (horizontal ? box.main : box.cross)}px`;
+            child.element.style.top = `${(scroll ? 0 : pt) + (horizontal ? box.cross : box.main)}px`;
+            this.measure(
+              child,
+              horizontal ? box.mainSize : box.crossSize,
+              horizontal ? box.crossSize : box.mainSize,
+              true,
+              true,
+            );
+          },
+        );
         if (scroll) {
-          const childHost = value.childHost; childHost.style.position = 'absolute'; childHost.style.left = `${pl}px`; childHost.style.top = `${pt}px`; childHost.style.width = `${innerWidth}px`;
-          height ??= Math.min(300, horizontal ? geometry.crossSize : geometry.mainSize)+pt+pb;
-          childHost.style.height = `${Math.max(0,height!-pt-pb)}px`;
-        } else height ??= (horizontal ? geometry.crossSize : geometry.mainSize)+pt+pb;
-        if (!exactWidth && explicitWidth === undefined) width = Math.min(width,(horizontal ? geometry.mainSize : geometry.crossSize)+pl+pr);
+          const childHost = value.childHost;
+          childHost.style.position = 'absolute';
+          childHost.style.left = `${pl}px`;
+          childHost.style.top = `${pt}px`;
+          childHost.style.width = `${innerWidth}px`;
+          height ??= Math.min(300, horizontal ? geometry.crossSize : geometry.mainSize) + pt + pb;
+          childHost.style.height = `${Math.max(0, height! - pt - pb)}px`;
+        } else height ??= (horizontal ? geometry.crossSize : geometry.mainSize) + pt + pb;
+        if (!exactWidth && explicitWidth === undefined)
+          width =
+            (horizontal ? geometry.mainSize : Math.min(innerWidth, geometry.crossSize)) + pl + pr;
       }
     } else if (value.adapter?.measure) {
-      const size = value.adapter.measure(innerWidth); if (!Number.isFinite(size.width) || !Number.isFinite(size.height) || size.width < 0 || size.height < 0) fail('Invalid custom measurement');
-      if (!exactWidth && explicitWidth === undefined) width = Math.min(width,size.width+pl+pr); height ??= size.height+pt+pb;
+      const size = value.adapter.measure(innerWidth);
+      if (
+        !Number.isFinite(size.width) ||
+        !Number.isFinite(size.height) ||
+        size.width < 0 ||
+        size.height < 0
+      )
+        fail('Invalid custom measurement');
+      if (!exactWidth && explicitWidth === undefined) width = Math.min(width, size.width + pl + pr);
+      height ??= size.height + pt + pb;
     } else if (value.content) {
       const content = value.content;
-      if (!exactWidth && explicitWidth === undefined) { content.style.width = 'max-content'; width = Math.min(width,content.getBoundingClientRect().width+pl+pr); }
-      content.style.width = `${Math.max(0,width-pl-pr)}px`; content.style.height = 'auto';
-      const defaultHeight: number = node.type === 'Icon' ? (node.props.size ?? 24) : node.type === 'Image' ? 160 : content.getBoundingClientRect().height;
-      if (node.type === 'Icon' && !exactWidth && explicitWidth === undefined) width = Math.min(availableWidth,node.props.size ?? 24);
-      height ??= defaultHeight+pt+pb;
-      if (node.type === 'Image' || node.type === 'Icon' || node.type === 'Pressable') content.style.height = `${Math.max(0,height-pt-pb)}px`;
+      if (!exactWidth && explicitWidth === undefined) {
+        content.style.width = 'max-content';
+        width = Math.min(width, content.getBoundingClientRect().width + pl + pr);
+      }
+      content.style.width = `${Math.max(0, width - pl - pr)}px`;
+      content.style.height = 'auto';
+      const defaultHeight: number =
+        node.type === 'Icon'
+          ? (node.props.size ?? 24)
+          : node.type === 'Image'
+            ? 160
+            : content.getBoundingClientRect().height;
+      if (node.type === 'Icon' && !exactWidth && explicitWidth === undefined)
+        width = Math.min(availableWidth, node.props.size ?? 24);
+      height ??= defaultHeight + pt + pb;
+      if (node.type === 'Image' || node.type === 'Icon' || node.type === 'Pressable')
+        content.style.height = `${Math.max(0, height - pt - pb)}px`;
     } else height ??= node.type === 'Divider' ? 1 : 0;
-    height = clamp(height ?? 0,length(s.minHeight,availableHeight),length(s.maxHeight,availableHeight));
+    height = clamp(
+      height ?? 0,
+      length(s.minHeight, availableHeight),
+      length(s.maxHeight, availableHeight),
+    );
+    if (value.adapter?.measure && children.length)
+      height = Math.max(height, value.adapter.measure(width).height);
+    if (node.type === 'Checkable' && !exactWidth && explicitWidth === undefined)
+      width = Math.min(availableWidth, Math.max(44, width));
+    if (node.type === 'Pressable' || node.type === 'Checkable')
+      Object.assign(value.content!.style, {
+        position: 'absolute',
+        left: '0px',
+        top: '0px',
+        width: `${width}px`,
+        height: `${height}px`,
+        padding: '0',
+        border: '0',
+        borderRadius: 'inherit',
+        background: 'transparent',
+      });
+    if (value.adapter)
+      Object.assign(value.adapter.element.style, { width: `${width}px`, height: `${height}px` });
     if (!Number.isFinite(width) || !Number.isFinite(height)) fail('Nonfinite browser measurement');
-    element.style.width = `${width}px`; element.style.height = `${height}px`;
-    const frames:{element:HTMLElement;css:string}[] = [];
-    const collect = (node:Mounted) => { frames.push({element:node.element,css:node.element.style.cssText}); if (node.content instanceof HTMLElement) frames.push({element:node.content,css:node.content.style.cssText}); node.children.forEach(collect); };
+    element.style.width = `${width}px`;
+    element.style.height = `${height}px`;
+    const frames: { element: HTMLElement; css: string }[] = [];
+    const collect = (node: Mounted) => {
+      frames.push({ element: node.element, css: node.element.style.cssText });
+      if (node.content instanceof HTMLElement)
+        frames.push({ element: node.content, css: node.content.style.cssText });
+      node.children.forEach(collect);
+    };
     // Cache within this layout pass only, including descendant geometry: restoring a
     // measured constraint must restore the layout that produced that measurement.
-    if (this.measurements.size < 2048) { collect(value); this.measurements.set(key,{width,height,frames}); }
+    if (this.measurements.size < 2048) {
+      collect(value);
+      this.measurements.set(key, { width, height, frames });
+    }
     return { width, height };
   }
-  async command(id: string, name: string, payload: JsonValue, signal: AbortSignal): Promise<unknown> {
-    const value = this.mounted.get(id); if (!value || value.element.hidden || !value.element.isConnected || value.node.props.enabled === false) fail('Ref is not attached, visible and enabled','missingRef');
-    if (value.adapter) return this.options.session.componentCommand(id,name,value.adapter,payload,signal);
+  async command(
+    id: string,
+    name: string,
+    payload: JsonValue,
+    signal: AbortSignal,
+  ): Promise<unknown> {
+    const value = this.mounted.get(id);
+    if (
+      !value ||
+      value.element.hidden ||
+      !value.element.isConnected ||
+      value.node.props.enabled === false
+    )
+      fail('Ref is not attached, visible and enabled', 'missingRef');
+    if (value.adapter)
+      return this.options.session.componentCommand(id, name, value.adapter, payload, signal);
     const content = value.content as HTMLElement | undefined;
-    if (name === 'focus') { content?.focus(); return {}; }
-    if (name === 'blur') { content?.blur(); return {}; }
-    if (name === 'scrollTo' && value.node.type === 'Scroll') {
-      const input = payload as Record<string, any>; content?.scrollTo({ left: input.x, top: input.y, behavior: input.animated ? 'smooth' : 'instant' }); return {};
+    if (name === 'focus') {
+      content?.focus();
+      return {};
     }
-    fail('Command unavailable','missingRef');
+    if (name === 'blur') {
+      content?.blur();
+      return {};
+    }
+    if (name === 'scrollTo' && value.node.type === 'Scroll') {
+      scrollCommand(value, payload);
+      return {};
+    }
+    fail('Command unavailable', 'missingRef');
   }
-  private destroy(value: Mounted) { if (value.controller.signal.aborted) return; value.controller.abort(); if (value.content) this.resize.unobserve(value.content); value.adapter?.dispose(); if (value.content instanceof HTMLImageElement) value.content.removeAttribute('src'); value.element.remove(); this.mounted.delete(value.node.id); }
-  detach(): void { const release = this.release; this.release = undefined; release?.(); }
+  private destroy(value: Mounted) {
+    if (value.controller.signal.aborted) return;
+    value.controller.abort();
+    if (value.content) this.resize.unobserve(value.content);
+    value.adapter?.dispose();
+    if (value.content instanceof HTMLImageElement) value.content.removeAttribute('src');
+    value.element.remove();
+    this.mounted.delete(value.node.id);
+  }
+  detach(): void {
+    const release = this.release;
+    this.release = undefined;
+    release?.();
+  }
   dispose(): void {
-    if (this.disposed) return; this.disposed = true; this.controller.abort(); this.resize.disconnect(); cancelAnimationFrame(this.frame);
+    if (this.disposed) return;
+    this.disposed = true;
+    this.controller.abort();
+    this.resize.disconnect();
+    cancelAnimationFrame(this.frame);
     for (const value of [...this.mounted.values()]) this.destroy(value);
-    for (const host of this.hosts.values()) host.dispose(); this.hosts.clear();
-    this.styleElement.remove(); this.element.remove();
+    for (const host of this.hosts.values()) host.dispose();
+    this.hosts.clear();
+    this.motion.dispose();
+    cancelAnimationFrame(this.refreshFrame);
+    this.styleElement.remove();
+    this.element.remove();
   }
 }

@@ -1,45 +1,190 @@
 import { getEngine } from '../core/engine.js';
 import type { RenderNode } from '../core/session.js';
+import { motionPlan } from './motion-plan.js';
 
-export interface Length { fixed?: number; fraction?: number }
+export interface Length {
+  fixed?: number;
+  fraction?: number;
+}
 export interface LayoutStyle {
-  horizontal: boolean | null; reverse: boolean; wrap: boolean; wrapReverse: boolean;
-  grow: number; shrink: number; basis: Length | null; width: Length | null; height: Length | null; aspect: number | null;
-  minWidth: Length | null; minHeight: Length | null; maxWidth: Length | null; maxHeight: Length | null;
-  gapX: number; gapY: number; align: string; self: string | null; justify: string; content: string; stretchLines: boolean;
+  horizontal: boolean | null;
+  reverse: boolean;
+  wrap: boolean;
+  wrapReverse: boolean;
+  grow: number;
+  shrink: number;
+  basis: Length | null;
+  width: Length | null;
+  height: Length | null;
+  aspect: number | null;
+  minWidth: Length | null;
+  minHeight: Length | null;
+  maxWidth: Length | null;
+  maxHeight: Length | null;
+  gapX: number;
+  gapY: number;
+  align: string;
+  self: string | null;
+  justify: string;
+  content: string;
+  stretchLines: boolean;
 }
 const cache = new Map<string, LayoutStyle>();
 export function layoutStyle(classes: string): LayoutStyle {
   let value = cache.get(classes);
-  if (!value) { value = JSON.parse(getEngine().layout_style(classes)); if (cache.size >= 64) cache.delete(cache.keys().next().value!); cache.set(classes, value!); }
+  if (!value) {
+    value = JSON.parse(getEngine().layout_style(classes));
+    if (cache.size >= 64) cache.delete(cache.keys().next().value!);
+    cache.set(classes, value!);
+  }
   return value!;
 }
-export function length(value: Length | null, limit?: number): number | undefined { return value?.fixed ?? (limit !== undefined && value?.fraction !== undefined ? limit * value.fraction : undefined); }
-const colors: Record<string, string> = { foreground: '#18181b', primary: '#18181b', background: '#fafafa', surface: '#ffffff', card: '#ffffff', 'card-foreground': '#18181b', muted: '#f4f4f5', secondary: '#71717a', 'muted-foreground': '#71717a', 'secondary-foreground': '#18181b', border: '#e4e4e7', separator: '#e4e4e7', input: '#e4e4e7', ring: '#146c52', accent: '#146c52', 'accent-foreground': '#ffffff', 'on-accent': '#ffffff', 'primary-foreground': '#fafafa', danger: '#b91c1c', destructive: '#b91c1c', 'on-danger': '#ffffff', 'destructive-foreground': '#ffffff', 'surface-disabled': '#f4f4f5', disabled: '#71717a', success: '#4d7c0f', 'on-success': '#102100', warning: '#c24d1a' };
-const darkColors: Record<string, string> = { foreground: '#fafafa', primary: '#fafafa', background: '#09090b', surface: '#18181b', card: '#18181b', 'card-foreground': '#fafafa', muted: '#27272a', secondary: '#a1a1aa', 'muted-foreground': '#a1a1aa', border: '#3f3f46', separator: '#3f3f46', input: '#3f3f46', accent: '#a7f3d0', ring: '#a7f3d0', 'primary-foreground': '#09090b', 'on-accent': '#052e21', 'accent-foreground': '#052e21' };
+export function length(value: Length | null, limit?: number): number | undefined {
+  return (
+    value?.fixed ??
+    (limit !== undefined && value?.fraction !== undefined ? limit * value.fraction : undefined)
+  );
+}
+const colors: Record<string, string> = {
+  foreground: '#18181b',
+  primary: '#18181b',
+  background: '#fafafa',
+  surface: '#ffffff',
+  card: '#ffffff',
+  'card-foreground': '#18181b',
+  muted: '#f4f4f5',
+  secondary: '#71717a',
+  'muted-foreground': '#71717a',
+  'secondary-foreground': '#18181b',
+  border: '#e4e4e7',
+  separator: '#e4e4e7',
+  input: '#e4e4e7',
+  ring: '#146c52',
+  accent: '#146c52',
+  'accent-foreground': '#ffffff',
+  'on-accent': '#ffffff',
+  'primary-foreground': '#fafafa',
+  danger: '#b91c1c',
+  destructive: '#b91c1c',
+  'on-danger': '#ffffff',
+  'destructive-foreground': '#ffffff',
+  'surface-disabled': '#f4f4f5',
+  disabled: '#71717a',
+  success: '#4d7c0f',
+  'on-success': '#102100',
+  warning: '#c24d1a',
+};
+const darkColors: Record<string, string> = {
+  foreground: '#fafafa',
+  primary: '#fafafa',
+  background: '#09090b',
+  surface: '#18181b',
+  card: '#18181b',
+  'card-foreground': '#fafafa',
+  muted: '#27272a',
+  secondary: '#a1a1aa',
+  'muted-foreground': '#a1a1aa',
+  border: '#3f3f46',
+  separator: '#3f3f46',
+  input: '#3f3f46',
+  accent: '#a7f3d0',
+  ring: '#a7f3d0',
+  'primary-foreground': '#09090b',
+  'on-accent': '#052e21',
+  'accent-foreground': '#052e21',
+};
 export function color(node: RenderNode, name: string, dark: boolean): string {
   const scoped = node.theme.colors[name];
-  return scoped?.[dark ? 'dark' : 'light'] ?? scoped?.light ?? scoped?.dark ?? (dark ? darkColors[name] : undefined) ?? colors[name] ?? 'transparent';
+  return (
+    scoped?.[dark ? 'dark' : 'light'] ??
+    scoped?.light ??
+    scoped?.dark ??
+    (dark ? darkColors[name] : undefined) ??
+    colors[name] ??
+    'transparent'
+  );
 }
-export function paint(element: HTMLElement, control: HTMLElement | SVGElement | undefined, node: RenderNode, dark: boolean, focused = false, pressed = false): string {
-  const style = element.style, target = control?.style ?? style;
+export function paint(
+  element: HTMLElement,
+  control: HTMLElement | SVGElement | undefined,
+  node: RenderNode,
+  dark: boolean,
+  focused = false,
+  pressed = false,
+  reduced = false,
+): string {
+  const style = element.style,
+    target = control?.style ?? style;
   const expanded = getEngine().expand_theme(JSON.stringify(node.theme), node.classes, !!control);
-  style.padding = '0px'; style.border = '0 solid transparent'; style.borderRadius = '0'; style.boxShadow = 'none'; style.overflow = 'visible'; style.opacity = '1';
-  style.backgroundColor = 'transparent'; style.color = color(node, 'foreground', dark);
-  style.font = '15px/1.4 system-ui, sans-serif'; style.textDecoration = 'none'; style.textAlign = 'start';
-  for (const token of expanded.split(/\s+/)) {
-    const parts = token.split(':'); const utility = parts.pop()!;
-    if (parts.some(part => part === 'dark' ? !dark : part === 'focus' || part === 'focused' ? !focused : part === 'pressed' ? !pressed : part === 'disabled' ? node.props.enabled !== false : part === 'selected' ? !node.props.selected : part === 'invalid' ? !node.props.validationMessage : part === 'rtl' ? element.closest('[dir]')?.getAttribute('dir') !== 'rtl' : true)) continue;
+  const bits =
+    (node.props.selected ? 1 : 0) |
+    (node.props.expanded ? 2 : 0) |
+    (pressed ? 4 : 0) |
+    (focused ? 8 : 0) |
+    (node.props.validationMessage ? 16 : 0) |
+    (node.props.enabled === false ? 32 : 0);
+  const styles = motionPlan(expanded, bits, reduced).style;
+  style.padding = '0px';
+  style.border = '0 solid transparent';
+  style.borderRadius = '0';
+  style.boxShadow = 'none';
+  style.overflow = 'visible';
+  style.opacity = '1';
+  style.backgroundColor = 'transparent';
+  style.color = color(node, 'foreground', dark);
+  style.font = '15px/1.4 system-ui, sans-serif';
+  style.textDecoration = 'none';
+  style.textAlign = 'start';
+  for (const token of styles.split(/\s+/)) {
+    const parts = token.split(':');
+    const utility = parts.pop()!;
+    if (
+      parts.some((part) =>
+        part === 'dark'
+          ? !dark
+          : part === 'focus' || part === 'focused'
+            ? !focused
+            : part === 'pressed'
+              ? !pressed
+              : part === 'expanded'
+                ? !node.props.expanded
+                : part === 'disabled'
+                  ? node.props.enabled !== false
+                  : part === 'selected'
+                    ? !node.props.selected
+                    : part === 'invalid'
+                      ? !node.props.validationMessage
+                      : part === 'rtl'
+                        ? element.closest('[dir]')?.getAttribute('dir') !== 'rtl'
+                        : true,
+      )
+    )
+      continue;
     const spacing = /^p([xytsbelr]?)-(\d+(?:\.5)?)$/.exec(utility);
     if (spacing) {
       const size = `${Number(spacing[2]) * 4}px`;
-      const sides: Record<string, string[]> = { '': ['Top','Right','Bottom','Left'], x: ['Left','Right'], y: ['Top','Bottom'], t: ['Top'], b: ['Bottom'], l: ['Left'], r: ['Right'], s: ['InlineStart'], e: ['InlineEnd'] };
+      const sides: Record<string, string[]> = {
+        '': ['Top', 'Right', 'Bottom', 'Left'],
+        x: ['Left', 'Right'],
+        y: ['Top', 'Bottom'],
+        t: ['Top'],
+        b: ['Bottom'],
+        l: ['Left'],
+        r: ['Right'],
+        s: ['InlineStart'],
+        e: ['InlineEnd'],
+      };
       for (const side of sides[spacing[1]]) (style as any)[`padding${side}`] = size;
-    } else if (utility.startsWith('bg-')) style.backgroundColor = color(node, utility.slice(3), dark);
-    else if (utility.startsWith('border-') && !/^border-\d/.test(utility)) style.borderColor = color(node, utility.slice(7), dark);
-    else if (utility === 'border' || /^border-[02]$/.test(utility)) { style.borderStyle = 'solid'; style.borderWidth = `${utility === 'border' ? 1 : Number(utility.slice(7))}px`; }
-    else if (utility.startsWith('rounded-')) {
-      const radius = utility.slice(8), scoped = node.theme.radii[radius];
+    } else if (utility.startsWith('bg-'))
+      style.backgroundColor = color(node, utility.slice(3), dark);
+    else if (utility.startsWith('border-') && !/^border-\d/.test(utility))
+      style.borderColor = color(node, utility.slice(7), dark);
+    else if (utility === 'border' || /^border-[02]$/.test(utility)) {
+      style.borderStyle = 'solid';
+      style.borderWidth = `${utility === 'border' ? 1 : Number(utility.slice(7))}px`;
+    } else if (utility.startsWith('rounded-')) {
+      const radius = utility.slice(8),
+        scoped = node.theme.radii[radius];
       style.borderRadius = `${scoped ?? ({ none: 0, sm: 4, md: 6, lg: 8, xl: 12, '2xl': 16, card: 12, control: 8, full: 9999 } as Record<string, number>)[radius] ?? 0}px`;
     } else if (/^opacity-/.test(utility)) style.opacity = String(Number(utility.slice(8)) / 100);
     else if (utility === 'overflow-hidden') style.overflow = 'hidden';
@@ -47,16 +192,47 @@ export function paint(element: HTMLElement, control: HTMLElement | SVGElement | 
     else if (utility === 'underline' || utility === 'line-through') style.textDecoration = utility;
     else if (utility.startsWith('text-')) {
       const role = utility.slice(5);
-      const size = ({ 'large-title': 34, title: 28, headline: 18, body: 15, callout: 14, caption: 12, button: 14 } as Record<string, number>)[role];
+      const size = (
+        {
+          'large-title': 34,
+          title: 28,
+          headline: 18,
+          body: 15,
+          callout: 14,
+          caption: 12,
+          button: 14,
+        } as Record<string, number>
+      )[role];
       if (size !== undefined) style.fontSize = `${size}px`;
-      else if (['left','right','center','start','end'].includes(role)) style.textAlign = role;
+      else if (['left', 'right', 'center', 'start', 'end'].includes(role)) style.textAlign = role;
       else style.color = color(node, role, dark);
     } else if (utility.startsWith('font-')) {
-      const role = utility.slice(5); const weight = ({ normal: '400', medium: '500', semibold: '600', bold: '700' } as Record<string, string>)[role];
-      if (weight) style.fontWeight = weight; else { const size = node.theme.fonts[role] ?? ({ 'large-title':34,title:28,headline:18,body:15,callout:14,caption:12,button:14 } as Record<string,number>)[role]; if (size) style.fontSize = `${size}px`; }
+      const role = utility.slice(5);
+      const weight = (
+        { normal: '400', medium: '500', semibold: '600', bold: '700' } as Record<string, string>
+      )[role];
+      if (weight) style.fontWeight = weight;
+      else {
+        const size =
+          node.theme.fonts[role] ??
+          (
+            {
+              'large-title': 34,
+              title: 28,
+              headline: 18,
+              body: 15,
+              callout: 14,
+              caption: 12,
+              button: 14,
+            } as Record<string, number>
+          )[role];
+        if (size) style.fontSize = `${size}px`;
+      }
     }
   }
-  target.color = 'inherit'; target.font = 'inherit'; target.textAlign = 'inherit';
+  target.color = 'inherit';
+  target.font = 'inherit';
+  target.textAlign = 'inherit';
   if (control) target.textDecoration = 'inherit';
   return expanded;
 }
@@ -70,4 +246,9 @@ export const surfaceCSS = `
 .relo-surface .relo-control:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .relo-surface .relo-box[hidden]{display:none!important}
 .relo-surface .relo-scroll{position:relative;width:100%;height:100%;overflow:auto;overscroll-behavior:contain}
+.relo-surface .relo-scrollbar{appearance:none;background:transparent;border:0!important;padding:0!important}
+.relo-surface .relo-scrollbar::-webkit-slider-runnable-track{background:#8883;height:4px;border-radius:2px}
+.relo-surface .relo-scrollbar::-webkit-slider-thumb{appearance:none;width:var(--relo-thumb,20%);height:4px;background:currentColor;border-radius:2px}
+.relo-surface .relo-scrollbar::-moz-range-track{background:#8883;height:4px;border-radius:2px}
+.relo-surface .relo-scrollbar::-moz-range-thumb{width:var(--relo-thumb,20%);height:4px;background:currentColor;border:0;border-radius:2px}
 `;

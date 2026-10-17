@@ -62,6 +62,24 @@ pub fn verify(input: &str) -> String {
     relo_core::server::verify(input).to_string()
 }
 #[wasm_bindgen]
+pub fn evaluate_expression(source: &str, values: &str) -> Result<String, JsValue> {
+    let values = record(values)?;
+    let result = relo_core::language::expression(source)
+        .map_err(diagnostic)?
+        .eval(
+            &|name| {
+                values.get(name).cloned().ok_or_else(|| Diagnostic {
+                    code: "expressionError".into(),
+                    message: "Unbound identifier".into(),
+                    location: None,
+                })
+            },
+            &mut Default::default(),
+        )
+        .map_err(diagnostic)?;
+    Ok(result.to_string())
+}
+#[wasm_bindgen]
 pub fn requirements(input: &str) -> Result<String, JsValue> {
     Ok(json!(relo_core::document::validate_portable(input).map_err(diagnostic)?).to_string())
 }
@@ -121,6 +139,30 @@ pub fn motion_retarget(
     }
     relo_core::motion::retarget(row, target, now, animated);
     Ok(())
+}
+#[wasm_bindgen]
+pub fn motion_rebase(row: &mut [f64], delta: f64, now: f64, animated: bool) -> Result<(), JsValue> {
+    if row.len() != relo_core::motion::STRIDE || !delta.is_finite() || !now.is_finite() {
+        return Err(failure("Invalid motion rebase"));
+    }
+    relo_core::motion::rebase(row, delta, now, animated);
+    Ok(())
+}
+#[wasm_bindgen]
+pub fn motion_linear_color(rgba: &[f64]) -> Result<Vec<f64>, JsValue> {
+    let rgba: [f64; 4] = rgba.try_into().map_err(|_| failure("Expected RGBA"))?;
+    if rgba.iter().any(|n| !n.is_finite()) {
+        return Err(failure("Invalid color"));
+    }
+    Ok(relo_core::motion::linear_color(rgba).to_vec())
+}
+#[wasm_bindgen]
+pub fn motion_display_color(rgba: &[f64]) -> Result<Vec<f64>, JsValue> {
+    let rgba: [f64; 4] = rgba.try_into().map_err(|_| failure("Expected RGBA"))?;
+    if rgba.iter().any(|n| !n.is_finite()) {
+        return Err(failure("Invalid color"));
+    }
+    Ok(relo_core::motion::display_color(rgba).to_vec())
 }
 
 #[wasm_bindgen]
