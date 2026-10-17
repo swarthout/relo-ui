@@ -1,7 +1,7 @@
 # ReloUI web
 
 Browser support uses the same Rust engine as Android/iOS. The implementation is
-being delivered in the phases in [the plan](../docs/design/web-platform-plan.md).
+organized into the phases in [the plan](../docs/design/web-platform-plan.md).
 
 Maintainers need Node 24.10.0/npm 11.6.1, the pinned Rust toolchain,
 `wasm32-unknown-unknown`, and wasm-bindgen-cli 0.2.129. Local downloaded tools may
@@ -11,11 +11,11 @@ tools on PATH. SDK consumers do not need Rust or wasm-bindgen.
 ```sh
 scripts/web doctor
 scripts/web install
-scripts/web wasm
-scripts/web build
 scripts/web playground
 scripts/web browsers
 scripts/web typecheck
+scripts/web format-check
+scripts/web sizes
 scripts/web test
 scripts/web package
 scripts/web dev
@@ -46,7 +46,7 @@ wrappers. React is not required. Session registrations are snapshotted; data
 updates preserve compatible local state and explicit replacement resets it.
 Network envelope text goes through `RemoteDocument.decode` before JSON parsing.
 
-The staged renderer rejects unsupported built-ins during graph preparation.
+The renderer validates supported built-ins during graph preparation.
 See the [coverage ledger](../docs/testing/web-parity-matrix.md). `scripts/web build`
 emits distributable ES modules, declarations and matching Wasm. `scripts/web package`
 packs tarballs into ignored artifacts, installs them in a separate application,
@@ -64,3 +64,9 @@ Build the [static playground](playground/README.md) with `scripts/web playground
 `scripts/web preview` serves its production output and headers locally. Its nine
 examples use shared authoring sources and bundled host services. The
 docs website can embed the live SDK without depending on this editor shell.
+
+See [release checks and upgrade policy](../docs/testing/web-release.md) for portable
+maintainer setup, CI coverage, measurement definitions and outstanding manual
+browser/accessibility gates. Imports are safe on the server; initialize the
+runtime, documents and sessions inside a client island. The packed compatibility
+check includes a server-rendered Astro shell and an interactive React island.

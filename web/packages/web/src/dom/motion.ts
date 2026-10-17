@@ -14,6 +14,7 @@ interface Presentation {
   ghost?: boolean;
   pixels?: number;
   collapsing?: boolean;
+  painted?: number[];
 }
 const STRIDE = 32,
   CAPACITY = 1024;
@@ -25,12 +26,26 @@ function rgba(text: string): number[] {
   const numbers = text.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
   return [numbers[0] / 255, numbers[1] / 255, numbers[2] / 255, numbers[3] ?? 1];
 }
+const displayColors = new Map<string, string>();
+const linearColors = new Map<string, number[]>();
 function cssColor(values: number[]): string {
+  const key = values.join(',');
+  const cached = displayColors.get(key);
+  if (cached) return cached;
   const c = getEngine().motion_display_color(new Float64Array(values));
-  return `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${c[3]})`;
+  const result = `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${c[3]})`;
+  if (displayColors.size >= 128) displayColors.delete(displayColors.keys().next().value!);
+  displayColors.set(key, result);
+  return result;
 }
 function linear(text: string): number[] {
-  return Array.from(getEngine().motion_linear_color(new Float64Array(rgba(text))));
+  let result = linearColors.get(text);
+  if (!result) {
+    result = Array.from(getEngine().motion_linear_color(new Float64Array(rgba(text))));
+    if (linearColors.size >= 128) linearColors.delete(linearColors.keys().next().value!);
+    linearColors.set(text, result);
+  }
+  return result;
 }
 export class MotionCoordinator {
   private rows = new Float64Array(CAPACITY * STRIDE);
@@ -74,8 +89,10 @@ export class MotionCoordinator {
     getEngine().motion_sample(this.rows.subarray(0, this.high * STRIDE), this.now());
     for (const entry of this.entries.values())
       if (!entry.ghost) {
+        entry.painted = undefined;
         this.paint(entry, entry.target);
         entry.element.style.transform = 'none';
+        entry.painted = undefined;
       }
   }
   private allocate(value: number, channel: number): number {
@@ -212,6 +229,15 @@ export class MotionCoordinator {
   }
   commit(nodes: Iterable<Mounted>, policy: 'system' | 'reduced' | 'off', dark: boolean) {
     const ids = new Set<string>();
+    let loops = 0;
+    if (policy !== 'system' || this.media.matches) {
+      for (const [id, entry] of this.entries)
+        if (entry.ghost) {
+          this.release(entry);
+          this.entries.delete(id);
+          this.ghostCount--;
+        }
+    }
     for (const node of nodes) {
       ids.add(node.node.id);
       const states =
@@ -328,12 +354,31 @@ export class MotionCoordinator {
           if (entry!.rows[index] < 0 && selected && target !== entry!.target[index])
             entry!.rows[index] = this.allocate(entry!.target[index], index);
           const row = entry!.rows[index];
+          const loopChannel = plan.looping === 1 ? 5 : 0;
+          if (
+            plan.looping &&
+            !plan.disabled &&
+            index === loopChannel &&
+            row >= 0 &&
+            this.rows[row * STRIDE + 9] === plan.looping + 1
+          )
+            return;
           if (row >= 0 && index !== 29 && index !== 30)
             this.configure(row, target, plan.settings, selected);
         });
         entry.target = targets;
       }
-      if (plan.looping && !plan.disabled && node.element.getBoundingClientRect().bottom > 0) {
+      const rect = plan.looping ? node.element.getBoundingClientRect() : undefined;
+      if (
+        plan.looping &&
+        !plan.disabled &&
+        loops < 64 &&
+        rect!.bottom > 0 &&
+        rect!.top < innerHeight &&
+        rect!.right > 0 &&
+        rect!.left < innerWidth
+      ) {
+        loops++;
         const index = plan.looping === 1 ? 5 : 0;
         if (entry.rows[index] < 0) entry.rows[index] = this.allocate(entry.target[index], index);
         const rowIndex = entry.rows[index];
@@ -345,6 +390,9 @@ export class MotionCoordinator {
           }
           row[17] = 1;
         }
+      } else if (plan.looping) {
+        const rowIndex = entry.rows[plan.looping === 1 ? 5 : 0];
+        if (rowIndex >= 0) this.rows[rowIndex * STRIDE + 17] = 0;
       }
       this.paint(entry, this.values(entry));
     }
@@ -360,6 +408,7 @@ export class MotionCoordinator {
       this.release(entry);
       return;
     }
+    this.paint(entry, this.values(entry));
     const rect = entry.element.getBoundingClientRect(),
       pixels = rect.width * rect.height;
     if (
@@ -370,17 +419,32 @@ export class MotionCoordinator {
       this.release(entry);
       return;
     }
-    this.paint(entry, this.values(entry));
+    const css = getComputedStyle(entry.element);
+    const matrix = new DOMMatrixReadOnly(css.transform);
+    const [ox, oy] = css.transformOrigin.split(' ').map(parseFloat);
+    const width = entry.element.offsetWidth,
+      height = entry.element.offsetHeight;
+    const corners = [
+      [0, 0],
+      [width, 0],
+      [0, height],
+      [width, height],
+    ].map(([x, y]) => ({
+      x: matrix.a * (x - ox) + matrix.c * (y - oy) + ox + matrix.e,
+      y: matrix.b * (x - ox) + matrix.d * (y - oy) + oy + matrix.f,
+    }));
     const clone = entry.element.cloneNode(true) as HTMLElement;
     clone.inert = true;
     clone.setAttribute('aria-hidden', 'true');
+    clone.removeAttribute('id');
+    clone.dataset.reloExit = '';
     clone.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
     Object.assign(clone.style, {
       position: 'fixed',
-      left: `${rect.left}px`,
-      top: `${rect.top}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
+      left: `${rect.left - Math.min(...corners.map((point) => point.x))}px`,
+      top: `${rect.top - Math.min(...corners.map((point) => point.y))}px`,
+      width: `${width}px`,
+      height: `${height}px`,
       pointerEvents: 'none',
       margin: '0',
     });
@@ -409,6 +473,8 @@ export class MotionCoordinator {
     }
   }
   private paint(entry: Presentation, values: number[]) {
+    if (entry.painted?.every((value, index) => value === values[index])) return;
+    entry.painted = values;
     const s = entry.element.style;
     s.opacity = String(values[0]);
     s.transformOrigin = `${entry.plan.origin[0] * 100}% ${entry.plan.origin[1] * 100}%`;

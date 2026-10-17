@@ -1,0 +1,54 @@
+name: Browser SDK
+on:
+  pull_request:
+    paths: ['web/**', 'rust/**', 'examples/**', 'components/xml/**', 'components/cli/**', 'backend/app/ui/**', 'backend/app/documents.py', 'backend/app/static/**', 'fixtures/**', 'scripts/web', '.github/workflows/web.yml']
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  browsers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.10.0'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Rust and Wasm tools
+        working-directory: rust
+        run: |
+          rustup show
+          rustup target add wasm32-unknown-unknown
+          cargo install --locked wasm-bindgen-cli --version 0.2.129
+      - run: scripts/web install
+      - run: scripts/web browsers --with-deps ${{ matrix.browser }}
+      - run: scripts/web doctor
+      - run: scripts/web playground
+      - run: scripts/web typecheck && scripts/web format-check && scripts/web sizes
+      - run: scripts/web test --project=${{ matrix.browser }}
+      - name: Packed bare ESM, SPA and SSR client-island consumers
+        if: matrix.browser == 'chromium'
+        run: scripts/web package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-${{ matrix.browser }}-${{ github.sha }}
+          path: |
+            web/test-results
+            web/playwright-report
+            artifacts/web/metrics
+            artifacts/web/packages
+          retention-days: 14

@@ -8,7 +8,21 @@ export TMPDIR="$repo_root/artifacts/web/tmp"
 mkdir -p "$TMPDIR"
 command="${1:-help}"; if (( $# )); then shift; fi
 case "$command" in
-  doctor) node --version; npm --version; cargo --version; wasm-bindgen --version; rustup target list --installed ;;
+  format) cd "$repo_root/web"; npm run format ;;
+  format-check) cd "$repo_root/web"; npm run format:check ;;
+  sizes) cd "$repo_root/web"; npm run sizes ;;
+  doctor)
+    for tool in node npm cargo rustup wasm-bindgen python3; do
+      command -v "$tool" >/dev/null || { echo "Missing $tool; see web/README.md maintainer setup" >&2; exit 1; }
+    done
+    node --version; npm --version; python3 --version
+    [[ "$(node --version)" == v24.10.0 ]] || { echo 'Use Node 24.10.0 (web/.node-version)' >&2; exit 1; }
+    [[ "$(npm --version)" == 11.6.1 ]] || { echo 'Use npm 11.6.1 (web/package.json)' >&2; exit 1; }
+    [[ "$(wasm-bindgen --version)" == 'wasm-bindgen 0.2.129' ]] || { echo 'Use wasm-bindgen-cli 0.2.129' >&2; exit 1; }
+    cd "$repo_root/rust"
+    cargo --version; wasm-bindgen --version
+    [[ "$(rustup target list --installed)" == *wasm32-unknown-unknown* ]] || { echo 'Run rustup target add wasm32-unknown-unknown from rust/' >&2; exit 1; }
+    ;;
   install) cd "$repo_root/web"; npm ci "$@" ;;
   browsers) cd "$repo_root/web"; npx playwright install "$@" ;;
   wasm)
@@ -24,6 +38,6 @@ case "$command" in
   playground) "$repo_root/scripts/web" build; "$repo_root/scripts/web" export; cd "$repo_root/web"; npx vite build --config playground/vite.config.ts ;;
   preview) cd "$repo_root/web"; npx vite preview --config playground/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort ;;
   dev) cd "$repo_root/web"; npm run dev -- "$@" ;;
-  help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|build|package|typecheck|test|dev}' ;;
+  help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|build|export|playground|preview|package|typecheck|format|format-check|sizes|test|dev}' ;;
   *) echo "Unknown web command: $command" >&2; exit 2 ;;
 esac
