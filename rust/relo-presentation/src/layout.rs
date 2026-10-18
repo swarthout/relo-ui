@@ -85,12 +85,20 @@ pub struct LayoutDelta {
 }
 pub struct LayoutTree {
     tree: TaffyTree<LeafContext>,
-    root: t::NodeId,
+    root: Option<t::NodeId>,
     nodes: BTreeMap<String, t::NodeId>,
     frames: BTreeMap<String, Frame>,
     dirty: bool,
     constraints: Option<(AvailableSpace, AvailableSpace)>,
 }
+// SAFETY: Taffy 0.15's CompactLength packs numeric bits into a raw pointer and
+// therefore is not automatically Send. This wrapper exclusively constructs
+// styles through LayoutStyle::lower: numeric lengths/percentages and owned grid
+// strings, never calc pointers. Its only node context is an owned String/bool.
+// No Taffy values, callbacks or platform objects can enter through the public
+// API. Moving exclusive ownership is safe; sharing concurrent access is not
+// provided. Revisit this invariant before adding pointer-valued style support.
+unsafe impl Send for LayoutTree {}
 #[derive(Clone)]
 struct LeafContext {
     key: String,
@@ -193,7 +201,7 @@ impl LayoutTree {
         refresh_baseline_requirements(&mut tree, root, false, t::AlignItems::STRETCH)?;
         Ok(Self {
             tree,
-            root,
+            root: Some(root),
             nodes,
             frames: BTreeMap::new(),
             dirty: true,
@@ -217,12 +225,99 @@ impl LayoutTree {
             if baseline_changed {
                 refresh_baseline_requirements(
                     &mut self.tree,
-                    self.root,
+                    self.root.expect("Populated layout tree"),
                     false,
                     t::AlignItems::STRETCH,
                 )?;
             }
             self.dirty = true;
+        }
+        Ok(())
+    }
+    pub(crate) fn empty() -> Self {
+        let mut tree = TaffyTree::new();
+        tree.disable_rounding();
+        Self {
+            tree,
+            root: None,
+            nodes: BTreeMap::new(),
+            frames: BTreeMap::new(),
+            dirty: true,
+            constraints: None,
+        }
+    }
+    // Only the presentation owner calls these methods, with a validated batch.
+    // Layout addresses include handle generation, so replacing the same logical
+    // key cannot accidentally reuse a retired widget's metrics or frame.
+    pub(crate) fn insert(
+        &mut self,
+        address: String,
+        measurement_key: Option<String>,
+        style: &LayoutStyle,
+    ) -> Result<()> {
+        if self.nodes.contains_key(&address) {
+            return Err(PresentationError("Duplicate layout address".into()));
+        }
+        let id = self.tree.new_leaf(style.lower()?)?;
+        if let Some(key) = measurement_key {
+            self.tree.set_node_context(
+                id,
+                Some(LeafContext {
+                    key,
+                    needs_baseline: false,
+                }),
+            )?;
+        }
+        self.nodes.insert(address, id);
+        self.dirty = true;
+        Ok(())
+    }
+    pub(crate) fn set_children(&mut self, key: &str, children: &[String]) -> Result<()> {
+        let parent = self.node(key)?;
+        let children = children
+            .iter()
+            .map(|key| self.node(key))
+            .collect::<Result<Vec<_>>>()?;
+        self.tree.set_children(parent, &children)?;
+        self.dirty = true;
+        Ok(())
+    }
+    pub(crate) fn set_measurement(
+        &mut self,
+        key: &str,
+        measurement_key: Option<String>,
+    ) -> Result<()> {
+        let id = self.node(key)?;
+        let needs_baseline = self
+            .tree
+            .get_node_context(id)
+            .is_some_and(|context| context.needs_baseline);
+        self.tree.set_node_context(
+            id,
+            measurement_key.map(|key| LeafContext {
+                key,
+                needs_baseline,
+            }),
+        )?;
+        self.dirty = true;
+        Ok(())
+    }
+    pub(crate) fn retire(&mut self, key: &str) -> Result<()> {
+        let id = self.node(key)?;
+        self.tree.remove(id)?;
+        self.nodes.remove(key);
+        self.frames.remove(key);
+        self.dirty = true;
+        Ok(())
+    }
+    pub(crate) fn set_root(&mut self, key: Option<&str>, refresh_baselines: bool) -> Result<()> {
+        let root = key.map(|key| self.node(key)).transpose()?;
+        if self.root != root {
+            self.root = root;
+            self.dirty = true;
+        }
+        if refresh_baselines && let Some(root) = root {
+            refresh_baseline_requirements(&mut self.tree, root, false, t::AlignItems::STRETCH)?;
         }
         Ok(())
     }
@@ -287,70 +382,74 @@ impl LayoutTree {
             });
         }
         let mut failure = None;
-        self.tree.compute_layout_with_measure(
-            self.root,
-            available,
-            |inputs, _, context, style| {
-                let mut metrics = None;
-                let context = context.as_deref();
-                let mut output = taffy::compute_leaf_layout(
-                    inputs,
-                    style,
-                    |_, _| 0.0,
-                    |known, available| {
-                        let Some(context) = context else {
-                            return t::Size::ZERO;
-                        };
-                        match intrinsic_metrics(context, known, available, measure, &mut work) {
-                            Ok(found) => {
-                                metrics = Some(found);
-                                t::Size {
-                                    width: found.width,
-                                    height: found.height,
+        if let Some(root) = self.root {
+            self.tree.compute_layout_with_measure(
+                root,
+                available,
+                |inputs, _, context, style| {
+                    let mut metrics = None;
+                    let context = context.as_deref();
+                    let mut output = taffy::compute_leaf_layout(
+                        inputs,
+                        style,
+                        |_, _| 0.0,
+                        |known, available| {
+                            let Some(context) = context else {
+                                return t::Size::ZERO;
+                            };
+                            match intrinsic_metrics(context, known, available, measure, &mut work) {
+                                Ok(found) => {
+                                    metrics = Some(found);
+                                    t::Size {
+                                        width: found.width,
+                                        height: found.height,
+                                    }
+                                }
+                                Err(error) => {
+                                    failure.get_or_insert(error);
+                                    t::Size::ZERO
                                 }
                             }
+                        },
+                    );
+                    let insets = style
+                        .padding
+                        .resolve_or_zero(inputs.parent_size.width, |_, _| 0.0)
+                        + style
+                            .border
+                            .resolve_or_zero(inputs.parent_size.width, |_, _| 0.0);
+                    if let Some(context) = context.filter(|context| context.needs_baseline)
+                        && metrics.is_none()
+                        && failure.is_none()
+                    {
+                        // Definite dimensions can skip intrinsic sizing, but a
+                        // baseline-aligned text still needs its font's baseline.
+                        let known = t::Size {
+                            width: Some((output.size.width - insets.left - insets.right).max(0.0)),
+                            height: Some(
+                                (output.size.height - insets.top - insets.bottom).max(0.0),
+                            ),
+                        };
+                        match intrinsic_metrics(
+                            context,
+                            known,
+                            inputs.available_space,
+                            measure,
+                            &mut work,
+                        ) {
+                            Ok(found) => metrics = Some(found),
                             Err(error) => {
                                 failure.get_or_insert(error);
-                                t::Size::ZERO
                             }
                         }
-                    },
-                );
-                let insets = style
-                    .padding
-                    .resolve_or_zero(inputs.parent_size.width, |_, _| 0.0)
-                    + style
-                        .border
-                        .resolve_or_zero(inputs.parent_size.width, |_, _| 0.0);
-                if let Some(context) = context.filter(|context| context.needs_baseline)
-                    && metrics.is_none()
-                    && failure.is_none()
-                {
-                    // Definite dimensions can skip intrinsic sizing, but a
-                    // baseline-aligned text still needs its font's baseline.
-                    let known = t::Size {
-                        width: Some((output.size.width - insets.left - insets.right).max(0.0)),
-                        height: Some((output.size.height - insets.top - insets.bottom).max(0.0)),
-                    };
-                    match intrinsic_metrics(
-                        context,
-                        known,
-                        inputs.available_space,
-                        measure,
-                        &mut work,
-                    ) {
-                        Ok(found) => metrics = Some(found),
-                        Err(error) => {
-                            failure.get_or_insert(error);
-                        }
                     }
-                }
-                output.baselines.first = metrics
-                    .and_then(|metrics| metrics.first_baseline)
-                    .map(|baseline| baseline + insets.top);
-                output
-            },
-        )?;
+                    output.baselines.first = metrics
+                        .and_then(|metrics| metrics.first_baseline)
+                        .map(|baseline| baseline + insets.top);
+                    output
+                },
+            )?;
+        }
         if let Some(error) = failure {
             // Never let a failed probe's placeholder geometry become reusable.
             self.invalidate_all_intrinsics()?;

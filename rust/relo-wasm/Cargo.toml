@@ -9,12 +9,12 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [features]
-presentation-probe = ["dep:relo-presentation", "dep:js-sys"]
+presentation-probe = []
 
 [dependencies]
 relo-core = { path = "../relo-core" }
 serde.workspace = true
 serde_json.workspace = true
 wasm-bindgen = "=0.2.129"
-relo-presentation = { path = "../relo-presentation", optional = true }
-js-sys = { version = "=0.3.106", optional = true }
+relo-presentation = { path = "../relo-presentation" }
+js-sys = { version = "=0.3.106" }

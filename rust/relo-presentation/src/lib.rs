@@ -1,6 +1,9 @@
 //! Platform-free retained presentation. Platform views and text shaping stay in
 //! adapters; layout algorithms and their caches live here.
 pub mod layout;
+pub mod presentation;
+pub mod resolve;
+pub mod session;
 pub mod style;
 pub mod testing;
 pub mod tree;

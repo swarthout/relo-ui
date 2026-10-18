@@ -3,6 +3,8 @@ pub use relo_motion::*;
 uniffi::setup_scaffolding!();
 mod layout_probe;
 pub use layout_probe::*;
+mod presentation;
+pub use presentation::*;
 
 #[derive(uniffi::Record)]
 pub struct Diagnostic {

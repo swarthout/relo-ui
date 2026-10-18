@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 use wasm_bindgen::prelude::*;
 #[cfg(feature = "presentation-probe")]
 mod layout_probe;
+mod presentation;
 
 fn failure(message: &str) -> JsValue {
     diagnostic(Diagnostic {
