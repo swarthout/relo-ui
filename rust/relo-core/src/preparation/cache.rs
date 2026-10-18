@@ -64,14 +64,21 @@ impl Cache {
     }
 }
 
-/// Template expansions are reusable only without caller-authored fills. The
-/// isolated props and entire private state must match. Expansions that read
-/// `host` also require the complete host snapshot to match, rather than tracking
-/// individual fields or indexing paths.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct FillIdentity {
+    pub sites: Vec<u32>,
+    pub env: Environment,
+    pub inherited: BTreeMap<String, FillIdentity>,
+}
+/// Retained template expansions include caller-fill identity and actual state
+/// reads. Environments must match because event metadata retains their lexical
+/// values; expression sites can still reuse individual fields when they change.
 #[derive(Debug)]
 pub(super) struct Expansion {
     pub env: Environment,
     pub classes: String,
+    pub fills: BTreeMap<String, FillIdentity>,
+    pub state_reads: Vec<super::evaluation::Read>,
     // None also avoids retaining historical host snapshots in independent hits.
     pub host: Option<Arc<Map<String, Value>>>,
     pub rendered: Vec<RenderNode>,
@@ -107,6 +114,7 @@ impl Expansion {
         builder: &Builder<'_>,
         prefix: &str,
         env: Environment,
+        fills: BTreeMap<String, FillIdentity>,
         classes: String,
         rendered: Vec<RenderNode>,
         work: ExpansionWork,
@@ -125,6 +133,8 @@ impl Expansion {
         Self {
             env,
             classes,
+            fills,
+            state_reads: builder.evaluations.state_reads(prefix),
             host: work.reads_host.then(|| builder.host_snapshot.clone()),
             rendered,
             states,
