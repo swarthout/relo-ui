@@ -1,6 +1,7 @@
 /** Browser-side diagnostics used by tools/benchmark.mjs. No instrumentation ships in the SDK. */
 import { ReloUI, RemoteDocument, HostBinding } from '@relo-ui/web';
 import { installComponents, jsonSchema } from '@relo-ui/components';
+import initWasm from '../packages/web/dist/wasm/relo_wasm.js';
 
 async function mountRelo(screen: string) {
   const runtime = await ReloUI.create();
@@ -83,6 +84,8 @@ export async function mount(screen: string) {
   old.session.close();
   const { session, surface } =
     screen === 'browser-controls' ? mountReference() : await mountRelo(screen);
+  const memory = session ? (await initWasm()).memory : undefined;
+  const initialMemoryBytes = memory?.buffer.byteLength ?? null;
   const metrics = {
     work: [] as { name: string; start: number; ms: number }[],
     events: [] as any[],
@@ -107,6 +110,18 @@ export async function mount(screen: string) {
   if (surface && session) {
     wrap(surface, 'render');
     wrap(surface, 'layout');
+    const layout = (surface as any).sharedLayout;
+    if (layout) {
+      wrap(layout, 'measure', 'native.measure');
+      for (const name of [
+        'prepare',
+        'commit',
+        'compute_targets',
+        'compute',
+        'set_layout_overrides',
+      ])
+        wrap(layout.engine, name, 'presentation.' + name);
+    }
     for (const name of ['dispatch', 'commit', 'complete', 'update_host'])
       if (typeof (session as any).engine[name] === 'function')
         wrap((session as any).engine, name, 'engine.' + name);
@@ -171,10 +186,17 @@ export async function mount(screen: string) {
         if (!surface) return null;
         const measured = surface as any;
         return {
-          geometryEntries: measured.measurements.size,
-          geometryEstimatedBytes: measured.measurementBytes,
-          intrinsicEntries: measured.intrinsic.entries.size,
-          intrinsicEstimatedBytes: measured.intrinsic.bytes,
+          logicalNodes: measured.mounted.size,
+          physicalNodes: [...measured.mounted.values()].filter(
+            (node: any) => node.element.isConnected,
+          ).length,
+          retainedLayoutNodes: measured.sharedLayout?.nodes.size ?? null,
+          initialMemoryBytes,
+          linearMemoryBytes: memory?.buffer.byteLength ?? null,
+          geometryEntries: measured.measurements?.size ?? null,
+          geometryEstimatedBytes: measured.measurementBytes ?? null,
+          intrinsicEntries: measured.intrinsic?.entries.size ?? null,
+          intrinsicEstimatedBytes: measured.intrinsic?.bytes ?? null,
         };
       },
       scroll(active: boolean) {

@@ -22,6 +22,21 @@ fn address(node: NodeHandle) -> String {
 pub struct PositionedFrame {
     pub node: NodeHandle,
     pub frame: Frame,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub native: Option<NativeFrame>,
+}
+
+/// Geometry relative to the nearest materialized logical ancestor. Absolute
+/// origins let adapters round physical edges once, independently of flattening.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeFrame {
+    pub frame: Frame,
+    pub parent: Option<NodeHandle>,
+    pub absolute_x: f32,
+    pub absolute_y: f32,
+    pub parent_absolute_x: f32,
+    pub parent_absolute_y: f32,
 }
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -129,8 +144,14 @@ impl Presentation {
                     node,
                     layout,
                     impact,
+                    properties,
                     ..
                 } => {
+                    if properties.set.contains_key("materialized")
+                        || properties.remove.iter().any(|key| key == "materialized")
+                    {
+                        self.layout.require_full_frames();
+                    }
                     let key = address(*node);
                     if let Some(style) = layout {
                         let presented = self
@@ -257,7 +278,7 @@ impl Presentation {
         measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
         let delta = self.targets.compute_delta(width, height, measure)?;
-        Ok(self.frame_batch(delta))
+        Ok(self.frame_batch(delta, false))
     }
     pub fn compute(
         &mut self,
@@ -266,18 +287,90 @@ impl Presentation {
         measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
         let delta = self.layout.compute_delta(width, height, measure)?;
-        Ok(self.frame_batch(delta))
+        Ok(self.frame_batch(delta, true))
     }
-    fn frame_batch(&self, delta: LayoutDelta) -> FrameBatch {
+    fn materialized(&self, node: NodeHandle) -> bool {
+        self.tree.description(node).is_none_or(|description| {
+            description
+                .properties
+                .get("materialized")
+                .and_then(serde_json::Value::as_bool)
+                != Some(false)
+        })
+    }
+    fn native_frame(&self, node: NodeHandle, frame: Frame) -> NativeFrame {
+        let mut absolute_x = frame.x;
+        let mut absolute_y = frame.y;
+        let mut relative_x = frame.x;
+        let mut relative_y = frame.y;
+        let mut physical_parent = None;
+        let mut parent = self.tree.parent(node);
+        while let Some(at) = parent {
+            let ancestor = self
+                .layout
+                .frame(&address(at))
+                .expect("Committed layout ancestor");
+            if physical_parent.is_none() {
+                if self.materialized(at) {
+                    physical_parent = Some(at);
+                } else {
+                    relative_x += ancestor.x;
+                    relative_y += ancestor.y;
+                }
+            }
+            absolute_x += ancestor.x;
+            absolute_y += ancestor.y;
+            parent = self.tree.parent(at);
+        }
+        NativeFrame {
+            frame: Frame {
+                x: relative_x,
+                y: relative_y,
+                ..frame
+            },
+            parent: physical_parent,
+            absolute_x,
+            absolute_y,
+            parent_absolute_x: absolute_x - relative_x,
+            parent_absolute_y: absolute_y - relative_y,
+        }
+    }
+    fn frame_batch(&self, delta: LayoutDelta, include_native: bool) -> FrameBatch {
+        let mut affected: std::collections::BTreeSet<_> =
+            delta.frames.keys().map(|key| self.addresses[key]).collect();
+        if include_native {
+            let mut flattened: Vec<_> = affected
+                .iter()
+                .copied()
+                .filter(|node| !self.materialized(*node))
+                .collect();
+            while let Some(parent) = flattened.pop() {
+                for child in self.tree.children(parent) {
+                    affected.insert(*child);
+                    if !self.materialized(*child) {
+                        flattened.push(*child);
+                    }
+                }
+            }
+        }
         FrameBatch {
             attachment_generation: self.tree.attachment_generation(),
             revision: self.tree.revision(),
-            frames: delta
-                .frames
+            frames: affected
                 .into_iter()
-                .map(|(key, frame)| PositionedFrame {
-                    node: self.addresses[&key],
-                    frame,
+                .map(|node| {
+                    let frame = if include_native {
+                        self.layout.frame(&address(node))
+                    } else {
+                        self.targets.frame(&address(node))
+                    }
+                    .expect("Committed layout frame");
+                    PositionedFrame {
+                        node,
+                        frame,
+                        native: (include_native && self.materialized(node))
+                            .then(|| self.native_frame(node, frame)),
+                    }
                 })
                 .collect(),
             work: delta.work,

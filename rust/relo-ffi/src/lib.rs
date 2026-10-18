@@ -490,6 +490,14 @@ pub enum NativeJsonNode {
 }
 #[uniffi::export]
 pub fn decode_json_nodes(value_json: String) -> Result<Vec<NativeJsonNode>, CoreError> {
+    json_nodes(relo_core::decode_value(&value_json)?)
+}
+/// SDK-owned graph and layout replies, never host-authored data decoding.
+#[uniffi::export]
+pub fn decode_engine_json_nodes(value_json: String) -> Result<Vec<NativeJsonNode>, CoreError> {
+    json_nodes(relo_core::decode_engine_value(&value_json)?)
+}
+fn json_nodes(value: serde_json::Value) -> Result<Vec<NativeJsonNode>, CoreError> {
     fn append(value: serde_json::Value, out: &mut Vec<NativeJsonNode>) {
         use serde_json::Value;
         match value {
@@ -518,7 +526,7 @@ pub fn decode_json_nodes(value_json: String) -> Result<Vec<NativeJsonNode>, Core
         }
     }
     let mut nodes = vec![];
-    append(relo_core::decode_value(&value_json)?, &mut nodes);
+    append(value, &mut nodes);
     Ok(nodes)
 }
 #[uniffi::export]

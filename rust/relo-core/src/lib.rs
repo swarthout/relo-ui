@@ -1,4 +1,5 @@
 //! Experimental envelope/XML-structure validation, not full Relo validation.
+mod class_tokens;
 mod clock;
 pub mod contracts;
 pub mod document;
@@ -266,6 +267,15 @@ pub fn decode_value(input: &str) -> Result<serde_json::Value, Diagnostic> {
         return Err(error("limitExceeded", "Input byte limit"));
     }
     json::decode(input).map_err(|_| invalid("Invalid JSON value"))
+}
+
+/// SDK-owned graph/layout transport only. Public input values retain depth 64.
+#[doc(hidden)]
+pub fn decode_engine_value(input: &str) -> Result<serde_json::Value, Diagnostic> {
+    if input.len() > MAX_INPUT_BYTES {
+        return Err(error("limitExceeded", "Input byte limit"));
+    }
+    json::decode_with_limit(input, 512).map_err(|_| invalid("Invalid engine JSON value"))
 }
 
 pub mod runtime;

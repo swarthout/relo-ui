@@ -9,4 +9,4 @@ publish.workspace = true
 serde = { workspace = true, features = ["rc"] }
 serde_json.workspace = true
 relo-core = { path = "../relo-core" }
-taffy = { version = "=0.15.0", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "content_size"] }
+taffy = { version = "=0.15.0", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid"] }

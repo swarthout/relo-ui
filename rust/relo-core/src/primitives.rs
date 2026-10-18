@@ -5,10 +5,7 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use std::{
-    collections::BTreeMap,
-    sync::{Arc, OnceLock},
-};
+use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PropValue {
@@ -41,10 +38,12 @@ impl PartialEq for Theme {
     }
 }
 fn token_name(name: &str) -> bool {
-    static PATTERN: OnceLock<regex::Regex> = OnceLock::new();
-    PATTERN
-        .get_or_init(|| regex::Regex::new(r"^[a-z][a-z0-9-]{0,63}$").unwrap())
-        .is_match(name)
+    !name.is_empty()
+        && name.len() <= 64
+        && name.as_bytes()[0].is_ascii_lowercase()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 fn recipe_classes(value: &Value) -> Result<String> {
     let fields = record(value)?;

@@ -243,7 +243,7 @@ private class Renderer(
     private val mounts:MountPlan=MountPlan(),
     private val ownsMounts:Boolean=true,
 ) {
-    private val presentation = if (PresentationLayout.comparisonEnabled) PresentationLayout() else null
+    private val presentation = PresentationLayout()
     private val portalLayouts = mutableMapOf<String, PresentationLayout>()
     private val nativeEntries = mutableSetOf<Entry>()
     private val layoutEntries = mutableSetOf<Entry>()
@@ -252,7 +252,7 @@ private class Renderer(
     }
     private var rootID: String? = null
     fun measureShared(width: Int, height: Int, viewport: Boolean = false): Pair<Int, Int>? {
-        val owner = presentation ?: return null
+        val owner = presentation
         invalidateNativeGeometry()
         val widget = entries[rootID] ?: return null
         widget.rootDirection = root.layoutDirection
@@ -262,7 +262,7 @@ private class Renderer(
         }
     }
     fun layoutShared(): Boolean {
-        val owner = presentation ?: return false
+        val owner = presentation
         owner.layout()
         if (root.childCount > 0) {
             val child = root.getChildAt(0)
@@ -375,7 +375,7 @@ private class Renderer(
             val p=entry.motion?:continue;p.measuringNatural=true
             val values=p.layoutTargets
             val density=entry.view.resources.displayMetrics.density
-            entry.view.setPadding((values[0]*density).toInt(),(values[1]*density).toInt(),(values[2]*density).toInt(),(values[3]*density).toInt())
+            entry.view.setContentPadding((values[0]*density).toInt(),(values[1]*density).toInt(),(values[2]*density).toInt(),(values[3]*density).toInt())
             (entry.view as? FlexViewGroup)?.let {it.style=it.style.copy(gapX=values[4].toFloat(),gapY=values[5].toFloat())}
             entry.view.forceLayout()
         }
@@ -401,9 +401,7 @@ private class Renderer(
         motionCoordinator.now();motionCoordinator.scale=if(scale>0)scale.toDouble()else 1.0
         val allow=!suppressPresence&&session.motionPolicy==MotionPolicy.System&&node.theme.motion==MotionPolicy.System&&scale>0&&images.started
         val plan=MotionPlan.compile(node.classes,states,!allow)
-        if (presentation != null) {
-            if (plan.mask and 192 != 0 || plan.enterTarget.width != null || plan.enterTarget.height != null || plan.exitTarget.width != null || plan.exitTarget.height != null) layoutEntries += entry else layoutEntries -= entry
-        }
+        if (plan.mask and 192 != 0 || plan.enterTarget.width != null || plan.enterTarget.height != null || plan.exitTarget.width != null || plan.exitTarget.height != null) layoutEntries += entry else layoutEntries -= entry
         val needs=plan.mask!=0||plan.layout||plan.looping!=0||plan.enter.isNotEmpty()||plan.exit.isNotEmpty()||!plan.transform.contentEquals(doubleArrayOf(0.0,0.0,1.0,1.0,0.0))
         if(needs&&entry.motion==null)entry.motion=MotionPresentation(view,motionCoordinator)
         entry.motion?.let {it.policyAllowed=session.motionPolicy==MotionPolicy.System&&node.theme.motion==MotionPolicy.System&&scale>0&&images.started;it.update(node,plan,theme,allow&&(visible||entry.node?.shown!=node.shown))}
@@ -417,6 +415,7 @@ private class Renderer(
                     shared[node.id] = it
                     ghosts.remove(node.id)?.let {ghost->val next=MotionPresentation(it.view,motionCoordinator);ghost.first.handoff(next);it.motion=next;ghost.first.release();root.overlay.remove(ghost.first.view);ghost.second.recycle()}
                 }
+        entry.materialized = mounts.materialized(node.id)
         val configuration = root.resources.configuration
         val context = RenderContext(selection?.id, selection?.props, inherited, visible, parentSelected, theme(), configuration.uiMode, configuration.fontScale, configuration.layoutDirection, images.started, images.loader, tableRevision,session.motionPolicy)
         if(node.id !in mounts.changed&&entry.node!=null&&entry.renderContext==context) {
@@ -657,11 +656,21 @@ private class Renderer(
         if (node.type in setOf("View", "Row", "Column", "Overlay", "Scroll", "Pressable", "Theme", "Direction", "Grid", "Popup", "Checkable", "SelectionGroup", "Gesture", "Split") || entry.native is NativeContainerViewAdapter<*>) {
             val group = (entry.native as? NativeContainerViewAdapter<*>)?.childContainer ?: (view as? PopupHost)?.childrenHost ?: view as ViewGroup
             val inheritedStyle=(inherited+" "+node.classes).split(classWhitespace).filter {it.startsWith("text-")||it.startsWith("font-")}.joinToString(" ")
-            val children = node.children.map { build(it, used, if(node.type=="SelectionGroup")node else selection,inheritedStyle,visible&&node.shown&&(node.type!="Popup"||node.props.flag("value")),selected) }
+            node.children.forEach { build(it, used, if(node.type=="SelectionGroup")node else selection,inheritedStyle,visible&&node.shown&&(node.type!="Popup"||node.props.flag("value")),selected) }
+            val physical = mutableListOf<Entry>()
+            fun collect(child: Entry) {
+                if (child.materialized) physical += child
+                else {
+                    (child.view.parent as? ViewGroup)?.removeView(child.view)
+                    child.children.forEach(::collect)
+                }
+            }
+            if (entry.materialized) node.children.mapNotNull { entries[it.id] }.forEach(::collect)
+            val children = physical.map { it.view }
             for (index in group.childCount - 1 downTo 0) if (group.getChildAt(index) !in children)
                 group.removeViewAt(index)
             children.forEachIndexed { index, child ->
-                val childNode = node.children[index]
+                val childNode = physical[index].presentationNode
                 val tokens = childNode.classes.split(classWhitespace)
                 val flex = "flex-1" in tokens
                 val fill = "fill" in tokens
@@ -703,7 +712,7 @@ private class Renderer(
         } else view.accessibilityDelegate=null
         entry.building=false
         motion(entry,node,visible,scopedTheme)
-        if (presentation != null) updatePresentation(entry, node, context)
+        updatePresentation(entry, node, context)
         entry.node = node; entry.renderContext = context
         return view
     }
@@ -746,7 +755,12 @@ private class Renderer(
     private fun create(node: RenderNode): Entry {
         val context = root.context
         val factory = session.nativeAdapter(node.type) as? ViewFactory
-        val native = factory?.create(context) { name, payload -> emit(node.id, name, payload) }
+        val eventOwner = Any()
+        val incarnation = mounts.incarnation(node.id)
+        val native = factory?.create(context) { name, payload ->
+            if (shared[node.id]?.eventOwner === eventOwner && mounts.incarnation(node.id) == incarnation)
+                emit(node.id, name, payload)
+        }
         val view =
             native?.view
                 ?: when (node.type) {
@@ -786,8 +800,8 @@ private class Renderer(
                         throw ReloError("invalidArguments", "Missing View adapter: ${node.type}")
                 }
         if(view.id==View.NO_ID)view.id=View.generateViewId()
-        return Entry(view, native, factory).also {
-            if (presentation != null && native != null) nativeEntries += it
+        return Entry(view, native, factory, eventOwner).also {
+            if (native != null) nativeEntries += it
             if (view is RecyclerView) {
                 it.list = Rows(view, session, theme, images, shared,motionCoordinator,mounts)
                 view.addOnScrollListener(object:RecyclerView.OnScrollListener(){override fun onScrolled(recyclerView:RecyclerView,dx:Int,dy:Int){motionCoordinator.refreshLoopViewports()}})
@@ -850,7 +864,7 @@ private class Renderer(
 
     private fun clearGhosts(){for((presentation,bitmap) in ghosts.values){presentation.release();root.overlay.remove(presentation.view);bitmap.recycle()};ghosts.clear()}
     fun release() {
-        presentation?.release()
+        presentation.release()
         portalLayouts.values.forEach { it.release() }; portalLayouts.clear()
         entries.keys.toList().forEach(::dispose)
         for((presentation,bitmap) in ghosts.values){presentation.release();root.overlay.remove(presentation.view);bitmap.recycle()};ghosts.clear()
@@ -910,7 +924,12 @@ private class Entry(
     val view: View,
     val native: NativeViewAdapter<Any>?,
     val factory: ViewFactory?,
+    val eventOwner: Any = Any(),
 ) : PresentationWidget {
+    var materialized = true
+    override val presentationMaterialized get() = materialized
+    override val presentationContentOrigin: Pair<Float, Float> get() =
+        if (view is ScrollView || view is HorizontalScrollView) view.paddingLeft.toFloat() to view.paddingTop.toFloat() else 0f to 0f
     var parent: Entry? = null
     var children: List<Entry> = emptyList()
     var rootDirection = View.LAYOUT_DIRECTION_LTR
@@ -930,7 +949,7 @@ private class Entry(
             active.width?.let { put("width", it) }; active.height?.let { put("height", it) }
             if (active.plan?.mask?.and(128) != 0) {
                 val density = view.resources.displayMetrics.density
-                put("padding", JsonArray(listOf(view.paddingTop, view.paddingRight, view.paddingBottom, view.paddingLeft).map { JsonPrimitive(it / density) }))
+                put("padding", JsonArray(listOf(view.paddingTop, view.paddingRight, view.paddingBottom, view.paddingLeft).map { JsonPrimitive((it - view.layoutBorder) / density) }))
                 (view as? FlexViewGroup)?.let { put("gapX", it.style.gapX); put("gapY", it.style.gapY) }
             }
             if (node?.shown == false) put("shown", true)
@@ -944,6 +963,7 @@ private class Entry(
             put("props", current.props)
             val padding = view.getTag(R.id.relo_target_padding) as? IntArray ?: intArrayOf(view.paddingLeft, view.paddingTop, view.paddingRight, view.paddingBottom)
             put("padding", JsonArray(listOf(padding[1], padding[2], padding[3], padding[0]).map { JsonPrimitive(it / density) }))
+            put("border", JsonArray(List(4) { JsonPrimitive(view.layoutBorder / density) }))
             put("rtl", presentationRtl); put("shown", current.shown)
             put("stacked", parent?.node?.type == "Overlay"); put("paging", paging ?: JsonNull); put("splitHandle", 44)
         }

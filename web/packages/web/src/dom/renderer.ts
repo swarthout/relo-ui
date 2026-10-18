@@ -1,5 +1,4 @@
-import { captureList, listWindow, measureList } from './lists.js';
-import { getEngine } from '../core/engine.js';
+import { captureList, listWindow } from './lists.js';
 import { RemoteSession, type RenderNode, type Attachment } from '../core/session.js';
 import { fail, type JsonValue } from '../core/value.js';
 import {
@@ -7,7 +6,7 @@ import {
   type ComponentContext,
   type ComponentHost,
 } from '../core/contracts.js';
-import { paint, color, surfaceCSS, layoutStyle, length, type LayoutStyle } from './style.js';
+import { paint, color, surfaceCSS, layoutStyle, type LayoutStyle } from './style.js';
 import {
   initializeAdvanced,
   updateAdvanced,
@@ -19,7 +18,7 @@ import {
 } from './primitives.js';
 import { initializeScroll, captureScroll, finishScroll, scrollCommand } from './scroll.js';
 import { MotionCoordinator } from './motion.js';
-import { DomLayout, sharedLayoutEnabled } from './shared-layout.js';
+import { DomLayout } from './shared-layout.js';
 import { MountPlan } from './mount-plan.js';
 import { initializeInput, updateInput, measureInput, inputCSS } from './inputs.js';
 import { namedIcons } from './icons.js';
@@ -28,15 +27,6 @@ import { coordinateTables } from './accessibility.js';
 import { DefaultImageLoader, MountedImage, imageCSS, type RemoteImageLoader } from './images.js';
 import { presentationCSS, presentationSize, positionPresentation } from './presentation.js';
 import { themedNode, validateTheme, type RemoteTheme } from './theme.js';
-import {
-  captureGeometry,
-  restoreGeometry,
-  type GeometrySnapshot,
-  IntrinsicMeasurements,
-  textMeasurementStyle,
-  geometryApplied,
-  invalidateGeometry,
-} from './measurement.js';
 
 export const supportedBuiltins = new Set([
   'Column',
@@ -165,19 +155,8 @@ export class RemoteSurface implements Attachment {
       ancestor.extra.interactionRevision = revision;
     this.primitiveHost.refresh();
   }
-  private measureWork = 0;
-  private measurementBytes = 0;
   private geometryRevision = 0;
-  private measuredMotion = false;
-  private readonly sharedLayout = sharedLayoutEnabled()
-    ? new DomLayout(this.motion, () => this.rendering)
-    : undefined;
-  private readonly intrinsic = new IntrinsicMeasurements();
-  private measurements = new Map<
-    string,
-    { id: string; width: number; height: number; snapshot: GeometrySnapshot; bytes: number }
-  >();
-  private measurementKeys = new Map<string, Set<string>>();
+  private readonly sharedLayout = new DomLayout(this.motion, () => this.rendering);
   constructor(
     readonly container: HTMLElement,
     readonly options: MountOptions,
@@ -219,7 +198,6 @@ export class RemoteSurface implements Attachment {
     document.fonts?.addEventListener(
       'loadingdone',
       () => {
-        this.intrinsic.clear();
         this.requestLayout();
       },
       {
@@ -564,7 +542,17 @@ export class RemoteSurface implements Attachment {
         node.type === 'SelectionGroup' ? node.props : owner?.extra.selectionContext;
       value.extra.direction =
         node.type === 'Direction' ? node.props.value : (owner?.extra.direction ?? this.element.dir);
-      if (value.element.parentElement !== parent) parent.append(value.element);
+      const wasMaterialized = value.extra.materialized;
+      value.extra.materialized = !this.sharedLayout || this.mounts.materialized(node.id);
+      if (value.extra.materialized) {
+        if (wasMaterialized === false) value.childHost = value.element;
+        if (value.element.parentElement !== parent) parent.append(value.element);
+      } else {
+        // The inert layout wrapper remains logical metadata. Its children use
+        // the nearest actual DOM container and Rust composes their offsets.
+        value.childHost = parent;
+        value.element.remove();
+      }
       const beforeGeometry = value.extra.geometryKey;
       const updateKey = [
         node.props,
@@ -645,7 +633,6 @@ export class RemoteSurface implements Attachment {
           node.type === 'List'
         )
           for (let ancestor: Mounted | undefined = value; ancestor; ancestor = ancestor.parent) {
-            this.invalidateMeasurements(ancestor);
             ancestor.extra.geometryRevision = ++this.geometryRevision;
           }
         value.extra.contentKey = contentKey;
@@ -659,12 +646,17 @@ export class RemoteSurface implements Attachment {
         for (const child of previousChildren)
           if (!visible.has(child.node.id)) this.destroyBranch(child);
       }
-      // Preserve DOM order without replacing nodes or stealing editor focus.
-      value.children.forEach((child, i) => {
-        const current = value!.childHost.children[i];
-        if (current !== child.element)
-          value!.childHost.insertBefore(child.element, current ?? null);
-      });
+      if (value.extra.materialized) {
+        const physical = (children: Mounted[]): Mounted[] =>
+          children.flatMap((child) =>
+            child.extra.materialized === false ? physical(child.children) : [child],
+          );
+        physical(value.children).forEach((child, i) => {
+          const current = value!.childHost.children[i];
+          if (current !== child.element)
+            value!.childHost.insertBefore(child.element, current ?? null);
+        });
+      }
       value.extra.parentContext = context;
       value.extra.reconciledRevision = revision;
       return value;
@@ -1031,7 +1023,6 @@ export class RemoteSurface implements Attachment {
     if (value) {
       delete value.extra.insets;
       for (let ancestor: Mounted | undefined = value; ancestor; ancestor = ancestor.parent) {
-        this.invalidateMeasurements(ancestor);
         ancestor.extra.geometryRevision = ++this.geometryRevision;
       }
     } else this.clearMeasurements();
@@ -1043,25 +1034,7 @@ export class RemoteSurface implements Attachment {
   }
   private clearMeasurements(): void {
     this.sharedLayout?.invalidate();
-    this.measurementBytes = 0;
-    this.measurements.clear();
-    this.measurementKeys.clear();
     for (const value of this.mounted.values()) delete value.extra.insets;
-  }
-  private forgetMeasurement(key: string): void {
-    const entry = this.measurements.get(key);
-    if (!entry) return;
-    this.measurementBytes -= entry.bytes;
-    this.measurements.delete(key);
-    const keys = this.measurementKeys.get(entry.id)!;
-    keys.delete(key);
-    if (!keys.size) this.measurementKeys.delete(entry.id);
-  }
-  private invalidateMeasurements(value: Mounted): void {
-    // Revisions only increase. Old revisions can never be used again, and
-    // retaining them evicts useful measurements of unchanged sibling branches.
-    const keys = this.measurementKeys.get(value.node.id);
-    if (keys) for (const key of keys) this.forgetMeasurement(key);
   }
   private layout(): void {
     if (!this.root || this.layingOut || this.disposed) return;
@@ -1079,32 +1052,10 @@ export class RemoteSurface implements Attachment {
           left: (value.content as HTMLElement).scrollLeft,
           top: (value.content as HTMLElement).scrollTop,
         }));
-      this.measureWork = 0;
-      // Size/spacing animation changes constraints between frames without a new graph.
-      if (!this.sharedLayout && (this.motion.layoutActive || this.measuredMotion))
-        this.clearMeasurements();
-      this.measuredMotion = this.motion.layoutActive;
       const width = this.container.clientWidth;
       const height = this.options.sizing === 'viewport' ? this.container.clientHeight : undefined;
       this.containerSize = { width, height: this.container.clientHeight };
-      // Resolve style before writing proposal geometry. Reading computed styles
-      // between recursive width/height writes forces repeated browser layout.
-      for (const value of this.mounted.values()) {
-        if (value.extra.insets) continue;
-        const css = getComputedStyle(value.element);
-        value.extra.insets = {
-          left: parseFloat(css.paddingLeft),
-          right: parseFloat(css.paddingRight),
-          top: parseFloat(css.paddingTop),
-          bottom: parseFloat(css.paddingBottom),
-          direction: css.direction,
-        };
-        if (value.content && ['Text', 'Button'].includes(value.node.type))
-          value.extra.typography = textMeasurementStyle(value.content);
-      }
-      const size = this.sharedLayout
-        ? this.sharedLayout.layout(this.root, width, height)
-        : this.measure(this.root, width, height, true, height !== undefined);
+      const size = this.sharedLayout.layout(this.root, width, height);
       if (this.disposed || !this.root) return;
       this.element.style.width = `${width}px`;
       this.element.style.height = `${height ?? size.height}px`;
@@ -1127,413 +1078,6 @@ export class RemoteSurface implements Attachment {
     } finally {
       this.layingOut = false;
     }
-  }
-  private measure(
-    value: Mounted,
-    availableWidth: number,
-    availableHeight?: number,
-    exactWidth = false,
-    exactHeight = false,
-  ): { width: number; height: number } {
-    if (++this.measureWork > 100_000) fail('Browser measurement budget exceeded', 'limitExceeded');
-    const key = `${value.node.id}|${value.extra.geometryRevision}|${availableWidth}|${availableHeight}|${exactWidth}|${exactHeight}`;
-    const cached = this.measurements.get(key);
-    if (cached) {
-      this.measurements.delete(key);
-      this.measurements.set(key, cached);
-      if (!geometryApplied(value.element, cached.snapshot)) {
-        this.invalidateAppliedGeometry(value.parent);
-        restoreGeometry(cached.snapshot);
-      }
-      value.extra.measuredGeometry = cached.snapshot;
-      value.extra.layoutGeometry = cached.snapshot;
-      return cached;
-    }
-    if (!value.node.shown && !this.motion.isCollapsing(value.node.id))
-      return { width: 0, height: 0 };
-    this.invalidateAppliedGeometry(value);
-    const s = {
-        ...value.style,
-        ...(!this.rendering || (!value.node.shown && this.motion.isCollapsing(value.node.id))
-          ? this.motion.overrides(value.node.id)
-          : {}),
-      },
-      node = value.node;
-    const clamp = (n: number, min?: number, max?: number) =>
-      Math.max(min ?? 0, Math.min(max ?? Infinity, n));
-    const explicitWidth =
-        value.parent?.extra.pageWidth ??
-        (value.extra.pageWidth ? undefined : length(s.width, availableWidth)),
-      explicitHeight = length(s.height, availableHeight);
-    let width = clamp(
-      explicitWidth ?? (exactWidth ? availableWidth : availableWidth),
-      length(s.minWidth, availableWidth),
-      length(s.maxWidth, availableWidth),
-    );
-    let height = explicitHeight ?? (exactHeight ? availableHeight : undefined);
-    if (s.aspect && height === undefined) height = width / s.aspect;
-    const element = value.element;
-    element.style.width = `${width}px`;
-    element.style.height = height === undefined ? 'auto' : `${height}px`;
-    const css = value.extra.insets as {
-        left: number;
-        right: number;
-        top: number;
-        bottom: number;
-        direction: string;
-      },
-      pl = css.left,
-      pr = css.right,
-      pt = css.top,
-      pb = css.bottom;
-    const innerWidth = Math.max(0, width - pl - pr),
-      innerHeight = height === undefined ? undefined : Math.max(0, height - pt - pb);
-    const children = value.children.filter(
-      (child) => child.node.shown || this.motion.isCollapsing(child.node.id),
-    );
-    if (node.type === 'Popup') {
-      if (node.props.value && node.shown) {
-        const dialog = value.content as HTMLDialogElement,
-          panelBounds = presentationSize(value),
-          panelWidth = panelBounds.width;
-        const sizes = children.map((child) => this.measure(child, panelWidth, undefined, true));
-        const panelHeight = Math.max(0, ...sizes.map((size) => size.height));
-        value.childHost.style.width = `${panelWidth}px`;
-        value.childHost.style.height = `${panelHeight}px`;
-        children.forEach((child) => {
-          child.element.style.left = '0px';
-          child.element.style.top = '0px';
-        });
-        if (node.props.mode !== 'edge')
-          // Popup contributes zero size to its parent. Its presentation is
-          // constrained by the viewport, never that zero-size layout slot.
-          dialog.style.height = `${Math.min(panelBounds.height, panelHeight + 32)}px`;
-      }
-      return this.rememberMeasurement(value, key, 0, 0);
-    } else if (node.type === 'List') {
-      height ??= Math.min(300, value.extra.totalHeight ?? 0);
-      const scroll = value.content as HTMLElement;
-      scroll.style.width = `${innerWidth}px`;
-      scroll.style.height = `${height}px`;
-      measureList(value, innerWidth, (child) => this.measure(child, innerWidth, undefined, true));
-    } else if (node.type === 'Grid') {
-      const columns = node.props.columns ?? 1,
-        gap = node.props.gap ?? s.gapX,
-        cell = Math.max(0, (innerWidth - gap * (columns - 1)) / columns);
-      let top = pt;
-      for (let start = 0; start < children.length; start += columns) {
-        const row = children.slice(start, start + columns),
-          sizes = row.map((child) => this.measure(child, cell, undefined, true)),
-          rowHeight = Math.max(0, ...sizes.map((size) => size.height));
-        row.forEach((child, index) => {
-          child.element.style.left = `${pl + (css.direction === 'rtl' ? columns - 1 - index : index) * (cell + gap)}px`;
-          child.element.style.top = `${top}px`;
-          this.measure(child, cell, rowHeight, true, true);
-        });
-        top += rowHeight + (start + columns < children.length ? gap : 0);
-      }
-      height ??= top + pb;
-    } else if (node.type === 'Split' && children.length === 3) {
-      const vertical = node.props.orientation === 'vertical';
-      height ??= 240;
-      const extent = vertical ? height - pt - pb : innerWidth,
-        handle = length(vertical ? children[1].style.height : children[1].style.width, extent) ?? 8,
-        first = (Math.max(0, extent - handle) * node.props.value) / 100,
-        spans = [first, handle, Math.max(0, extent - handle - first)];
-      let origin = 0;
-      children.forEach((child, index) => {
-        this.measure(
-          child,
-          vertical ? innerWidth : spans[index],
-          vertical ? spans[index] : height! - pt - pb,
-          true,
-          true,
-        );
-        child.element.style.left = `${pl + (vertical ? 0 : origin)}px`;
-        child.element.style.top = `${pt + (vertical ? origin : 0)}px`;
-        origin += spans[index];
-      });
-    } else if (children.length) {
-      const horizontal =
-        s.horizontal ??
-        (node.type === 'Row' ||
-          (node.type === 'SelectionGroup' &&
-            (node.props.orientation ?? 'horizontal') === 'horizontal'));
-      const scroll = node.type === 'Scroll',
-        overlay = ['Overlay', 'Theme', 'Direction'].includes(node.type);
-      if (
-        scroll &&
-        node.props.axis === 'horizontal' &&
-        node.props.pageExtent === 'viewport' &&
-        children.length === 1
-      ) {
-        let strip = children[0];
-        while (strip.children.length === 1 && strip.node.type !== 'Row') strip = strip.children[0];
-        strip.extra.pageWidth = innerWidth;
-      }
-      const natural = children.map((child) =>
-        this.measure(
-          child,
-          innerWidth,
-          scroll ? undefined : innerHeight,
-          scroll && node.props.axis === 'horizontal' ? false : !horizontal,
-          false,
-        ),
-      );
-      if (scroll && node.props.axis === 'horizontal') {
-        // Scroll owns a bounded viewport; its strip is measured without an
-        // exact main constraint so canonical Rust geometry can exceed it.
-        height ??= Math.max(44, Math.min(300, ...natural.map((size) => size.height)));
-        children.forEach((child, index) => {
-          // RTL scrollers expose overflow to the left of their initial viewport.
-          child.element.style.left = `${getComputedStyle(value.content!).direction === 'rtl' ? innerWidth - natural[index].width : 0}px`;
-          child.element.style.top = '0px';
-        });
-        value.childHost.style.position = 'absolute';
-        value.childHost.style.left = `${pl}px`;
-        value.childHost.style.top = `${pt}px`;
-        value.childHost.style.width = `${innerWidth}px`;
-        value.childHost.style.height = `${Math.max(0, height - pt - pb)}px`;
-        element.style.width = `${width}px`;
-        element.style.height = `${height}px`;
-        return this.rememberMeasurement(value, key, width, height);
-      }
-      if (overlay) {
-        children.forEach((child) => {
-          child.element.style.left = `${pl}px`;
-          child.element.style.top = `${pt}px`;
-          this.measure(child, innerWidth, innerHeight, true, innerHeight !== undefined);
-        });
-        height ??= Math.max(0, ...natural.map((size) => size.height)) + pt + pb;
-      } else {
-        const mainLimit = horizontal
-          ? value.extra.pageWidth
-            ? undefined
-            : exactWidth || explicitWidth !== undefined
-              ? innerWidth
-              : undefined
-          : scroll
-            ? undefined
-            : innerHeight;
-        const crossLimit = horizontal
-          ? innerHeight
-          : exactWidth || explicitWidth !== undefined
-            ? innerWidth
-            : undefined;
-        const request = {
-          items: children.map((child, i) => ({
-            basis:
-              length(child.style.basis, mainLimit) ??
-              (horizontal ? natural[i].width : natural[i].height),
-            grow: child.style.grow,
-            shrink: child.style.shrink,
-            minMain:
-              length(horizontal ? child.style.minWidth : child.style.minHeight, mainLimit) ?? 0,
-            maxMain:
-              length(horizontal ? child.style.maxWidth : child.style.maxHeight, mainLimit) ?? null,
-            align: child.style.self,
-          })),
-          config: {
-            mainLimit: mainLimit ?? null,
-            exactMain: mainLimit !== undefined,
-            crossLimit: crossLimit ?? null,
-            exactCross: crossLimit !== undefined,
-            wrap: s.wrap,
-            mainGap: horizontal ? s.gapX : s.gapY,
-            crossGap: horizontal ? s.gapY : s.gapX,
-            align: s.align,
-            justify: s.justify,
-            content: s.content,
-            stretchLines: s.stretchLines,
-            reverseMain: s.reverse !== (horizontal && css.direction === 'rtl'),
-            reverseCross: s.wrapReverse,
-          },
-        };
-        const encoded = JSON.stringify(request),
-          sizes = getEngine().flex_measure(encoded);
-        const measured = children.map((child, i) =>
-          horizontal
-            ? this.measure(child, sizes[i], crossLimit, true)
-            : this.measure(
-                child,
-                crossLimit ?? innerWidth,
-                sizes[i],
-                crossLimit !== undefined,
-                true,
-              ),
-        );
-        const geometry = JSON.parse(
-          getEngine().flex_finish(
-            encoded,
-            new Float64Array(measured.map((size) => (horizontal ? size.height : size.width))),
-          ),
-        );
-        geometry.boxes.forEach(
-          (
-            box: { main: number; cross: number; mainSize: number; crossSize: number },
-            i: number,
-          ) => {
-            const child = children[i];
-            child.element.style.left = `${(scroll ? 0 : pl) + (horizontal ? box.main : box.cross)}px`;
-            child.element.style.top = `${(scroll ? 0 : pt) + (horizontal ? box.cross : box.main)}px`;
-            this.measure(
-              child,
-              horizontal ? box.mainSize : box.crossSize,
-              horizontal ? box.crossSize : box.mainSize,
-              true,
-              true,
-            );
-          },
-        );
-        if (scroll) {
-          const childHost = value.childHost;
-          childHost.style.position = 'absolute';
-          childHost.style.left = `${pl}px`;
-          childHost.style.top = `${pt}px`;
-          childHost.style.width = `${innerWidth}px`;
-          height ??= Math.min(300, horizontal ? geometry.crossSize : geometry.mainSize) + pt + pb;
-          childHost.style.height = `${Math.max(0, height! - pt - pb)}px`;
-        } else height ??= (horizontal ? geometry.crossSize : geometry.mainSize) + pt + pb;
-        if (!exactWidth && explicitWidth === undefined)
-          width =
-            (horizontal ? geometry.mainSize : Math.min(innerWidth, geometry.crossSize)) + pl + pr;
-      }
-    } else if (value.extra.inputBox) {
-      height ??=
-        measureInput(
-          value,
-          innerWidth,
-          height === undefined ? undefined : Math.max(0, height - pt - pb),
-        ) +
-        pt +
-        pb;
-      if (height !== undefined) measureInput(value, innerWidth, Math.max(0, height - pt - pb));
-    } else if (node.type === 'Range') {
-      height ??= 48 + pt + pb;
-      Object.assign(value.content!.style, {
-        width: `${innerWidth}px`,
-        height: `${Math.max(0, height - pt - pb)}px`,
-      });
-    } else if (node.type === 'Image') {
-      if (!exactWidth && explicitWidth === undefined) width = Math.min(availableWidth, 96);
-      height ??= 160;
-      Object.assign(value.content!.style, {
-        width: `${Math.max(0, width - pl - pr)}px`,
-        height: `${Math.max(0, height - pt - pb)}px`,
-      });
-    } else if (value.adapter?.measure) {
-      const size = value.adapter.measure(innerWidth);
-      if (
-        !Number.isFinite(size.width) ||
-        !Number.isFinite(size.height) ||
-        size.width < 0 ||
-        size.height < 0
-      )
-        fail('Invalid custom measurement');
-      if (!exactWidth && explicitWidth === undefined) width = Math.min(width, size.width + pl + pr);
-      height ??= size.height + pt + pb;
-    } else if (value.content) {
-      const content = value.content;
-      const intrinsic = (proposal: string) => {
-        const read = () => content.getBoundingClientRect();
-        if (
-          !value.extra.typography ||
-          (content.textContent?.length ?? 0) > 32_768 ||
-          this.measuredMotion
-        )
-          return read();
-        return this.intrinsic.measure(
-          JSON.stringify([node.type, content.textContent, value.extra.typography, proposal]),
-          read,
-        );
-      };
-      if (!exactWidth && explicitWidth === undefined) {
-        content.style.width = 'max-content';
-        width = Math.min(width, intrinsic(`natural:${width}`).width + pl + pr);
-      }
-      content.style.width = `${Math.max(0, width - pl - pr)}px`;
-      content.style.height = 'auto';
-      if (height === undefined) {
-        const naturalHeight: number =
-          node.type === 'Icon'
-            ? (node.props.size ?? 24)
-            : intrinsic(`width:${Math.max(0, width - pl - pr)}`).height;
-        height = naturalHeight + pt + pb;
-      }
-      if (node.type === 'Icon' && !exactWidth && explicitWidth === undefined)
-        width = Math.min(availableWidth, node.props.size ?? 24);
-      if (node.type === 'Image' || node.type === 'Icon' || node.type === 'Pressable')
-        content.style.height = `${Math.max(0, height - pt - pb)}px`;
-    } else if (node.type === 'Divider') {
-      if (node.props.orientation === 'vertical') {
-        if (explicitWidth === undefined && !exactWidth) width = 1;
-        height ??= availableHeight ?? 24;
-      } else height ??= 1;
-    } else height ??= 0;
-    if (node.type === 'Button') {
-      if (explicitHeight === undefined && !exactHeight) height = Math.max(height ?? 0, 48);
-      if (explicitWidth === undefined && !exactWidth) width = Math.max(width, 48);
-    }
-    height = clamp(
-      height ?? 0,
-      length(s.minHeight, availableHeight),
-      length(s.maxHeight, availableHeight),
-    );
-    if (value.adapter?.measure && children.length)
-      height = Math.max(height, value.adapter.measure(width).height);
-    if (node.type === 'Checkable' && !exactWidth && explicitWidth === undefined)
-      width = Math.min(availableWidth, Math.max(44, width));
-    if (node.type === 'Pressable' || node.type === 'Checkable')
-      Object.assign(value.content!.style, {
-        position: 'absolute',
-        left: '0px',
-        top: '0px',
-        width: `${width}px`,
-        height: `${height}px`,
-        padding: '0',
-        border: '0',
-        borderRadius: 'inherit',
-        background: 'transparent',
-      });
-    if (value.adapter)
-      Object.assign(value.adapter.element.style, { width: `${width}px`, height: `${height}px` });
-    if (!Number.isFinite(width) || !Number.isFinite(height)) fail('Nonfinite browser measurement');
-    element.style.width = `${width}px`;
-    element.style.height = `${height}px`;
-    return this.rememberMeasurement(value, key, width, height);
-  }
-  private rememberMeasurement(value: Mounted, key: string, width: number, height: number) {
-    const snapshot = captureGeometry(
-      [value.element, value.content, value.childHost, value.extra.inputBox],
-      value.children.map((child) => ({
-        element: child.element,
-        snapshot: child.extra.measuredGeometry,
-      })),
-    );
-    value.extra.measuredGeometry = snapshot;
-    value.extra.layoutGeometry = snapshot;
-    const bytes = snapshot.bytes;
-    // Reuse unchanged subtrees across turns with bounded retained DOM references.
-    if (bytes <= 16_000_000) {
-      this.forgetMeasurement(key);
-      while (
-        this.measurements.size &&
-        (this.measurements.size >= 2048 || bytes + this.measurementBytes > 16_000_000)
-      ) {
-        const oldest = this.measurements.keys().next().value!;
-        this.forgetMeasurement(oldest);
-      }
-      this.measurementBytes += bytes;
-      this.measurements.set(key, { id: value.node.id, width, height, snapshot, bytes });
-      let keys = this.measurementKeys.get(value.node.id);
-      if (!keys) this.measurementKeys.set(value.node.id, (keys = new Set()));
-      keys.add(key);
-    }
-    return { width, height };
-  }
-  private invalidateAppliedGeometry(value?: Mounted) {
-    for (let ancestor = value; ancestor; ancestor = ancestor.parent)
-      invalidateGeometry(ancestor.element);
   }
   async command(
     id: string,
@@ -1569,7 +1113,6 @@ export class RemoteSurface implements Attachment {
   }
   private destroy(value: Mounted) {
     if (value.controller.signal.aborted) return;
-    this.invalidateMeasurements(value);
     value.controller.abort();
     if (value.content) {
       this.resize.unobserve(value.content);
@@ -1595,7 +1138,6 @@ export class RemoteSurface implements Attachment {
     if (this.disposed) return;
     this.disposed = true;
     this.clearMeasurements();
-    this.intrinsic.clear();
     this.detach();
     this.controller.abort();
     this.resize.disconnect();

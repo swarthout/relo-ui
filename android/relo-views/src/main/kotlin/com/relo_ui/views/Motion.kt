@@ -156,7 +156,7 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         if(a.radius>=999f){val layout=com.relo_ui.core.layout.LayoutStyle.parse(p.style);val w=layout.width?.resolve(null)?.toDouble()?:view.width/density;val h=layout.height?.resolve(null)?.toDouble()?:view.height/density;if(w>0&&h>0)target[6]=min(w,h)/2}
         target[7]=a.borderWidth.toDouble();target[8]=if(a.elevation>0)1.0 else 0.0
         color(a.background).copyInto(target,9);color(a.border).copyInto(target,13);color(a.foreground).copyInto(target,17)
-        target[21]=view.paddingLeft/density;target[22]=view.paddingTop/density;target[23]=view.paddingRight/density;target[24]=view.paddingBottom/density
+        target[21]=(view.paddingLeft-view.layoutBorder)/density;target[22]=(view.paddingTop-view.layoutBorder)/density;target[23]=(view.paddingRight-view.layoutBorder)/density;target[24]=(view.paddingBottom-view.layoutBorder)/density
         (view as? FlexViewGroup)?.let {target[25]=it.style.gapX.toDouble();target[26]=it.style.gapY.toDouble()}
         val requested=node.shown&&(node.type!="Popup"||(node.props["value"] as? JsonPrimitive)?.booleanOrNull==true)
         val first=!initialized;val visibilityChanged=initialized&&shown!=requested
@@ -167,12 +167,6 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         if(enabled&&requested&&(first||visibilityChanged)&&p.enterTarget.full.any {it})phaseSizePending=true
         if(p.mask and 64 != 0||p.enterTarget.height!=null||p.exitTarget.height!=null){
             val layout=com.relo_ui.core.layout.LayoutStyle.parse(p.style)
-            val parentWidth=((view.parent as? View)?.width?:view.resources.displayMetrics.widthPixels)/density
-            val w=layout.width?.resolve(parentWidth.toFloat())?.let {(it*density).roundToInt()}?:if(view.width>0)view.width else (view.parent as? View)?.width?:view.resources.displayMetrics.widthPixels
-            if (!com.relo_ui.views.layout.PresentationLayout.comparisonEnabled) {
-                measuringNatural=true
-                try {view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))}finally {measuringNatural=false}
-            }
             naturalHeight=(layout.height?.resolve(null)?.toDouble()?:view.measuredHeight/density)
             target[27]=layout.width?.resolve(null)?.toDouble()?:view.measuredWidth/density;target[28]=if(node.shown)naturalHeight else 0.0
         }
@@ -280,7 +274,7 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         if((slots[13]>=0||slots[7]>=0)&&(lastPaint[7]!=values[7]||(13..16).any {values[it]!=lastPaint[it]}))shape?.setStroke((values[7]*density).roundToInt(),if(slots[13]>=0)c(13)else appearance?.border?:Color.TRANSPARENT)
         if(slots[17]>=0&&(17..20).any {values[it]!=lastPaint[it]}){val fg=c(17);for(recipient in foregroundViews){(recipient as? TextView)?.setTextColor(fg);(recipient as? PathIconView)?.let {it.color=fg;it.invalidate()};(recipient as? ScrollbarView)?.let {it.color=fg;it.invalidate()}}}
         if(slots[8]>=0)view.elevation=(values[8]*density).toFloat()
-        if(slots[21]>=0&&(21..26).any {values[it]!=lastPaint[it]}){view.setPadding((values[21]*density).roundToInt(),(values[22]*density).roundToInt(),(values[23]*density).roundToInt(),(values[24]*density).roundToInt());(view as? FlexViewGroup)?.let {it.style=it.style.copy(gapX=values[25].toFloat(),gapY=values[26].toFloat());it.requestLayout()}}
+        if(slots[21]>=0&&(21..26).any {values[it]!=lastPaint[it]}){view.setContentPadding((values[21]*density).roundToInt(),(values[22]*density).roundToInt(),(values[23]*density).roundToInt(),(values[24]*density).roundToInt());(view as? FlexViewGroup)?.let {it.style=it.style.copy(gapX=values[25].toFloat(),gapY=values[26].toFloat());it.requestLayout()}}
         if((slots[27]>=0||slots[28]>=0)&&(values[27]!=lastPaint[27]||values[28]!=lastPaint[28])){view.requestLayout();(view.parent as? View)?.requestLayout()}
         if(slots[29]>=0){when(view){is android.widget.ProgressBar->view.progress=(values[29]*view.max).roundToInt();is ScrollbarView->view.present(values[29]);is RangeView->view.present(values[29],if(slots[32]>=0)values[32]else null)}}
         if(!phaseSizePending&&(0..29).none {slots[it]>=0&&buffer.active(slots[it])})phaseActive=false

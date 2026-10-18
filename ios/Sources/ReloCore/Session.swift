@@ -8,6 +8,7 @@ import ReloRustInternal
     public var motionPolicy: MotionPolicy = .system { didSet { if oldValue != motionPolicy { publish(force: true) } } }
     private var nextRevision: UInt64 = 0
     private var publishedRevision: UInt64?
+    private var graphIndex: [String: RenderNode] = [:]
     private var nativeInputs: JSONRecord = [:]
     private var themeCache: [(theme: DocumentTheme, bytes: Int)] = []
     private var themeCacheBytes = 0
@@ -40,7 +41,7 @@ import ReloRustInternal
         }
         var native=JSONRecord()
         for (name,registration) in components {native[name] = .object(["events":.array(registration.events.sorted().map(JSONValue.string)),"commands":.array(registration.commands.sorted().map(JSONValue.string)),"maximum_children":.number(Double(registration.maximumChildren))])}
-        let preflight=try StrictJSON.decode(Data(validatePortableDocument(documentJson:try document.rustEnvelope()).utf8)).object!
+        let preflight=try StrictJSON.decodeEngine(Data(validatePortableDocument(documentJson:try document.rustEnvelope()).utf8)).object!
         let routes=preflight["requirements"]?.object?["routes"]?.array ?? []
         let unsupported=routes.filter {value in value.string.map {runtime.navigation?.supports(route:$0)==false} ?? false}
         let registrations:JSONValue = .object(["components":.object(native),"actions":.array(actions.keys.sorted().map(JSONValue.string)),"bindings":.array(bindings.keys.sorted().map(JSONValue.string)),"navigation":.bool(runtime.navigation != nil),"unsupported_routes":.array(unsupported)])
@@ -48,7 +49,7 @@ import ReloRustInternal
         engine=try rustCall {try ReloRustInternal.RustSession(documentJson:document.rustEnvelope(),registrationsJson:rustString(registrations),hostJson:rustString(.object(host)))}
         engine.enableCompactTransport()
         graph=RenderNode(id:"pending",type:"View",props:[:],decoded:nil,classes:"",shown:true,children:[])
-        do {let snapshot=try StrictJSON.decode(engine.snapshot()).object!;graph=try decodeGraph(snapshot);nativeInputs=snapshot["native_inputs"]!.object!} catch {_ = engine.shutdown();throw error}
+        do {let snapshot=try StrictJSON.decodeEngine(engine.snapshot()).object!;acceptGraph(try decodeGraph(snapshot));nativeInputs=snapshot["native_inputs"]!.object!} catch {_ = engine.shutdown();throw error}
         for binding in bindings.values {bindingCancels.append(binding.observe { [weak self] in
             guard let self,!self.isClosed,!self.writingBinding else {return}
             self.perform {try self.engine.updateHost(hostJson:self.hostJSON())}
@@ -57,6 +58,25 @@ import ReloRustInternal
     private func hostJSON() throws -> String {var value=JSONRecord();for (name,binding) in bindings {value[name]=binding.value};return try rustString(.object(value))}
     private func checkOpen() throws {if isClosed {try fail("Session is closed","closedSession")}}
     private func report(_ error:Error) {onError?(error as? ReloError ?? ReloError(code:"unavailable",message:"Host operation failed"))}
+    /// Update the accepted index along changed paths. Reused revisions skip subtrees.
+    private func acceptGraph(_ next: RenderNode) {
+        func retire(_ node: RenderNode) {
+            graphIndex.removeValue(forKey: node.id)
+            node.children.forEach(retire)
+        }
+        func visit(_ node: RenderNode) {
+            if let old = graphIndex[node.id] {
+                if old.revision == node.revision { return }
+                let children = Set(node.children.map(\.id))
+                old.children.filter { !children.contains($0.id) }.forEach(retire)
+            }
+            graphIndex[node.id] = node
+            node.children.forEach(visit)
+        }
+        if graph.id != next.id { retire(graph) }
+        visit(next)
+        graph = next
+    }
     private func decodeGraph(_ snapshot:JSONRecord) throws -> RenderNode {
         let inputs=snapshot["native_inputs"]!.object!
         func decodeTheme(_ value: JSONRecord) -> DocumentTheme {
@@ -78,9 +98,7 @@ import ReloRustInternal
             return theme
         }
         let themes = snapshot["themes"]?.array?.map { decodeTheme($0.object!) }
-        var previous: [String: RenderNode] = [:]
-        func collect(_ node: RenderNode) { previous[node.id] = node; node.children.forEach(collect) }
-        collect(graph)
+        let previous = graphIndex
         func node(_ value:JSONRecord) throws -> RenderNode {
             if let retained = value["reuse"]?.string { return previous[retained]! }
             let id=value["id"]!.string!, type=value["type"]!.string!
@@ -123,7 +141,7 @@ import ReloRustInternal
         guard !isClosed else {return}
         processing=true
         defer {processing=false;drainDeferred()}
-        var turn=try StrictJSON.decode(Data(raw.utf8)).object!, count=0
+        var turn=try StrictJSON.decodeEngine(Data(raw.utf8)).object!, count=0
         var pendingEffects: [JSONValue] = [], pendingOutputs: [JSONValue] = []
         while !isClosed {
             count+=1;if count>128 {try fail("Graph checkpoint limit","limitExceeded")}
@@ -139,10 +157,10 @@ import ReloRustInternal
             guard !isClosed else {return}
             if let candidate=turn["candidate"]?.object {
                 let next:RenderNode
-                do {next=try decodeGraph(candidate)} catch {report(error);guard !isClosed else {return};turn=try StrictJSON.decode(Data(engine.abort().utf8)).object!;continue}
+                do {next=try decodeGraph(candidate)} catch {report(error);guard !isClosed else {return};turn=try StrictJSON.decodeEngine(Data(engine.abort().utf8)).object!;continue}
                 let raw=try rustCall {try engine.commit(token:UInt64(candidate["token"]!.number!))}
-                graph=next;nativeInputs=candidate["native_inputs"]!.object!;publish();guard !isClosed else {return}
-                turn=try StrictJSON.decode(Data(raw.utf8)).object!;continue
+                acceptGraph(next);nativeInputs=candidate["native_inputs"]!.object!;publish();guard !isClosed else {return}
+                turn=try StrictJSON.decodeEngine(Data(raw.utf8)).object!;continue
             }
             for output in pendingOutputs {guard !isClosed else {return};let value=output.object!;onEvent?(value["name"]!.string!,value["payload"]!)}
             for effect in pendingEffects {if !isClosed {execute(effect.object!)}}
@@ -190,22 +208,32 @@ import ReloRustInternal
         try checkOpen()
         if processing || publishing || mutating {deferred.append { [weak self] in do {try self?.updateData(data)} catch {self?.report(error)} };return}
         mutating=true;defer {mutating=false;drainDeferred()}
-        let candidate=try StrictJSON.decode(Data(rustCall {try engine.prepareUpdate(dataJson:rustString(.object(data)),reset:false)}.utf8)).object!
+        let candidate=try StrictJSON.decodeEngine(Data(rustCall {try engine.prepareUpdate(dataJson:rustString(.object(data)),reset:false)}.utf8)).object!
         let next:RenderNode
         do {next=try decodeGraph(candidate)} catch {_ = engine.abort();throw error}
         try checkOpen();let turn=try rustCall {try engine.commit(token:UInt64(candidate["token"]!.number!))}
-        self.data=data;graph=next;nativeInputs=candidate["native_inputs"]!.object!;publish();try accept(turn)
+        self.data=data;acceptGraph(next);nativeInputs=candidate["native_inputs"]!.object!;publish();try accept(turn)
     }
-    public func reset(data:JSONRecord?=nil) throws {try replace(document:RemoteDocument(source:document.source,data:data ?? self.data,format:document.format))}
+    public func reset(data:JSONRecord?=nil) throws {
+        try checkOpen()
+        if processing || publishing || mutating {deferred.append { [weak self] in do {try self?.reset(data:data)} catch {self?.report(error)} };return}
+        mutating=true;defer {mutating=false;drainDeferred()}
+        let value=data ?? self.data
+        let candidate=try StrictJSON.decodeEngine(Data(rustCall {try engine.prepareUpdate(dataJson:rustString(.object(value)),reset:true)}.utf8)).object!
+        let next:RenderNode
+        do {next=try decodeGraph(candidate)} catch {_ = engine.abort();throw error}
+        try checkOpen();let turn=try rustCall {try engine.commit(token:UInt64(candidate["token"]!.number!))}
+        self.data=value;acceptGraph(next);nativeInputs=candidate["native_inputs"]!.object!;motionEpoch &+= 1;publish(force:true);try accept(turn)
+    }
     public func replace(document:RemoteDocument) throws {
         try checkOpen()
         if processing || publishing || mutating {deferred.append { [weak self] in do {try self?.replace(document:document)} catch {self?.report(error)} };return}
         mutating=true;defer {mutating=false;drainDeferred()}
-        let candidate=try StrictJSON.decode(Data(rustCall {try engine.prepareReplace(documentJson:document.rustEnvelope())}.utf8)).object!
+        let candidate=try StrictJSON.decodeEngine(Data(rustCall {try engine.prepareReplace(documentJson:document.rustEnvelope())}.utf8)).object!
         let next:RenderNode
         do {next=try decodeGraph(candidate)} catch {_ = engine.abort();throw error}
         try checkOpen();let turn=try rustCall {try engine.commit(token:UInt64(candidate["token"]!.number!))}
-        self.document=document;data=document.data;graph=next;nativeInputs=candidate["native_inputs"]!.object!;motionEpoch &+= 1;publish(force:true);try accept(turn)
+        self.document=document;data=document.data;acceptGraph(next);nativeInputs=candidate["native_inputs"]!.object!;motionEpoch &+= 1;publish(force:true);try accept(turn)
     }
     public func attach(owner:AnyObject,onGraph:@escaping (RenderNode)->Void,command:@escaping @MainActor @Sendable (String,String,JSONValue) async throws -> JSONValue,onClose:@escaping ()->Void) throws {
         try checkOpen();if let attachment,attachment !== owner {try fail("Session already attached","attachmentConflict")}
@@ -221,6 +249,7 @@ import ReloRustInternal
     public func input(id:String,value:JSONValue,event:String="change") {dispatch(id:id,event:event,payload:.object(["value":value]))}
     public func close() {
         guard !isClosed else {return};isClosed=true;_ = engine.shutdown()
+        graphIndex.removeAll()
         themeCache.removeAll()
         themeCacheBytes = 0
         tasks.values.forEach {$0.cancel()};deadlines.values.forEach {$0.cancel()};tasks.removeAll();deadlines.removeAll();bindingCancels.forEach {$0()};bindingCancels.removeAll();deferred.removeAll()

@@ -158,7 +158,7 @@ impl RustPresentation {
     pub fn prepare(&self, description: String, replace: bool) -> Result<String, CoreError> {
         self.with_owner(|owner| {
             owner.abort();
-            let value = relo_core::decode_value(&description)?;
+            let value = relo_core::decode_engine_value(&description)?;
             owner
                 .prepare(value, replace)
                 .map(|value| value.to_string())

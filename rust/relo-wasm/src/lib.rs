@@ -109,17 +109,6 @@ pub fn expand_theme(theme: &str, classes: &str, control: bool) -> Result<String,
     theme.expand(classes, control).map_err(diagnostic)
 }
 #[wasm_bindgen]
-pub fn flex_measure(request: &str) -> Result<Vec<f64>, JsValue> {
-    relo_core::layout::measure_sizes(&decode(request)?).map_err(diagnostic)
-}
-#[wasm_bindgen]
-pub fn flex_finish(request: &str, cross_sizes: &[f64]) -> Result<String, JsValue> {
-    Ok(
-        json!(relo_core::layout::finish(&decode(request)?, cross_sizes).map_err(diagnostic)?)
-            .to_string(),
-    )
-}
-#[wasm_bindgen]
 pub fn motion_compile(classes: &str, states: u32, reduced: bool) -> Result<String, JsValue> {
     relo_core::motion::compile(classes, states, reduced)
         .map(|plan| json!(plan).to_string())

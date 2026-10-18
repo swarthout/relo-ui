@@ -22,14 +22,44 @@ test('real Wasm mounts and updates state alongside browser and React controls', 
   expect(layout.first).toBeGreaterThan(24);
 });
 
-test('Wasm layout consumes the authored cross-platform expected results', async ({ page }) => {
+test('retained Wasm layout consumes the CSS conformance corpus', async ({ page }) => {
   const fixtures = JSON.parse(
-    readFileSync(new URL('../../fixtures/layout-parity.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fixtures/layout-css.json', import.meta.url), 'utf8'),
   );
   for (const fixture of fixtures) {
-    const result = await page.evaluate(({ request, crosses }) => {
+    const result = await page.evaluate((fixture) => {
       const { wasm } = (window as any).spike;
-      return JSON.parse(wasm.flex_finish(JSON.stringify(request), new Float64Array(crosses)));
+      const engine = new wasm.WasmPresentation(1);
+      const describe = (node: any, parent = ''): any => ({
+        key: parent ? `${parent}/${node.key}` : node.key,
+        kind: 'View',
+        layout: node.style ?? {},
+        children: (node.children ?? []).map((child: any) =>
+          describe(child, parent ? `${parent}/${node.key}` : node.key),
+        ),
+      });
+      try {
+        const prepared = JSON.parse(engine.prepare(JSON.stringify(describe(fixture.root)), false));
+        const batch = JSON.parse(engine.commit(prepared.token));
+        const names = new Map(
+          batch.operations
+            .filter((op: any) => op.op === 'create')
+            .map((op: any) => [`${op.node.slot}:${op.node.generation}`, op.key.split('/').at(-1)]),
+        );
+        const result = JSON.parse(
+          engine.compute(fixture.availableWidth, undefined, () => {
+            throw new Error('Fixed-size corpus must not measure');
+          }),
+        );
+        return Object.fromEntries(
+          result.frames.map((positioned: any) => [
+            names.get(`${positioned.node.slot}:${positioned.node.generation}`),
+            positioned.frame,
+          ]),
+        );
+      } finally {
+        engine.free();
+      }
     }, fixture);
     expect(result, fixture.name).toEqual(fixture.expected);
   }

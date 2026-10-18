@@ -154,7 +154,7 @@ export class RemoteSession {
     );
     try {
       const candidate = JSON.parse(this.engine.snapshot());
-      this.graph = this.decode(candidate);
+      this.acceptGraph(this.decode(candidate));
       this.nativeInputs = candidate.native_inputs;
       this.published = { graph: this.graph, epoch: this.motionEpoch, policy: this.policy };
     } catch (error) {
@@ -187,13 +187,29 @@ export class RemoteSession {
   private open() {
     if (this.isClosed) fail('Session is closed', 'closedSession');
   }
-  private decode(candidate: Candidate): RenderNode {
-    const old = new Map<string, RenderNode>();
-    const collect = (node: RenderNode) => {
-      old.set(node.id, node);
-      node.children.forEach(collect);
+  private readonly graphIndex = new Map<string, RenderNode>();
+  /** Install only accepted paths; reuse references never traverse their descendants. */
+  private acceptGraph(next: RenderNode): void {
+    const retire = (node: RenderNode) => {
+      this.graphIndex.delete(node.id);
+      node.children.forEach(retire);
     };
-    if (this.graph) collect(this.graph);
+    const visit = (node: RenderNode) => {
+      const old = this.graphIndex.get(node.id);
+      if (old === node) return;
+      if (old) {
+        const children = new Set(node.children.map((child) => child.id));
+        old.children.filter((child) => !children.has(child.id)).forEach(retire);
+      }
+      this.graphIndex.set(node.id, node);
+      node.children.forEach(visit);
+    };
+    if (this.graph && this.graph.id !== next.id) retire(this.graph);
+    visit(next);
+    this.graph = next;
+  }
+  private decode(candidate: Candidate): RenderNode {
+    const old = this.graphIndex;
     const internTheme = (value: RenderNode['theme']) => {
       const themeKey = JSON.stringify(value);
       const theme = this.themes.get(themeKey);
@@ -355,7 +371,7 @@ export class RemoteSession {
         }
         if (this.isClosed) return;
         turn = JSON.parse(call(() => this.engine.commit(candidate.token!)));
-        this.graph = graph;
+        this.acceptGraph(graph);
         this.nativeInputs = candidate.native_inputs;
         this.publish();
         continue;
@@ -526,7 +542,7 @@ export class RemoteSession {
     }
     const turn = call(() => this.engine.commit(candidate.token!));
     commit();
-    this.graph = graph;
+    this.acceptGraph(graph);
     this.nativeInputs = candidate.native_inputs;
     this.publish();
     this.accept(turn);
@@ -571,6 +587,7 @@ export class RemoteSession {
     this.events.clear();
     this.errors.clear();
     this.deferred.length = 0;
+    this.graphIndex.clear();
     this.themes.clear();
     this.themeBytes = 0;
     this.published = undefined;

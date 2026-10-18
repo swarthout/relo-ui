@@ -238,6 +238,51 @@ fn exclusively_owned_numeric_layout_can_move_without_retaining_host_callbacks() 
 }
 
 #[test]
+fn flattened_ancestor_motion_delivers_physical_frames_for_unchanged_children() {
+    let mut engine = Presentation::new(1);
+    let mut wrapper = (*root(vec![leaf("root/wrapper/text")])).clone();
+    wrapper.key = "root/wrapper".into();
+    wrapper.layout.display = Display::Column;
+    wrapper.layout.padding = [4.0; 4];
+    wrapper
+        .properties
+        .insert("materialized".into(), json!(false));
+    let mut description = (*root(vec![Arc::new(wrapper)])).clone();
+    description.layout.display = Display::Column;
+    description.layout.padding = [10.0; 4];
+    commit(&mut engine, Some(Arc::new(description.clone())));
+    let text = engine.tree().handle_for_key("root/wrapper/text").unwrap();
+    let first = engine
+        .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    let first = first
+        .frames
+        .iter()
+        .find(|value| value.node == text)
+        .unwrap();
+    assert_eq!(first.frame.x, 4.0);
+    assert_eq!(first.native.as_ref().unwrap().frame.x, 14.0);
+    assert_eq!(first.native.as_ref().unwrap().parent, engine.tree().root());
+    description.layout.padding = [20.0; 4];
+    commit(&mut engine, Some(Arc::new(description)));
+    let moved = engine
+        .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    let moved = moved
+        .frames
+        .iter()
+        .find(|value| value.node == text)
+        .unwrap();
+    assert_eq!(moved.frame.x, 4.0);
+    assert_eq!(moved.native.as_ref().unwrap().frame.x, 24.0);
+    assert_eq!(moved.native.as_ref().unwrap().absolute_x, 24.0);
+}
+
+#[test]
 fn animated_content_uses_current_allocation_for_wrapping_and_alignment() {
     use relo_presentation::{
         presentation::{PresentedOverride, StyleOverride},
@@ -433,5 +478,19 @@ fn retained_presence_can_allocate_hidden_targets_without_losing_their_layout_mod
                 values: StyleOverride::default()
             }])
             .is_err()
+    );
+}
+
+#[test]
+fn logical_keys_can_contain_long_ancestor_and_repeat_paths() {
+    let key = format!("root/{}", "row/".repeat(2048));
+    let mut engine = Presentation::new(1);
+    commit(&mut engine, Some(root(vec![leaf(&key)])));
+    assert!(
+        engine
+            .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| Ok(
+                metrics()
+            ))
+            .is_ok()
     );
 }

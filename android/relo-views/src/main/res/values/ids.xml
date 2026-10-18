@@ -1,4 +1,5 @@
 <resources>
+    <item name="relo_layout_border" type="id" />
     <item name="relo_layout_part" type="id" />
     <item name="relo_shared_frame" type="id" />
     <item name="relo_resolved_classes" type="id" />
