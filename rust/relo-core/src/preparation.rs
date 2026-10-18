@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 mod cache;
+mod evaluation;
 
 pub type States = BTreeMap<String, Map<String, Value>>;
 /// Preparation work for one accepted stage. These counts are diagnostics, not
@@ -20,6 +21,8 @@ pub struct PreparationWork {
     pub visited_elements: usize,
     pub primitive_reuses: usize,
     pub component_reuses: usize,
+    pub expression_evaluations: usize,
+    pub expression_reuses: usize,
     pub charged_instances: usize,
     pub charged_expression_work: usize,
 }
@@ -125,6 +128,19 @@ struct Fill<'a> {
     env: Environment,
     inherited: Arc<BTreeMap<String, Fill<'a>>>,
 }
+impl Fill<'_> {
+    fn identity(&self) -> cache::FillIdentity {
+        cache::FillIdentity {
+            sites: self.children.iter().map(|child| child.site).collect(),
+            env: self.env.clone(),
+            inherited: self
+                .inherited
+                .iter()
+                .map(|(name, fill)| (name.clone(), fill.identity()))
+                .collect(),
+        }
+    }
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NativeSource {
     pub location: String,
@@ -146,6 +162,7 @@ pub struct Stage {
     serialized_payload_bytes: usize,
     cache: cache::Cache,
     components: cache::Components,
+    evaluations: evaluation::Evaluations,
 }
 pub(crate) fn serialized_bytes(value: &impl Serialize) -> usize {
     struct Counter(usize);
@@ -361,6 +378,8 @@ fn prepare_cached(
         prior,
         cache: cache::Cache::default(),
         components: cache::Components::default(),
+        evaluations: evaluation::Evaluations::default(),
+        evaluation_instance: String::new(),
         host_snapshot: Arc::new(host.clone()),
         host_reads: Default::default(),
         work: PreparationWork::default(),
@@ -400,6 +419,7 @@ fn prepare_cached(
         serialized_payload_bytes,
         cache: builder.cache,
         components: builder.components,
+        evaluations: builder.evaluations,
     };
     if stage.retained_bytes() + serialized_bytes(data) > 8 * 1024 * 1024 {
         return Err(error("limitExceeded", "Retained value limit"));
@@ -425,16 +445,36 @@ struct Builder<'a> {
     prior: Option<&'a Stage>,
     cache: cache::Cache,
     components: cache::Components,
+    evaluations: evaluation::Evaluations,
     host_snapshot: Arc<Map<String, Value>>,
     host_reads: std::cell::Cell<usize>,
     work: PreparationWork,
+    evaluation_instance: String,
 }
 impl<'a> Builder<'a> {
-    fn eval(&mut self, expr: &Expr, env: &Environment) -> Result<Value> {
+    fn eval(&mut self, binding: &str, expr: &Expr, env: &Environment) -> Result<Value> {
+        let key = (self.evaluation_instance.clone(), binding.to_owned());
+        if let Some(prior) = self
+            .prior
+            .and_then(|stage| stage.evaluations.get(&key.0, &key.1))
+            .filter(|prior| prior.matches(expr, env, &self.states, self.host))
+        {
+            self.budget.tick(prior.work)?;
+            self.work.expression_reuses += 1;
+            if prior.reads.iter().any(|read| read.name == "host") {
+                self.host_reads.set(self.host_reads.get() + 1);
+            }
+            let value = prior.result.clone();
+            self.evaluations.insert(key, prior);
+            return Ok(value);
+        }
+        self.work.expression_evaluations += 1;
+        let work = self.budget.spent_work();
+        let reads = std::cell::RefCell::new(Vec::new());
         let states = &self.states;
         let host = self.host;
         let host_reads = &self.host_reads;
-        expr.eval_shared(
+        let result = expr.eval_observed(
             &|name| {
                 if name == "host" {
                     host_reads.set(host_reads.get() + 1);
@@ -442,9 +482,52 @@ impl<'a> Builder<'a> {
                 read_shared(env, name, states, host)
             },
             &mut self.budget,
-        )
+            &|name, path, value| {
+                reads.borrow_mut().push(evaluation::Read {
+                    name: name.into(),
+                    path: path.to_vec(),
+                    value: value.clone(),
+                    state_owner: env
+                        .scopes
+                        .iter()
+                        .rev()
+                        .find(|scope| {
+                            states
+                                .get(*scope)
+                                .is_some_and(|state| state.contains_key(name))
+                        })
+                        .cloned(),
+                })
+            },
+        )?;
+        self.evaluations.insert(
+            key,
+            Arc::new(evaluation::Evaluation::new(
+                expr.clone(),
+                reads.into_inner(),
+                result.clone(),
+                self.budget.spent_work() - work,
+            )),
+        );
+        Ok(result)
     }
     fn expand(
+        &mut self,
+        e: &'a Element,
+        outer: &Environment,
+        parent: &str,
+        fills: &BTreeMap<String, Fill<'a>>,
+        extra_class: &str,
+    ) -> Result<Vec<RenderNode>> {
+        let previous = std::mem::replace(
+            &mut self.evaluation_instance,
+            format!("{parent}/{}", e.site),
+        );
+        let result = self.expand_element(e, outer, parent, fills, extra_class);
+        self.evaluation_instance = previous;
+        result
+    }
+    fn expand_element(
         &mut self,
         e: &'a Element,
         outer: &Environment,
@@ -500,18 +583,18 @@ impl<'a> Builder<'a> {
             {
                 return Err(invalid("Item variable shadows scope"));
             }
-            let values = self.eval(&e.expressions["in"], outer)?;
+            let values = self.eval("in", &e.expressions["in"], outer)?;
             let items = values.as_array().ok_or_else(|| invalid("Expected list"))?;
             if items.len() > 10_000 {
                 return Err(error("limitExceeded", "List item limit"));
             }
             let mut seen = std::collections::BTreeSet::new();
             let mut nodes = vec![];
-            for item in items {
+            for (index, item) in items.iter().enumerate() {
                 let mut env = outer.clone();
                 Arc::make_mut(&mut env.iteration_values)
                     .insert(variable.clone(), Arc::new(item.clone()));
-                let key = key(&self.eval(&e.expressions["key"], &env)?)?;
+                let key = key(&self.eval(&format!("key/{index}"), &e.expressions["key"], &env)?)?;
                 if !seen.insert(key.clone()) {
                     return Err(invalid("Duplicate repetition key"));
                 }
@@ -532,12 +615,12 @@ impl<'a> Builder<'a> {
             return Err(invalid("Unexpected structural node"));
         }
         if let Some(expr) = e.expressions.get("if")
-            && !boolean(&self.eval(expr, outer)?)?
+            && !boolean(&self.eval("if", expr, outer)?)?
         {
             return Ok(vec![]);
         }
         let explicit = if let Some(expr) = e.expressions.get("bind-key") {
-            key(&self.eval(expr, outer)?)?
+            key(&self.eval("bind-key", expr, outer)?)?
         } else if let Some(value) = e.attributes.get("key") {
             key(&Value::String(value.clone()))?
         } else {
@@ -549,7 +632,7 @@ impl<'a> Builder<'a> {
             let value = if let Some(old) = self.old.get(&id) {
                 old.clone()
             } else {
-                record(&self.eval(initializer, outer)?)?.clone()
+                record(&self.eval("state", initializer, outer)?)?.clone()
             };
             for field in value.keys() {
                 language::local_name(field)?;
@@ -600,11 +683,11 @@ impl<'a> Builder<'a> {
             }
         }
         let shown = match e.expressions.get("show") {
-            Some(expr) => boolean(&self.eval(expr, &env)?)?,
+            Some(expr) => boolean(&self.eval("show", expr, &env)?)?,
             None => true,
         };
         let classes = match e.expressions.get("bind-class") {
-            Some(expr) => string(&self.eval(expr, &env)?)?.to_owned(),
+            Some(expr) => string(&self.eval("bind-class", expr, &env)?)?.to_owned(),
             None => e.attributes.get("class").cloned().unwrap_or_default(),
         };
         let classes = [classes, extra_class.into()]
@@ -635,7 +718,7 @@ impl<'a> Builder<'a> {
             let value = if literal {
                 Value::String(value.clone())
             } else {
-                self.eval(&e.expressions[attribute], &env)?
+                self.eval(attribute, &e.expressions[attribute], &env)?
             };
             props.insert(name.into(), PropValue { value, literal });
         }
@@ -643,7 +726,7 @@ impl<'a> Builder<'a> {
             props.insert(
                 "value".into(),
                 PropValue {
-                    value: self.eval(&language::expression(model)?, &env)?,
+                    value: self.eval("model", &language::expression(model)?, &env)?,
                     literal: false,
                 },
             );
@@ -703,12 +786,21 @@ impl<'a> Builder<'a> {
                 );
             }
             let prefix = format!("{id}/");
-            let cached = if supplied.is_empty() {
+            let fill_identity = supplied
+                .iter()
+                .map(|(name, fill)| (name.clone(), fill.identity()))
+                .collect::<BTreeMap<_, _>>();
+            let cached = {
                 self.prior
                     .and_then(|prior| prior.components.get(&id))
                     .filter(|cached| {
                         cached.env == child_env
                             && cached.classes == classes
+                            && cached.fills == fill_identity
+                            && cached
+                                .state_reads
+                                .iter()
+                                .all(|read| read.state_matches(&self.states, self.old))
                             && cached
                                 .host
                                 .as_ref()
@@ -718,8 +810,6 @@ impl<'a> Builder<'a> {
                                 .iter()
                                 .all(|(scope, state)| self.old.get(scope) == Some(state))
                     })
-            } else {
-                None
             };
             let work = self.budget.spent_work();
             let count = self.count;
@@ -751,6 +841,7 @@ impl<'a> Builder<'a> {
                     }
                 }
                 if let Some(prior) = self.prior {
+                    self.evaluations.retain_subtree(&prior.evaluations, &prefix);
                     for (key, value) in prior.components.descendants(&prefix) {
                         self.components.insert(key.clone(), value.clone());
                     }
@@ -768,11 +859,12 @@ impl<'a> Builder<'a> {
                     &supplied,
                     &classes,
                 )?;
-                if supplied.is_empty() && self.count - count >= 8 {
+                if self.count - count >= 8 {
                     let snapshot = cache::Expansion::capture(
                         self,
                         &prefix,
                         child_env,
+                        fill_identity,
                         classes.clone(),
                         rendered.clone(),
                         cache::ExpansionWork {
@@ -914,11 +1006,15 @@ impl<'a> Builder<'a> {
                 }
             } else {
                 let mut seen = std::collections::BTreeSet::new();
-                for value in entries {
+                for (index, value) in entries.iter().enumerate() {
                     let mut item_env = env.clone();
                     Arc::make_mut(&mut item_env.iteration_values)
                         .insert(variable.clone(), Arc::new(value.clone()));
-                    let key = key(&self.eval(&item.expressions["key"], &item_env)?)?;
+                    let key = key(&self.eval(
+                        &format!("item-key/{index}"),
+                        &item.expressions["key"],
+                        &item_env,
+                    )?)?;
                     if !seen.insert(key.clone()) {
                         return Err(invalid("Duplicate list key"));
                     }
@@ -1126,6 +1222,7 @@ impl PreparedSession {
     pub(crate) fn clear_caches(&mut self) {
         self.stage.cache = cache::Cache::default();
         self.stage.components = cache::Components::default();
+        self.stage.evaluations = evaluation::Evaluations::default();
     }
     pub fn new(
         document: CompiledDocument,
