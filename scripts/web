@@ -26,6 +26,14 @@ case "$command" in
     ;;
   install) cd "$repo_root/web"; npm ci "$@" ;;
   browsers) cd "$repo_root/web"; npx playwright install "$@" ;;
+  layout-probe)
+    cd "$repo_root/rust"
+    cargo build --locked --profile web-release -p relo-wasm --features presentation-probe --target wasm32-unknown-unknown
+    output="$repo_root/web/playground/build/layout-probe"
+    wasm-bindgen --target web --out-dir "$output" target/wasm32-unknown-unknown/web-release/relo_wasm.wasm
+    wasm-opt -O3 --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals "$output/relo_wasm_bg.wasm" -o "$output/optimized.wasm"
+    mv "$output/optimized.wasm" "$output/relo_wasm_bg.wasm"
+    ;;
   wasm)
     cd "$repo_root/rust"
     cargo build --locked --profile web-release -p relo-wasm --target wasm32-unknown-unknown
@@ -43,6 +51,6 @@ case "$command" in
   playground) "$repo_root/scripts/web" build; "$repo_root/scripts/web" export; cd "$repo_root/web"; npx vite build --config playground/vite.config.ts ;;
   preview) cd "$repo_root/web"; npx vite preview --config playground/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort ;;
   dev) cd "$repo_root/web"; npm run dev -- "$@" ;;
-  help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|build|export|playground|preview|package|typecheck|format|format-check|sizes|test|benchmark|dev}' ;;
+  help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|layout-probe|build|export|playground|preview|package|typecheck|format|format-check|sizes|test|benchmark|dev}' ;;
   *) echo "Unknown web command: $command" >&2; exit 2 ;;
 esac

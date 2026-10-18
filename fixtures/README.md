@@ -9,6 +9,7 @@ Keep them versioned with their consumers.
 | `composed-media-controls.json`, `horizontal-paging.json` | Composed controls and paging behavior |
 | `core-parity.json`, `runtime-traces.json` | Document, language and runtime parity |
 | `layout-parity.json` | Portable layout policy |
+| `layout-css.json` | Independently authored CSS geometry checked in Rust and real browsers |
 | `motion/contract.json` | Shared animation contract |
 | `rust-core/validation.json` | Portable Rust validation corpus |
 

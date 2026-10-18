@@ -1,6 +1,8 @@
 // Keep the motion C ABI in the same Apple archive as the UniFFI engine.
 pub use relo_motion::*;
 uniffi::setup_scaffolding!();
+mod layout_probe;
+pub use layout_probe::*;
 
 #[derive(uniffi::Record)]
 pub struct Diagnostic {
