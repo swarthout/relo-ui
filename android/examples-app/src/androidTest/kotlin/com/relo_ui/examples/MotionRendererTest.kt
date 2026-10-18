@@ -14,6 +14,37 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MotionRendererTest {
+    @Test fun paddedCollapseAllocatesBelowInsetsAndRetainsEditor() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            lateinit var session: RemoteSession
+            lateinit var editor: android.widget.EditText
+            lateinit var following: TextView
+            var start = 0
+            scenario.onActivity { activity ->
+                session = ViewRuntime().session(RemoteDocument("""<Column><Column show="data.open" class="h-40 p-6 border transition-size exit:h-0 tween duration-600 overflow-hidden"><TextField label="Padded" value="draft"/></Column><Text text="Following"/></Column>""", buildJsonObject { put("open", true) }))
+                activity.remote.attach(session, activity)
+            }
+            Thread.sleep(70)
+            scenario.onActivity { activity ->
+                editor = all(activity.remote).filterIsInstance<android.widget.EditText>().single()
+                following = all(activity.remote).filterIsInstance<TextView>().single { it.text == "Following" }
+                start = following.top
+                session.updateData(buildJsonObject { put("open", false) })
+            }
+            Thread.sleep(500)
+            scenario.onActivity { activity ->
+                assertTrue(following.top < start - 110 * activity.resources.displayMetrics.density)
+                session.updateData(buildJsonObject { put("open", true) })
+            }
+            Thread.sleep(700)
+            scenario.onActivity { activity ->
+                assertTrue(all(activity.remote).any { it === editor })
+                assertEquals("draft", editor.text.toString())
+                assertEquals(start, following.top)
+                activity.remote.detach(); session.close()
+            }
+        }
+    }
     @Test fun textDestinationMeasurementPreservesScrollOffset(){
         ActivityScenario.launch(TestHostActivity::class.java).use {scenario->
             lateinit var session:RemoteSession;lateinit var scroll:android.widget.ScrollView

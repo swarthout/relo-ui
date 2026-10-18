@@ -3,6 +3,21 @@ use relo_core::motion;
 use std::ffi::{CStr, CString, c_char};
 
 /// # Safety
+/// `output` points to four writable u32 words (state, actions, eligible, animated).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn relo_motion_transition(
+    state: u32,
+    features: u32,
+    mask: u32,
+    output: *mut u32,
+) {
+    if !output.is_null() {
+        unsafe { std::slice::from_raw_parts_mut(output, 4) }
+            .copy_from_slice(&motion::lifecycle::transition(state, features, mask).words());
+    }
+}
+
+/// # Safety
 /// `row` points to 32 writable doubles.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn relo_motion_retarget(row: *mut f64, target: f64, now: f64, animated: u32) {
@@ -88,6 +103,27 @@ pub unsafe extern "C" fn relo_motion_sample(rows: *mut f64, count: u32, now: f64
 #[cfg(feature = "jni")]
 mod android {
     use super::*;
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_com_relo_1ui_core_MotionNative_transition(
+        env: JNIEnv,
+        _: JClass,
+        state: jint,
+        features: jint,
+        mask: jint,
+    ) -> jni::sys::jintArray {
+        let words =
+            motion::lifecycle::transition(state as u32, features as u32, mask as u32).words();
+        let Ok(array) = env.new_int_array(4) else {
+            return std::ptr::null_mut();
+        };
+        if env
+            .set_int_array_region(&array, 0, &words.map(|word| word as jint))
+            .is_err()
+        {
+            return std::ptr::null_mut();
+        }
+        array.into_raw()
+    }
     #[unsafe(no_mangle)]
     pub extern "system" fn Java_com_relo_1ui_core_MotionNative_retarget(
         env: JNIEnv,

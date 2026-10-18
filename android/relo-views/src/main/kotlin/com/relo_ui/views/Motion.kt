@@ -160,8 +160,9 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         (view as? FlexViewGroup)?.let {target[25]=it.style.gapX.toDouble();target[26]=it.style.gapY.toDouble()}
         val requested=node.shown&&(node.type!="Popup"||(node.props["value"] as? JsonPrimitive)?.booleanOrNull==true)
         val first=!initialized;val visibilityChanged=initialized&&shown!=requested
-        if(first&&!requested||visibilityChanged)heightReveal=true
         enabled=allow&&!p.disabled
+        val transition=MotionTransition.resolve(p,initialized,shown,phaseActive,requested,enabled,running,requested)
+        if(transition.heightReveal)heightReveal=true
         if(view is FlexViewGroup)view.style=com.relo_ui.core.layout.LayoutStyle.parse(p.style)
         if(enabled&&requested&&(first||visibilityChanged)&&p.enterTarget.full.any {it})phaseSizePending=true
         if(p.mask and 64 != 0||p.enterTarget.height!=null||p.exitTarget.height!=null){
@@ -177,20 +178,18 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         }
         when(view){is android.widget.ProgressBar->target[29]=view.progress.toDouble()/max(1,view.max);is ScrollbarView->target[29]=node.props["value"]?.jsonPrimitive?.doubleOrNull?:0.0;is RangeView->target[29]=(node.props["value"] as? JsonPrimitive)?.doubleOrNull?:(node.props["value"] as? JsonArray)?.firstOrNull()?.jsonPrimitive?.double?:0.0}
         targets=target
-        val lifecycle=p.enter.isNotEmpty()||p.exit.isNotEmpty()
-        if(first&&requested&&p.enter.isNotEmpty()||visibilityChanged&&lifecycle)phaseActive=true
-        if(first){val initial=if(requested&&enabled&&p.enter.isNotEmpty())endpoint(p.enterTarget,target,theme)else target;initial.copyInto(values);initialized=true}
-        if(visibilityChanged&&requested&&enabled&&!running&&p.enter.isNotEmpty()){endpoint(p.enterTarget,target,theme).copyInto(values);pendingVelocities=DoubleArray(34)}
-        val final=if(!requested&&p.exit.isNotEmpty())endpoint(p.exitTarget,target,theme)else target
-        val settings=if(!requested)p.exitSettings else if(first||visibilityChanged||phaseActive)p.enterSettings else p.settings
+        phaseActive=transition.phaseActive
+        if(first){val initial=if(transition.seedEnter)endpoint(p.enterTarget,target,theme)else target;initial.copyInto(values);initialized=true}
+        if(transition.resetVelocity){endpoint(p.enterTarget,target,theme).copyInto(values);pendingVelocities=DoubleArray(34)}
+        val final=if(transition.useExit)endpoint(p.exitTarget,target,theme)else target
+        val settings=transition.settings(p)
         for(i in 0..29){
-            val bit=when(i){0->2;in 1..5->4;6->8;7->16;8->32;in 9..20->if(i in 13..16)17 else 1;in 21..26->128;in 27..28->64;else->256}
-            val eligible=p.mask and bit!=0||lifecycle&&i<=20||lifecycle&&(i==27&&(p.enterTarget.width!=null||p.exitTarget.width!=null)||i==28&&(p.enterTarget.height!=null||p.exitTarget.height!=null))
+            val eligible=transition.selects(i)
             if(eligible&&slots[i]<0){
                 if(i==9||i==13||i==17){val slot=buffer.allocate(values.copyOfRange(i,i+4),true,true);if(slot!=null)for(j in 0..3)slots[i+j]=slot+j}
                 else if(i !in intArrayOf(10,11,12,14,15,16,18,19,20))slots[i]=buffer.allocate(doubleArrayOf(values[i]),i==0||i==8)?:-1
             }
-            if(slots[i]>=0){pendingVelocities?.let {buffer.seed(slots[i],values[i],it[i])};buffer.set(slots[i],final[i],settings,now,enabled&&eligible&&(p.mask and bit!=0||phaseActive)&&(!first||lifecycle)&&(requested||visibilityChanged||phaseActive&&!requested)&&(i!=29||!(view is RangeView&&view.tracking)&&!(view is ScrollbarView&&view.dragging)&&node.props["value"]!=JsonNull),if(i==6||i==7||i in 21..28)0.0 else null);values[i]=buffer.value(slots[i])}else values[i]=final[i]
+            if(slots[i]>=0){pendingVelocities?.let {buffer.seed(slots[i],values[i],it[i])};buffer.set(slots[i],final[i],settings,now,transition.animates(i)&&(i!=29||!(view is RangeView&&view.tracking)&&!(view is ScrollbarView&&view.dragging)&&node.props["value"]!=JsonNull),if(i==6||i==7||i in 21..28)0.0 else null);values[i]=buffer.value(slots[i])}else values[i]=final[i]
         }
         if(view is PopupHost)completed=if(requested)null else { {view.finishMotion()} }
         shown=requested;coordinator.trackLoop(this)

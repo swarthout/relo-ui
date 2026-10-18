@@ -4,6 +4,7 @@ import { color } from './style.js';
 import { motionPlan, type Settings, type Endpoint, type Plan } from './motion-plan.js';
 import { TextMotion } from './text-motion.js';
 import { paintRange } from './range.js';
+import { transition } from './motion-lifecycle.js';
 interface Presentation {
   id: string;
   element: HTMLElement;
@@ -18,6 +19,7 @@ interface Presentation {
   collapsing?: boolean;
   exiting?: boolean;
   settledHidden?: boolean;
+  phaseActive?: boolean;
   painted?: number[];
   geometry?: object;
 }
@@ -34,10 +36,6 @@ function sized(entry: Presentation) {
 }
 const STRIDE = 32,
   CAPACITY = 1024;
-const masks = [
-  2, 4, 4, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 16, 32, 64, 64, 128, 128, 128, 128, 128,
-  128, 4, 4, 256, 256,
-];
 function shown(node: Mounted) {
   return node.node.shown && (node.node.type !== 'Popup' || node.node.props.value === true);
 }
@@ -176,6 +174,15 @@ export class MotionCoordinator {
     const target = this.endpoint(entry, entry.plan.exit_target, dark);
     if (entry.plan.mask & 64) target[22] = 0;
     if (!entry.plan.exit.length && !(entry.plan.mask & 64)) return;
+    const decision = transition(entry.plan, {
+      initialized: true,
+      shown: true,
+      phaseActive: entry.phaseActive,
+      requested: false,
+      running: this.running(entry),
+      visible: true,
+    });
+    entry.phaseActive = decision.phaseActive;
     entry.exiting = true;
     entry.settledHidden = false;
     entry.collapsing =
@@ -185,16 +192,14 @@ export class MotionCoordinator {
     const values = this.values(entry);
     entry.target = target;
     target.forEach((next, index) => {
-      if (next === values[index] && entry.rows[index] < 0) return;
+      if (!decision.selects(index) || (next === values[index] && entry.rows[index] < 0)) return;
       if (entry.rows[index] < 0) entry.rows[index] = this.allocate(values[index], index);
       if (entry.rows[index] >= 0)
-        this.configure(
-          entry.rows[index],
-          next,
-          entry.plan.exit.length ? entry.plan.exit_settings : entry.plan.settings,
-          true,
-        );
+        this.configure(entry.rows[index], next, decision.settings, decision.animates(index));
     });
+  }
+  private running(entry: Presentation) {
+    return entry.rows.some((index) => index >= 0 && this.rows[index * STRIDE + 17] !== 0);
   }
   isRetaining(id: string) {
     const entry = this.entries.get(id);
@@ -415,20 +420,22 @@ export class MotionCoordinator {
           top: parseFloat(node.element.style.top) || 0,
         };
         this.entries.set(entry.id, entry);
-        const seed = plan.enter.length
+        const decision = transition(plan, {
+          initialized: false,
+          shown: true,
+          requested: true,
+          running: false,
+          visible: true,
+        });
+        entry.phaseActive = decision.phaseActive;
+        const seed = decision.seedEnter
           ? this.endpoint(entry, plan.enter_target, dark)
           : entry.target;
         entry.target.forEach((target, index) => {
-          if (!plan.disabled && (plan.mask & masks[index] || seed[index] !== target)) {
+          if (decision.selects(index)) {
             const row = this.allocate(seed[index], index);
             entry!.rows[index] = row;
-            if (row >= 0)
-              this.configure(
-                row,
-                target,
-                plan.enter.length ? plan.enter_settings : plan.settings,
-                true,
-              );
+            if (row >= 0) this.configure(row, target, decision.settings, decision.animates(index));
           }
         });
       } else {
@@ -437,7 +444,31 @@ export class MotionCoordinator {
           top = parseFloat(node.element.style.top) || 0;
         entry.node = node;
         entry.element = presentation(node);
-        const reversing = entry.exiting;
+        const decision = transition(plan, {
+          initialized: true,
+          shown: !entry.exiting,
+          phaseActive: entry.phaseActive,
+          requested: true,
+          running: this.running(entry),
+          visible: true,
+        });
+        entry.phaseActive = decision.phaseActive;
+        if (decision.resetVelocity) {
+          const seed = this.endpoint(entry, plan.enter_target, dark);
+          seed.forEach((value, index) => {
+            const row = entry!.rows[index];
+            if (row >= 0) {
+              this.rows[row * STRIDE] =
+                this.rows[row * STRIDE + 2] =
+                this.rows[row * STRIDE + 3] =
+                  value;
+              this.rows[row * STRIDE + 1] =
+                this.rows[row * STRIDE + 4] =
+                this.rows[row * STRIDE + 17] =
+                  0;
+            }
+          });
+        }
         entry.exiting = false;
         entry.settledHidden = false;
         entry.element.hidden = false;
@@ -468,7 +499,7 @@ export class MotionCoordinator {
         entry.left = left;
         entry.top = top;
         targets.forEach((target, index) => {
-          const selected = !plan.disabled && (!!(plan.mask & masks[index]) || !!reversing);
+          const selected = decision.animates(index);
           if (entry!.rows[index] < 0 && selected && target !== entry!.target[index])
             entry!.rows[index] = this.allocate(entry!.target[index], index);
           const row = entry!.rows[index];
@@ -482,7 +513,7 @@ export class MotionCoordinator {
           )
             return;
           if (row >= 0 && index !== 29 && index !== 30)
-            this.configure(row, target, plan.settings, selected);
+            this.configure(row, target, decision.settings, selected);
         });
         entry.target = targets;
       }
@@ -722,6 +753,7 @@ export class MotionCoordinator {
       this.text.sample(this.now(), this.layoutActive);
       for (const [id, entry] of this.entries) {
         this.finishHidden(entry);
+        if (!this.running(entry)) entry.phaseActive = false;
         if (
           entry.ghost &&
           entry.rows.every((index) => index < 0 || this.rows[index * STRIDE + 17] === 0)

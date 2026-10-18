@@ -238,12 +238,60 @@ fn exclusively_owned_numeric_layout_can_move_without_retaining_host_callbacks() 
 }
 
 #[test]
+fn animated_content_uses_current_allocation_for_wrapping_and_alignment() {
+    use relo_presentation::{
+        presentation::{PresentedOverride, StyleOverride},
+        style::Justify,
+    };
+    let mut engine = Presentation::new(1);
+    let mut tile = (*root(vec![leaf("root/tile/text")])).clone();
+    tile.key = "root/tile".into();
+    tile.layout.display = Display::Column;
+    tile.layout.width = Length::Fixed(280.0);
+    tile.layout.height = Length::Fixed(160.0);
+    tile.layout.justify = Justify::Center;
+    commit(&mut engine, Some(root(vec![Arc::new(tile)])));
+    engine
+        .compute_targets(Space::Definite(360.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    let tile = engine.tree().handle_for_key("root/tile").unwrap();
+    let text = engine.tree().handle_for_key("root/tile/text").unwrap();
+    engine
+        .set_overrides(vec![PresentedOverride {
+            node: tile,
+            values: StyleOverride {
+                width: Some(120.0),
+                height: Some(96.0),
+                ..Default::default()
+            },
+        }])
+        .unwrap();
+    let frames = engine
+        .compute(Space::Definite(360.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    let frame = frames
+        .frames
+        .iter()
+        .find(|value| value.node == text)
+        .unwrap()
+        .frame;
+    assert_eq!(frame.width, 120.0);
+    assert_eq!(frame.y + frame.height / 2.0, 48.0);
+}
+
+#[test]
 fn animated_allocation_reflows_siblings_without_changing_targets_or_document_revision() {
     use relo_presentation::presentation::{PresentedOverride, StyleOverride};
     let mut engine = Presentation::new(1);
     let mut first = (*leaf("root/a")).clone();
     first.layout.height = Length::Fixed(100.0);
     first.layout.min_height = Length::Fixed(80.0);
+    first.layout.padding = [20.0; 4];
+    first.layout.border = [2.0; 4];
     let mut description = (*root(vec![Arc::new(first), leaf("root/b")])).clone();
     description.layout.display = Display::Column;
     commit(&mut engine, Some(Arc::new(description)));
@@ -264,7 +312,7 @@ fn animated_allocation_reflows_siblings_without_changing_targets_or_document_rev
             .y,
         100.0
     );
-    for height in [20.0, 40.0, 75.0] {
+    for height in [20.0, 0.0, 10.0, 40.0, 75.0] {
         engine
             .set_overrides(vec![PresentedOverride {
                 node: first,
