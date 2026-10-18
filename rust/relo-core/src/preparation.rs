@@ -61,6 +61,8 @@ pub struct RenderNodeData {
     #[serde(skip)]
     pub layout_only: bool,
     #[serde(skip)]
+    native_revision: u64,
+    #[serde(skip)]
     payload_bytes: usize,
     #[serde(skip)]
     theme_bytes: usize,
@@ -93,6 +95,14 @@ impl PartialEq for RenderNodeData {
     }
 }
 impl RenderNodeData {
+    /// Exact native-input/content identity, excluding child structure. Native
+    /// decoding can observe literal-vs-bound origins even for equal JSON props.
+    pub fn same_presentation_content(&self, other: &Self) -> bool {
+        self.layout_only == other.layout_only
+            && self.native_revision == other.native_revision
+            && equality::record(&self.props, &other.props)
+            && self.fields(&self.theme, ()) == other.fields(&other.theme, ())
+    }
     fn refresh_cost(&mut self) {
         self.payload_bytes = serialized_bytes(&self.fields((), &[] as &[RenderNode]))
             .saturating_sub(4)
@@ -259,6 +269,9 @@ fn graph_bytes(graph: &RenderNode) -> usize {
 }
 
 impl Stage {
+    pub fn node(&self, id: &str) -> Option<&RenderNode> {
+        self.nodes.get(id)
+    }
     pub fn states(&self) -> &States {
         &self.states
     }
@@ -1179,6 +1192,15 @@ impl<'a> Builder<'a> {
                     .get("target")
                     .and_then(Value::as_str)
                     .is_some_and(|name| !name.is_empty());
+        let previous = self.prior.and_then(|stage| stage.nodes.get(&id));
+        let native_revision = previous
+            .map_or(0, |node| node.native_revision)
+            .saturating_add(u64::from(
+                native.is_some()
+                    && self.prior.is_some_and(|stage| {
+                        stage.native_inputs.get(&id) != self.native_inputs.get(&id)
+                    }),
+            ));
         let mut node = RenderNodeData {
             id,
             tag: e.tag.clone(),
@@ -1200,15 +1222,14 @@ impl<'a> Builder<'a> {
             label_target: None,
             geometry,
             observed_events: e.handlers.keys().cloned().collect(),
+            native_revision,
             payload_bytes: 0,
             theme_bytes,
             needs_anchors,
         };
         let previous = self.prior.and_then(|stage| stage.nodes.get(&node.id));
         let reusable = previous.filter(|previous| {
-            previous.layout_only == node.layout_only
-                && previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
-                && equality::record(&previous.props, &node.props)
+            previous.same_presentation_content(&node)
                 && previous.children.len() == node.children.len()
                 && previous
                     .children
@@ -1229,9 +1250,7 @@ impl<'a> Builder<'a> {
     fn register_node(&mut self, node: &mut RenderNode) {
         if let Some(previous) = self.prior.and_then(|stage| stage.nodes.get(&node.id))
             && !Arc::ptr_eq(previous, node)
-            && previous.layout_only == node.layout_only
-            && previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
-            && equality::record(&previous.props, &node.props)
+            && previous.same_presentation_content(node)
             && previous.children.len() == node.children.len()
             && previous
                 .children

@@ -222,6 +222,11 @@ class RemoteSession internal constructor(runtime:ReloRuntime,document:RemoteDocu
     }
     fun detach(owner:Any){checkThread();if(attachment===owner){attachmentToken?.let(engine::detach);attachment=null;attachmentToken=null;render=null;command=null;release=null;publishedRevision=null;active={true}}}
     fun dispatch(id:String,event:String,payload:JsonElement=JsonObject(emptyMap())) {checkOpen();val value=snapshot(payload);perform {engine.setEnabled(active());rustCall {engine.dispatch(id,event,value.toString())}}}
+    @InternalRendererApi
+    fun prepareMount(tree:com.relo_ui.internal.rust.RustMountTree,rootId:String,replace:Boolean):UInt {
+        checkOpen()
+        return rustCall {engine.prepareMount(tree,rootId,replace)}
+    }
     override fun close() {
         checkThread();if(isClosed)return;isClosed=true
         themeCache.clear()

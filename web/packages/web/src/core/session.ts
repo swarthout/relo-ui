@@ -175,6 +175,15 @@ export class RemoteSession {
       Object.fromEntries([...this.bindings].map(([name, value]) => [name, value.value])),
     );
   }
+  /** @internal Renderer journal over the accepted immutable Rust graph. */
+  prepareMount(
+    tree: InstanceType<ReturnType<typeof getEngine>['WasmMountTree']>,
+    root: string,
+    replace: boolean,
+  ): number {
+    this.open();
+    return call(() => this.engine.prepare_mount(tree, root, replace));
+  }
   private open() {
     if (this.isClosed) fail('Session is closed', 'closedSession');
   }

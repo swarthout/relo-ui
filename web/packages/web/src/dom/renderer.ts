@@ -20,6 +20,7 @@ import {
 import { initializeScroll, captureScroll, finishScroll, scrollCommand } from './scroll.js';
 import { MotionCoordinator } from './motion.js';
 import { DomLayout, sharedLayoutEnabled } from './shared-layout.js';
+import { MountPlan } from './mount-plan.js';
 import { initializeInput, updateInput, measureInput, inputCSS } from './inputs.js';
 import { namedIcons } from './icons.js';
 import { rangeCSS } from './range.js';
@@ -120,6 +121,7 @@ export class RemoteSurface implements Attachment {
   private frame = 0;
   private layingOut = false;
   private disposed = false;
+  private readonly mounts = new MountPlan();
   private rendering = false;
   private readonly motion = new MotionCoordinator(
     () => this.layout(),
@@ -461,6 +463,7 @@ export class RemoteSurface implements Attachment {
     if (
       this.disposed ||
       value.controller.signal.aborted ||
+      this.mounted.get(value.node.id) !== value ||
       !visible(value) ||
       value.node.props.enabled === false ||
       !value.element.isConnected
@@ -497,6 +500,18 @@ export class RemoteSurface implements Attachment {
       this.element.dir,
     ];
     const environmentChanged = environment.some((part, index) => part !== this.environment[index]);
+    this.mounts.update(this.options.session, graph, false);
+    const replaceMounts = this.mounts.replaced;
+    const retired = new Set(this.mounts.retired);
+    for (const id of retired) {
+      const value = this.mounted.get(id);
+      if (value && !replaceMounts && (!value.parent || !retired.has(value.parent.node.id)))
+        this.motion.remove(id, this.dark);
+    }
+    for (const id of retired) {
+      const value = this.mounted.get(id);
+      if (value) this.destroy(value);
+    }
     this.rendering = true;
     this.element.style.colorScheme = this.dark ? 'dark' : 'light';
     const textCaptures = viewportOnly
@@ -509,12 +524,6 @@ export class RemoteSurface implements Attachment {
     this.motion.begin(this.options.session.motionEpoch);
     for (const value of this.mounted.values())
       if (value.node.type === 'Scroll') captureScroll(value);
-    const retained = new Set<string>();
-    const retainBranch = (value: Mounted) => {
-      retained.add(value.node.id);
-      value.extra.paintDirty = false;
-      value.children.forEach(retainBranch);
-    };
     const reconcile = (node: RenderNode, parent: HTMLElement, owner?: Mounted): Mounted => {
       let value = this.mounted.get(node.id);
       if (value && value.node.type !== node.type) {
@@ -532,19 +541,17 @@ export class RemoteSurface implements Attachment {
       ];
       if (
         value &&
-        priorNode === node &&
+        !this.mounts.changed.has(node.id) &&
         !viewportRefresh &&
         !environmentChanged &&
         value.extra.reconciledRevision === revision &&
         value.element.parentElement === parent &&
         context.every((part, index) => part === value!.extra.parentContext?.[index])
       ) {
-        retainBranch(value);
         return value;
       }
       if (value && node.type === 'List') captureList(value);
       value ??= this.create(node);
-      retained.add(node.id);
       this.motion.beforeUpdate(
         value,
         node.shown && (node.type !== 'Popup' || node.props.value === true),
@@ -643,9 +650,15 @@ export class RemoteSurface implements Attachment {
           }
         value.extra.contentKey = contentKey;
       }
+      const previousChildren = value.children;
       let children = node.children;
       if (node.type === 'List') children = listWindow(value);
       value.children = children.map((child) => reconcile(child, value!.childHost, value));
+      if (node.type === 'List') {
+        const visible = new Set(children.map((child) => child.id));
+        for (const child of previousChildren)
+          if (!visible.has(child.node.id)) this.destroyBranch(child);
+      }
       // Preserve DOM order without replacing nodes or stealing editor focus.
       value.children.forEach((child, i) => {
         const current = value!.childHost.children[i];
@@ -657,11 +670,6 @@ export class RemoteSurface implements Attachment {
       return value;
     };
     this.root = reconcile(graph, this.element);
-    for (const [id, value] of this.mounted)
-      if (!retained.has(id)) {
-        if (!value.parent || retained.has(value.parent.node.id)) this.motion.remove(id, this.dark);
-        this.destroy(value);
-      }
     this.layout();
     if (this.disposed) {
       this.rendering = false;
@@ -1572,6 +1580,12 @@ export class RemoteSurface implements Attachment {
     value.element.remove();
     this.mounted.delete(value.node.id);
   }
+  private destroyBranch(value: Mounted) {
+    if (this.mounted.get(value.node.id) !== value) return;
+    value.children.forEach((child) => this.destroyBranch(child));
+    this.motion.forget(value.node.id);
+    this.destroy(value);
+  }
   detach(): void {
     const release = this.release;
     this.release = undefined;
@@ -1592,6 +1606,7 @@ export class RemoteSurface implements Attachment {
     this.hosts.clear();
     this.motion.dispose();
     this.sharedLayout?.dispose();
+    this.mounts.dispose();
     cancelAnimationFrame(this.refreshFrame);
     this.styleElement.remove();
     this.element.remove();
