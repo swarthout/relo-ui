@@ -240,6 +240,8 @@ private class Renderer(
     private val shared: MutableMap<String, Entry> = linkedMapOf(),
     private val motionCoordinator:MotionCoordinator=MotionCoordinator(),
     private val presenceOnMount:Boolean=true,
+    private val mounts:MountPlan=MountPlan(),
+    private val ownsMounts:Boolean=true,
 ) {
     private val presentation = if (PresentationLayout.comparisonEnabled) PresentationLayout() else null
     private val portalLayouts = mutableMapOf<String, PresentationLayout>()
@@ -273,7 +275,6 @@ private class Renderer(
     private val ghosts=linkedMapOf<String,Pair<MotionPresentation,android.graphics.Bitmap>>()
     private var lastMotionEpoch=session.motionEpoch
     private var suppressPresence=session.hasPresented||!presenceOnMount
-    private var retained = emptySet<String>()
     private var tableInfo = emptyMap<String, Triple<Int,Int,Boolean>>()
     private var tableRevision = 0L
     private var tableSizes = emptyMap<String,Pair<Int,Int>>()
@@ -301,19 +302,19 @@ private class Renderer(
 
     private fun renderGraph(node: RenderNode) {
         rootID = node.id
+        if(ownsMounts)mounts.update(session,node,false)
+        val replaceMounts=mounts.replaced
         if(lastMotionEpoch!=session.motionEpoch){lastMotionEpoch=session.motionEpoch;suppressPresence=true;motionCoordinator.cancelTextTransitions();entries.values.forEach {it.motion?.release();it.motion=null;it.renderContext=null};clearGhosts()}
         if(session.motionPolicy!=MotionPolicy.System){clearGhosts();motionCoordinator.cancelTextTransitions()}
         val textCaptures=captureTextLayouts(node)
-        val logical=mutableSetOf<String>()
-        fun collect(n:RenderNode){logical+=n.id;n.children.forEach(::collect)}
-        collect(node)
         if(entries[node.id]?.node?.revision!=node.revision){
             var continuous=false
             fun expanding(n:RenderNode){val old=entries[n.id];if(old!=null&&(old.motion?.plan?.mask?:0) and 192!=0&&(old.node?.shown!=n.shown||old.node?.classes!=n.classes))continuous=true;n.children.forEach(::expanding)}
             expanding(node);if(!continuous)entries.values.forEach {it.motion?.prepareLayout()}
         }
-        val removed=entries.keys.filter {it !in logical}.toSet()
-        for(id in removed)if(removed.none {id.startsWith(it+"/")})makeExit(id)
+        val removed=mounts.retired.filter {it in entries}.toSet()
+        for(id in removed)if(!replaceMounts&&removed.none {id.startsWith(it+"/")})makeExit(id)
+        removed.forEach(::dispose)
         val cells=linkedMapOf<String,Triple<Int,Int,Boolean>>();val sizes=linkedMapOf<String,Pair<Int,Int>>()
         fun elements(n:RenderNode,semantics:Set<String>):List<RenderNode> = if(n.props.string("semantics") in semantics)listOf(n)else n.children.flatMap {elements(it,semantics)}
         fun tables(n:RenderNode){if(n.props.string("semantics")=="table"){val rows=n.children.flatMap {elements(it,setOf("row"))};rows.forEachIndexed {row, r->r.children.flatMap {elements(it,setOf("cell","columnHeader","rowHeader"))}.forEachIndexed {column,c->cells[c.id]=Triple(row,column,c.props.string("semantics")!="cell")}};sizes[n.id]=rows.size to n.props.number("columns",3.0).toInt()};n.children.forEach(::tables)}
@@ -329,8 +330,6 @@ private class Renderer(
         if (view.layoutParams.height != height) {
             view.layoutParams = view.layoutParams.apply { this.height = height }
         }
-        entries.keys.filter { it !in used }.toList().forEach { dispose(it) }
-        retained = used
         for(entry in entries.values){val target=entry.node?.labelTarget?.let {shared[it]?.view};if(target!=null){val editor=(target as? InputBox)?.input?:target;entry.view.labelFor=editor.id;entry.view.setOnClickListener {editor.requestFocus();(editor.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(editor,InputMethodManager.SHOW_IMPLICIT)}}}
         for(entry in entries.values)entry.motion?.let {p->
             val revision=entry.node?.revision?:0L
@@ -420,9 +419,7 @@ private class Renderer(
                 }
         val configuration = root.resources.configuration
         val context = RenderContext(selection?.id, selection?.props, inherited, visible, parentSelected, theme(), configuration.uiMode, configuration.fontScale, configuration.layoutDirection, images.started, images.loader, tableRevision,session.motionPolicy)
-        if(node.revision!=0L&&entry.node?.revision==node.revision&&entry.renderContext==context) {
-            fun retain(n:RenderNode){used+=n.id;n.children.forEach(::retain)}
-            retain(node)
+        if(node.id !in mounts.changed&&entry.node!=null&&entry.renderContext==context) {
             return entry.view
         }
         val view = entry.view
@@ -792,7 +789,7 @@ private class Renderer(
         return Entry(view, native, factory).also {
             if (presentation != null && native != null) nativeEntries += it
             if (view is RecyclerView) {
-                it.list = Rows(view, session, theme, images, shared,motionCoordinator)
+                it.list = Rows(view, session, theme, images, shared,motionCoordinator,mounts)
                 view.addOnScrollListener(object:RecyclerView.OnScrollListener(){override fun onScrolled(recyclerView:RecyclerView,dx:Int,dy:Int){motionCoordinator.refreshLoopViewports()}})
                 view.itemAnimator=null
                 view.adapter = it.list
@@ -858,6 +855,7 @@ private class Renderer(
         entries.keys.toList().forEach(::dispose)
         for((presentation,bitmap) in ghosts.values){presentation.release();root.overlay.remove(presentation.view);bitmap.recycle()};ghosts.clear()
         root.removeAllViews()
+        if(ownsMounts)mounts.release()
     }
 
     suspend fun command(id: String, name: String, payload: JsonElement): JsonElement {
@@ -973,6 +971,7 @@ private class Rows(
     private val images: ImageEnvironment,
     private val shared: MutableMap<String, Entry>,
     private val motionCoordinator:MotionCoordinator,
+    private val mounts:MountPlan,
 ) : RecyclerView.Adapter<Rows.Holder>() {
     private var nodes = emptyList<RenderNode>()
     private val ids = mutableMapOf<String, Long>()
@@ -1005,7 +1004,7 @@ private class Rows(
         val node = nodes[position]
         if (holder.id != node.id) {
             holder.renderer?.release()
-            holder.renderer = Renderer(holder.box, session, theme, images, shared,motionCoordinator,false)
+            holder.renderer = Renderer(holder.box, session, theme, images, shared,motionCoordinator,false,mounts,false)
             holder.id = node.id
         }
         holder.renderer!!.render(node)

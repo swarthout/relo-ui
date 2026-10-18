@@ -5,6 +5,8 @@ mod layout_probe;
 pub use layout_probe::*;
 mod presentation;
 pub use presentation::*;
+mod mount;
+pub use mount::*;
 
 #[derive(uniffi::Record)]
 pub struct Diagnostic {

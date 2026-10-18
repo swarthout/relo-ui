@@ -214,6 +214,10 @@ import ReloRustInternal
     }
     public func detach(owner:AnyObject) {if attachment === owner {if let token=attachmentToken {engine.detach(owner:token)};attachment=nil;attachmentToken=nil;render=nil;command=nil;release=nil;publishedRevision=nil}}
     public func dispatch(id:String,event:String,payload:JSONValue = .object([:])) {perform {try self.engine.dispatch(id:id,event:event,payloadJson:rustString(payload))}}
+    @_spi(ReloRenderer) public func prepareMount(_ tree: RustMountTree, rootID: String, replace: Bool) throws -> UInt32 {
+        try checkOpen()
+        return try rustCall { try engine.prepareMount(tree: tree, rootId: rootID, replace: replace) }
+    }
     public func input(id:String,value:JSONValue,event:String="change") {dispatch(id:id,event:event,payload:.object(["value":value]))}
     public func close() {
         guard !isClosed else {return};isClosed=true;_ = engine.shutdown()

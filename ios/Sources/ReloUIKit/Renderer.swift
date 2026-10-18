@@ -998,6 +998,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 
 @MainActor private final class Renderer {
     private let motion = MotionCoordinator()
+    private let mounts = MountPlan()
     private var lastMotionEpoch: UInt64
     private var suppressPresence: Bool
     private var lastMotionPolicy: MotionPolicy?
@@ -1022,6 +1023,9 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     init(owner: RemoteViewController, session: RemoteSession) { self.owner = owner; self.session = session;lastMotionEpoch=session.motionEpoch;suppressPresence=session.hasPresented;motion.scene=owner.contentView }
 
     func render(_ graph: RenderNode) {
+        do { try mounts.update(session, root: graph, replace: false) }
+        catch { owner.report(error); return }
+        let replaceMounts = mounts.replaced
         if lastMotionEpoch != session.motionEpoch {
             lastMotionEpoch=session.motionEpoch; forcePatch=true; suppressPresence=true
             for view in mounted.values { view.motion?.release();view.motion=nil;view.motionHeight=nil;view.motionWidth=nil;view.motionNaturalHeight=nil }
@@ -1033,9 +1037,6 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         if forcePatch { themes.removeAll(keepingCapacity: true) }
         let started = ReloPerformance.begin("renderer.patch")
         defer { forcePatch = false; suppressPresence=false; ReloPerformance.end("renderer.patch", started) }
-        var logical = Set<String>()
-        func collect(_ node: RenderNode) { logical.insert(node.id); node.children.forEach(collect) }
-        collect(graph)
         let textCaptures=captureTextLayouts(graph)
         if root?.node.revision != graph.revision {
             var continuous=false
@@ -1047,10 +1048,10 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             expanding(graph)
             if !continuous {for view in mounted.values {view.motion?.prepareLayout()}}
         }
-        let removed=Set(mounted.keys).subtracting(logical)
-        for id in removed where !removed.contains(where: { id.hasPrefix($0+"/") }) { makeExit(id) }
-        var visited = Set<String>(); let next = patch(graph, ancestorShown: true, visited: &visited)
+        let removed=Set(mounts.retired)
+        for id in removed where !replaceMounts && !removed.contains(where: { id.hasPrefix($0+"/") }) { makeExit(id) }
         for id in removed { destroy(id) }
+        var visited = Set<String>(); let next = patch(graph, ancestorShown: true, visited: &visited)
         if root !== next { root?.removeFromSuperview(); root = next; owner.contentView.addSubview(next) }
         if next.needsContentLayout { owner.contentView.setNeedsLayout(); owner.contentView.invalidateIntrinsicContentSize(); next.needsContentLayout = false }
         if !textCaptures.isEmpty { prepareTextDestinations(textCaptures) }
@@ -1161,7 +1162,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         } else { groupSelection = nil }
         let direction: UIUserInterfaceLayoutDirection = node.type == "Direction" ? (node.props["value"]?.string == "rtl" ? .rightToLeft : .leftToRight) : parent?.renderDirection ?? owner.view.effectiveUserInterfaceLayoutDirection
         let inheritedChanged = view.renderDirection != direction || view.selectedInGroup != groupSelection || view.inheritedForeground != (parent?.logicalForeground ?? parent?.tintColor) || view.inheritedFont != (parent?.resolvedFont ?? "body") || view.inheritedWeight != parent?.resolvedWeight || view.inheritedSelected != (parent?.resolvedSelected ?? false)
-        if existed, !forcePatch, node.revision != 0, view.node.revision == node.revision,
+        if existed, !forcePatch, !mounts.changed.contains(node.id),
            !inheritedChanged, view.effectivelyVisible == visible, view.layoutParent === parent {
             ReloPerformance.increment("renderer.skip")
             return view
