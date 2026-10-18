@@ -116,6 +116,7 @@ impl Track {
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct LayoutStyle {
     pub display: Display,
+    pub hidden: bool,
     pub width: Length,
     pub height: Length,
     pub min_width: Length,
@@ -154,6 +155,7 @@ impl Default for LayoutStyle {
     fn default() -> Self {
         Self {
             display: Display::Column,
+            hidden: false,
             width: Length::Auto,
             height: Length::Auto,
             min_width: Length::Auto,
@@ -224,7 +226,11 @@ impl LayoutStyle {
             }
         }
         Ok(t::Style {
-            display: match self.display {
+            display: match if self.hidden {
+                Display::None
+            } else {
+                self.display
+            } {
                 Display::None => t::Display::None,
                 Display::Grid | Display::Overlay => t::Display::Grid,
                 _ => t::Display::Flex,

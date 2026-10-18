@@ -4,7 +4,6 @@ import { color } from './style.js';
 import { motionPlan, type Settings, type Endpoint, type Plan } from './motion-plan.js';
 import { TextMotion } from './text-motion.js';
 import { paintRange } from './range.js';
-import type { GeometrySnapshot } from './measurement.js';
 interface Presentation {
   id: string;
   element: HTMLElement;
@@ -20,7 +19,7 @@ interface Presentation {
   exiting?: boolean;
   settledHidden?: boolean;
   painted?: number[];
-  measurement?: GeometrySnapshot;
+  geometry?: object;
 }
 function lifecycleSize(plan: Plan) {
   return (
@@ -249,8 +248,8 @@ export class MotionCoordinator {
       parseFloat(css.borderRadius) || 0,
       parseFloat(css.borderWidth) || 0,
       css.boxShadow === 'none' ? 0 : 1,
-      element.offsetWidth,
-      element.offsetHeight,
+      node.extra.targetGeometry?.width ?? element.offsetWidth,
+      node.extra.targetGeometry?.height ?? element.offsetHeight,
       parseFloat(css.paddingTop),
       parseFloat(css.paddingRight),
       parseFloat(css.paddingBottom),
@@ -327,7 +326,7 @@ export class MotionCoordinator {
       const existing = this.entries.get(node.node.id);
       const geometryUnchanged =
         existing &&
-        existing.measurement === node.extra.measuredGeometry &&
+        existing.geometry === node.extra.layoutGeometry &&
         (parseFloat(node.element.style.left) || 0) === existing.left &&
         (parseFloat(node.element.style.top) || 0) === existing.top;
       if (
@@ -371,7 +370,7 @@ export class MotionCoordinator {
     // reads with paint writes forced a browser layout for each changed node.
     for (const { node, plan, target } of updates) {
       let entry = this.entries.get(node.node.id);
-      if (entry) entry.measurement = node.extra.measuredGeometry;
+      if (entry) entry.geometry = node.extra.layoutGeometry;
       if (!shown(node)) {
         if (entry) {
           entry.node = node;
@@ -391,7 +390,7 @@ export class MotionCoordinator {
             element: presentation(node),
             node,
             plan,
-            measurement: node.extra.measuredGeometry,
+            geometry: node.extra.layoutGeometry,
             target: target!,
             rows: Array(33).fill(-1),
             left: 0,
@@ -409,7 +408,7 @@ export class MotionCoordinator {
           element: presentation(node),
           node,
           plan,
-          measurement: node.extra.measuredGeometry,
+          geometry: node.extra.layoutGeometry,
           target: target!,
           rows: Array(33).fill(-1),
           left: parseFloat(node.element.style.left) || 0,
@@ -652,6 +651,50 @@ export class MotionCoordinator {
         ? { width: { fixed: Math.max(0, v[21]) }, height: { fixed: Math.max(0, v[22]) } }
         : {}),
       ...(entry.plan.mask & 128 ? { gapX: v[27], gapY: v[28] } : {}),
+    };
+  }
+  /** A layout pass may change an intrinsic target without a document update. */
+  layoutTarget(id: string, size: { width: number; height: number }) {
+    const entry = this.entries.get(id);
+    if (!entry || entry.exiting || !sized(entry)) return;
+    for (const [index, target] of [
+      [21, size.width],
+      [22, size.height],
+    ]) {
+      if (entry.target[index] === target) continue;
+      entry.target[index] = target;
+      const row = entry.rows[index];
+      if (row >= 0) this.configure(row, target, entry.plan.settings, !entry.plan.disabled);
+    }
+  }
+  /** Only active geometry channels override the immutable authored layout. */
+  layoutOverrides(id: string):
+    | {
+        width?: number;
+        height?: number;
+        padding?: number[];
+        gapX?: number;
+        gapY?: number;
+        shown?: boolean;
+      }
+    | undefined {
+    const entry = this.entries.get(id);
+    if (
+      !entry ||
+      entry.ghost ||
+      !entry.rows.some(
+        (row, channel) =>
+          channel >= 21 && channel <= 28 && row >= 0 && this.rows[row * STRIDE + 17] !== 0,
+      )
+    )
+      return;
+    const values = this.values(entry);
+    return {
+      ...(sized(entry) ? { width: Math.max(0, values[21]), height: Math.max(0, values[22]) } : {}),
+      ...(entry.plan.mask & 128
+        ? { padding: values.slice(23, 27), gapX: values[27], gapY: values[28] }
+        : {}),
+      ...(!entry.node.node.shown ? { shown: true } : {}),
     };
   }
   paintAll() {

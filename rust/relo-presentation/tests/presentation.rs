@@ -236,3 +236,154 @@ fn exclusively_owned_numeric_layout_can_move_without_retaining_host_callbacks() 
         .unwrap();
     assert!(unchanged.frames.is_empty());
 }
+
+#[test]
+fn animated_allocation_reflows_siblings_without_changing_targets_or_document_revision() {
+    use relo_presentation::presentation::{PresentedOverride, StyleOverride};
+    let mut engine = Presentation::new(1);
+    let mut first = (*leaf("root/a")).clone();
+    first.layout.height = Length::Fixed(100.0);
+    first.layout.min_height = Length::Fixed(80.0);
+    let mut description = (*root(vec![Arc::new(first), leaf("root/b")])).clone();
+    description.layout.display = Display::Column;
+    commit(&mut engine, Some(Arc::new(description)));
+    let target = engine
+        .compute_targets(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    let first = engine.tree().handle_for_key("root/a").unwrap();
+    let sibling = engine.tree().handle_for_key("root/b").unwrap();
+    assert_eq!(
+        target
+            .frames
+            .iter()
+            .find(|positioned| positioned.node == sibling)
+            .unwrap()
+            .frame
+            .y,
+        100.0
+    );
+    for height in [20.0, 40.0, 75.0] {
+        engine
+            .set_overrides(vec![PresentedOverride {
+                node: first,
+                values: StyleOverride {
+                    height: Some(height),
+                    ..Default::default()
+                },
+            }])
+            .unwrap();
+        let presented = engine
+            .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+                Ok(metrics())
+            })
+            .unwrap();
+        assert_eq!(presented.revision, 1);
+        assert_eq!(
+            presented
+                .frames
+                .iter()
+                .find(|positioned| positioned.node == sibling)
+                .unwrap()
+                .frame
+                .y,
+            height
+        );
+        let target = engine
+            .compute_targets(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+                panic!("Targets stay cached during animation")
+            })
+            .unwrap();
+        assert!(target.frames.is_empty());
+        assert_eq!(target.work.frames_visited, 0);
+    }
+    assert!(
+        engine
+            .set_overrides(vec![PresentedOverride {
+                node: first,
+                values: StyleOverride {
+                    height: Some(f32::NAN),
+                    ..Default::default()
+                }
+            }])
+            .is_err()
+    );
+    assert!(
+        engine
+            .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| panic!())
+            .unwrap()
+            .frames
+            .is_empty()
+    );
+    engine.set_overrides(vec![]).unwrap();
+    let restored = engine
+        .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    assert_eq!(
+        restored
+            .frames
+            .iter()
+            .find(|positioned| positioned.node == sibling)
+            .unwrap()
+            .frame
+            .y,
+        100.0
+    );
+}
+
+#[test]
+fn retained_presence_can_allocate_hidden_targets_without_losing_their_layout_mode() {
+    use relo_presentation::presentation::{PresentedOverride, StyleOverride};
+    let mut engine = Presentation::new(1);
+    let mut description = (*root(vec![leaf("root/a")])).clone();
+    description.layout.hidden = true;
+    commit(&mut engine, Some(Arc::new(description)));
+    let node = engine.tree().root().unwrap();
+    let hidden = engine
+        .compute_targets(Space::Definite(300.0), Space::MaxContent, &mut |_| panic!())
+        .unwrap();
+    assert!(
+        hidden
+            .frames
+            .iter()
+            .all(|positioned| positioned.frame.height == 0.0)
+    );
+    engine
+        .set_overrides(vec![PresentedOverride {
+            node,
+            values: StyleOverride {
+                shown: Some(true),
+                height: Some(10.0),
+                ..Default::default()
+            },
+        }])
+        .unwrap();
+    let leaving = engine
+        .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    assert_eq!(
+        leaving
+            .frames
+            .iter()
+            .find(|positioned| positioned.node == node)
+            .unwrap()
+            .frame
+            .height,
+        10.0
+    );
+    let reset = engine.prepare(None, true).unwrap();
+    engine.commit(reset).unwrap();
+    assert!(
+        engine
+            .set_overrides(vec![PresentedOverride {
+                node,
+                values: StyleOverride::default()
+            }])
+            .is_err()
+    );
+}

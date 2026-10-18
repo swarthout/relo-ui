@@ -20,6 +20,8 @@ import com.relo_ui.core.*
 import com.relo_ui.core.layout.LayoutStyle
 import com.relo_ui.views.images.*
 import com.relo_ui.views.layout.FlexViewGroup
+import com.relo_ui.views.layout.PresentationLayout
+import com.relo_ui.views.layout.PresentationWidget
 import java.util.WeakHashMap
 import kotlinx.serialization.json.*
 
@@ -114,7 +116,15 @@ class RemoteView(context: Context) : FrameLayout(context) {
                     MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED)
         )
             throw ReloError("invalidArguments", "Viewport requires bounded dimensions")
+        renderer?.measureShared(widthMeasureSpec, heightMeasureSpec, sizing == RemoteSizing.Viewport)?.let {
+            setMeasuredDimension(it.first, it.second)
+            return
+        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        if (renderer?.layoutShared() == true) return
+        super.onLayout(changed, left, top, right, bottom)
     }
 
     private fun requireMain() {
@@ -231,6 +241,34 @@ private class Renderer(
     private val motionCoordinator:MotionCoordinator=MotionCoordinator(),
     private val presenceOnMount:Boolean=true,
 ) {
+    private val presentation = if (PresentationLayout.comparisonEnabled) PresentationLayout() else null
+    private val portalLayouts = mutableMapOf<String, PresentationLayout>()
+    private val nativeEntries = mutableSetOf<Entry>()
+    private val layoutEntries = mutableSetOf<Entry>()
+    private fun invalidateNativeGeometry() {
+        for (entry in nativeEntries) if (entry.view.isLayoutRequested) entry.invalidateGeometry()
+    }
+    private var rootID: String? = null
+    fun measureShared(width: Int, height: Int, viewport: Boolean = false): Pair<Int, Int>? {
+        val owner = presentation ?: return null
+        invalidateNativeGeometry()
+        val widget = entries[rootID] ?: return null
+        widget.rootDirection = root.layoutDirection
+        val boundedHeight = if (viewport && View.MeasureSpec.getMode(height) != View.MeasureSpec.UNSPECIFIED) View.MeasureSpec.getSize(height) else null
+        return owner.measure(widget, maxOf(0, View.MeasureSpec.getSize(width) - root.paddingLeft - root.paddingRight), boundedHeight?.let { maxOf(0, it - root.paddingTop - root.paddingBottom) }).let {
+            (it.first + root.paddingLeft + root.paddingRight) to (it.second + root.paddingTop + root.paddingBottom)
+        }
+    }
+    fun layoutShared(): Boolean {
+        val owner = presentation ?: return false
+        owner.layout()
+        if (root.childCount > 0) {
+            val child = root.getChildAt(0)
+            child.offsetLeftAndRight(root.paddingLeft - child.left)
+            child.offsetTopAndBottom(root.paddingTop - child.top)
+        }
+        return true
+    }
     private val entries = linkedMapOf<String, Entry>()
     private val ghosts=linkedMapOf<String,Pair<MotionPresentation,android.graphics.Bitmap>>()
     private var lastMotionEpoch=session.motionEpoch
@@ -262,6 +300,7 @@ private class Renderer(
     }
 
     private fun renderGraph(node: RenderNode) {
+        rootID = node.id
         if(lastMotionEpoch!=session.motionEpoch){lastMotionEpoch=session.motionEpoch;suppressPresence=true;motionCoordinator.cancelTextTransitions();entries.values.forEach {it.motion?.release();it.motion=null;it.renderContext=null};clearGhosts()}
         if(session.motionPolicy!=MotionPolicy.System){clearGhosts();motionCoordinator.cancelTextTransitions()}
         val textCaptures=captureTextLayouts(node)
@@ -363,6 +402,9 @@ private class Renderer(
         motionCoordinator.now();motionCoordinator.scale=if(scale>0)scale.toDouble()else 1.0
         val allow=!suppressPresence&&session.motionPolicy==MotionPolicy.System&&node.theme.motion==MotionPolicy.System&&scale>0&&images.started
         val plan=MotionPlan.compile(node.classes,states,!allow)
+        if (presentation != null) {
+            if (plan.mask and 192 != 0 || plan.enterTarget.width != null || plan.enterTarget.height != null || plan.exitTarget.width != null || plan.exitTarget.height != null) layoutEntries += entry else layoutEntries -= entry
+        }
         val needs=plan.mask!=0||plan.layout||plan.looping!=0||plan.enter.isNotEmpty()||plan.exit.isNotEmpty()||!plan.transform.contentEquals(doubleArrayOf(0.0,0.0,1.0,1.0,0.0))
         if(needs&&entry.motion==null)entry.motion=MotionPresentation(view,motionCoordinator)
         entry.motion?.let {it.policyAllowed=session.motionPolicy==MotionPolicy.System&&node.theme.motion==MotionPolicy.System&&scale>0&&images.started;it.update(node,plan,theme,allow&&(visible||entry.node?.shown!=node.shown))}
@@ -664,8 +706,30 @@ private class Renderer(
         } else view.accessibilityDelegate=null
         entry.building=false
         motion(entry,node,visible,scopedTheme)
+        if (presentation != null) updatePresentation(entry, node, context)
         entry.node = node; entry.renderContext = context
         return view
+    }
+
+    private fun updatePresentation(entry: Entry, node: RenderNode, context: RenderContext) {
+        val view = entry.view
+        val previous = entry.node
+        val paintOnly = if (node.type in setOf("TextField", "TextArea", "Toggle", "Checkable", "Range", "Scrollbar")) setOf("value", "enabled", "selected") else setOf("enabled", "selected")
+        val geometryChanged = previous == null || previous.type != node.type || previous.classes != node.classes ||
+            previous.shown != node.shown || previous.props.filterKeys { it !in paintOnly } != node.props.filterKeys { it !in paintOnly } ||
+            previous.theme != node.theme || previous.children.map { it.id } != node.children.map { it.id } || entry.renderContext != context
+        val logicalChildren = node.children.mapNotNull { entries[it.id] }
+        logicalChildren.forEach { it.parent = entry }
+        entry.children = if (node.type in setOf("Popup", "List")) emptyList() else logicalChildren
+        if (view is PopupHost) {
+            val layout = portalLayouts.getOrPut(node.id) { PresentationLayout() }
+            view.childrenHost.measureShared = { width, _ ->
+                invalidateNativeGeometry()
+                node.children.firstOrNull()?.id?.let { entries[it] }?.let { layout.measure(it, View.MeasureSpec.getSize(width), null) }
+            }
+            view.childrenHost.layoutShared = { layout.layout(); true }
+        }
+        if (geometryChanged) entry.invalidateGeometry()
     }
 
     private fun sameLayoutParams(current: ViewGroup.LayoutParams, next: ViewGroup.LayoutParams): Boolean {
@@ -694,7 +758,7 @@ private class Renderer(
                     "View",
                     "Overlay",
                     "Pressable", "Checkable" -> StyledControlFrame(context)
-                    "Theme", "Direction" -> FrameLayout(context)
+                    "Theme", "Direction" -> StyledControlFrame(context)
                     "Gesture" -> GestureView(context)
                     "Grid" -> EqualGrid(context)
                     "Split" -> SplitView(context)
@@ -726,6 +790,7 @@ private class Renderer(
                 }
         if(view.id==View.NO_ID)view.id=View.generateViewId()
         return Entry(view, native, factory).also {
+            if (presentation != null && native != null) nativeEntries += it
             if (view is RecyclerView) {
                 it.list = Rows(view, session, theme, images, shared,motionCoordinator)
                 view.addOnScrollListener(object:RecyclerView.OnScrollListener(){override fun onScrolled(recyclerView:RecyclerView,dx:Int,dy:Int){motionCoordinator.refreshLoopViewports()}})
@@ -737,6 +802,9 @@ private class Renderer(
 
     private fun dispose(id: String) {
         val e = entries.remove(id) ?: return
+        nativeEntries.remove(e)
+        layoutEntries.remove(e)
+        portalLayouts.remove(id)?.release()
         e.node?.let { n ->
             if (e.view is InputBox && n.props["secure"] != JsonPrimitive(true)) {
                 val input = e.view.input
@@ -785,6 +853,8 @@ private class Renderer(
 
     private fun clearGhosts(){for((presentation,bitmap) in ghosts.values){presentation.release();root.overlay.remove(presentation.view);bitmap.recycle()};ghosts.clear()}
     fun release() {
+        presentation?.release()
+        portalLayouts.values.forEach { it.release() }; portalLayouts.clear()
         entries.keys.toList().forEach(::dispose)
         for((presentation,bitmap) in ghosts.values){presentation.release();root.overlay.remove(presentation.view);bitmap.recycle()};ghosts.clear()
         root.removeAllViews()
@@ -842,7 +912,52 @@ private class Entry(
     val view: View,
     val native: NativeViewAdapter<Any>?,
     val factory: ViewFactory?,
-) {
+) : PresentationWidget {
+    var parent: Entry? = null
+    var children: List<Entry> = emptyList()
+    var rootDirection = View.LAYOUT_DIRECTION_LTR
+    private var geometryRevision = 0L
+    fun invalidateGeometry() { geometryRevision++; parent?.invalidateGeometry() }
+    override val presentationView get() = view
+    override val presentationNode get() = checkNotNull(node)
+    override val presentationChildren: List<PresentationWidget> get() = children
+    override val presentationRevision get() = geometryRevision
+    override val presentationRtl: Boolean get() = if (node?.type == "Direction") node?.props?.get("value")?.jsonPrimitive?.content == "rtl" else parent?.presentationRtl ?: (rootDirection == View.LAYOUT_DIRECTION_RTL)
+    override val presentationNeedsTarget: Boolean get() = motion?.plan?.let { it.mask and 192 != 0 || it.enterTarget.width != null || it.enterTarget.height != null || it.exitTarget.width != null || it.exitTarget.height != null } == true
+    override fun presentationTarget(width: Float, height: Float) { motion?.measuredSize(width.toDouble(), height.toDouble()) }
+    override val presentationOverrides: JsonObject? get() {
+        val active = motion ?: return null
+        if (active.measuringNatural || !active.layoutRunning) return null
+        return buildJsonObject {
+            active.width?.let { put("width", it) }; active.height?.let { put("height", it) }
+            if (active.plan?.mask?.and(128) != 0) {
+                val density = view.resources.displayMetrics.density
+                put("padding", JsonArray(listOf(view.paddingTop, view.paddingRight, view.paddingBottom, view.paddingLeft).map { JsonPrimitive(it / density) }))
+                (view as? FlexViewGroup)?.let { put("gapX", it.style.gapX); put("gapY", it.style.gapY) }
+            }
+            if (node?.shown == false) put("shown", true)
+        }.takeUnless { it.isEmpty() }
+    }
+    override fun presentationStyle(paging: JsonElement?): JsonObject {
+        val current = presentationNode
+        val density = view.resources.displayMetrics.density
+        val input = buildJsonObject {
+            put("kind", current.type); put("classes", view.getTag(R.id.relo_resolved_classes) as? String ?: current.classes)
+            put("props", current.props)
+            val padding = view.getTag(R.id.relo_target_padding) as? IntArray ?: intArrayOf(view.paddingLeft, view.paddingTop, view.paddingRight, view.paddingBottom)
+            put("padding", JsonArray(listOf(padding[1], padding[2], padding[3], padding[0]).map { JsonPrimitive(it / density) }))
+            put("rtl", presentationRtl); put("shown", current.shown)
+            put("stacked", parent?.node?.type == "Overlay"); put("paging", paging ?: JsonNull); put("splitHandle", 44)
+        }
+        val style = Json.parseToJsonElement(com.relo_ui.internal.rust.resolvePresentationStyle(input.toString())).jsonObject.toMutableMap()
+        if (view.minimumHeight > 0 && style["minHeight"] == JsonPrimitive("auto")) style["minHeight"] = buildJsonObject { put("fixed", view.minimumHeight / density) }
+        if (parent?.node?.type == "Scroll") style["shrink"] = JsonPrimitive(0)
+        if (current.type == "Popup") {
+            style["width"] = buildJsonObject { put("fixed", 0) }; style["height"] = buildJsonObject { put("fixed", 0) }
+            style["padding"] = JsonArray(List(4) { JsonPrimitive(0) })
+        }
+        return JsonObject(style)
+    }
     var building=false
     var renderContext: RenderContext? = null
     var node: RenderNode? = null
@@ -880,7 +995,7 @@ private class Rows(
 
     override fun onCreateViewHolder(parent: ViewGroup, type: Int) =
         Holder(
-                object:FrameLayout(parent.context){override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){super.onLayout(changed,l,t,r,b);(getChildAt(0)?.getTag(R.id.relo_motion_presentation) as? MotionPresentation)?.layoutCommitted()}}.apply {
+                object:PresentationHostFrame(parent.context){override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){super.onLayout(changed,l,t,r,b);(getChildAt(0)?.getTag(R.id.relo_motion_presentation) as? MotionPresentation)?.layoutCommitted()}}.apply {
                     layoutParams = RecyclerView.LayoutParams(-1, -2)
                 }
             )
@@ -894,6 +1009,10 @@ private class Rows(
             holder.id = node.id
         }
         holder.renderer!!.render(node)
+        (holder.box as? PresentationHostFrame)?.let { host ->
+            host.measureShared = { width, height -> holder.renderer?.measureShared(width, height) }
+            host.layoutShared = { holder.renderer?.layoutShared() == true }
+        }
     }
 
     override fun onViewRecycled(holder: Holder) {

@@ -1,0 +1,371 @@
+import { getEngine } from '../core/engine.js';
+import { fail } from '../core/value.js';
+import { measureInput } from './inputs.js';
+import { measureList } from './lists.js';
+import { presentationSize } from './presentation.js';
+import type { Mounted } from './renderer.js';
+import type { MotionCoordinator } from './motion.js';
+
+interface Handle {
+  slot: number;
+  generation: number;
+}
+interface Frame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+interface ResolvedStyle {
+  [name: string]: unknown;
+  width: unknown;
+  height: unknown;
+  display: string;
+  shrink: number;
+  padding: number[];
+  border: number[];
+}
+interface Description {
+  key: string;
+  kind: string;
+  layout: ResolvedStyle;
+  properties: Record<string, unknown>;
+  intrinsicRevision: number | null;
+  children: Input[];
+}
+type Input = Description | { reuse: Handle };
+interface Cached {
+  revision: number;
+  epoch: number;
+  rootSize: string;
+  handle: Handle;
+}
+const address = (node: Handle) => `${node.slot}:${node.generation}`;
+
+// Temporary host/test selector while all adapters are compared. This is not an
+// authored document option and is intentionally absent from package exports.
+let enabled = false;
+declare const __RELO_LAYOUT_COMPARISON__: boolean;
+export function useSharedLayoutForTests(value: boolean) {
+  enabled = value;
+  (globalThis as { __reloSharedLayout?: boolean }).__reloSharedLayout = value;
+}
+export function sharedLayoutEnabled() {
+  return (
+    enabled ||
+    (typeof __RELO_LAYOUT_COMPARISON__ !== 'undefined' && __RELO_LAYOUT_COMPARISON__) ||
+    (globalThis as { __reloSharedLayout?: boolean }).__reloSharedLayout === true
+  );
+}
+
+/** Native DOM widgets provide leaf metrics; retained Rust owns container layout. */
+export class DomLayout {
+  private readonly engine = new (getEngine().WasmPresentation)(1);
+  private readonly cached = new WeakMap<Mounted, Cached>();
+  private readonly nodes = new Map<string, Mounted>();
+  private readonly handles = new Map<string, Handle>();
+  private readonly styles = new WeakMap<Mounted, ResolvedStyle>();
+  private readonly targets = new Map<string, Frame>();
+  private readonly scopes = new Map<Mounted, DomLayout>();
+  private epoch = 0;
+  constructor(
+    private readonly motion: MotionCoordinator,
+    private readonly rendering: () => boolean,
+  ) {}
+  invalidate() {
+    this.epoch++;
+    this.engine.invalidate_all_intrinsics();
+    for (const scope of this.scopes.values()) scope.invalidate();
+  }
+  layout(root: Mounted, width: number, height?: number): { width: number; height: number } {
+    const candidates: [Mounted, number, string][] = [];
+    const describe = (
+      value: Mounted,
+      isRoot = false,
+      paging?: { pages?: number; page?: boolean },
+    ): Input => {
+      const revision = value.extra.geometryRevision ?? 0;
+      const rootSize = `${isRoot ? `${width}:${height}` : ''}|${paging?.pages ?? ''}:${paging?.page ?? ''}`;
+      const prior = this.cached.get(value);
+      if (
+        prior &&
+        prior.revision === revision &&
+        prior.epoch === this.epoch &&
+        prior.rootSize === rootSize
+      )
+        return { reuse: prior.handle };
+      const css = getComputedStyle(value.element);
+      const edges = (prefix: 'padding' | 'border') =>
+        ['Top', 'Right', 'Bottom', 'Left'].map(
+          (edge) =>
+            parseFloat(
+              css[
+                `${prefix}${edge}${prefix === 'border' ? 'Width' : ''}` as keyof CSSStyleDeclaration
+              ] as string,
+            ) || 0,
+        );
+      let childPaging: typeof paging;
+      let role: unknown;
+      if (paging?.page) role = { page: paging.pages };
+      else if (paging) {
+        const pages = value.node.type === 'Row' ? Math.max(1, value.children.length) : undefined;
+        role = pages ? { strip: pages } : 'wrapper';
+        childPaging = pages ? { pages, page: true } : paging;
+      }
+      if (
+        value.node.type === 'Scroll' &&
+        value.node.props.pageExtent === 'viewport' &&
+        value.node.props.axis === 'horizontal'
+      )
+        childPaging = {};
+      const style: ResolvedStyle = JSON.parse(
+        getEngine().presentation_style(
+          JSON.stringify({
+            kind: value.node.type,
+            classes: value.extra.expanded ?? value.node.classes,
+            props: value.node.props,
+            padding: edges('padding'),
+            border: edges('border'),
+            rtl: value.extra.direction === 'rtl',
+            shown: value.node.shown,
+            stacked: value.parent?.node.type === 'Overlay',
+            paging: role,
+          }),
+        ),
+      );
+      if (isRoot) {
+        if (style.width === 'auto') style.width = { percent: 1 };
+        if (height !== undefined && style.height === 'auto') style.height = { percent: 1 };
+      }
+      if (value.parent?.node.type === 'Scroll') style.shrink = 0;
+      if (value.node.type === 'Popup') {
+        style.width = { fixed: 0 };
+        style.height = { fixed: 0 };
+        style.padding = style.border = [0, 0, 0, 0];
+      }
+      this.styles.set(value, style);
+      const separate = value.node.type === 'Popup' || value.node.type === 'List';
+      const children = separate
+        ? []
+        : value.children.map((child) => describe(child, false, childPaging));
+      candidates.push([value, revision, rootSize]);
+      return {
+        key: value.node.id,
+        kind: value.node.type,
+        layout: style,
+        properties: {},
+        intrinsicRevision: children.length || value.node.type === 'Popup' ? null : revision,
+        children,
+      };
+    };
+    const prepared = JSON.parse(this.engine.prepare(JSON.stringify(describe(root, true)), false));
+    const batch = JSON.parse(this.engine.commit(prepared.token));
+    for (const operation of batch.operations) {
+      if (operation.op === 'create') this.handles.set(operation.key, operation.node);
+      if (operation.op === 'retire') {
+        const value = this.nodes.get(address(operation.node));
+        if (value && address(this.handles.get(value.node.id)!) === address(operation.node))
+          this.handles.delete(value.node.id);
+        this.nodes.delete(address(operation.node));
+        this.targets.delete(address(operation.node));
+      }
+    }
+    for (const [value, revision, rootSize] of candidates) {
+      const handle = this.handles.get(value.node.id)!;
+      this.cached.set(value, { revision, epoch: this.epoch, rootSize, handle });
+      this.nodes.set(address(handle), value);
+    }
+    const measure = (raw: string) => {
+      const request = JSON.parse(raw),
+        value = this.nodes.get(address(this.handles.get(request.node)!))!;
+      return JSON.stringify(this.measure(value, request));
+    };
+    const targets = JSON.parse(this.engine.compute_targets(width, height, measure));
+    for (const positioned of targets.frames)
+      this.targets.set(address(positioned.node), positioned.frame);
+    for (const [key, value] of this.nodes) {
+      const frame = this.targets.get(key);
+      if (!frame) continue;
+      value.extra.targetGeometry = frame;
+      if (!this.rendering()) this.motion.layoutTarget(value.node.id, frame);
+    }
+    const overrides = this.rendering()
+      ? []
+      : [...this.nodes].flatMap(([key, value]) => {
+          const values = this.motion.layoutOverrides(value.node.id);
+          return values ? [{ node: this.handles.get(value.node.id)!, values }] : [];
+        });
+    this.engine.set_layout_overrides(JSON.stringify(overrides));
+    const frames = JSON.parse(this.engine.compute(width, height, measure));
+    for (const positioned of frames.frames)
+      this.apply(this.nodes.get(address(positioned.node))!, positioned.frame);
+    for (const [value, scope] of this.scopes)
+      if (value.controller.signal.aborted) {
+        scope.dispose();
+        this.scopes.delete(value);
+      }
+    for (const value of this.nodes.values()) this.layoutSeparate(value);
+    return {
+      width: parseFloat(root.element.style.width),
+      height: parseFloat(root.element.style.height),
+    };
+  }
+  private measure(value: Mounted, request: any) {
+    const elements = [value.content, value.extra.inputBox].filter(
+      (element): element is HTMLElement => element instanceof HTMLElement,
+    );
+    const saved = elements.map((element) => [
+      element.style.width,
+      element.style.height,
+      element.style.maxWidth,
+    ]);
+    try {
+      const known = request.knownWidth;
+      const available = request.availableWidth;
+      const limit = available.definite as number | undefined;
+      const width = known ?? limit ?? (available === 'minContent' ? 44 : 240);
+      let measured: { width: number; height: number };
+      if (value.extra.inputBox) measured = { width, height: measureInput(value, width) };
+      else if (value.adapter?.measure) measured = value.adapter.measure(width);
+      else if (value.node.type === 'List')
+        measured = { width, height: Math.min(300, value.extra.totalHeight ?? 0) };
+      else if (value.node.type === 'Range') measured = { width, height: 48 };
+      else if (value.node.type === 'Image') measured = { width: 96, height: 160 };
+      else if (value.node.type === 'Icon')
+        measured = { width: value.node.props.size ?? 24, height: value.node.props.size ?? 24 };
+      else if (value.node.type === 'Divider')
+        measured =
+          value.node.props.orientation === 'vertical'
+            ? { width: 1, height: request.knownHeight ?? 24 }
+            : { width: 1, height: 1 };
+      else if (value.content) {
+        const content = value.content;
+        // A target proposal must not be clamped by the widget's previous frame.
+        // Read untransformed layout metrics so ancestor scale/rotation cannot
+        // feed back into intrinsic text size during an animation.
+        content.style.maxWidth = 'none';
+        content.style.height = 'auto';
+        content.style.width =
+          known === null
+            ? available === 'minContent'
+              ? 'min-content'
+              : 'max-content'
+            : `${known}px`;
+        const read = () => {
+          const css = getComputedStyle(content);
+          const extra = (axis: 'width' | 'height') =>
+            css.boxSizing === 'border-box'
+              ? 0
+              : (axis === 'width'
+                  ? ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+                  : ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+                ).reduce(
+                  (sum, name) =>
+                    sum + (parseFloat(css[name as keyof CSSStyleDeclaration] as string) || 0),
+                  0,
+                );
+          return {
+            width: parseFloat(css.width) + extra('width'),
+            height: parseFloat(css.height) + extra('height'),
+          };
+        };
+        let rect = read();
+        if (known === null && limit !== undefined && rect.width > limit) {
+          content.style.width = `${limit}px`;
+          rect = read();
+        }
+        measured = rect;
+      } else measured = { width: 0, height: 0 };
+      if (
+        !Number.isFinite(measured.width) ||
+        !Number.isFinite(measured.height) ||
+        measured.width < 0 ||
+        measured.height < 0
+      )
+        fail('Invalid native DOM measurement');
+      return { width: measured.width, height: measured.height, firstBaseline: null };
+    } finally {
+      elements.forEach((element, index) => {
+        element.style.width = saved[index][0];
+        element.style.height = saved[index][1];
+        element.style.maxWidth = saved[index][2];
+      });
+    }
+  }
+  private apply(value: Mounted, frame: Frame) {
+    value.extra.layoutGeometry = frame;
+    const style = this.styles.get(value)!;
+    const [pt, pr, pb, pl] = this.motion.layoutOverrides(value.node.id)?.padding ?? style.padding;
+    const [bt, br, bb, bl] = style.border;
+    const inner = {
+      width: Math.max(0, frame.width - pl - pr - bl - br),
+      height: Math.max(0, frame.height - pt - pb - bt - bb),
+    };
+    const parent = value.parent,
+      scroll = parent?.node.type === 'Scroll';
+    const insets = parent && this.styles.get(parent);
+    Object.assign(value.element.style, {
+      left: `${frame.x - (scroll && insets ? insets.padding[3] + insets.border[3] : 0)}px`,
+      top: `${frame.y - (scroll && insets ? insets.padding[0] + insets.border[0] : 0)}px`,
+      width: `${frame.width}px`,
+      height: `${frame.height}px`,
+    });
+    if (value.node.type === 'Scroll' || value.node.type === 'List')
+      Object.assign(value.content!.style, {
+        position: 'absolute',
+        left: `${pl}px`,
+        top: `${pt}px`,
+        width: `${inner.width}px`,
+        height: `${inner.height}px`,
+      });
+    else if (value.extra.inputBox) measureInput(value, inner.width, inner.height);
+    else if (value.content)
+      Object.assign(value.content.style, {
+        width: `${inner.width}px`,
+        height: `${inner.height}px`,
+      });
+    if (value.node.type === 'Pressable' || value.node.type === 'Checkable')
+      Object.assign(value.content!.style, {
+        position: 'absolute',
+        left: '0px',
+        top: '0px',
+        width: `${frame.width}px`,
+        height: `${frame.height}px`,
+        padding: '0',
+        border: '0',
+        borderRadius: 'inherit',
+        background: 'transparent',
+      });
+  }
+  private scope(root: Mounted) {
+    let value = this.scopes.get(root);
+    if (!value) {
+      value = new DomLayout(this.motion, this.rendering);
+      this.scopes.set(root, value);
+    }
+    return value;
+  }
+  private layoutSeparate(value: Mounted) {
+    if (value.node.type === 'List') {
+      const width = (value.content as HTMLElement).clientWidth;
+      measureList(value, width, (child) => this.scope(child).layout(child, width));
+    } else if (value.node.type === 'Popup' && value.node.props.value && value.node.shown) {
+      const bounds = presentationSize(value);
+      const height = Math.max(
+        0,
+        ...value.children.map((child) => this.scope(child).layout(child, bounds.width).height),
+      );
+      value.childHost.style.width = `${bounds.width}px`;
+      value.childHost.style.height = `${height}px`;
+      if (value.node.props.mode !== 'edge')
+        value.content!.style.height = `${Math.min(bounds.height, height + 32)}px`;
+    }
+  }
+  dispose() {
+    this.engine.free();
+    for (const scope of this.scopes.values()) scope.dispose();
+    this.scopes.clear();
+    this.nodes.clear();
+    this.handles.clear();
+  }
+}
