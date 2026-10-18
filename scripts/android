@@ -56,6 +56,16 @@ case "$command" in
     adb_device reverse tcp:8080 tcp:8080
     ANDROID_SERIAL="$serial" gradle :examples-app:connectedDebugAndroidTest "$@"
     ;;
+  performance-test)
+    "$RELO_ROOT/scripts/rust" bindings
+    "$0" rust-build --release
+    "$0" examples-test \
+      -Pandroid.testInstrumentationRunnerArguments.class=com.relo_ui.examples.ScreenPerformanceTest \
+      -Pandroid.testInstrumentationRunnerArguments.reloPerformance=1 "$@"
+    mkdir -p "$RELO_ROOT/artifacts/android/performance"
+    adb_device pull /sdcard/Download/relo-performance/screen-performance.json \
+      "$RELO_ROOT/artifacts/android/performance/screen-performance.json"
+    ;;
   examples-screenshots)
     "$0" examples-test -Pandroid.testInstrumentationRunnerArguments.class=com.relo_ui.examples.ScreenshotWalkthroughTest,com.relo_ui.examples.AppearanceTest
     output="${1:-artifacts/android/screenshots-api36}"
@@ -84,13 +94,13 @@ case "$command" in
         plist="$HOME/Library/LaunchAgents/com.reloui.android-emulator-$port.plist"
         mkdir -p "$(dirname "$plist")"
         RELO_AVD="$avd" RELO_PORT="$port" RELO_PLIST="$plist" \
-          RELO_WINDOW="${window[*]:-}" python3 - "$@" <<'PY'
+          RELO_WINDOW="${window[*]:-}" RELO_GPU_MODE="${RELO_ANDROID_GPU:-software}" python3 - "$@" <<'PY'
 import os, plistlib, sys
 root = os.environ['RELO_ROOT']
 port = os.environ['RELO_PORT']
 args = [os.path.join(os.environ['ANDROID_HOME'], 'emulator', 'emulator'),
         '-avd', os.environ['RELO_AVD'], '-port', port,
-        '-no-audio', '-no-boot-anim', '-gpu', 'software', '-no-snapshot']
+        '-no-audio', '-no-boot-anim', '-gpu', os.environ['RELO_GPU_MODE'], '-no-snapshot']
 if os.environ['RELO_WINDOW']:
     args.extend(os.environ['RELO_WINDOW'].split())
 args.extend(sys.argv[1:])
@@ -115,7 +125,7 @@ PY
           --property="StandardOutput=append:$RELO_ROOT/artifacts/android/$avd.log" \
           --property="StandardError=append:$RELO_ROOT/artifacts/android/$avd.log" \
           "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port "$port" \
-          -no-audio -no-boot-anim -gpu software -no-snapshot "${window[@]}" "$@"
+          -no-audio -no-boot-anim -gpu "${RELO_ANDROID_GPU:-software}" -no-snapshot "${window[@]}" "$@"
       fi
     fi
     "$0" wait
@@ -130,7 +140,10 @@ PY
     adb_device shell wm dismiss-keyguard
     echo "$serial is ready."
     ;;
-  stop) adb_device emu kill ;;
+  stop)
+    adb_device emu kill
+    adb_device wait-for-disconnect
+    ;;
   install)
     gradle :smoke-app:assembleDebug
     adb_device install -r android/smoke-app/build/outputs/apk/debug/smoke-app-debug.apk
@@ -166,6 +179,7 @@ Usage: scripts/android <command>
   rust-build                  Cross-compile the experimental Rust library (API 24)
   rust-test                   Run generated Kotlin bindings on the host JVM
   examples | examples-test | examples-screenshots | backend-start | backend-stop | package
+  performance-test            Opt-in interactions and 30-second screen scrolling
   start [relo-api36|relo-api24] [--window]
   wait | stop | devices
   launch | install | instrumented
