@@ -3,6 +3,8 @@ use relo_core::{Diagnostic, document::CompiledDocument, runtime::Runtime};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 use wasm_bindgen::prelude::*;
+#[cfg(feature = "presentation-probe")]
+mod layout_probe;
 
 fn failure(message: &str) -> JsValue {
     diagnostic(Diagnostic {
