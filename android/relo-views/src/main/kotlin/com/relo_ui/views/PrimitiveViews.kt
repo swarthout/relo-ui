@@ -86,6 +86,7 @@ internal class PopupHost(context:Context):FrameLayout(context) {
     fun release(){dialog?.setOnCancelListener(null);dialog?.setOnKeyListener(null);dialog?.dismiss();dialog=null;requestClose=null;requestDetent=null;returnFocus=null;childrenHost.removeAllViews()}
 }
 internal class FollowScrollView(context:Context):ScrollView(context) {
+    override fun dispatchDraw(canvas:Canvas) = drawViewport(canvas) { super.dispatchDraw(canvas) }
     var preparingTextLayout=false
     var follow=false;var onScroll:((Double,Boolean,Double,Double)->Unit)?=null
     private var lastMetrics:List<Double> = emptyList()

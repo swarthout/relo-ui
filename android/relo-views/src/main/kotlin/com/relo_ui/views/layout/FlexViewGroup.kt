@@ -13,8 +13,22 @@ import kotlin.math.roundToInt
 /** Android measurement bridge; distribution and placement live in the JVM-only engine. */
 internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewGroup(context) {
     var style = LayoutStyle()
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
     var pageWidth: Int? = null
     private var placements = emptyList<Pair<View, FlexLayout.Box>>()
+    private data class Specs(val width: Int, val height: Int)
+    private data class Measurement(
+        val width: Int, val height: Int,
+        val placements: List<Pair<View, FlexLayout.Box>>,
+    )
+    private var pass: Any? = null
+    private var appliedMeasurement: Measurement? = null
+    private var measurementRevision = 0L
+    private var measurements: java.util.LinkedHashMap<Specs, Measurement>? = null
     private val density
         get() = resources.displayMetrics.density
 
@@ -25,7 +39,55 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
 
     override fun generateDefaultLayoutParams(): LayoutParams = Params(LayoutStyle())
 
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    override fun requestLayout() {
+        measurementRevision++
+        measurements?.clear()
+        appliedMeasurement = null
+        super.requestLayout()
+    }
+
+    override fun onDetachedFromWindow() {
+        measurements?.clear()
+        appliedMeasurement = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = MeasurementPass.run { token ->
+        val cache = measurements ?: java.util.LinkedHashMap<Specs, Measurement>(8, 0.75f, true)
+            .also { measurements = it }
+        if (pass !== token) {
+            cache.clear()
+            appliedMeasurement = null
+            pass = token
+        }
+        val specs = Specs(widthMeasureSpec, heightMeasureSpec)
+        val revision = measurementRevision
+        val cached = if (pageWidth == null) cache[specs] else null
+        if (cached != null) {
+            // Restore the final child constraints, not just the parent's size:
+            // a prior proposal may have changed a text child's wrapping width.
+            if (appliedMeasurement !== cached)
+                for ((child, box) in cached.placements) {
+                    child.measure(exact(if (horizontal) box.mainSize else box.crossSize),
+                        exact(if (horizontal) box.crossSize else box.mainSize))
+                }
+            if (revision == measurementRevision) {
+                placements = cached.placements
+                appliedMeasurement = cached
+                setMeasuredDimension(cached.width, cached.height)
+                return@run
+            }
+        }
+        measureContent(widthMeasureSpec, heightMeasureSpec)
+        if (pageWidth == null && revision == measurementRevision) {
+            if (cache.size >= 8) cache.remove(cache.keys.first())
+            val measured = Measurement(measuredWidthAndState, measuredHeightAndState, placements)
+            cache[specs] = measured
+            appliedMeasurement = measured
+        }
+    }
+
+    private fun measureContent(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val presentation=getTag(R.id.relo_motion_presentation) as? MotionPresentation
         // A height animation cannot reuse placements based only on outer width:
         // animated padding/gaps and descendants may have changed their constraints.

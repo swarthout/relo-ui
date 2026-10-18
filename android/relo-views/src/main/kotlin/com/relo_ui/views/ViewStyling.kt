@@ -64,6 +64,7 @@ internal fun applyStyle(view: View, node: RenderNode, theme: RemoteTheme, onStyl
     } else { renderStyle(view, node, theme); onStyled?.invoke() }
 }
 
+internal val classWhitespace = Regex("\\s+")
 private val spacing = Regex("p[xytsbelr]?-(?:0|[1-9][0-9]{0,2})(?:\\.5)?")
 private val fontSizes =
     mapOf(
@@ -93,7 +94,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
     fun color(name: String) = theme.color(view.context, name)
     val bits=(if(view.isSelected)1 else 0) or (if(node.props["expanded"]==JsonPrimitive(true))2 else 0) or (if(view.isPressed)4 else 0) or (if(view.hasFocus())8 else 0) or (if((node.props["validationMessage"] as? JsonPrimitive)?.content?.isNotEmpty()==true)16 else 0) or (if(!view.isEnabled)32 else 0)
     val reduced=node.theme.motion!=com.relo_ui.core.MotionPolicy.System||android.provider.Settings.Global.getFloat(view.context.contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)<=0
-    val tokens = com.relo_ui.core.MotionPlan.compile(node.classes,bits,reduced).style.split(Regex("\\s+")).filter { it.isNotBlank() }
+    val tokens = com.relo_ui.core.MotionPlan.compile(node.classes,bits,reduced).style.split(classWhitespace).filter { it.isNotBlank() }
     val active = tokens.filter { ':' !in it }.toMutableList()
     // Lowest to highest priority. A state only overrides properties it declares.
     val invalid =
@@ -262,7 +263,11 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
     }
     view.alpha = (active.lastOrNull {it.startsWith("opacity-")}?.substringAfter('-')?.toFloatOrNull()?.div(100)) ?: 1f
     if (view is PathIconView) { view.color=foreground;view.invalidate() }
-    if (view is android.view.ViewGroup) view.clipChildren = "overflow-hidden" in active
+    if (view is android.view.ViewGroup) {
+        val viewport = view is android.widget.ScrollView ||
+            view is android.widget.HorizontalScrollView || view is androidx.recyclerview.widget.RecyclerView
+        view.clipChildren = viewport || "overflow-hidden" in active
+    }
     view.tag = node.id
     view.setTag(R.id.relo_motion_appearance,MotionAppearance(motionShape,background,border,foreground,radius,borderWidth,elevation))
 }

@@ -239,9 +239,29 @@ private class Renderer(
     private var tableInfo = emptyMap<String, Triple<Int,Int,Boolean>>()
     private var tableRevision = 0L
     private var tableSizes = emptyMap<String,Pair<Int,Int>>()
+    private val lightThemes = java.util.IdentityHashMap<DocumentTheme, RemoteTheme>()
+    private val darkThemes = java.util.IdentityHashMap<DocumentTheme, RemoteTheme>()
 
     fun refreshMotion(){entries.values.forEach {it.renderContext=null};clearGhosts();render(session.graph)}
     fun render(node: RenderNode) {
+        try {
+            renderGraph(node)
+        } finally {
+            // Widget style callbacks keep their resolved values. The temporary
+            // lookup retains neither contexts nor historical theme snapshots.
+            lightThemes.clear()
+            darkThemes.clear()
+        }
+    }
+
+    private fun scopedTheme(context: Context, document: DocumentTheme): RemoteTheme {
+        val dark = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val cache = if (dark) darkThemes else lightThemes
+        return cache[document] ?: theme().merging(context, document).also { cache[document] = it }
+    }
+
+    private fun renderGraph(node: RenderNode) {
         if(lastMotionEpoch!=session.motionEpoch){lastMotionEpoch=session.motionEpoch;suppressPresence=true;motionCoordinator.cancelTextTransitions();entries.values.forEach {it.motion?.release();it.motion=null;it.renderContext=null};clearGhosts()}
         if(session.motionPolicy!=MotionPolicy.System){clearGhosts();motionCoordinator.cancelTextTransitions()}
         val textCaptures=captureTextLayouts(node)
@@ -266,7 +286,7 @@ private class Renderer(
             root.removeAllViews()
             root.addView(view, ViewGroup.LayoutParams(-1, -2))
         }
-        val height = if (node.classes.split(Regex("\\s+")).contains("fill")) -1 else -2
+        val height = if (node.classes.split(classWhitespace).contains("fill")) -1 else -2
         if (view.layoutParams.height != height) {
             view.layoutParams = view.layoutParams.apply { this.height = height }
         }
@@ -277,7 +297,7 @@ private class Renderer(
             val revision=entry.node?.revision?:0L
             if(!p.foregroundNeedsUpdate(revision))return@let
             val recipients=ArrayList<View>()
-            fun collectForeground(n:RenderNode,first:Boolean){if(!first&&n.classes.split(Regex("\\s+")).any {it.substringAfterLast(':').startsWith("text-")&&it.substringAfterLast(':') !in setOf("text-left","text-center","text-right")})return;entries[n.id]?.view?.let {v->recipients+=if(v is InputBox)v.input else v};n.children.forEach {collectForeground(it,false)}}
+            fun collectForeground(n:RenderNode,first:Boolean){if(!first&&n.classes.split(classWhitespace).any {it.substringAfterLast(':').startsWith("text-")&&it.substringAfterLast(':') !in setOf("text-left","text-center","text-right")})return;entries[n.id]?.view?.let {v->recipients+=if(v is InputBox)v.input else v};n.children.forEach {collectForeground(it,false)}}
             entry.node?.let {collectForeground(it,true)};p.foregroundRecipients(recipients,revision);p.paint(motionCoordinator.now())
         }
         root.requestLayout()
@@ -367,7 +387,7 @@ private class Renderer(
         entry.building=true
         entry.selectionID=selection?.id
         val enabled = node.props["enabled"]?.jsonPrimitive?.boolean ?: true
-        val scopedTheme=theme().merging(view.context,node.theme)
+        val scopedTheme=scopedTheme(view.context,node.theme)
         val selected=if(node.props.containsKey("itemValue")&&selection!=null)if(selection.props.string("mode")=="focus")node.props.flag("selected") else if(selection.props.string("mode")=="multiple")(selection.props["value"] as? JsonArray)?.contains(node.props["itemValue"])==true else selection.props["value"]==node.props["itemValue"] else node.props.flag("selected")||node.type=="Checkable"&&node.props.flag("value")||parentSelected
         view.isSelected=selected
         entry.native?.setVisible(visible&&node.shown&&images.started)
@@ -569,7 +589,7 @@ private class Renderer(
                 view.contentDescription = label ?: "Loading"
             }
             "Divider" -> {
-                if(node.classes.split(Regex("\\s+")).none {it.startsWith("bg-")})view.setBackgroundColor(scopedTheme.color(view.context, "separator"))
+                if(node.classes.split(classWhitespace).none {it.startsWith("bg-")})view.setBackgroundColor(scopedTheme.color(view.context, "separator"))
                 view.minimumHeight = view.dp(1f)
             }
             "Image" -> {
@@ -597,13 +617,13 @@ private class Renderer(
         }
         if (node.type in setOf("View", "Row", "Column", "Overlay", "Scroll", "Pressable", "Theme", "Direction", "Grid", "Popup", "Checkable", "SelectionGroup", "Gesture", "Split") || entry.native is NativeContainerViewAdapter<*>) {
             val group = (entry.native as? NativeContainerViewAdapter<*>)?.childContainer ?: (view as? PopupHost)?.childrenHost ?: view as ViewGroup
-            val inheritedStyle=(inherited+" "+node.classes).split(Regex("\\s+")).filter {it.startsWith("text-")||it.startsWith("font-")}.joinToString(" ")
+            val inheritedStyle=(inherited+" "+node.classes).split(classWhitespace).filter {it.startsWith("text-")||it.startsWith("font-")}.joinToString(" ")
             val children = node.children.map { build(it, used, if(node.type=="SelectionGroup")node else selection,inheritedStyle,visible&&node.shown&&(node.type!="Popup"||node.props.flag("value")),selected) }
             for (index in group.childCount - 1 downTo 0) if (group.getChildAt(index) !in children)
                 group.removeViewAt(index)
             children.forEachIndexed { index, child ->
                 val childNode = node.children[index]
-                val tokens = childNode.classes.split(Regex("\\s+"))
+                val tokens = childNode.classes.split(classWhitespace)
                 val flex = "flex-1" in tokens
                 val fill = "fill" in tokens
                 val lp =
@@ -627,7 +647,12 @@ private class Renderer(
                         group.removeView(child)
                         group.addView(child, index)
                     }
-                    child.layoutParams = lp
+                    val previous = entry.node?.children?.getOrNull(index)
+                    val unchanged = previous != null && previous.id == childNode.id && childNode.revision != 0L &&
+                        previous.revision == childNode.revision
+                    // setLayoutParams requests layout even for equal values.
+                    // Preserve measurements of unchanged sibling branches.
+                    if (!unchanged || !sameLayoutParams(child.layoutParams, lp)) child.layoutParams = lp
                 }
             }
             if (group is FlexViewGroup) group.style = LayoutStyle.parse(node.classes).also {if(node.type=="SelectionGroup")it.horizontal=node.props.string("orientation","horizontal")=="horizontal"}
@@ -641,6 +666,20 @@ private class Renderer(
         motion(entry,node,visible,scopedTheme)
         entry.node = node; entry.renderContext = context
         return view
+    }
+
+    private fun sameLayoutParams(current: ViewGroup.LayoutParams, next: ViewGroup.LayoutParams): Boolean {
+        if (current.javaClass != next.javaClass || current.width != next.width || current.height != next.height)
+            return false
+        return when {
+            current is FlexViewGroup.Params && next is FlexViewGroup.Params -> current.style == next.style
+            current is FrameLayout.LayoutParams && next is FrameLayout.LayoutParams ->
+                current.gravity == next.gravity && current.leftMargin == next.leftMargin &&
+                    current.topMargin == next.topMargin && current.rightMargin == next.rightMargin &&
+                    current.bottomMargin == next.bottomMargin && current.marginStart == next.marginStart &&
+                    current.marginEnd == next.marginEnd
+            else -> true
+        }
     }
 
     private fun create(node: RenderNode): Entry {
@@ -678,7 +717,7 @@ private class Renderer(
                     "Image" -> RemoteImageView(context)
                     "Icon" -> if(node.props.containsKey("paths"))PathIconView(context)else TextView(context)
                     "List" ->
-                        RecyclerView(context).apply {
+                        ViewportRecyclerView(context).apply {
                             layoutManager = LinearLayoutManager(context)
                             itemAnimator = null
                         }
@@ -732,7 +771,7 @@ private class Renderer(
         val image=ImageView(view.context);image.setImageBitmap(bitmap);image.setTag(R.id.relo_motion_appearance,view.getTag(R.id.relo_motion_appearance));image.isClickable=false;image.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         val xy=IntArray(2);val origin=IntArray(2);view.getLocationOnScreen(xy);root.getLocationOnScreen(origin);val transformedOrigin=FloatArray(2);view.matrix.mapPoints(transformedOrigin);val x=xy[0]-origin[0]-transformedOrigin[0].toInt();val y=xy[1]-origin[1]-transformedOrigin[1].toInt();image.layout(x,y,x+view.width,y+view.height)
         root.overlay.add(image)
-        val next=MotionPresentation(image,motionCoordinator);old.handoff(next);next.ghost=true;next.update(node.copy(shown=false),plan,theme().merging(view.context,node.theme),true)
+        val next=MotionPresentation(image,motionCoordinator);old.handoff(next);next.ghost=true;next.update(node.copy(shown=false),plan,scopedTheme(view.context,node.theme),true)
         next.completed={next.release();root.overlay.remove(image);bitmap.recycle();ghosts.remove(id)}
         ghosts[id]=next to bitmap
         if(!next.running)next.completed?.invoke()
