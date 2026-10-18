@@ -13,6 +13,7 @@ use std::{collections::BTreeMap, sync::Arc};
 mod cache;
 mod cost;
 mod dependencies;
+pub(crate) mod equality;
 mod evaluation;
 mod instances;
 mod state;
@@ -118,9 +119,9 @@ impl Serialize for RenderNodeData {
             .serialize(serializer)
     }
 }
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default)]
 pub struct Environment {
-    /// Root and caller-fill scopes read data from the accepted stage.
+    /// Root and caller-fill scopes read data from the selected stage.
     pub has_data: bool,
     pub values: Arc<Map<String, Value>>,
     /// Loop bindings share the base props/data and any enclosing item values.
@@ -132,6 +133,29 @@ pub struct Environment {
     pub parent_ref_scope: Option<String>,
     pub theme: Theme,
     pub grid_columns: Option<Value>,
+}
+impl PartialEq for Environment {
+    fn eq(&self, other: &Self) -> bool {
+        self.has_data == other.has_data
+            && equality::record(&self.values, &other.values)
+            && self.iteration_values.len() == other.iteration_values.len()
+            && self.iteration_values.iter().all(|(key, value)| {
+                other
+                    .iteration_values
+                    .get(key)
+                    .is_some_and(|other| equality::value(value, other))
+            })
+            && self.scopes == other.scopes
+            && self.boundary == other.boundary
+            && self.ref_scope == other.ref_scope
+            && self.parent_ref_scope == other.parent_ref_scope
+            && self.theme == other.theme
+            && match (&self.grid_columns, &other.grid_columns) {
+                (Some(a), Some(b)) => equality::value(a, b),
+                (None, None) => true,
+                _ => false,
+            }
+    }
 }
 impl Environment {
     pub(crate) fn value(&self, name: &str) -> Option<&Value> {
@@ -240,6 +264,7 @@ impl Stage {
     }
     pub(crate) fn clear_states(&mut self) {
         self.states.clear();
+        self.prepared_states.clear();
     }
     pub fn retained_bytes(&self) -> usize {
         self.states.bytes() + self.serialized_payload_bytes
@@ -273,6 +298,7 @@ impl Stage {
                 }
                 let same_node = prior.is_some_and(|old| {
                     node.fields(&node.theme, ()) == old.fields(&old.theme, ())
+                        && equality::record(&node.props, &old.props)
                         && stage.native_inputs.get(&node.id) == previous.native_inputs.get(&node.id)
                 });
                 let mut same_children = true;
@@ -1153,6 +1179,7 @@ impl<'a> Builder<'a> {
         let previous = self.prior.and_then(|stage| stage.nodes.get(&node.id));
         let reusable = previous.filter(|previous| {
             previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
+                && equality::record(&previous.props, &node.props)
                 && previous.children.len() == node.children.len()
                 && previous
                     .children
@@ -1174,6 +1201,7 @@ impl<'a> Builder<'a> {
         if let Some(previous) = self.prior.and_then(|stage| stage.nodes.get(&node.id))
             && !Arc::ptr_eq(previous, node)
             && previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
+            && equality::record(&previous.props, &node.props)
             && previous.children.len() == node.children.len()
             && previous
                 .children
@@ -1307,6 +1335,8 @@ impl PreparedSession {
         self.stage.cache = cache::Cache::default();
         self.stage.instances = instances::Instances::default();
         self.stage.evaluations = evaluation::Evaluations::default();
+        self.stage.nodes.clear();
+        self.stage.native_dirty.clear();
     }
     pub fn new(
         mut document: CompiledDocument,

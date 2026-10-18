@@ -11,6 +11,7 @@
   "packageManager": "npm@11.6.1",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "pretest": "../scripts/web build",
     "test": "playwright test",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p packages/web/tsconfig.build.json && tsc -p packages/react/tsconfig.build.json && tsc -p packages/components/tsconfig.build.json",

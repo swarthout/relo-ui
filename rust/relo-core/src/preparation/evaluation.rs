@@ -41,7 +41,7 @@ impl Read {
             };
             value = selected;
         }
-        value == &self.value
+        super::equality::value(value, &self.value)
     }
     pub fn host_matches(&self, host: &Value) -> bool {
         if self.name != "host" {
@@ -54,7 +54,7 @@ impl Read {
             };
             value = selected;
         }
-        value == &self.value
+        super::equality::value(value, &self.value)
     }
     pub fn state_matches(&self, states: &States, old: &States) -> bool {
         let Some(owner) = &self.state_owner else {
@@ -74,7 +74,7 @@ impl Read {
             };
             value = selected;
         }
-        value == &self.value
+        super::equality::value(value, &self.value)
     }
     fn matches(&self, env: &Environment, context: ReadContext<'_>) -> bool {
         let owner = env.scopes.iter().rev().find(|scope| {
@@ -96,7 +96,7 @@ impl Read {
             };
             value = selected;
         }
-        value == &self.value
+        super::equality::value(value, &self.value)
     }
 }
 #[derive(Debug)]

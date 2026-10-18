@@ -663,6 +663,10 @@ export class RemoteSurface implements Attachment {
         this.destroy(value);
       }
     this.layout();
+    if (this.disposed) {
+      this.rendering = false;
+      return;
+    }
     for (const value of this.mounted.values()) {
       if (value.node.type === 'SelectionGroup') {
         const key = [value.node, value.extra.rovingId, value.extra.disabled, visible(value)];
@@ -1093,6 +1097,7 @@ export class RemoteSurface implements Attachment {
       const size = this.sharedLayout
         ? this.sharedLayout.layout(this.root, width, height)
         : this.measure(this.root, width, height, true, height !== undefined);
+      if (this.disposed || !this.root) return;
       this.element.style.width = `${width}px`;
       this.element.style.height = `${height ?? size.height}px`;
       this.root.element.style.left = '0px';
