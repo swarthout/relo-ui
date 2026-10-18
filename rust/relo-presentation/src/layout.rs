@@ -3,7 +3,7 @@
 use crate::{PresentationError, Result, style::LayoutStyle};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use taffy::{TaffyTree, prelude as t};
+use taffy::{TaffyTree, prelude as t, util::ResolveOrZero};
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -84,12 +84,69 @@ pub struct LayoutDelta {
     pub work: LayoutWork,
 }
 pub struct LayoutTree {
-    tree: TaffyTree<String>,
+    tree: TaffyTree<LeafContext>,
     root: t::NodeId,
     nodes: BTreeMap<String, t::NodeId>,
     frames: BTreeMap<String, Frame>,
     dirty: bool,
     constraints: Option<(AvailableSpace, AvailableSpace)>,
+}
+#[derive(Clone)]
+struct LeafContext {
+    key: String,
+    needs_baseline: bool,
+}
+
+fn refresh_baseline_requirements(
+    tree: &mut TaffyTree<LeafContext>,
+    node: t::NodeId,
+    inherited: bool,
+    parent_align: t::AlignItems,
+) -> Result<()> {
+    let style = tree.style(node)?;
+    let needs_baseline =
+        inherited || style.align_self.unwrap_or(parent_align) == t::AlignItems::BASELINE;
+    let align = style.align_items;
+    let changed = tree.get_node_context_mut(node).is_some_and(|context| {
+        let changed = context.needs_baseline != needs_baseline;
+        context.needs_baseline = needs_baseline;
+        changed
+    });
+    if changed {
+        tree.mark_dirty(node)?;
+    }
+    for child in tree.children(node)? {
+        refresh_baseline_requirements(tree, child, needs_baseline, align)?;
+    }
+    Ok(())
+}
+
+fn intrinsic_metrics(
+    context: &LeafContext,
+    known: t::Size<Option<f32>>,
+    available: t::Size<t::AvailableSpace>,
+    measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+    work: &mut LayoutWork,
+) -> Result<IntrinsicMetrics> {
+    work.measurements += 1;
+    let metrics = measure(MeasureRequest {
+        node: context.key.clone(),
+        known_width: known.width,
+        known_height: known.height,
+        available_width: available.width.into(),
+        available_height: available.height.into(),
+    })?;
+    // A clipped text box may have a baseline beyond its allocated height.
+    if [metrics.width, metrics.height]
+        .iter()
+        .any(|n| !n.is_finite() || *n < 0.0)
+        || metrics
+            .first_baseline
+            .is_some_and(|n| !n.is_finite() || n < 0.0)
+    {
+        return Err(PresentationError("Invalid intrinsic measurement".into()));
+    }
+    Ok(metrics)
 }
 impl LayoutTree {
     pub fn new(root: &LayoutNode) -> Result<Self> {
@@ -98,7 +155,7 @@ impl LayoutTree {
         tree.disable_rounding();
         let mut nodes = BTreeMap::new();
         fn insert(
-            tree: &mut TaffyTree<String>,
+            tree: &mut TaffyTree<LeafContext>,
             nodes: &mut BTreeMap<String, t::NodeId>,
             node: &LayoutNode,
             depth: usize,
@@ -116,7 +173,13 @@ impl LayoutTree {
             let id = tree.new_leaf(node.style.lower()?)?;
             nodes.insert(node.key.clone(), id);
             if node.measurable {
-                tree.set_node_context(id, Some(node.key.clone()))?;
+                tree.set_node_context(
+                    id,
+                    Some(LeafContext {
+                        key: node.key.clone(),
+                        needs_baseline: false,
+                    }),
+                )?;
             }
             let children = node
                 .children
@@ -127,6 +190,7 @@ impl LayoutTree {
             Ok(id)
         }
         let root = insert(&mut tree, &mut nodes, root, 0)?;
+        refresh_baseline_requirements(&mut tree, root, false, t::AlignItems::STRETCH)?;
         Ok(Self {
             tree,
             root,
@@ -146,7 +210,18 @@ impl LayoutTree {
         let id = self.node(key)?;
         let style = style.lower()?;
         if self.tree.style(id)? != &style {
+            let previous = self.tree.style(id)?;
+            let baseline_changed = previous.align_items != style.align_items
+                || previous.align_self != style.align_self;
             self.tree.set_style(id, style)?;
+            if baseline_changed {
+                refresh_baseline_requirements(
+                    &mut self.tree,
+                    self.root,
+                    false,
+                    t::AlignItems::STRETCH,
+                )?;
+            }
             self.dirty = true;
         }
         Ok(())
@@ -162,6 +237,12 @@ impl LayoutTree {
             self.tree.mark_dirty(*id)?;
         }
         Ok(())
+    }
+    /// Recreated views or a failed application need every rectangle again.
+    /// Also invalidate intrinsic data if native widget state has changed.
+    pub fn require_full_frames(&mut self) {
+        self.frames.clear();
+        self.dirty = true;
     }
     pub fn compute(
         &mut self,
@@ -210,42 +291,22 @@ impl LayoutTree {
             self.root,
             available,
             |inputs, _, context, style| {
-                let mut baseline = None;
+                let mut metrics = None;
+                let context = context.as_deref();
                 let mut output = taffy::compute_leaf_layout(
                     inputs,
                     style,
                     |_, _| 0.0,
                     |known, available| {
-                        let Some(key) = context.as_deref() else {
+                        let Some(context) = context else {
                             return t::Size::ZERO;
                         };
-                        work.measurements += 1;
-                        let request = MeasureRequest {
-                            node: key.clone(),
-                            known_width: known.width,
-                            known_height: known.height,
-                            available_width: available.width.into(),
-                            available_height: available.height.into(),
-                        };
-                        let metrics = measure(request).and_then(|metrics| {
-                            if [metrics.width, metrics.height]
-                                .iter()
-                                .any(|n| !n.is_finite() || *n < 0.0)
-                                || metrics.first_baseline.is_some_and(|n| {
-                                    !n.is_finite() || n < 0.0 || n > metrics.height
-                                })
-                            {
-                                Err(PresentationError("Invalid intrinsic measurement".into()))
-                            } else {
-                                Ok(metrics)
-                            }
-                        });
-                        match metrics {
-                            Ok(metrics) => {
-                                baseline = metrics.first_baseline;
+                        match intrinsic_metrics(context, known, available, measure, &mut work) {
+                            Ok(found) => {
+                                metrics = Some(found);
                                 t::Size {
-                                    width: metrics.width,
-                                    height: metrics.height,
+                                    width: found.width,
+                                    height: found.height,
                                 }
                             }
                             Err(error) => {
@@ -255,7 +316,38 @@ impl LayoutTree {
                         }
                     },
                 );
-                output.baselines.first = baseline;
+                let insets = style
+                    .padding
+                    .resolve_or_zero(inputs.parent_size.width, |_, _| 0.0)
+                    + style
+                        .border
+                        .resolve_or_zero(inputs.parent_size.width, |_, _| 0.0);
+                if let Some(context) = context.filter(|context| context.needs_baseline)
+                    && metrics.is_none()
+                    && failure.is_none()
+                {
+                    // Definite dimensions can skip intrinsic sizing, but a
+                    // baseline-aligned text still needs its font's baseline.
+                    let known = t::Size {
+                        width: Some((output.size.width - insets.left - insets.right).max(0.0)),
+                        height: Some((output.size.height - insets.top - insets.bottom).max(0.0)),
+                    };
+                    match intrinsic_metrics(
+                        context,
+                        known,
+                        inputs.available_space,
+                        measure,
+                        &mut work,
+                    ) {
+                        Ok(found) => metrics = Some(found),
+                        Err(error) => {
+                            failure.get_or_insert(error);
+                        }
+                    }
+                }
+                output.baselines.first = metrics
+                    .and_then(|metrics| metrics.first_baseline)
+                    .map(|baseline| baseline + insets.top);
                 output
             },
         )?;
