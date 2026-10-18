@@ -12,6 +12,7 @@ void relo_motion_free(char *value);
  * before writing new settings and retargeting at the same monotonic timestamp.
  */
 uint32_t relo_motion_sample(double *rows, uint32_t count, double now);
+void relo_motion_transition(uint32_t state, uint32_t features, uint32_t mask, uint32_t *output);
 void relo_motion_retarget(double *row, double target, double now, uint32_t animated);
 void relo_motion_rebase(double *row, double delta, double now, uint32_t animated);
 void relo_motion_color(double *rgba);

@@ -4,6 +4,22 @@ import XCTest
 import UIKit
 
 final class MotionIntegrationTests: XCTestCase {
+    @MainActor func testPaddedCollapseAllocatesBelowInsetsAndRetainsEditor() async throws {
+        let (session, controller, window) = try mount(#"<Column><Column show="data.open" class="h-40 p-6 border transition-size exit:h-0 tween duration-600 overflow-hidden"><TextField label="Padded" value="draft"/></Column><Text text="Following"/></Column>"#, ["open": .bool(true)])
+        defer { controller.detach(); session.close(); window.isHidden = true }
+        let editor = try XCTUnwrap(views(controller.view).compactMap { $0 as? UITextField }.first)
+        let following = try XCTUnwrap(views(controller.view).compactMap { $0 as? UILabel }.first { $0.text == "Following" })
+        let start = following.convert(following.bounds, to: controller.view).minY
+        try session.updateData(["open": .bool(false)])
+        try await Task.sleep(for: .milliseconds(500)); controller.view.layoutIfNeeded()
+        let collapsed = following.convert(following.bounds, to: controller.view).minY
+        XCTAssertLessThan(collapsed, start - 110)
+        try session.updateData(["open": .bool(true)])
+        try await Task.sleep(for: .milliseconds(700)); controller.view.layoutIfNeeded()
+        XCTAssertTrue(views(controller.view).contains { $0 === editor })
+        XCTAssertEqual(editor.text, "draft")
+        XCTAssertEqual(following.convert(following.bounds, to: controller.view).minY, start, accuracy: 1)
+    }
     @MainActor func testTextOutsideScrollViewportDoesNotCreateCrossfadeSnapshots() throws {
         let (session,controller,window)=try mount(#"<Column><Scroll class="h-25"><Column bind-class="data.roomy ? 'p-8 transition-spacing spring-soft' : 'p-2 transition-spacing spring-soft'"><View class="h-100"/><Text text="Outside the viewport"/></Column></Scroll></Column>"#,["roomy":.bool(false)])
         defer {controller.detach();session.close();window.isHidden=true}
