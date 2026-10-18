@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 export default defineConfig({
+  define: { __RELO_LAYOUT_COMPARISON__: JSON.stringify(process.env.RELO_SHARED_LAYOUT === '1') },
   publicDir: 'playground/build',
   server: {
     cors: true,

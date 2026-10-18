@@ -23,6 +23,13 @@ internal interface StatefulStyle {
 
 internal class StyledControlFrame(context: android.content.Context) : android.widget.FrameLayout(context), StatefulStyle {
     override var refreshStyle: (() -> Unit)? = null
+    override fun onMeasure(width: Int, height: Int) {
+        com.relo_ui.views.layout.SharedFrames.measureChildren(this)?.let { setMeasuredDimension(it.width(), it.height()); return }
+        super.onMeasure(width, height)
+    }
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        if (!com.relo_ui.views.layout.SharedFrames.layoutChildren(this)) super.onLayout(changed, left, top, right, bottom)
+    }
     override fun drawableStateChanged() { super.drawableStateChanged(); refreshStyle?.invoke() }
 }
 
@@ -115,6 +122,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
         .forEach { (state, _) ->
             active += tokens.filter { it.startsWith("$state:") }.map { it.substringAfter(':') }
         }
+    view.setTag(R.id.relo_resolved_classes, active.joinToString(" "))
     val button = view is Button && node.type == "Button"
     val input = view is EditText
     var foreground = color("foreground")
@@ -254,6 +262,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
             else shape
         view.elevation = view.dp(elevation).toFloat()
         view.clipToOutline = radius > 0
+        view.setTag(R.id.relo_target_padding, padding.copyOf())
         view.setPadding(padding[0], padding[1], padding[2], padding[3])
     }
     if (button) {

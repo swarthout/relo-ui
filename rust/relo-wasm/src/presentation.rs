@@ -66,6 +66,29 @@ impl WasmPresentation {
     pub fn require_full_frames(&mut self) {
         self.inner.engine.require_full_frames();
     }
+    pub fn set_layout_overrides(&mut self, overrides: &str) -> Result<(), JsValue> {
+        self.inner
+            .engine
+            .set_overrides(decode(overrides)?)
+            .map_err(|error| failure(&error.to_string()))
+    }
+    pub fn compute_targets(
+        &mut self,
+        width: f32,
+        height: Option<f32>,
+        measure: &js_sys::Function,
+    ) -> Result<String, JsValue> {
+        let frames = self
+            .inner
+            .engine
+            .compute_targets(
+                AvailableSpace::Definite(width),
+                height.map_or(AvailableSpace::MaxContent, AvailableSpace::Definite),
+                &mut |request| intrinsic(measure, request),
+            )
+            .map_err(|error| failure(&error.to_string()))?;
+        serde_json::to_string(&frames).map_err(|error| failure(&error.to_string()))
+    }
     pub fn compute(
         &mut self,
         width: f32,

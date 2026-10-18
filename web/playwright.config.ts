@@ -26,7 +26,7 @@ export default defineConfig({
     {
       command: 'npm run dev -- --port 4173 --strictPort',
       url: 'http://127.0.0.1:4173/spike/',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !process.env.CI && process.env.RELO_SHARED_LAYOUT !== '1',
     },
     {
       command: '../scripts/web preview',

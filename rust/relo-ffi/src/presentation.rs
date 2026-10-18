@@ -100,6 +100,36 @@ impl Drop for Owner<'_> {
     }
 }
 impl RustPresentation {
+    fn compute_pass(
+        &self,
+        width: f32,
+        height: Option<f32>,
+        measurer: Box<dyn LayoutProbeMeasurer>,
+        targets: bool,
+    ) -> Result<String, CoreError> {
+        self.with_owner(|owner| {
+            let mut measure = |request| {
+                let request = serde_json::to_string(&request)
+                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))?;
+                let response = measurer
+                    .measure(request)
+                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))?;
+                let value = relo_core::decode_value(&response)
+                    .map_err(|error| relo_presentation::PresentationError(error.message))?;
+                serde_json::from_value::<IntrinsicMetrics>(value)
+                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))
+            };
+            let width = AvailableSpace::Definite(width);
+            let height = height.map_or(AvailableSpace::MaxContent, AvailableSpace::Definite);
+            let frames = if targets {
+                owner.engine.compute_targets(width, height, &mut measure)
+            } else {
+                owner.engine.compute(width, height, &mut measure)
+            }
+            .map_err(failure)?;
+            serde_json::to_string(&frames).map_err(failure)
+        })
+    }
     fn with_owner<T>(
         &self,
         run: impl FnOnce(&mut PresentationSession) -> Result<T, CoreError>,
@@ -155,34 +185,27 @@ impl RustPresentation {
             Ok(())
         })
     }
+    pub fn set_layout_overrides(&self, overrides: String) -> Result<(), CoreError> {
+        self.with_owner(|owner| {
+            let values =
+                serde_json::from_value(relo_core::decode_value(&overrides)?).map_err(failure)?;
+            owner.engine.set_overrides(values).map_err(failure)
+        })
+    }
+    pub fn compute_targets(
+        &self,
+        width: f32,
+        height: Option<f32>,
+        measurer: Box<dyn LayoutProbeMeasurer>,
+    ) -> Result<String, CoreError> {
+        self.compute_pass(width, height, measurer, true)
+    }
     pub fn compute(
         &self,
         width: f32,
         height: Option<f32>,
         measurer: Box<dyn LayoutProbeMeasurer>,
     ) -> Result<String, CoreError> {
-        self.with_owner(|owner| {
-            let frames = owner
-                .engine
-                .compute(
-                    AvailableSpace::Definite(width),
-                    height.map_or(AvailableSpace::MaxContent, AvailableSpace::Definite),
-                    &mut |request| {
-                        let request = serde_json::to_string(&request).map_err(|error| {
-                            relo_presentation::PresentationError(error.to_string())
-                        })?;
-                        let response = measurer.measure(request).map_err(|error| {
-                            relo_presentation::PresentationError(error.to_string())
-                        })?;
-                        let value = relo_core::decode_value(&response)
-                            .map_err(|error| relo_presentation::PresentationError(error.message))?;
-                        serde_json::from_value::<IntrinsicMetrics>(value).map_err(|error| {
-                            relo_presentation::PresentationError(error.to_string())
-                        })
-                    },
-                )
-                .map_err(failure)?;
-            serde_json::to_string(&frames).map_err(failure)
-        })
+        self.compute_pass(width, height, measurer, false)
     }
 }

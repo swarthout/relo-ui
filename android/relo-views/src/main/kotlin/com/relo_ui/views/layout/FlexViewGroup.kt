@@ -53,6 +53,10 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = MeasurementPass.run { token ->
+        SharedFrames.measureChildren(this)?.let { frame ->
+            setMeasuredDimension(frame.width(), frame.height())
+            return@run
+        }
         val cache = measurements ?: java.util.LinkedHashMap<Specs, Measurement>(8, 0.75f, true)
             .also { measurements = it }
         if (pass !== token) {
@@ -256,6 +260,7 @@ internal class FlexViewGroup(context: Context, private val row: Boolean) : ViewG
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        if (SharedFrames.layoutChildren(this)) return
         pageWidth?.let {page->val visible=(0 until childCount).map(::getChildAt).filter {it.visibility!=GONE};visible.forEachIndexed {i,child->val x=(if(layoutDirection==View.LAYOUT_DIRECTION_RTL)visible.size-1-i else i)*page;child.layout(x,0,x+page,height)};return}
         placements.forEach { (child, box) ->
             val x = if (horizontal) box.main else box.cross

@@ -8,6 +8,14 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Paging {
+    Wrapper,
+    Strip(u16),
+    Page(u16),
+}
+
+#[derive(Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct StyleInput {
     pub kind: String,
@@ -18,6 +26,8 @@ pub struct StyleInput {
     pub rtl: bool,
     pub shown: bool,
     pub stacked: bool,
+    pub paging: Option<Paging>,
+    pub split_handle: f32,
 }
 impl Default for StyleInput {
     fn default() -> Self {
@@ -30,6 +40,8 @@ impl Default for StyleInput {
             rtl: false,
             shown: true,
             stacked: false,
+            paging: None,
+            split_handle: 8.0,
         }
     }
 }
@@ -71,9 +83,8 @@ pub fn resolve(input: &StyleInput) -> Result<LayoutStyle> {
                     .is_none_or(|orientation| orientation == "horizontal"),
     );
     let mut style = LayoutStyle {
-        display: if !input.shown {
-            Display::None
-        } else if input.kind == "Grid" {
+        hidden: !input.shown,
+        display: if input.kind == "Grid" {
             Display::Grid
         } else if input.kind == "Overlay" {
             Display::Overlay
@@ -140,6 +151,48 @@ pub fn resolve(input: &StyleInput) -> Result<LayoutStyle> {
         style.scroll_x = input.kind == "Scroll"
             && input.props.get("axis").and_then(Value::as_str) == Some("horizontal");
         style.scroll_y = !style.scroll_x;
+        if style.scroll_x {
+            style.display = Display::Row;
+        }
+    }
+    if input.kind == "Split" {
+        let fraction = input
+            .props
+            .get("value")
+            .and_then(Value::as_f64)
+            .unwrap_or(50.0) as f32
+            / 100.0;
+        if !(0.0..=1.0).contains(&fraction) {
+            return Err(crate::PresentationError("Invalid split value".into()));
+        }
+        let tracks = vec![
+            Track::Fraction(fraction),
+            Track::Fixed(input.split_handle),
+            Track::Fraction(1.0 - fraction),
+        ];
+        style.display = Display::Grid;
+        if input.props.get("orientation").and_then(Value::as_str) == Some("vertical") {
+            style.rows = tracks;
+        } else {
+            style.columns = tracks;
+        }
+    }
+    if let Some(paging) = &input.paging {
+        let pages = match paging {
+            Paging::Wrapper => 1,
+            Paging::Strip(pages) | Paging::Page(pages) => *pages,
+        };
+        if pages == 0 || pages > 10_000 {
+            return Err(crate::PresentationError(
+                "Invalid viewport page count".into(),
+            ));
+        }
+        style.width = Length::Percent(match paging {
+            Paging::Strip(_) => pages as f32,
+            Paging::Page(_) => 1.0 / pages as f32,
+            Paging::Wrapper => 1.0,
+        });
+        style.shrink = 0.0;
     }
     style.lower()?;
     Ok(style)

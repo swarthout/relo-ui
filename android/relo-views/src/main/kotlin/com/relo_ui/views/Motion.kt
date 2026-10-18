@@ -117,6 +117,7 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
     var measuringNatural=false
     var heightReveal=false
     private var intrinsicHeight=true
+    private var measuredSize=false
     var loop=0;private var loopStart=coordinator.now()
     private var layoutPending=false;private var oldX=0;private var oldY=0
     private var globalLayout=false
@@ -167,8 +168,10 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
             val layout=com.relo_ui.core.layout.LayoutStyle.parse(p.style)
             val parentWidth=((view.parent as? View)?.width?:view.resources.displayMetrics.widthPixels)/density
             val w=layout.width?.resolve(parentWidth.toFloat())?.let {(it*density).roundToInt()}?:if(view.width>0)view.width else (view.parent as? View)?.width?:view.resources.displayMetrics.widthPixels
-            measuringNatural=true
-            try {view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))}finally {measuringNatural=false}
+            if (!com.relo_ui.views.layout.PresentationLayout.comparisonEnabled) {
+                measuringNatural=true
+                try {view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))}finally {measuringNatural=false}
+            }
             naturalHeight=(layout.height?.resolve(null)?.toDouble()?:view.measuredHeight/density)
             target[27]=layout.width?.resolve(null)?.toDouble()?:view.measuredWidth/density;target[28]=if(node.shown)naturalHeight else 0.0
         }
@@ -228,6 +231,26 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
     }
     fun prepareLayout(global:Boolean=false){if(plan?.layout!=true||!enabled)return;globalLayout=global;if(global){view.getLocationOnScreen(position);oldX=position[0]-view.translationX.roundToInt();oldY=position[1]-view.translationY.roundToInt()}else{oldX=view.left;oldY=view.top};layoutPending=true}
     fun layoutCommitted(){geometry(view.left,view.top,view.width,view.height,view.left,view.top)}
+    /** Authored target geometry comes from Rust under the actual parent constraint. */
+    fun measuredSize(width: Double, height: Double) {
+        val p = plan ?: return
+        if (p.mask and 64 == 0 && p.enterTarget.width == null && p.enterTarget.height == null && p.exitTarget.width == null && p.exitTarget.height == null) return
+        val snap = !measuredSize && view.width == 0 && !heightReveal && !phaseActive
+        measuredSize = true
+        if (shown) naturalHeight = height
+        val final = doubleArrayOf(if (!shown) p.exitTarget.width ?: width else width, if (!shown) p.exitTarget.height ?: 0.0 else height)
+        val settings = if (!shown) p.exitSettings else if (phaseActive) p.enterSettings else p.settings
+        for (i in 27..28) {
+            val value = final[i - 27]
+            if (slots[i] < 0 || targets[i] == value && !snap) continue
+            targets[i] = value
+            val revealWidth = i == 27 && heightReveal && p.enterTarget.width == null && p.exitTarget.width == null
+            buffer.set(slots[i], value, settings, coordinator.now(), enabled && !snap && !revealWidth, 0.0)
+            if (snap) values[i] = value
+        }
+        paint(coordinator.now())
+        if (running) coordinator.activate(this)
+    }
     /** Intrinsic height follows the current width/padding constraints; Rust preserves velocity. */
     fun measuredHeight(height:Double){
         val p=plan?:return

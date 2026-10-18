@@ -18,7 +18,12 @@ final class MotionIntegrationTests: XCTestCase {
         let offset=scroll.contentOffset,content=scroll.contentSize
         try session.updateData(["wide":.bool(true)]);controller.view.layoutIfNeeded()
         XCTAssertEqual(scroll.contentOffset.y,offset.y,accuracy:1)
-        XCTAssertEqual(scroll.contentSize.height,content.height,accuracy:1)
+        let layouts = views(controller.view).compactMap { view -> String? in
+            guard let widget = view as? any PresentationWidget else { return nil }
+            let style = (try? widget.presentationStyle(paging: nil)).map(JSONValue.object) ?? .null
+            return "\(widget.presentationNode.type): \(view.bounds), \(style)"
+        }.joined(separator: "\n")
+        XCTAssertEqual(scroll.contentSize.height,content.height,accuracy:1, layouts)
         XCTAssertTrue(views(controller.view).contains {$0.accessibilityIdentifier=="relo-text-layout-crossfade"})
     }
     @MainActor func testTextLayoutsCrossfadeStayStableAndRetargetWithoutAccumulatingSnapshots() async throws {
