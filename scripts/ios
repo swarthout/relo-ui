@@ -22,7 +22,7 @@ backend_start() { "$repo_root/scripts/backend" start; }
 
 command="${1:-help}"; if (( $# )); then shift; fi
 case "$command" in
-  build|test|core-test|generate|chat-validator|components-test|examples|examples-test|examples-screenshots|launch|performance-test|chat-test|chat-live-test|chat-latency-test|smoke-build|smoke-test|smoke-launch)
+  build|test|core-test|generate|chat-validator|components-test|examples|examples-test|examples-screenshots|launch|performance-build|performance-test|chat-test|chat-live-test|chat-latency-test|smoke-build|smoke-test|smoke-launch)
     "$repo_root/scripts/motion" apple
     python3 "$repo_root/examples/motion/bundle.py" >/dev/null ;;
 esac
@@ -134,10 +134,13 @@ PY
     kill -0 "$chat_backend_pid"
     build_scheme ExamplesApp test RELO_CHAT_LIVE_TESTS=1 -parallel-testing-enabled NO -only-testing:ExamplesAppTests/AssistantLiveTests -only-testing:ExamplesAppUITests/AssistantLiveUITests "$@"
     ;;
-  performance-test)
+  performance-build|performance-test|performance-run)
     export RELO_PERFORMANCE_TESTS=1
-    generate; backend_start
-    build_scheme ExamplesApp test -configuration Release ENABLE_TESTABILITY=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym ENABLE_DEBUG_DYLIB=NO -enableCodeCoverage NO -parallel-testing-enabled NO -only-testing:ExamplesAppTests/ScreenPerformanceTests/testRepresentativeScreensAt60Hz "$@"
+    action=test
+    if [[ "$command" == performance-build ]]; then action=build-for-testing; fi
+    if [[ "$command" == performance-run ]]; then action=test-without-building; else generate; fi
+    backend_start
+    build_scheme ExamplesApp "$action" -configuration Release ENABLE_TESTABILITY=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym ENABLE_DEBUG_DYLIB=NO -enableCodeCoverage NO -parallel-testing-enabled NO -only-testing:ExamplesAppTests/ScreenPerformanceTests/testRepresentativeScreensAt60Hz -only-testing:ExamplesAppTests/ScreenPerformanceTests/testRepeatedInteractions "$@"
     ;;
   components-test) (cd "$repo_root/components" && swift test "$@") ;;
   start) boot ;;
@@ -170,7 +173,7 @@ PY
   help)
     echo "Usage: scripts/ios {doctor|generate|build|test|start|launch|screenshot|stop}"
     echo "       scripts/ios {backend-start|backend-status|backend-stop|examples|examples-test|examples-screenshots}"
-    echo "       scripts/ios performance-test [xcodebuild test arguments]"
+    echo "       scripts/ios {performance-build|performance-run|performance-test} [xcodebuild arguments]"
     echo "       scripts/ios {smoke-build|smoke-test|smoke-launch|core-test|components-test}"
     echo "       scripts/ios {rust-test|rust-build}"
     echo "       scripts/ios {chat-setup|chat-validator|chat-test|chat-eval|chat-live-test|chat-latency-test}"

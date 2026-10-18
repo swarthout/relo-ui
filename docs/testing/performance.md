@@ -1,5 +1,9 @@
 # ReloUI performance
 
+The assessment below records the native implementation before the shared Rust
+runtime migration. For current cross-platform measurements and reproduction,
+see [shared-engine interactions and scrolling](interaction-performance.md).
+
 The October 2026 performance implementation targets 60 Hz, starting with the iOS examples. UIKit remains the sole iOS renderer; SwiftUI hosts it. Protocol version, shared XML components, backend templates and deployment baselines are unchanged. Physical iPhone 16e acceptance and 120 Hz work are deferred.
 
 ## Changes
