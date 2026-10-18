@@ -1,6 +1,21 @@
 # Layout migration characterization
 
 Implementation evidence: [Taffy and native measurement spike](taffy-spike.md).
+The [retained presentation report](retained-presentation.md) records phase-2
+transaction, identity and frame-delivery results.
+
+## Implementation status
+
+| Phase | Status |
+| --- | --- |
+| 0. Characterization | Counters and behavior ledger implemented; current performance misses retained. |
+| 1. Taffy/measurement comparison | Rust, DOM, UIKit and Android text probes implemented; geometry and payload cost measured. Full-screen and physical-device gates remain open. |
+| 2. Retained presentation | Journaled identity/diff core, reference renderer and layout deltas implemented. |
+| 3. Shared layout/platform application | Pending; live platform renderers still use the established path. |
+| 4. Incremental evaluation | Pending. |
+| 5. Shared animation lifecycle | Pending. |
+| 6. Flattening/list indexing | Pending. |
+| 7. Removal/release | Pending acceptance of the replacement path. |
 
 The [architecture audit](../design/rendering-architecture-audit.md) defines the
 target. The project is pre-release: update shared templates, fixtures, and all
