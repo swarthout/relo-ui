@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class MotionTest {
+    @Test fun fragmentedMotionSlotsKeepFirstFitAndResetReusedRows() {
+        val buffer = MotionBuffer()
+        assertEquals(0, buffer.allocate(DoubleArray(MotionBuffer.CAPACITY)))
+        assertNull(buffer.allocate(doubleArrayOf(1.0)))
+        for (index in 0 until MotionBuffer.CAPACITY step 2) buffer.free(index)
+        assertNull(buffer.allocate(doubleArrayOf(1.0, 2.0)))
+        buffer.free(1)
+        assertEquals(0, buffer.allocate(doubleArrayOf(3.0, 4.0, 5.0)))
+        assertEquals(3.0, buffer.value(0), 0.0)
+        assertEquals(5.0, buffer.value(2), 0.0)
+        assertFalse(buffer.active(0))
+        assertEquals(4, buffer.allocate(doubleArrayOf(6.0)))
+        buffer.free(MotionBuffer.CAPACITY - 1)
+        assertEquals(MotionBuffer.CAPACITY - 2, buffer.allocate(doubleArrayOf(7.0, 8.0)))
+    }
+
     @Test fun rustContractFixtures(){
         val cases=Json.parseToJsonElement(File("../../fixtures/motion/contract.json").readText()).jsonArray
         for(row in cases){val o=row.jsonObject;val classes=o.getValue("classes").jsonPrimitive.content

@@ -10,7 +10,7 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PropValue {
     pub value: Value,
     pub literal: bool,

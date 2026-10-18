@@ -182,11 +182,11 @@ impl WasmSession {
             record(host)?,
         )
         .map_err(diagnostic)?;
-        inner.core.browser_transport = true;
+        inner.core.compact_transport = true;
         Ok(Self { inner })
     }
     pub fn snapshot(&self) -> String {
-        self.inner.core.stage.browser_value().to_string()
+        self.inner.core.stage.compact_value().to_string()
     }
     pub fn prepare_update(&mut self, data: &str) -> Result<String, JsValue> {
         self.inner
