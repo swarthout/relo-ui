@@ -186,7 +186,15 @@ export async function mount(screen: string) {
         if (!surface) return null;
         const measured = surface as any;
         return {
-          logicalNodes: measured.mounted.size,
+          logicalNodes: session
+            ? ((session as any).graphIndex?.size ??
+              (() => {
+                const count = (node: any): number =>
+                  1 + node.children.reduce((sum: number, child: any) => sum + count(child), 0);
+                return count(session.graph);
+              })())
+            : 0,
+          mountedLogicalNodes: measured.mounted.size,
           physicalNodes: [...measured.mounted.values()].filter(
             (node: any) => node.element.isConnected,
           ).length,
