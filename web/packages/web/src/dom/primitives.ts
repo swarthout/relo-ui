@@ -313,7 +313,6 @@ export function initializeAdvanced(value: Mounted, host: PrimitiveHost): boolean
       canvas.style.position = 'relative';
       scroll.append(canvas);
       value.childHost = canvas;
-      value.extra.rowSizes = new Map();
       on(scroll, 'scroll', () => host.viewportChanged());
       return true;
     }

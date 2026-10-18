@@ -6,6 +6,7 @@ use wasm_bindgen::prelude::*;
 #[cfg(feature = "presentation-probe")]
 mod layout_probe;
 mod presentation;
+mod viewport;
 
 fn failure(message: &str) -> JsValue {
     diagnostic(Diagnostic {
