@@ -63,6 +63,8 @@ pub struct RenderNodeData {
     #[serde(skip)]
     native_revision: u64,
     #[serde(skip)]
+    subtree_depth: usize,
+    #[serde(skip)]
     payload_bytes: usize,
     #[serde(skip)]
     theme_bytes: usize,
@@ -467,6 +469,7 @@ fn prepare_cached(
         native_inputs: prior.map_or_else(OrdMap::new, |stage| stage.native_inputs.clone()),
         native_sources: prior.map_or_else(OrdMap::new, |stage| stage.native_sources.clone()),
         count: 0,
+        expansion_depth: 0,
         icon_segments: 0,
         icon_bytes: 0,
         prior,
@@ -553,6 +556,7 @@ struct Builder<'a> {
     native_inputs: OrdMap<String, BTreeMap<String, PropValue>>,
     native_sources: OrdMap<String, NativeSource>,
     count: usize,
+    expansion_depth: usize,
     icon_segments: usize,
     icon_bytes: usize,
     prior: Option<&'a Stage>,
@@ -643,7 +647,13 @@ impl<'a> Builder<'a> {
         fills: &BTreeMap<String, Fill<'a>>,
         extra_class: &str,
     ) -> Result<Vec<RenderNode>> {
-        self.expand_retained(e, outer, parent, fills, extra_class)
+        if self.expansion_depth >= 512 {
+            return Err(error("limitExceeded", "Expansion nesting limit"));
+        }
+        self.expansion_depth += 1;
+        let result = self.expand_retained(e, outer, parent, fills, extra_class);
+        self.expansion_depth -= 1;
+        result
     }
 
     fn expand_element(
@@ -1215,6 +1225,11 @@ impl<'a> Builder<'a> {
                 && materialization::layout_only(e, &classes),
             classes,
             shown,
+            subtree_depth: 1 + children
+                .iter()
+                .map(|child| child.subtree_depth)
+                .max()
+                .unwrap_or(0),
             children: children.into(),
             r#ref: e.attributes.get("ref").cloned(),
             theme: env.theme,
@@ -1227,6 +1242,9 @@ impl<'a> Builder<'a> {
             theme_bytes,
             needs_anchors,
         };
+        if node.subtree_depth > 128 {
+            return Err(error("limitExceeded", "Rendered tree nesting limit"));
+        }
         let previous = self.prior.and_then(|stage| stage.nodes.get(&node.id));
         let reusable = previous.filter(|previous| {
             previous.same_presentation_content(&node)

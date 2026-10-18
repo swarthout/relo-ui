@@ -10,11 +10,6 @@ private struct StyleInput: Equatable {
     let selected: Bool, pressed: Bool, focused: Bool, disabled: Bool, visible: Bool, reduceMotion: Bool
 }
 
-private struct MeasurementProposal: Hashable {
-    let width: CGFloat, height: CGFloat, scale: CGFloat
-    let allocationWidth: CGFloat?
-}
-
 private struct Insets {
     var top: CGFloat = 0, left: CGFloat = 0, bottom: CGFloat = 0, right: CGFloat = 0
 }
@@ -622,6 +617,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 }
 
 @MainActor private final class MountedNode: UIView, UIAccessibilityContainerDataTable, UIAccessibilityContainerDataTableCell, FocusGroupProviding, NativeLayoutPart {
+    var materialized = true
     var sharedScope: PresentationLayout?
     var sharedManaged = false
     var presentationRevision = 0
@@ -652,11 +648,9 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var styleInput: StyleInput?
     var needsContentLayout = true
     weak var layoutParent: MountedNode?
-    private var measurements: [MeasurementProposal: CGSize] = [:]
     func invalidateMeasurement(presentationOnly: Bool = false) {
         if !presentationOnly { presentationRevision += 1 }
         needsContentLayout = true
-        measurements.removeAll(keepingCapacity: true)
         ReloPerformance.increment("layout.invalidate")
         setNeedsLayout(); invalidateIntrinsicContentSize()
         if let layoutParent { layoutParent.invalidateMeasurement(presentationOnly: presentationOnly) }
@@ -741,157 +735,12 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var bodyViews: [UIView] { content.map { [$0] } ?? children }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
-        if let sharedScope {
-            do { return try sharedScope.compute(self, width: isBounded(size.width) ? size.width : UIScreen.main.bounds.width, height: isBounded(size.height) ? size.height : nil, apply: false) }
-            catch { return .zero }
-        }
-        guard layoutShown else {return .zero}
-        let natural = naturalSizeThatFits(size)
-        if !measuringMotionTarget && !targetLayout {
-            // Flex's cross-measurement proposes the current animated height.
-            // That allocation must never become an intrinsic spring target.
-            let target = (motion?.plan?.mask ?? 0) & 64 != 0 && style.height == nil && style.grow == 0
-                ? naturalSizeThatFits(CGSize(width:size.width,height:.greatestFiniteMagnitude)) : natural
-            motionNaturalHeight = target.height
-            let widthTarget = style.width?.resolve(isBounded(size.width) ? Double(size.width) : nil).map { CGFloat($0) } ?? (motionWidth == nil || !isBounded(size.width) ? natural.width : size.width)
-            motion?.measured(width:widthTarget,height:target.height)
-        }
-        return targetLayout ? natural : CGSize(width: motionWidth ?? natural.width, height: motionHeight ?? natural.height)
-    }
-    func naturalSizeThatFits(_ size: CGSize) -> CGSize {
-        let textHeightIsIntrinsic = content is UILabel && style.height == nil && style.minHeight == nil && style.maxHeight == nil
-        let key = MeasurementProposal(width: size.width, height: textHeightIsIntrinsic ? .greatestFiniteMagnitude : size.height, scale: window?.screen.scale ?? UIScreen.main.scale, allocationWidth:measuringMotionTarget || targetLayout ? nil : motionWidth)
-        if let cached = measurements[key] { ReloPerformance.increment("layout.hit"); return cached }
-        ReloPerformance.increment("layout.measure")
-        let result = measure(size)
-        if measurements.count >= 32 { measurements.removeAll(keepingCapacity: true) }
-        measurements[key] = result
-        return result
-    }
-
-    private func measure(_ size: CGSize) -> CGSize {
-        guard layoutShown, node.type != "Popup" else { return .zero }
-        // Resolve the allocated width before measuring descendants. Measuring at
-        // the parent's width and overriding the result later gives text a stale
-        // line count throughout a size/spacing transition.
-        let resolvedWidth = (measuringMotionTarget || targetLayout ? nil : motionWidth) ?? style.width?.resolve(isBounded(size.width) ? Double(size.width) : nil).map { CGFloat($0) } ?? size.width
-        let constrainedWidth = isBounded(size.width) ? min(size.width,resolvedWidth) : resolvedWidth
-        let available = CGSize(width: max(0, constrainedWidth - padding.left - padding.right), height: max(0, size.height - padding.top - padding.bottom))
-        let body: CGSize
-        if node.type == "Divider" { return node.props["orientation"]?.string == "vertical" ? CGSize(width: 1 / UIScreen.main.scale, height: isBounded(size.height) ? size.height : 24) : CGSize(width: isBounded(size.width) ? size.width : 1, height: 1 / UIScreen.main.scale) }
-        if style.width?.resolve(isBounded(size.width) ? Double(size.width) : nil) != nil,
-           style.height?.resolve(isBounded(size.height) ? Double(size.height) : nil) != nil {
-            body = .zero
-        } else if let adapter, let measured = adapter.sizeThatFits(available) { body = measured }
-        else if let content {
-            var proposal = available
-            let scale = window?.screen.scale ?? UIScreen.main.scale
-            if content is UILabel, isBounded(proposal.width) {
-                proposal.width = floor(proposal.width * scale) / scale
-            }
-            if content is UILabel {
-                // A bounded height near a line-height rounding boundary makes
-                // UILabel report fewer lines during flex remeasurement.
-                // Text's natural height depends on width; its parent applies
-                // explicit height limits after that measurement.
-                proposal.height = .greatestFiniteMagnitude
-            }
-            var measured = content.sizeThatFits(proposal)
-            if content is UILabel {
-                // UILabel's reported natural width can sit exactly on a
-                // glyph/line-break boundary. Reserve one physical pixel so
-                // centering and edge subtraction cannot turn it into a
-                // narrower box through floating-point rounding.
-                measured.width = (ceil(measured.width * scale) + 1) / scale
-                measured.height = ceil(measured.height * scale) / scale
-            }
-            body = node.type == "Button" ? CGSize(width: measured.width, height: max(48, measured.height)) : measured
-        }
-        else if ["Theme", "Direction", "Gesture", "Checkable"].contains(node.type) { body = children.first?.sizeThatFits(available) ?? .zero }
-        else if let pageWidth { body = CGSize(width: pageWidth * CGFloat(children.filter { $0.layoutShown }.count), height: children.filter { $0.layoutShown }.map { $0.sizeThatFits(CGSize(width: pageWidth, height: available.height)).height }.max() ?? 0) }
-        else if node.type == "Grid" { body = gridSize(available) }
-        else if node.type == "Split" {
-            let horizontal = node.props["orientation"]?.string != "vertical"
-            let first = children.first?.sizeThatFits(available) ?? .zero, last = children.last?.sizeThatFits(available) ?? .zero
-            body = horizontal ? CGSize(width: isBounded(available.width) ? available.width : first.width + last.width + 44, height: max(first.height, last.height)) : CGSize(width: max(first.width, last.width), height: isBounded(available.height) ? available.height : first.height + last.height + 44)
-        }
-        else if node.type == "Overlay" {
-            body = children.reduce(.zero) { CGSize(width: max($0.width, $1.sizeThatFits(available).width), height: max($0.height, $1.sizeThatFits(available).height)) }
-        } else if node.type == "Scroll" {
-            let horizontal = node.props["axis"]?.string == "horizontal"
-            let proposal = CGSize(width: horizontal ? .greatestFiniteMagnitude : available.width, height: horizontal ? available.height : .greatestFiniteMagnitude)
-            let contentSize = children.first?.sizeThatFits(proposal) ?? .zero
-            body = horizontal && isBounded(available.width)
-                ? CGSize(width: available.width, height: contentSize.height)
-                : contentSize
-        } else { body = flexSize(available) }
-        var result = CGSize(width: body.width + padding.left + padding.right, height: body.height + padding.top + padding.bottom)
-        if isBounded(resolvedWidth), style.width != nil || motionWidth != nil { result.width = resolvedWidth }
-        if let height = style.height?.resolve(isBounded(size.height) ? size.height : nil) { result.height = CGFloat(height) }
-        if node.type == "Image", style.height == nil { result.height = max(result.height, 160) }
-        if ["Pressable", "Checkable"].contains(node.type) { result.height = max(result.height, 44); result.width = max(result.width, 44) }
-        if node.classes.split(separator: " ").contains("aspect-square") { result.height = result.width }
-        if node.classes.split(separator: " ").contains("aspect-video") { result.height = result.width * 9 / 16 }
-        result.width = constrain(result.width, min: style.minWidth?.resolve(isBounded(size.width) ? Double(size.width) : nil), max: style.maxWidth?.resolve(isBounded(size.width) ? Double(size.width) : nil))
-        result.height = constrain(result.height, min: style.minHeight?.resolve(isBounded(size.height) ? Double(size.height) : nil), max: style.maxHeight?.resolve(isBounded(size.height) ? Double(size.height) : nil))
-        if ["Pressable", "Checkable", "TextField", "TextArea"].contains(node.type) { result.width = max(minimumTouch, result.width); result.height = max(minimumTouch, result.height) }
-        return result
-    }
-
-    private func gridSize(_ size: CGSize, layout: Bool = false) -> CGSize {
-        let columns = Int(node.props["columns"]?.number ?? 1), visible = children.filter { $0.layoutShown }
-        let gap = CGFloat(node.props["gap"]?.number ?? max(style.gapX, style.gapY))
-        let width = isBounded(size.width) ? size.width : CGFloat(columns) * 44 + CGFloat(columns - 1) * gap
-        let track = max(0, (width - CGFloat(columns - 1) * gap) / CGFloat(columns))
-        var y: CGFloat = 0
-        for start in stride(from: 0, to: visible.count, by: columns) {
-            let row = Array(visible[start..<min(start + columns, visible.count)])
-            let height = row.map { $0.sizeThatFits(CGSize(width: track, height: .greatestFiniteMagnitude)).height }.max() ?? 0
-            if layout { for (index, child) in row.enumerated() { let mirrored = effectiveUserInterfaceLayoutDirection == .rightToLeft ? columns - 1 - index : index; child.frame = CGRect(x: padding.left + CGFloat(mirrored) * (track + gap), y: padding.top + y, width: track, height: height) } }
-            y += height + gap
-        }
-        return CGSize(width: width, height: max(0, y - (visible.isEmpty ? 0 : gap)))
-    }
-
-    private func constrain(_ value: CGFloat, min minimum: Double?, max maximum: Double?) -> CGFloat {
-        var result = value; if let minimum { result = Swift.max(result, CGFloat(minimum)) }; if let maximum { result = Swift.min(result, CGFloat(maximum)) }; return result
-    }
-    private func flexSize(_ available: CGSize) -> CGSize {
-        let horizontal = style.horizontal ?? (node.type == "Row")
-        let visible = children.filter { $0.layoutShown }
-        let mainLimit = horizontal ? available.width : available.height, crossLimit = horizontal ? available.height : available.width
-        let mainFinite = isBounded(mainLimit), crossFinite = isBounded(crossLimit)
-        let items = visible.map { child -> FlexLayout.Item in
-            let childStyle = child.allocationStyle
-            let intrinsic = child.sizeThatFits(CGSize(width: horizontal ? .greatestFiniteMagnitude : (crossFinite ? crossLimit : .greatestFiniteMagnitude), height: horizontal ? (crossFinite ? crossLimit : .greatestFiniteMagnitude) : .greatestFiniteMagnitude))
-            let natural = horizontal ? intrinsic.width : intrinsic.height
-            var basis = mainFinite
-                ? childStyle.basis?.resolve(Double(mainLimit)) ?? (horizontal ? childStyle.width?.resolve(Double(mainLimit)) : childStyle.height?.resolve(Double(mainLimit))) ?? Double(natural)
-                : Double(natural)
-            let isTarget = ["Pressable", "Checkable", "TextField", "TextArea"].contains(child.node.type)
-            if isTarget { basis = max(Double(child.minimumTouch), basis) }
-            let min = max(isTarget ? Double(child.minimumTouch) : 0, (horizontal ? childStyle.minWidth : childStyle.minHeight)?.resolve(mainFinite ? Double(mainLimit) : nil) ?? 0)
-            let max = (horizontal ? childStyle.maxWidth : childStyle.maxHeight)?.resolve(mainFinite ? Double(mainLimit) : nil) ?? .infinity
-            return .init(basis: basis, grow: childStyle.grow, shrink: childStyle.shrink, minMain: min, maxMain: max, align: flexAlignment(child, horizontal: horizontal))
-        }
-        var config = FlexLayout.Config(); config.mainLimit = mainFinite ? Double(mainLimit) : nil; config.crossLimit = crossFinite ? Double(crossLimit) : nil
-        config.exactMain = mainFinite && ((horizontal ? style.width : style.height) != nil || style.grow > 0); config.exactCross = crossFinite && ((horizontal ? style.height : style.width) != nil)
-        config.wrap = style.wrap; config.mainGap = horizontal ? style.gapX : style.gapY; config.crossGap = horizontal ? style.gapY : style.gapX
-        let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        config.align = style.align; config.justify = style.justify; config.content = style.content; config.stretchLines = style.stretchLines; config.reverseMain = horizontal ? (style.reverse != rtl) : style.reverse; config.reverseCross = horizontal ? style.wrapReverse : (style.wrapReverse != rtl)
-        let result = FlexLayout.layout(items: items, config: config) { index, main in
-            let proposal = horizontal ? CGSize(width: main, height: crossFinite ? crossLimit : .greatestFiniteMagnitude) : CGSize(width: crossFinite ? crossLimit : .greatestFiniteMagnitude, height: main)
-            let measured = visible[index].sizeThatFits(proposal); return Double(horizontal ? measured.height : measured.width)
-        }
-        return horizontal ? CGSize(width: result.mainSize, height: result.crossSize) : CGSize(width: result.crossSize, height: result.mainSize)
-    }
-
-    private func flexAlignment(_ child: MountedNode, horizontal: Bool) -> FlexAlign? {
-        let explicitCross = horizontal ? child.allocationStyle.height : child.allocationStyle.width
-        // Match Android: stretch fills an automatic cross size, but must not
-        // replace an explicit width/height (including percentage dimensions).
-        if explicitCross != nil, (child.style.alignSelf ?? style.align) == .stretch { return .start }
-        return child.style.alignSelf
+        guard let sharedScope else { return bounds.size }
+        do {
+            return try sharedScope.compute(self,
+                width: isBounded(size.width) ? size.width : UIScreen.main.bounds.width,
+                height: isBounded(size.height) ? size.height : nil, apply: false)
+        } catch { return .zero }
     }
 
     override func layoutSubviews() {
@@ -909,90 +758,11 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             let height = min(bounds.height, CGFloat(allocationStyle.height?.resolve(Double(bounds.height)) ?? Double(bounds.height)))
             visual = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height); chrome.frame = visual; chrome.layer.cornerRadius = min(desiredCornerRadius, width / 2, height / 2)
         }
-        let area = visual.inset(by: UIEdgeInsets(top: padding.top, left: padding.left, bottom: padding.bottom, right: padding.right))
+        let border = sharedManaged ? presentationBorder : 0
+        let area = visual.inset(by: UIEdgeInsets(top: padding.top+border, left: padding.left+border, bottom: padding.bottom+border, right: padding.right+border))
         if node.type == "Popup" { return }
         if let content { content.frame = area; return }
-        if sharedManaged { scrollView?.frame = area; return }
-        if ["Pressable", "Checkable"].contains(node.type), let child = children.first {
-            let measured = child.sizeThatFits(area.size)
-            let width = min(area.width, CGFloat(child.allocationStyle.width?.resolve(Double(area.width)) ?? Double(node.type == "Checkable" ? measured.width : area.width)))
-            let height = min(area.height, measured.height)
-            place(child,physicalRect(CGRect(x: area.midX - width / 2, y: area.midY - height / 2, width: width, height: height), scale: window?.screen.scale ?? UIScreen.main.scale))
-            return
-        }
-        if ["Theme", "Direction", "Gesture"].contains(node.type) { if let child=children.first {place(child,area)}; return }
-        if node.type == "Grid" { _ = gridSize(area.size, layout: true); return }
-        if node.type == "Split", children.count == 3 {
-            let horizontal = node.props["orientation"]?.string != "vertical", ratio = CGFloat(node.props["value"]?.number ?? 50) / 100
-            let extent = horizontal ? area.width : area.height, handle = min(44, extent), first = max(0, extent - handle) * ratio
-            children[0].frame = horizontal ? CGRect(x: area.minX, y: area.minY, width: first, height: area.height) : CGRect(x: area.minX, y: area.minY, width: area.width, height: first)
-            children[1].frame = horizontal ? CGRect(x: area.minX + first, y: area.minY, width: handle, height: area.height) : CGRect(x: area.minX, y: area.minY + first, width: area.width, height: handle)
-            children[2].frame = horizontal ? CGRect(x: area.minX + first + handle, y: area.minY, width: max(0, extent - first - handle), height: area.height) : CGRect(x: area.minX, y: area.minY + first + handle, width: area.width, height: max(0, extent - first - handle))
-            return
-        }
-        if node.type == "Overlay" {
-            for child in children where child.layoutShown {
-                let measured = child.sizeThatFits(area.size)
-                let fills = child.style.grow > 0
-                let width = child.allocationStyle.width?.resolve(Double(area.width)).map { CGFloat($0) } ?? (fills ? area.width : min(area.width, measured.width))
-                let height = child.allocationStyle.height?.resolve(Double(area.height)).map { CGFloat($0) } ?? (fills ? area.height : min(area.height, measured.height))
-                let x = area.minX + (style.justify == .center ? (area.width - width) / 2 : style.justify == .end ? area.width - width : 0)
-                let y = area.minY + (style.align == .center ? (area.height - height) / 2 : style.align == .end ? area.height - height : 0)
-                place(child,physicalRect(CGRect(x: x, y: y, width: width, height: height), scale: window?.screen.scale ?? UIScreen.main.scale))
-            }
-            for child in children where !child.layoutShown && !child.motionVisible { place(child,.zero) }
-            return
-        }
-        if let pageWidth {
-            let pages = children.filter { $0.layoutShown }, rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
-            for (index, child) in pages.enumerated() { child.frame = CGRect(x: CGFloat(rtl ? pages.count - 1 - index : index) * pageWidth, y: 0, width: pageWidth, height: area.height) }; return
-        }
-        if node.type == "Scroll", let scrollView, let child = children.first {
-            let oldWidth = scrollView.bounds.width
-            let oldPage = oldWidth > 0 ? (scrollView.contentOffset.x / oldWidth).rounded() : 0
-            scrollView.frame = area; let horizontal = node.props["axis"]?.string == "horizontal"
-            if horizontal, node.props["pageExtent"]?.string == "viewport" {
-                var strip = child
-                while strip.children.count == 1, let nested = strip.children.first, nested.node.type == "Row" { strip = nested }
-                strip.pageWidth = area.width
-            }
-            let proposal = CGSize(width: horizontal ? .greatestFiniteMagnitude : area.width, height: horizontal ? area.height : .greatestFiniteMagnitude)
-            let measured = child.sizeThatFits(proposal); child.frame = CGRect(origin: .zero, size: measured); scrollView.contentSize = measured
-            child.layoutIfNeeded()
-            guard motionCoordinator?.preparingText != true else {return}
-            (scrollView as? PagedScrollView)?.reportMetrics()
-            if let paged = scrollView as? PagedScrollView, !paged.paging { paged.restoreAnchor() }
-            if let paged = scrollView as? PagedScrollView, paged.paging {
-                if oldWidth > 0 && oldWidth != area.width { paged.scrollToNearest(x: oldPage * area.width) }
-                if let page = paged.pendingPage { paged.pendingPage = nil; paged.scrollToPage(page) }
-                else { paged.reportPage() }
-            }
-            (scrollView as? PagedScrollView)?.viewportChanged?()
-            return
-        }
-        let horizontal = style.horizontal ?? (node.type == "Row")
-        let visible = children.filter { $0.layoutShown }; for child in children where !child.layoutShown && !child.motionVisible { place(child,.zero) }
-        let items = visible.map { child -> FlexLayout.Item in
-            let measured = child.sizeThatFits(CGSize(width: horizontal ? .greatestFiniteMagnitude : area.width, height: horizontal ? area.height : .greatestFiniteMagnitude))
-            let natural = horizontal ? measured.width : measured.height
-            let mainLimit = Double(horizontal ? area.width : area.height)
-            let childStyle = child.allocationStyle
-            let basis = childStyle.basis?.resolve(mainLimit)
-                ?? (horizontal ? childStyle.width : childStyle.height)?.resolve(mainLimit)
-                ?? Double(natural)
-            let minimum = max(["Pressable", "Checkable", "TextField", "TextArea"].contains(child.node.type) ? Double(child.minimumTouch) : 0, (horizontal ? child.style.minWidth : child.style.minHeight)?.resolve(mainLimit) ?? 0)
-            let maximum = (horizontal ? child.style.maxWidth : child.style.maxHeight)?.resolve(mainLimit) ?? .infinity
-            return .init(basis: basis, grow: child.style.grow, shrink: child.style.shrink, minMain: minimum, maxMain: maximum, align: flexAlignment(child, horizontal: horizontal))
-        }
-        var config = FlexLayout.Config(); config.mainLimit = Double(horizontal ? area.width : area.height); config.crossLimit = Double(horizontal ? area.height : area.width); config.exactMain = true; config.exactCross = true; config.wrap = style.wrap
-        let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        config.mainGap = horizontal ? style.gapX : style.gapY; config.crossGap = horizontal ? style.gapY : style.gapX; config.align = style.align; config.justify = style.justify; config.content = style.content; config.stretchLines = style.stretchLines; config.reverseMain = horizontal ? (style.reverse != rtl) : style.reverse; config.reverseCross = horizontal ? style.wrapReverse : (style.wrapReverse != rtl)
-        let result = FlexLayout.layout(items: items, config: config) { index, main in let measured = visible[index].sizeThatFits(horizontal ? CGSize(width: main, height: area.height) : CGSize(width: area.width, height: main)); return Double(horizontal ? measured.height : measured.width) }
-        for (index, child) in visible.enumerated() where index < result.boxes.count {
-            let box = result.boxes[index]
-            let frame = horizontal ? CGRect(x: area.minX + box.main, y: area.minY + box.cross, width: box.mainSize, height: box.crossSize) : CGRect(x: area.minX + box.cross, y: area.minY + box.main, width: box.crossSize, height: box.mainSize)
-            place(child,physicalRect(frame, scale: window?.screen.scale ?? UIScreen.main.scale))
-        }
+        scrollView?.frame = area
     }
 }
 
@@ -1130,11 +900,11 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
                 host.style.gapX=target.gapX;host.style.gapY=target.gapY
                 host.padding=parsePadding(plan.style,rtl:host.renderDirection == .rightToLeft)
             }
-            host.invalidateMeasurement(presentationOnly: PresentationLayout.comparisonEnabled)
+            host.invalidateMeasurement(presentationOnly: true)
         }
         owner.contentView.setNeedsLayout();owner.contentView.layoutIfNeeded()
         for capture in captures {motion.crossfade(capture)}
-        for (host,style,padding) in saved {host.style=style;host.padding=padding;host.invalidateMeasurement(presentationOnly: PresentationLayout.comparisonEnabled)}
+        for (host,style,padding) in saved {host.style=style;host.padding=padding;host.invalidateMeasurement(presentationOnly: true)}
         motion.targetLayout=false
         owner.contentView.setNeedsLayout();owner.contentView.layoutIfNeeded()
         for (scroll,offset) in offsets {scroll.setContentOffset(offset,animated:false);scroll.preparingTextLayout=false;scroll.restoreAnchor();scroll.reportMetrics();if let page=scroll.pendingPage {scroll.pendingPage=nil;scroll.scrollToPage(page)} else {scroll.reportPage()}}
@@ -1154,7 +924,8 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             mounted[node.id] = view
         }
         let visible = ancestorShown && node.shown && (node.type != "Popup" || node.props["value"]?.bool == true)
-        if PresentationLayout.comparisonEnabled, ["List", "Popup"].contains(parent?.node.type ?? ""), view.sharedScope == nil { view.sharedScope = PresentationLayout() }
+        view.materialized = mounts.materialized(node.id)
+        if ["List", "Popup"].contains(parent?.node.type ?? ""), view.sharedScope == nil { view.sharedScope = PresentationLayout() }
         let selectionOwner = parent?.node.type == "SelectionGroup" ? parent : parent?.selectionOwner
         let groupSelection: Bool?
         if let value = node.props["itemValue"], let group = selectionOwner {
@@ -1215,7 +986,12 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     }
 
     private func order(_ children: [MountedNode], in parent: UIView) {
-        for (index, child) in children.enumerated() {
+        if let parent = parent as? MountedNode, !parent.materialized { return }
+        func physical(_ children:[MountedNode]) -> [MountedNode] {
+            children.flatMap { $0.materialized ? [$0] : physical($0.children) }
+        }
+        for child in children where !child.materialized { child.removeFromSuperview() }
+        for (index, child) in physical(children).enumerated() {
             if child.superview !== parent || parent.subviews.indices.contains(index) && parent.subviews[index] !== child {
                 parent.insertSubview(child, at: index)
             }
@@ -1258,7 +1034,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         case "List": let list=ReloCollectionView();list.viewportChanged = { [weak self] in self?.motion.refreshLoopViewports() };leaf(list, in: host)
         default:
             if let factory = node.platform as? AnyViewFactory, let decoded = node.decoded {
-                do { let adapter = try factory.make { [weak self, weak host] event, payload in if let id = host?.node.id { self?.session.dispatch(id: id, event: event, payload: payload) } }; host.adapter = adapter; leaf(adapter.view, in: host) } catch { owner.report(error) }
+                do { let adapter = try factory.make { [weak self, weak host] event, payload in guard let self, let host, self.mounted[host.node.id] === host else { return }; self.session.dispatch(id: host.node.id, event: event, payload: payload) }; host.adapter = adapter; leaf(adapter.view, in: host) } catch { owner.report(error) }
             }
         }
         return host
@@ -1596,8 +1372,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
         values[21]=Double(host.padding.left);values[22]=Double(host.padding.top);values[23]=Double(host.padding.right);values[24]=Double(host.padding.bottom)
         values[25]=host.style.gapX;values[26]=host.style.gapY
         let wasVisible=host.motionVisible; host.motionVisible=true;host.measuringMotionTarget=true
-        let needsNatural = motionPlan.mask & 64 != 0 || motionPlan.enter_target.height != nil || motionPlan.exit_target.height != nil
-        let natural = needsNatural && !PresentationLayout.comparisonEnabled ? host.naturalSizeThatFits(CGSize(width:host.bounds.width > 0 ? host.bounds.width : UIScreen.main.bounds.width,height:.greatestFiniteMagnitude)) : host.bounds.size
+        let natural = host.bounds.size
         host.motionVisible=wasVisible;host.measuringMotionTarget=false;host.motionNaturalHeight=natural.height
         values[27]=Double(natural.width);values[28]=node.shown ? Double(natural.height) : 0
         if let meter=host.content as? MeterView { values[29]=Double(meter.progress.progress) }
@@ -1610,6 +1385,10 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
 }
 
 extension MountedNode: PresentationWidget {
+    var presentationMaterialized: Bool { materialized }
+    var presentationContentOrigin: CGPoint {
+        scrollView == nil ? .zero : CGPoint(x:padding.left+presentationBorder,y:padding.top+presentationBorder)
+    }
     var presentationView: UIView { self }
     var presentationNode: RenderNode { node }
     var presentationChildren: [any PresentationWidget] { node.type == "Popup" ? [] : children }
@@ -1661,8 +1440,10 @@ extension MountedNode: PresentationWidget {
         return resolved
     }
     func presentationMeasure(_ request: JSONValue) throws -> JSONValue {
-        let width = request["knownWidth"]?.number ?? request["availableWidth"]?["definite"]?.number ?? .greatestFiniteMagnitude
-        let available = CGSize(width: width, height: .greatestFiniteMagnitude)
+        let width = CGFloat(request["knownWidth"]?.number ?? request["availableWidth"]?["definite"]?.number ?? Double.greatestFiniteMagnitude)
+        let minimum = request["availableWidth"]?.string == "minContent" && request["knownWidth"]?.number == nil
+        let proposal = minimum ? (content as? UILabel).map(minContentWidth) ?? width : width
+        let available = CGSize(width: proposal, height: .greatestFiniteMagnitude)
         let measured: CGSize
         var baseline: CGFloat?
         if node.type == "Popup" { measured = .zero }
@@ -1685,16 +1466,11 @@ extension MountedNode: PresentationWidget {
         return .object(["width": .number(Double(measured.width)), "height": .number(Double(measured.height)), "firstBaseline": baseline.map { .number(Double($0)) } ?? .null])
     }
     func presentationApply(_ frame: CGRect) {
-        var frame = frame
-        if let parent = layoutParent, parent.scrollView != nil {
-            frame.origin.x -= parent.padding.left
-            frame.origin.y -= parent.padding.top
-        }
-        place(self, physicalRect(frame, scale: window?.screen.scale ?? UIScreen.main.scale))
+        place(self,frame)
     }
     func presentationComplete() {
         if let scrollView, let child = children.first {
-            scrollView.frame = bounds.inset(by: UIEdgeInsets(top: padding.top, left: padding.left, bottom: padding.bottom, right: padding.right))
+            scrollView.frame = bounds.inset(by: UIEdgeInsets(top: padding.top+presentationBorder, left: padding.left+presentationBorder, bottom: padding.bottom+presentationBorder, right: padding.right+presentationBorder))
             scrollView.contentSize = child.bounds.size
             let paged = scrollView as? PagedScrollView
             paged?.reportMetrics()
@@ -1718,7 +1494,7 @@ extension MountedNode: PresentationWidget {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let root = subviews.first else { return }
-        if PresentationLayout.comparisonEnabled, let root = root as? MountedNode {
+        if let root = root as? MountedNode {
             root.sharedScope = root.sharedScope ?? PresentationLayout()
             do { _ = try root.sharedScope!.compute(root, width: bounds.width, height: controller?.sizing == .viewport ? bounds.height : nil, apply: true) }
             catch { controller?.report(error) }
@@ -1731,7 +1507,7 @@ extension MountedNode: PresentationWidget {
             place(root,CGRect(x: 0, y: 0, width: width, height: measured.height))
         }
     }
-    override var intrinsicContentSize: CGSize { guard let root = subviews.first else { return .zero }; if PresentationLayout.comparisonEnabled, let root = root as? MountedNode { root.sharedScope = root.sharedScope ?? PresentationLayout() }; return root.sizeThatFits(CGSize(width: bounds.width > 0 ? bounds.width : UIScreen.main.bounds.width, height: .greatestFiniteMagnitude)) }
+    override var intrinsicContentSize: CGSize { guard let root = subviews.first else { return .zero }; if let root = root as? MountedNode { root.sharedScope = root.sharedScope ?? PresentationLayout() }; return root.sizeThatFits(CGSize(width: bounds.width > 0 ? bounds.width : UIScreen.main.bounds.width, height: .greatestFiniteMagnitude)) }
 }
 
 @MainActor public final class RemoteViewController: UIViewController {

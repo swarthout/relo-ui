@@ -261,21 +261,42 @@ impl Scanner<'_> {
     }
     fn num(&mut self) -> Result<f64> {
         self.separator();
-        static PATTERN: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-        let pattern = PATTERN.get_or_init(|| {
-            regex::Regex::new(r"^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
-                .unwrap()
-        });
-        let value = pattern
-            .find(
-                self.source
-                    .get(self.index..)
-                    .ok_or_else(|| invalid("Invalid icon number"))?,
-            )
-            .ok_or_else(|| invalid("Invalid icon number"))?;
-        self.index += value.len();
-        let value = value
-            .as_str()
+        let start = self.index;
+        let bytes = self.source.as_bytes();
+        if matches!(bytes.get(self.index), Some(b'+' | b'-')) {
+            self.index += 1;
+        }
+        let integer = self.index;
+        while bytes.get(self.index).is_some_and(u8::is_ascii_digit) {
+            self.index += 1;
+        }
+        let mut digits = self.index - integer;
+        if bytes.get(self.index) == Some(&b'.') {
+            self.index += 1;
+            let fraction = self.index;
+            while bytes.get(self.index).is_some_and(u8::is_ascii_digit) {
+                self.index += 1;
+            }
+            digits += self.index - fraction;
+        }
+        if digits == 0 {
+            return Err(invalid("Invalid icon number"));
+        }
+        if matches!(bytes.get(self.index), Some(b'e' | b'E')) {
+            let exponent = self.index;
+            self.index += 1;
+            if matches!(bytes.get(self.index), Some(b'+' | b'-')) {
+                self.index += 1;
+            }
+            let digits = self.index;
+            while bytes.get(self.index).is_some_and(u8::is_ascii_digit) {
+                self.index += 1;
+            }
+            if self.index == digits {
+                self.index = exponent;
+            }
+        }
+        let value = self.source[start..self.index]
             .parse::<f64>()
             .map_err(|_| invalid("Invalid icon number"))?;
         if !value.is_finite() || value.abs() > 4096.0 {

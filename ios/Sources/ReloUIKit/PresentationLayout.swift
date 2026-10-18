@@ -1,6 +1,6 @@
 #if canImport(UIKit)
   import UIKit
-  import ReloCore
+  @_spi(ReloRenderer) import ReloCore
   import ReloRustInternal
 
   /// Platform widgets supply leaf metrics and apply frames. They do not recurse
@@ -10,6 +10,8 @@
     var presentationNode: RenderNode { get }
     var presentationChildren: [any PresentationWidget] { get }
     var presentationRevision: Int { get }
+    var presentationMaterialized: Bool { get }
+    var presentationContentOrigin: CGPoint { get }
     var presentationNeedsTarget: Bool { get }
     var presentationOverrides: JSONRecord? { get }
     func presentationTarget(_ size: CGSize)
@@ -48,7 +50,7 @@
     func measure(request: String) throws -> String {
       precondition(Thread.isMainThread)
       return try MainActor.assumeIsolated {
-        let request = try StrictJSON.decode(Data(request.utf8))
+        let request = try StrictJSON.decodeEngine(Data(request.utf8))
         return try String(decoding: StrictJSON.encode(callback(request)), as: UTF8.self)
       }
     }
@@ -59,10 +61,6 @@
       case wrapper
       case page(Int)
     }
-    // A temporary host/test selector, never document-controlled.
-    static var comparisonEnabled: Bool {
-      ProcessInfo.processInfo.environment["RELO_SHARED_LAYOUT"] == "1"
-    }
     private let engine = RustPresentation(attachmentGeneration: 1)
     private var cached: [String: CachedDescription] = [:]
     private var handles: [String: Handle] = [:]
@@ -70,11 +68,14 @@
     private var frames: [Handle: CGRect] = [:]
     private var needsFullApplication = false
     private var targetFrames: [Handle: CGSize] = [:]
+    private var nativeFrames: [Handle: JSONValue] = [:]
     private var targetWidgets = Set<Handle>()
 
     func compute(_ root: any PresentationWidget, width: CGFloat, height: CGFloat?, apply: Bool)
       throws -> CGSize
     {
+      let start = ReloPerformance.begin("layout.retained")
+      defer { ReloPerformance.end("layout.retained", start) }
       var candidates: [(any PresentationWidget, String)] = []
       func describe(
         _ widget: any PresentationWidget, isRoot: Bool = false, paging: PagingContext? = nil
@@ -120,7 +121,7 @@
         candidates.append((widget, constraints))
         return .object([
           "key": .string(key), "kind": .string(widget.presentationNode.type),
-          "layout": .object(style), "properties": .object([:]),
+          "layout": .object(style), "properties": .object(["materialized": .bool(widget.presentationMaterialized)]),
           "intrinsicRevision": children.isEmpty
             ? .number(Double(widget.presentationRevision)) : .null,
           "children": .array(children),
@@ -128,9 +129,9 @@
       }
       let input = try String(
         decoding: StrictJSON.encode(describe(root, isRoot: true)), as: UTF8.self)
-      let prepared = try StrictJSON.decode(
+      let prepared = try StrictJSON.decodeEngine(
         Data(engine.prepare(description: input, replace: false).utf8))
-      let batch = try StrictJSON.decode(
+      let batch = try StrictJSON.decodeEngine(
         Data(engine.commit(token: UInt32(prepared["token"]!.number!)).utf8))
       for operation in batch["operations"]!.array! {
         guard let node = operation["node"] else { continue }
@@ -143,6 +144,7 @@
           }
           widgets.removeValue(forKey: handle)
           frames.removeValue(forKey: handle)
+          nativeFrames.removeValue(forKey: handle)
           targetFrames.removeValue(forKey: handle)
           targetWidgets.remove(handle)
         }
@@ -166,10 +168,11 @@
         else {
           throw ReloError(code: "layoutError", message: "Retired measurement target")
         }
+        ReloPerformance.increment("layout.measure")
         return try widget.presentationMeasure(request)
       }
       if !targetWidgets.isEmpty {
-        let targets = try StrictJSON.decode(
+        let targets = try StrictJSON.decodeEngine(
           Data(
             engine.computeTargets(
               width: Float(width), height: height.map(Float.init), measurer: measurer
@@ -189,10 +192,15 @@
       }
       try engine.setLayoutOverrides(
         overrides: String(decoding: StrictJSON.encode(.array(overrides)), as: UTF8.self))
-      let result = try StrictJSON.decode(
+      let result = try StrictJSON.decodeEngine(
         Data(
           engine.compute(width: Float(width), height: height.map(Float.init), measurer: measurer)
             .utf8))
+      if let work = result["work"] {
+        let visited = Int(work["frames_visited"]!.number!)
+        if visited == 0 { ReloPerformance.increment("layout.hit") }
+        else { ReloPerformance.increment("layout.framesVisited", by: visited) }
+      }
       var changed: [Handle] = []
       for positioned in result["frames"]!.array! {
         let handle = Handle(positioned["node"]!)
@@ -200,12 +208,25 @@
         frames[handle] = CGRect(
           x: value["x"]!.number!, y: value["y"]!.number!, width: value["width"]!.number!,
           height: value["height"]!.number!)
+        nativeFrames[handle] = positioned["native"]
         changed.append(handle)
       }
       if apply {
         let delivery = needsFullApplication ? Array(frames.keys) : changed
         for handle in delivery {
-          if let frame = frames[handle] { widgets[handle]?.value?.presentationApply(frame) }
+          guard let widget = widgets[handle]?.value, let native = nativeFrames[handle] else { continue }
+          let frame = native["frame"]!
+          let parent = native["parent"].flatMap { $0.object == nil ? nil : Handle($0) }
+          let origin = parent.flatMap { widgets[$0]?.value?.presentationContentOrigin } ?? .zero
+          let scale = widget.presentationView.window?.screen.scale ?? UIScreen.main.scale
+          let x = CGFloat(native["absoluteX"]!.number!), y = CGFloat(native["absoluteY"]!.number!)
+          let parentX = CGFloat(native["parentAbsoluteX"]!.number!) + origin.x
+          let parentY = CGFloat(native["parentAbsoluteY"]!.number!) + origin.y
+          let left = (x * scale).rounded() / scale - (parentX * scale).rounded() / scale
+          let top = (y * scale).rounded() / scale - (parentY * scale).rounded() / scale
+          let right = ((x + CGFloat(frame["width"]!.number!)) * scale).rounded() / scale - (parentX * scale).rounded() / scale
+          let bottom = ((y + CGFloat(frame["height"]!.number!)) * scale).rounded() / scale - (parentY * scale).rounded() / scale
+          widget.presentationApply(CGRect(x:left,y:top,width:right-left,height:bottom-top))
         }
         for widget in widgets.values { widget.value?.presentationComplete() }
         needsFullApplication = false

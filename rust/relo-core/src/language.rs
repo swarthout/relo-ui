@@ -120,6 +120,26 @@ pub enum Expr {
     Conditional(Box<Expr>, Box<Expr>, Box<Expr>),
 }
 impl Expr {
+    /// Static traversal includes inactive branches but never treats literal
+    /// strings as source code. Shared by registration preflight.
+    pub fn walk(&self, visit: &mut dyn FnMut(&Expr)) {
+        visit(self);
+        match self {
+            Self::Access(a, b) | Self::Binary(_, a, b) => {
+                a.walk(visit);
+                b.walk(visit);
+            }
+            Self::Unary(_, a) => a.walk(visit),
+            Self::Conditional(a, b, c) => {
+                a.walk(visit);
+                b.walk(visit);
+                c.walk(visit);
+            }
+            Self::Array(items) => items.iter().for_each(|value| value.walk(visit)),
+            Self::Record(items) => items.iter().for_each(|(_, value)| value.walk(visit)),
+            _ => {}
+        }
+    }
     fn height(&self) -> usize {
         1 + match self {
             Self::Constant { height, .. } => height.saturating_sub(1),

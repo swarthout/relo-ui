@@ -23,7 +23,7 @@ test('retained Rust frames drive DOM layout and preserve editor identity through
         data: {},
         source: `
       <Column state="{name:'',enabled:false,count:0}" class="p-4 gap-3">
-        <Row class="gap-2"><View class="w-20 h-10"/><View class="flex-1 h-10"/></Row>
+        <Row ref="sizingRow" class="gap-2"><View ref="fixed" class="w-20 h-10"/><View ref="flexible" class="flex-1 h-10"/></Row>
         <TextField label="Name" model="name"/>
         <Toggle label="Enabled" model="enabled"/>
         <Button title="Increment" on-press="set count to count + 1"/>
@@ -185,4 +185,29 @@ test('disposing during native measurement releases the owner after the active ca
     session.close();
   });
   expect(errors).toEqual([]);
+});
+
+test('inert layout wrappers disappear while their frames retain all ancestor offsets', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { sdk, demo } = window as any;
+    demo.surface.dispose();
+    demo.session.close();
+    const runtime = new sdk.ReloUI();
+    const session = runtime.session(
+      sdk.RemoteDocument.create({
+        source: `<Column state="{draft:''}" class="p-4"><Row class="p-3 gap-2"><Column class="p-2"><Text text="Flattened leaf"/></Column><Text text="Sibling"/></Row><TextField label="Editor" model="draft"/></Column>`,
+      }),
+    );
+    const host = document.getElementById('demo')!;
+    host.style.cssText = 'width:360px;height:600px';
+    runtime.mount(host, { session, sizing: 'viewport' });
+  });
+  await expect(page.locator('[data-relo-type="Row"]')).toHaveCount(0);
+  const leaf = await page.getByText('Flattened leaf', { exact: true }).boundingBox();
+  const root = await page.locator('#demo [data-relo-type="Column"]').first().boundingBox();
+  expect(leaf!.x - root!.x).toBe(16 + 12 + 8);
+  await page.getByRole('textbox', { name: 'Editor' }).fill('Still editable');
+  await expect(page.getByRole('textbox', { name: 'Editor' })).toHaveValue('Still editable');
 });

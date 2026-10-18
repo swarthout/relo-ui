@@ -327,6 +327,7 @@ export class MotionCoordinator {
         }
     }
     for (const node of nodes) {
+      if (node.extra.materialized === false) continue;
       ids.add(node.node.id);
       const existing = this.entries.get(node.node.id);
       const geometryUnchanged =

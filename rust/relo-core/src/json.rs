@@ -3,13 +3,16 @@ use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value};
 use std::fmt;
 
-struct StrictValue(usize);
+struct StrictValue {
+    depth: usize,
+    limit: usize,
+}
 
 impl<'de> DeserializeSeed<'de> for StrictValue {
     type Value = Value;
 
     fn deserialize<D: de::Deserializer<'de>>(self, deserializer: D) -> Result<Value, D::Error> {
-        if self.0 > 64 {
+        if self.depth > self.limit {
             return Err(de::Error::custom("JSON nesting limit"));
         }
         deserializer.deserialize_any(self)
@@ -53,7 +56,10 @@ impl<'de> Visitor<'de> for StrictValue {
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Value, A::Error> {
         let mut values = Vec::new();
-        while let Some(value) = sequence.next_element_seed(StrictValue(self.0 + 1))? {
+        while let Some(value) = sequence.next_element_seed(StrictValue {
+            depth: self.depth + 1,
+            limit: self.limit,
+        })? {
             values.push(value);
         }
         Ok(Value::Array(values))
@@ -65,15 +71,27 @@ impl<'de> Visitor<'de> for StrictValue {
             if values.contains_key(&key) {
                 return Err(de::Error::custom("Duplicate JSON key"));
             }
-            values.insert(key, map.next_value_seed(StrictValue(self.0 + 1))?);
+            values.insert(
+                key,
+                map.next_value_seed(StrictValue {
+                    depth: self.depth + 1,
+                    limit: self.limit,
+                })?,
+            );
         }
         Ok(Value::Object(values))
     }
 }
 
 pub(crate) fn decode(source: &str) -> Result<Value, serde_json::Error> {
+    decode_with_limit(source, 64)
+}
+
+pub(crate) fn decode_with_limit(source: &str, limit: usize) -> Result<Value, serde_json::Error> {
     let mut deserializer = serde_json::Deserializer::from_str(source);
-    let value = StrictValue(0).deserialize(&mut deserializer)?;
+    // The bounded visitor is authoritative, including for internal tree JSON.
+    deserializer.disable_recursion_limit();
+    let value = StrictValue { depth: 0, limit }.deserialize(&mut deserializer)?;
     deserializer.end()?;
     Ok(value)
 }

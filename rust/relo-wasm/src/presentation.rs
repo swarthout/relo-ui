@@ -43,7 +43,13 @@ impl WasmPresentation {
     pub fn prepare(&mut self, description: &str, replace: bool) -> Result<String, JsValue> {
         self.inner.abort();
         self.inner
-            .prepare(decode(description)?, replace)
+            .prepare(
+                serde_json::from_value(
+                    relo_core::decode_engine_value(description).map_err(super::diagnostic)?,
+                )
+                .map_err(|error| failure(&error.to_string()))?,
+                replace,
+            )
             .map(|value| value.to_string())
             .map_err(|error| failure(&error.to_string()))
     }

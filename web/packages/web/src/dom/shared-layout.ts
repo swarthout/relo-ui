@@ -16,6 +16,10 @@ interface Frame {
   width: number;
   height: number;
 }
+interface NativeFrame {
+  frame: Frame;
+  parent: Handle | null;
+}
 interface ResolvedStyle {
   [name: string]: unknown;
   width: unknown;
@@ -42,22 +46,6 @@ interface Cached {
 }
 const address = (node: Handle) => `${node.slot}:${node.generation}`;
 
-// Temporary host/test selector while all adapters are compared. This is not an
-// authored document option and is intentionally absent from package exports.
-let enabled = false;
-declare const __RELO_LAYOUT_COMPARISON__: boolean;
-export function useSharedLayoutForTests(value: boolean) {
-  enabled = value;
-  (globalThis as { __reloSharedLayout?: boolean }).__reloSharedLayout = value;
-}
-export function sharedLayoutEnabled() {
-  return (
-    enabled ||
-    (typeof __RELO_LAYOUT_COMPARISON__ !== 'undefined' && __RELO_LAYOUT_COMPARISON__) ||
-    (globalThis as { __reloSharedLayout?: boolean }).__reloSharedLayout === true
-  );
-}
-
 /** Native DOM widgets provide leaf metrics; retained Rust owns container layout. */
 export class DomLayout {
   private readonly engine = new (getEngine().WasmPresentation)(1);
@@ -65,6 +53,7 @@ export class DomLayout {
   private readonly nodes = new Map<string, Mounted>();
   private readonly handles = new Map<string, Handle>();
   private readonly styles = new WeakMap<Mounted, ResolvedStyle>();
+  private readonly styleKeys = new WeakMap<Mounted, unknown>();
   private readonly targets = new Map<string, Frame>();
   private readonly scopes = new Map<Mounted, DomLayout>();
   private epoch = 0;
@@ -126,16 +115,7 @@ export class DomLayout {
         prior.rootSize === rootSize
       )
         return { reuse: prior.handle };
-      const css = getComputedStyle(value.element);
-      const edges = (prefix: 'padding' | 'border') =>
-        ['Top', 'Right', 'Bottom', 'Left'].map(
-          (edge) =>
-            parseFloat(
-              css[
-                `${prefix}${edge}${prefix === 'border' ? 'Width' : ''}` as keyof CSSStyleDeclaration
-              ] as string,
-            ) || 0,
-        );
+      const insets = this.readInsets(value);
       let childPaging: typeof paging;
       let role: unknown;
       if (paging?.page) role = { page: paging.pages };
@@ -156,8 +136,8 @@ export class DomLayout {
             kind: value.node.type,
             classes: value.extra.expanded ?? value.node.classes,
             props: value.node.props,
-            padding: edges('padding'),
-            border: edges('border'),
+            padding: insets.padding,
+            border: insets.border,
             rtl: value.extra.direction === 'rtl',
             shown: value.node.shown,
             stacked: value.parent?.node.type === 'Overlay',
@@ -185,7 +165,7 @@ export class DomLayout {
         key: value.node.id,
         kind: value.node.type,
         layout: style,
-        properties: {},
+        properties: { materialized: value.extra.materialized !== false },
         intrinsicRevision: children.length || value.node.type === 'Popup' ? null : revision,
         children,
       };
@@ -232,7 +212,7 @@ export class DomLayout {
     const frames = JSON.parse(this.engine.compute(width, height, measure));
     if (this.closing) return this.size;
     for (const positioned of frames.frames)
-      this.apply(this.nodes.get(address(positioned.node))!, positioned.frame);
+      this.apply(this.nodes.get(address(positioned.node))!, positioned.frame, positioned.native);
     for (const [value, scope] of this.scopes)
       if (value.controller.signal.aborted) {
         scope.dispose();
@@ -246,6 +226,44 @@ export class DomLayout {
       width: parseFloat(root.element.style.width),
       height: parseFloat(root.element.style.height),
     };
+  }
+  private readInsets(value: Mounted) {
+    const prior = this.styles.get(value);
+    if (
+      value.extra.materialized === false &&
+      prior &&
+      this.styleKeys.get(value) === value.extra.geometryKey
+    )
+      return { padding: prior.padding, border: prior.border };
+    const detached = !value.element.isConnected;
+    const visibility = value.element.style.visibility;
+    // Only a compiler-proven inert wrapper can be detached. Probe its own CSS
+    // in the physical parent's context; no editor or child is moved. Cache by
+    // authored style so ordinary text edits never repeat this probe.
+    if (detached) {
+      value.element.style.visibility = 'hidden';
+      value.childHost.append(value.element);
+    }
+    try {
+      const css = getComputedStyle(value.element);
+      const edges = (prefix: 'padding' | 'border') =>
+        ['Top', 'Right', 'Bottom', 'Left'].map(
+          (edge) =>
+            parseFloat(
+              css[
+                `${prefix}${edge}${prefix === 'border' ? 'Width' : ''}` as keyof CSSStyleDeclaration
+              ] as string,
+            ) || 0,
+        );
+      const result = { padding: edges('padding'), border: edges('border') };
+      this.styleKeys.set(value, value.extra.geometryKey);
+      return result;
+    } finally {
+      if (detached) {
+        value.element.remove();
+        value.element.style.visibility = visibility;
+      }
+    }
   }
   private measure(value: Mounted, request: any) {
     const elements = [value.content, value.extra.inputBox].filter(
@@ -329,8 +347,10 @@ export class DomLayout {
       });
     }
   }
-  private apply(value: Mounted, frame: Frame) {
-    value.extra.layoutGeometry = frame;
+  private apply(value: Mounted, logical: Frame, native?: NativeFrame) {
+    value.extra.layoutGeometry = logical;
+    if (!native) return;
+    const frame = native.frame;
     const style = this.styles.get(value)!;
     const [pt, pr, pb, pl] = this.motion.layoutOverrides(value.node.id)?.padding ?? style.padding;
     const [bt, br, bb, bl] = style.border;
@@ -338,7 +358,7 @@ export class DomLayout {
       width: Math.max(0, frame.width - pl - pr - bl - br),
       height: Math.max(0, frame.height - pt - pb - bt - bb),
     };
-    const parent = value.parent,
+    const parent = native.parent ? this.nodes.get(address(native.parent)) : undefined,
       scroll = parent?.node.type === 'Scroll';
     const insets = parent && this.styles.get(parent);
     Object.assign(value.element.style, {

@@ -10,7 +10,8 @@ use std::{
 
 const MAX_NODES: usize = 10_000;
 const MAX_DEPTH: usize = 128;
-const MAX_KEY_BYTES: usize = 4096;
+// Logical keys contain ancestor paths; use the retained transport byte bound.
+const MAX_KEY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_KIND_BYTES: usize = 256;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -211,6 +212,12 @@ impl RetainedTree {
     }
     pub fn contains(&self, handle: NodeHandle) -> bool {
         self.record(handle).is_some()
+    }
+    pub fn parent(&self, handle: NodeHandle) -> Option<NodeHandle> {
+        self.record(handle).and_then(|record| record.parent)
+    }
+    pub fn children(&self, handle: NodeHandle) -> &[NodeHandle] {
+        self.record(handle).map_or(&[], |record| &record.children)
     }
 
     /// A newer prepare supersedes every prior candidate, even if it fails.

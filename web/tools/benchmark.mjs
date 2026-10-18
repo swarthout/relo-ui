@@ -357,6 +357,12 @@ for (const [name, engine] of [
           'Trusted clicks/keys and wheel input. Event Timing duration is next-paint latency (16ms reporting threshold; absent entries stay null). Renderer includes nested layout. Wheel-to-scroll is main-thread observation, RAF intervals are pacing, neither certifies compositor presentation. Bundled local host actions and shared local images; network latency excluded.',
         workingSet: await page.evaluate(() => window.benchmark.workingSet()),
         interactions,
+        phases: Object.fromEntries(
+          [...new Set(metrics.work.map((entry) => entry.name))].map((name) => [
+            name,
+            summary(metrics.work.filter((entry) => entry.name === name).map((entry) => entry.ms)),
+          ]),
+        ),
         scrolling: {
           axes: scrollAxes,
           frames: summary(metrics.frames),

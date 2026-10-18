@@ -17,6 +17,9 @@ internal interface PresentationWidget {
     val presentationView: View
     val presentationNode: RenderNode
     val presentationChildren: List<PresentationWidget>
+    val presentationMaterialized: Boolean
+    /** Native scroll content starts after its physical padding, in pixels. */
+    val presentationContentOrigin: Pair<Float, Float>
     val presentationRevision: Long
     val presentationRtl: Boolean
     val presentationNeedsTarget: Boolean
@@ -57,11 +60,6 @@ internal object SharedFrames {
 
 /** One retained layout owner per native surface or virtualized/portal root. */
 internal class PresentationLayout {
-    companion object {
-        val comparisonEnabled
-            get() = System.getProperty("relo.shared.layout") == "1"
-    }
-
     private data class Handle(val slot: UInt, val generation: UInt) {
         fun json() = buildJsonObject {
             put("slot", slot.toLong())
@@ -83,6 +81,8 @@ internal class PresentationLayout {
     private val handles = mutableMapOf<String, Handle>()
     private val widgets = mutableMapOf<Handle, WeakReference<PresentationWidget>>()
     private val frames = mutableMapOf<Handle, Rect>()
+    private val nativeFrames = mutableMapOf<Handle, JsonObject>()
+    private val pendingLayout = linkedSetOf<View>()
     private val targets = mutableMapOf<Handle, Pair<Float, Float>>()
     private val targetWidgets = mutableSetOf<Handle>()
     private var root: PresentationWidget? = null
@@ -146,7 +146,7 @@ internal class PresentationLayout {
                 put("key", node.id)
                 put("kind", node.type)
                 put("layout", JsonObject(style))
-                put("properties", JsonObject(emptyMap()))
+                put("properties", buildJsonObject { put("materialized", widget.presentationMaterialized) })
                 put(
                     "intrinsicRevision",
                     if (children.isEmpty()) JsonPrimitive(widget.presentationRevision) else JsonNull,
@@ -176,6 +176,7 @@ internal class PresentationLayout {
                         widget.presentationView.setTag(R.id.relo_shared_frame, null)
                     }
                     frames.remove(node)
+                    nativeFrames.remove(node)
                     targets.remove(node)
                     targetWidgets.remove(node)
                 }
@@ -302,20 +303,38 @@ internal class PresentationLayout {
         for (item in result.getValue("frames").jsonArray) {
             val positioned = item.jsonObject
             val node = handle(positioned.getValue("node"))
-            val frame = positioned.getValue("frame").jsonObject
-            val x = frame.getValue("x").jsonPrimitive.float * density
-            val y = frame.getValue("y").jsonPrimitive.float * density
-            val rect =
-                Rect(
-                    x.roundToInt(),
-                    y.roundToInt(),
-                    (x + frame.getValue("width").jsonPrimitive.float * density).roundToInt(),
-                    (y + frame.getValue("height").jsonPrimitive.float * density).roundToInt(),
-                )
+            val native = positioned["native"] as? JsonObject
+            if (native == null) {
+                nativeFrames.remove(node)
+                widgets[node]?.get()?.presentationView?.setTag(R.id.relo_shared_frame, null)
+                continue
+            }
+            nativeFrames[node] = native
+        }
+        // Round absolute edges once, then express them in the physical parent.
+        // This avoids accumulating pixel errors through flattened ancestors.
+        for (item in result.getValue("frames").jsonArray) {
+            val node = handle(item.jsonObject.getValue("node"))
+            val native = nativeFrames[node] ?: continue
+            val frame = native.getValue("frame").jsonObject
+            val parent = native["parent"]?.takeUnless { it == JsonNull }?.let(::handle)
+            val origin = parent?.let { widgets[it]?.get()?.presentationContentOrigin } ?: (0f to 0f)
+            fun number(name: String) = native.getValue(name).jsonPrimitive.float * density
+            val x = number("absoluteX")
+            val y = number("absoluteY")
+            val parentX = (number("parentAbsoluteX") + origin.first).roundToInt()
+            val parentY = (number("parentAbsoluteY") + origin.second).roundToInt()
+            val rect = Rect(
+                x.roundToInt() - parentX,
+                y.roundToInt() - parentY,
+                (x + frame.getValue("width").jsonPrimitive.float * density).roundToInt() - parentX,
+                (y + frame.getValue("height").jsonPrimitive.float * density).roundToInt() - parentY,
+            )
             frames[node] = rect
             widgets[node]?.get()?.presentationView?.let { view ->
                 view.setTag(R.id.relo_shared_frame, rect)
                 measured += view
+                pendingLayout += view
             }
         }
         for (view in measured) {
@@ -335,12 +354,15 @@ internal class PresentationLayout {
     }
 
     fun layout() {
-        fun apply(widget: PresentationWidget) {
-            val view = widget.presentationView
+        // Native containers lay out their actual children. Custom containers may
+        // not use SharedFrames, so also apply the changed descendants directly.
+        root?.presentationView?.let { view ->
             SharedFrames.frame(view)?.let { view.layout(it.left, it.top, it.right, it.bottom) }
-            widget.presentationChildren.forEach(::apply)
         }
-        root?.let(::apply)
+        for (view in pendingLayout) {
+            SharedFrames.frame(view)?.let { view.layout(it.left, it.top, it.right, it.bottom) }
+        }
+        pendingLayout.clear()
     }
 
     fun release() {
@@ -349,6 +371,8 @@ internal class PresentationLayout {
         cached.clear()
         handles.clear()
         frames.clear()
+        nativeFrames.clear()
+        pendingLayout.clear()
         targets.clear()
         targetWidgets.clear()
         root = null
