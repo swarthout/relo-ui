@@ -33,11 +33,16 @@ const cache = new Map<string, LayoutStyle>();
 let cacheBytes = 0;
 export function layoutStyle(classes: string): LayoutStyle {
   let value = cache.get(classes);
+  if (value) {
+    cache.delete(classes);
+    cache.set(classes, value);
+  }
   if (!value) {
     value = JSON.parse(getEngine().layout_style(classes));
     const bytes = classes.length * 2 + 1024;
-    if (bytes <= 512 * 1024) {
-      while (cache.size && (cache.size >= 64 || cacheBytes + bytes > 512 * 1024)) {
+    if (bytes <= 1024 * 1024) {
+      // Match native's style working set, with an additional byte bound.
+      while (cache.size && (cache.size >= 512 || cacheBytes + bytes > 1024 * 1024)) {
         const oldest = cache.keys().next().value!;
         cacheBytes -= oldest.length * 2 + 1024;
         cache.delete(oldest);
@@ -333,7 +338,7 @@ export const surfaceCSS = `
 .relo-surface [data-relo-activation]::after,.relo-surface button.relo-control::after{content:'';position:absolute;top:50%;left:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%);z-index:-1}
 .relo-surface .relo-control:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .relo-surface .relo-box[hidden]{display:none!important}
-.relo-surface .relo-scroll{position:relative;width:100%;height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8886 transparent}
+.relo-surface .relo-scroll{position:relative;width:100%;height:100%;overflow:auto;overscroll-behavior:auto contain;scrollbar-width:thin;scrollbar-color:#8886 transparent}
 .relo-surface .relo-scroll::-webkit-scrollbar{width:6px;height:6px}
 .relo-surface .relo-scroll::-webkit-scrollbar-track,.relo-surface .relo-scroll::-webkit-scrollbar-corner{background:transparent}
 .relo-surface .relo-scroll::-webkit-scrollbar-thumb{background:#8886;border-radius:999px}

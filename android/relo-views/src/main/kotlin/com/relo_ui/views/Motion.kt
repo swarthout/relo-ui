@@ -66,9 +66,13 @@ internal class MotionCoordinator:Choreographer.FrameCallback {
     }
     fun release(){cancelTextTransitions();Choreographer.getInstance().removeFrameCallback(this);scheduled=false;active.clear();loops.clear()}
 }
+// The renderer supports framework-only hosts without an AppCompat theme.
+@android.annotation.SuppressLint("AppCompatCustomView")
 internal class ReflowTextView(context:android.content.Context):TextView(context){
     var crossfade:TextLayoutCrossfade?=null
     override fun onDraw(canvas:Canvas){crossfade?.draw(canvas)?:super.onDraw(canvas)}
+    // Snapshot glyphs without recursively capturing our crossfade or background.
+    @android.annotation.SuppressLint("WrongCall")
     fun drawNativeText(canvas:Canvas)=super.onDraw(canvas)
 }
 internal data class TextLayoutCapture(val view:ReflowTextView,val bitmap:Bitmap,val width:Int,val text:String,val textSize:Float)

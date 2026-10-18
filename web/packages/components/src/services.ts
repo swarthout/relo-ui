@@ -64,12 +64,20 @@ function date(value: string): Date {
   return result;
 }
 const iso = (value: Date) => value.toISOString().slice(0, 10);
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 function formatter(name: string, options: Intl.DateTimeFormatOptions) {
+  const key = JSON.stringify([name, options]);
+  const cached = dateFormatters.get(key);
+  if (cached) return cached;
+  let value: Intl.DateTimeFormat;
   try {
-    return new Intl.DateTimeFormat(name, { timeZone: 'UTC', ...options });
+    value = new Intl.DateTimeFormat(name, { timeZone: 'UTC', ...options });
   } catch {
-    return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options });
+    value = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options });
   }
+  if (dateFormatters.size >= 32) dateFormatters.delete(dateFormatters.keys().next().value!);
+  dateFormatters.set(key, value);
+  return value;
 }
 export function calendarPage(input: unknown) {
   const a = args(input, ['month', 'locale', 'weekStart', 'today', 'min', 'max']),

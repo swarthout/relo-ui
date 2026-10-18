@@ -40,16 +40,23 @@ export interface Plan {
   style: string;
 }
 const cache = new Map<string, { plan: Plan; bytes: number }>();
+const maxBytes = 1024 * 1024;
 let retained = 0;
 export function motionPlan(classes: string, states: number, reduced: boolean): Plan {
   const key = `${states}:${reduced}:${classes}`,
     cached = cache.get(key);
-  if (cached) return cached.plan;
+  if (cached) {
+    cache.delete(key);
+    cache.set(key, cached);
+    return cached.plan;
+  }
   const text = getEngine().motion_compile(classes, states, reduced),
     plan: Plan = JSON.parse(text),
     bytes = (key.length + text.length) * 2;
-  if (bytes <= 512 * 1024) {
-    while (cache.size >= 64 || retained + bytes > 512 * 1024) {
+  if (bytes <= maxBytes) {
+    // Native caches retain 512 plans. A 64-entry browser cache thrashed while
+    // walking the gallery's static text styles and interactive state variants.
+    while (cache.size >= 512 || retained + bytes > maxBytes) {
       const oldest = cache.keys().next().value!;
       retained -= cache.get(oldest)!.bytes;
       cache.delete(oldest);
