@@ -33,8 +33,9 @@ export interface RenderNode {
   observed_events?: string[];
   decoded?: any;
 }
+type EncodedNode = { reuse: string } | (Omit<RenderNode, 'children'> & { children: EncodedNode[] });
 interface Candidate {
-  graph: RenderNode;
+  graph: EncodedNode;
   themes?: RenderNode['theme'][];
   native_inputs: Record<string, Record<string, PropValue>>;
   native_sources?: Record<
@@ -101,6 +102,7 @@ export class RemoteSession {
   isClosed = false;
   motionEpoch = 0;
   private policy: ReloRuntime['motionPolicy'] = 'system';
+  private published?: { graph: RenderNode; epoch: number; policy: ReloRuntime['motionPolicy'] };
   get motionPolicy(): ReloRuntime['motionPolicy'] {
     return this.policy;
   }
@@ -154,6 +156,7 @@ export class RemoteSession {
       const candidate = JSON.parse(this.engine.snapshot());
       this.graph = this.decode(candidate);
       this.nativeInputs = candidate.native_inputs;
+      this.published = { graph: this.graph, epoch: this.motionEpoch, policy: this.policy };
     } catch (error) {
       this.engine.shutdown();
       this.engine.free();
@@ -201,7 +204,13 @@ export class RemoteSession {
       return value;
     };
     const themes = candidate.themes?.map(internTheme);
-    const visit = (node: RenderNode): RenderNode => {
+    const visit = (encoded: EncodedNode): RenderNode => {
+      if ('reuse' in encoded) {
+        const prior = old.get(encoded.reuse);
+        if (!prior) fail('Unknown retained graph node');
+        return prior;
+      }
+      const node: RenderNode = { ...encoded, children: [] };
       const prior = old.get(node.id);
       node.theme = typeof node.theme === 'number' ? themes![node.theme] : internTheme(node.theme);
       if (prior && JSON.stringify(prior.props) === JSON.stringify(node.props))
@@ -233,7 +242,7 @@ export class RemoteSession {
         }
       } else if (this.supported && !this.supported.has(node.type))
         fail(`Web renderer does not support ${node.type}`, 'unsupportedComponent');
-      node.children = node.children.map(visit);
+      node.children = encoded.children.map(visit);
       if (
         prior &&
         prior.type === node.type &&
@@ -277,6 +286,13 @@ export class RemoteSession {
     }
   }
   private publish(): void {
+    if (
+      this.published?.graph === this.graph &&
+      this.published.epoch === this.motionEpoch &&
+      this.published.policy === this.policy
+    )
+      return;
+    this.published = { graph: this.graph, epoch: this.motionEpoch, policy: this.policy };
     for (const observer of [...this.observers]) {
       if (this.isClosed) break;
       try {
@@ -303,8 +319,15 @@ export class RemoteSession {
   }
   private accept(raw: string): void {
     let turn: Turn = JSON.parse(raw);
+    let pendingEffects: Effect[] = [];
+    const pendingOutputs: Turn['outputs'] = [];
     for (let count = 0; !this.isClosed; count++) {
       if (count >= 128) fail('Graph checkpoint limit', 'limitExceeded');
+      // A turn may offer effects/events alongside a candidate. Keep them until
+      // checkpoints settle; replacing the turn with commit() must not lose them.
+      pendingEffects.push(...turn.effects);
+      pendingOutputs.push(...turn.outputs);
+      pendingEffects = pendingEffects.filter((effect) => !turn.cancelled.includes(effect.id));
       turn.cancelled.forEach((id) => this.cancel(id));
       turn.errors.forEach((error) =>
         this.report(new ActionError(error.code, error.message, error.location)),
@@ -328,7 +351,7 @@ export class RemoteSession {
         this.publish();
         continue;
       }
-      for (const output of turn.outputs)
+      for (const output of pendingOutputs)
         for (const listener of [...this.events]) {
           if (!this.isClosed) {
             try {
@@ -338,7 +361,7 @@ export class RemoteSession {
             }
           }
         }
-      turn.effects.forEach((effect) => {
+      pendingEffects.forEach((effect) => {
         if (!this.isClosed) this.execute(effect);
       });
       return;
@@ -539,6 +562,9 @@ export class RemoteSession {
     this.events.clear();
     this.errors.clear();
     this.deferred.length = 0;
+    this.themes.clear();
+    this.themeBytes = 0;
+    this.published = undefined;
     this.engine.free();
   }
   /** @internal */ async componentCommand(

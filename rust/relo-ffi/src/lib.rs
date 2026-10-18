@@ -125,13 +125,17 @@ impl RustSession {
         }))
     }
     pub fn snapshot(&self) -> String {
-        self.inner
-            .lock()
-            .unwrap()
-            .core
-            .stage
-            .public_value()
-            .to_string()
+        let session = self.inner.lock().unwrap();
+        if session.core.compact_transport {
+            session.core.stage.compact_value().to_string()
+        } else {
+            session.core.stage.public_value().to_string()
+        }
+    }
+    /// Native facades opt in before the initial snapshot. The public/full graph
+    /// remains available to existing direct binding consumers by default.
+    pub fn enable_compact_transport(&self) {
+        self.inner.lock().unwrap().core.compact_transport = true;
     }
     pub fn prepare_update(&self, data_json: String, reset: bool) -> Result<String, CoreError> {
         let data = object(&data_json)?;
@@ -519,6 +523,29 @@ pub fn valid_registration_name(name: String, kind: String) -> bool {
 #[cfg(test)]
 mod native_value_tests {
     use super::*;
+    #[test]
+    fn compact_native_transport_is_opt_in_and_keeps_checkpoints_compact() {
+        let session = RustSession::new(
+            r#"{"source":"<Column><Text bind-text='data.title'/></Column>","data":{"title":"Before"}}"#.into(),
+            "{}".into(), "{}".into(),
+        ).unwrap();
+        let full: serde_json::Value = serde_json::from_str(&session.snapshot()).unwrap();
+        assert!(full["graph"]["theme"].is_object());
+        session.enable_compact_transport();
+        let compact: serde_json::Value = serde_json::from_str(&session.snapshot()).unwrap();
+        assert_eq!(compact["themes"][0], full["graph"]["theme"]);
+        let candidate: serde_json::Value = serde_json::from_str(
+            &session
+                .prepare_update(r#"{"title":"After"}"#.into(), false)
+                .unwrap(),
+        )
+        .unwrap();
+        assert!(candidate["graph"]["theme"].is_number());
+        session
+            .commit(candidate["token"].as_u64().unwrap())
+            .unwrap();
+        assert!(session.snapshot().contains("After"));
+    }
     #[test]
     fn typed_json_preserves_scalar_distinct_keys_and_rejects_duplicates() {
         let nodes = decode_json_nodes(r#"{"é":1,"e\u0301":2}"#.into()).unwrap();

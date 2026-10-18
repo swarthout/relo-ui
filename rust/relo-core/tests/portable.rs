@@ -5,6 +5,77 @@ use relo_core::{
 use serde_json::{Value, json};
 
 #[test]
+fn prepared_constant_containers_preserve_original_work_and_lazy_errors() {
+    use relo_core::language::{Budget, expression};
+    let expected = json!((0..64).collect::<Vec<_>>());
+    let expr = expression(&expected.to_string()).unwrap();
+    let mut exact = Budget::default();
+    exact.tick(100_000 - 65).unwrap();
+    assert_eq!(
+        expr.eval(&|_| unreachable!(), &mut exact).unwrap(),
+        expected
+    );
+    let mut exhausted = Budget::default();
+    exhausted.tick(100_000 - 64).unwrap();
+    assert!(expr.eval(&|_| unreachable!(), &mut exhausted).is_err());
+
+    let fields = (0..64)
+        .map(|index| format!("n{index}:{index}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let invalid = format!("{{{fields},bad:1/0}}");
+    let expr = expression(&invalid).unwrap();
+    assert!(
+        expr.eval(&|_| unreachable!(), &mut Budget::default())
+            .is_err()
+    );
+    let source = format!(
+        "<Column><Text if='false' bind-text=\"{invalid}\"/><Text text='Visible'/></Column>"
+    );
+    let document =
+        relo_core::document::CompiledDocument::compile(&source, Default::default()).unwrap();
+    let session = relo_core::preparation::PreparedSession::new(
+        document,
+        Default::default(),
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(session.stage.graph.children.len(), 1);
+    assert_eq!(session.stage.graph.children[0].props["text"], "Visible");
+}
+
+#[test]
+fn borrowed_scope_access_matches_owned_values_and_errors() {
+    let values =
+        json!({"props":{"index":1,"nested":{"items":[{"label":"First"},{"label":"Second"}]}}});
+    for source in [
+        "props.nested.items[props.index].label",
+        "props.missing",
+        "props.missing.label",
+        "props.nested.items[-1]",
+        "props.nested.items['wrong']",
+        "[props.nested.items][0][1].label",
+        "{value:props.nested}.value.items[0].label",
+        "props.index == 1 and props.missing == null",
+    ] {
+        let expr = expression(source).unwrap();
+        let owned = expr.eval(&|name| Ok(values[name].clone()), &mut Budget::default());
+        let borrowed = expr.eval_shared(
+            &|name| Ok(std::borrow::Cow::Borrowed(&values[name])),
+            &mut Budget::default(),
+        );
+        match (owned, borrowed) {
+            (Ok(a), Ok(b)) => assert!(equal(&a, &b), "{source}"),
+            (Err(a), Err(b)) => {
+                assert_eq!(a.code, b.code);
+                assert_eq!(a.message, b.message);
+            }
+            _ => panic!("Borrowing changed expression behavior: {source}"),
+        }
+    }
+}
+
+#[test]
 fn android_expression_baseline() {
     let cases: Vec<Value> =
         serde_json::from_str(include_str!("../../../fixtures/core-parity.json")).unwrap();

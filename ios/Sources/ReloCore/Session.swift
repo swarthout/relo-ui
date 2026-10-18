@@ -9,6 +9,8 @@ import ReloRustInternal
     private var nextRevision: UInt64 = 0
     private var publishedRevision: UInt64?
     private var nativeInputs: JSONRecord = [:]
+    private var themeCache: [(theme: DocumentTheme, bytes: Int)] = []
+    private var themeCacheBytes = 0
     public private(set) var data:JSONRecord
     public private(set) var graph:RenderNode
     public private(set) var isClosed=false
@@ -44,6 +46,7 @@ import ReloRustInternal
         let registrations:JSONValue = .object(["components":.object(native),"actions":.array(actions.keys.sorted().map(JSONValue.string)),"bindings":.array(bindings.keys.sorted().map(JSONValue.string)),"navigation":.bool(runtime.navigation != nil),"unsupported_routes":.array(unsupported)])
         var host=JSONRecord();for (name,binding) in bindings {host[name]=binding.value}
         engine=try rustCall {try ReloRustInternal.RustSession(documentJson:document.rustEnvelope(),registrationsJson:rustString(registrations),hostJson:rustString(.object(host)))}
+        engine.enableCompactTransport()
         graph=RenderNode(id:"pending",type:"View",props:[:],decoded:nil,classes:"",shown:true,children:[])
         do {let snapshot=try StrictJSON.decode(engine.snapshot()).object!;graph=try decodeGraph(snapshot);nativeInputs=snapshot["native_inputs"]!.object!} catch {_ = engine.shutdown();throw error}
         for binding in bindings.values {bindingCancels.append(binding.observe { [weak self] in
@@ -56,10 +59,30 @@ import ReloRustInternal
     private func report(_ error:Error) {onError?(error as? ReloError ?? ReloError(code:"unavailable",message:"Host operation failed"))}
     private func decodeGraph(_ snapshot:JSONRecord) throws -> RenderNode {
         let inputs=snapshot["native_inputs"]!.object!
+        func decodeTheme(_ value: JSONRecord) -> DocumentTheme {
+            var theme = DocumentTheme()
+            theme.colors = value["colors"]!.object!
+            theme.radii = value["radii"]!.object!
+            theme.fonts = value["fonts"]!.object!
+            theme.recipes = value["recipes"]!.object!
+            theme.motion = MotionPolicy(rawValue: value["motion"]!.string!)!
+            if let cached = themeCache.first(where: { $0.theme == theme }) { return cached.theme }
+            let bytes = ((try? rustString(.object(value)).utf8.count) ?? 1_048_577) * 2
+            if bytes <= 1_048_576 {
+                while !themeCache.isEmpty && (themeCache.count >= 16 || themeCacheBytes + bytes > 1_048_576) {
+                    themeCacheBytes -= themeCache.removeFirst().bytes
+                }
+                themeCache.append((theme, bytes))
+                themeCacheBytes += bytes
+            }
+            return theme
+        }
+        let themes = snapshot["themes"]?.array?.map { decodeTheme($0.object!) }
         var previous: [String: RenderNode] = [:]
         func collect(_ node: RenderNode) { previous[node.id] = node; node.children.forEach(collect) }
         collect(graph)
         func node(_ value:JSONRecord) throws -> RenderNode {
+            if let retained = value["reuse"]?.string { return previous[retained]! }
             let id=value["id"]!.string!, type=value["type"]!.string!
             var decoded:Any?
             if let registration=components[type] {
@@ -72,9 +95,11 @@ import ReloRustInternal
             }
             var props:[String:JSONValue]=[:];for (name,prop) in value["props"]!.object! {props[name]=prop}
             var result=RenderNode(id:id,type:type,props:props,decoded:decoded,platform:components[type]?.platform,classes:value["classes"]!.string!,shown:value["shown"]!.bool!,children:try value["children"]!.array!.map {try node($0.object!)},ref:value["ref"]?.string)
-            let theme=value["theme"]!.object!
-            result.theme.colors=theme["colors"]!.object!;result.theme.radii=theme["radii"]!.object!;result.theme.fonts=theme["fonts"]!.object!;result.theme.recipes=theme["recipes"]!.object!
-            result.theme.motion=MotionPolicy(rawValue:theme["motion"]!.string!)!
+            if let index = value["theme"]?.number {
+                result.theme = themes![Int(index)]
+            } else {
+                result.theme = decodeTheme(value["theme"]!.object!)
+            }
             result.observedEvents=Set(value["observed_events"]!.array!.map {$0.string!})
             result.presentationAnchor=value["presentation_anchor"]?.string;result.labelTarget=value["label_target"]?.string
             if let old=previous[id],old.revision != 0,old.type==result.type,old.props==result.props,old.classes==result.classes,old.shown==result.shown,old.ref==result.ref,old.theme==result.theme,old.presentationAnchor==result.presentationAnchor,old.labelTarget==result.labelTarget,old.observedEvents==result.observedEvents,old.children.map(\.revision)==result.children.map(\.revision),inputs[id]==nativeInputs[id] {return old}
@@ -99,9 +124,17 @@ import ReloRustInternal
         processing=true
         defer {processing=false;drainDeferred()}
         var turn=try StrictJSON.decode(Data(raw.utf8)).object!, count=0
+        var pendingEffects: [JSONValue] = [], pendingOutputs: [JSONValue] = []
         while !isClosed {
             count+=1;if count>128 {try fail("Graph checkpoint limit","limitExceeded")}
-            for token in turn["cancelled"]!.array! {let id=UInt64(token.number!);tasks.removeValue(forKey:id)?.cancel();deadlines.removeValue(forKey:id)?.cancel()}
+            // Candidates and effects can share a turn. Retain the effects while
+            // accepting further checkpoints, and discard any canceled offers.
+            pendingEffects.append(contentsOf: turn["effects"]!.array!)
+            pendingOutputs.append(contentsOf: turn["outputs"]!.array!)
+            for token in turn["cancelled"]!.array! {
+                pendingEffects.removeAll { $0.object?["id"] == token }
+                let id=UInt64(token.number!);tasks.removeValue(forKey:id)?.cancel();deadlines.removeValue(forKey:id)?.cancel()
+            }
             for diagnostic in turn["errors"]!.array! {let error=diagnostic.object!;report(ReloError(code:error["code"]!.string!,message:error["message"]!.string!,location:error["location"]?.string))}
             guard !isClosed else {return}
             if let candidate=turn["candidate"]?.object {
@@ -111,8 +144,8 @@ import ReloRustInternal
                 graph=next;nativeInputs=candidate["native_inputs"]!.object!;publish();guard !isClosed else {return}
                 turn=try StrictJSON.decode(Data(raw.utf8)).object!;continue
             }
-            for output in turn["outputs"]!.array! {guard !isClosed else {return};let value=output.object!;onEvent?(value["name"]!.string!,value["payload"]!)}
-            for effect in turn["effects"]!.array! {if !isClosed {execute(effect.object!)}}
+            for output in pendingOutputs {guard !isClosed else {return};let value=output.object!;onEvent?(value["name"]!.string!,value["payload"]!)}
+            for effect in pendingEffects {if !isClosed {execute(effect.object!)}}
             return
         }
     }
@@ -184,6 +217,8 @@ import ReloRustInternal
     public func input(id:String,value:JSONValue,event:String="change") {dispatch(id:id,event:event,payload:.object(["value":value]))}
     public func close() {
         guard !isClosed else {return};isClosed=true;_ = engine.shutdown()
+        themeCache.removeAll()
+        themeCacheBytes = 0
         tasks.values.forEach {$0.cancel()};deadlines.values.forEach {$0.cancel()};tasks.removeAll();deadlines.removeAll();bindingCancels.forEach {$0()};bindingCancels.removeAll();deferred.removeAll()
         let callback=release;release=nil;attachment=nil;render=nil;command=nil;onEvent=nil;onError=nil;callback?()
     }
