@@ -11,7 +11,7 @@ not become a server-selected renderer or permanent compatibility mode.
 
 | Area | Existing behavior | Migration policy and evidence needed |
 | --- | --- | --- |
-| Flex automatic minimum | Shared solver defaults minimum main size to zero | Follow CSS content-based automatic minimum and its scroll/overflow exceptions; add explicit zero-minimum utilities and browser reference cases. |
+| Flex automatic minimum | Shared solver defaults minimum main size to zero | Follow CSS content-based automatic minimum and its scroll/overflow exceptions; verify existing `min-w-0`/`min-h-0` utilities and add browser reference cases. |
 | Indefinite flex basis | `flex-1` parses to fixed zero; Android substitutes intrinsic size on an unbounded main axis | Resolve percentage basis centrally with definite/indefinite constraints; compare scrolling and nested flex fixtures. |
 | Grid | Equal-width columns and maximum height per row | Lower this shorthand to tracks, then add grid track/span utilities. Preserve table accessibility independently. |
 | Fractions and aspect ratio | Each renderer resolves proposals | One shared constraint model; compare percentage chains, min/max bounds, padding, and intrinsic images. |

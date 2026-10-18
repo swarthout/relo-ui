@@ -2,6 +2,8 @@
 //! adapters; layout algorithms and their caches live here.
 pub mod layout;
 pub mod style;
+pub mod testing;
+pub mod tree;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PresentationError(pub String);
