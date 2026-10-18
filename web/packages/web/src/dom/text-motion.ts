@@ -39,13 +39,6 @@ const typography = [
 /** Inert DOM copies freeze browser-shaped text while real layout keeps running. */
 export class TextMotion {
   private readonly effects = new Map<string, Effect>();
-  private opted(node: Mounted) {
-    for (let owner: Mounted | undefined = node; owner; owner = owner.parent) {
-      const plan = motionPlan(owner.extra.expanded ?? owner.node.classes, 0, false);
-      if (plan.mask & 192) return true;
-    }
-    return false;
-  }
   private capture(node: Mounted, blend: boolean): TextCapture | undefined {
     const content = node.content as HTMLElement,
       box = content.getBoundingClientRect(),
@@ -98,12 +91,24 @@ export class TextMotion {
   }
   before(nodes: Iterable<Mounted>) {
     const captures = new Map<string, TextCapture>();
+    // Resolve inherited opt-in once per branch. Rewalking every text leaf's
+    // ancestry repeatedly compiled/looked up the same plans in large screens.
+    // Keep this local: parentage and classes can change on the next commit.
+    const inherited = new Map<Mounted, boolean>();
+    const opted = (node: Mounted): boolean => {
+      const cached = inherited.get(node);
+      if (cached !== undefined) return cached;
+      const plan = motionPlan(node.extra.expanded ?? node.node.classes, 0, false);
+      const value = !!(plan.mask & 192) || !!(node.parent && opted(node.parent));
+      inherited.set(node, value);
+      return value;
+    };
     let pixels = 0;
     for (const node of nodes) {
       if (
         node.node.type !== 'Text' ||
         node.node.theme.motion !== 'system' ||
-        !this.opted(node) ||
+        !opted(node) ||
         captures.size >= 64
       )
         continue;

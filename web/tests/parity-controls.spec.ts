@@ -25,6 +25,29 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/examples/dom/');
   await page.waitForFunction(() => 'sdk' in window);
 });
+
+test('vertical wheels over a horizontal carousel continue scrolling the enclosing page', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    `<Scroll class="h-64"><Column>
+    <Scroll axis="horizontal" class="h-32"><Row><View class="w-96 h-28"/><View class="w-96 h-28"/></Row></Scroll>
+    <View class="h-256"/>
+  </Column></Scroll>`,
+  );
+  const scrolls = page.locator('.relo-scroll');
+  const outer = scrolls.nth(0),
+    inner = scrolls.nth(1);
+  const hover = async () => {
+    const box = (await inner.boundingBox())!;
+    await page.mouse.move(box.x + 100, box.y + 40);
+  };
+  await hover();
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => outer.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  expect(await inner.evaluate((element) => element.scrollLeft)).toBe(0);
+});
 test('editors retain labels, validation relationships, compact presentation and selection', async ({
   page,
 }) => {

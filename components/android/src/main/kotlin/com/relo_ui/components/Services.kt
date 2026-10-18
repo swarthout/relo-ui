@@ -34,13 +34,51 @@ object ComponentServices {
         val today=optional(a,"today");today?.let(::date);val loc=locale(a)
         fun shifted(days:Int=0,months:Int=0):Date=(c.clone() as Calendar).apply {add(Calendar.MONTH,months);add(Calendar.DAY_OF_MONTH,days)}.time
         val previous=shifted(months=-1);val next=shifted(months=1);val offset=(c.get(Calendar.DAY_OF_WEEK)-1-start.toInt()+7)%7
-        val title=SimpleDateFormat("MMMM yyyy",loc).apply {timeZone=utc;calendar=calendar()}.format(first)
-        val symbols=java.text.DateFormatSymbols(loc).shortWeekdays
+        // Formatters and the day cursor are local to this call. Reusing them
+        // across 42 cells avoids repeated ICU setup without sharing mutable state.
+        val isoFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = utc
+            calendar = calendar()
+        }
+        val title = SimpleDateFormat("MMMM yyyy", loc).apply {
+            timeZone = utc
+            calendar = calendar()
+        }.format(first)
+        val dayLabel = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL, loc).apply {
+            timeZone = utc
+            calendar = calendar()
+        }
+        val previousKey = isoFormatter.format(previous)
+        val nextKey = isoFormatter.format(next)
+        val symbols = java.text.DateFormatSymbols(loc).shortWeekdays
+        val cursor = (c.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, -offset) }
+        val days = (0..41).map {
+            val day = cursor.time
+            val key = isoFormatter.format(day)
+            val result = buildJsonObject {
+                put("id", key)
+                put("date", key)
+                put("text", cursor.get(Calendar.DAY_OF_MONTH).toString())
+                put("label", dayLabel.format(day))
+                put("outside", cursor.get(Calendar.MONTH) != c.get(Calendar.MONTH))
+                put("today", key == today)
+                put("disabled", minimum != null && day < minimum || maximum != null && day > maximum)
+            }
+            cursor.add(Calendar.DAY_OF_MONTH, 1)
+            result
+        }
         return buildJsonObject {
-            put("month",month);put("title",title);put("previousMonth",iso(previous).take(7));put("nextMonth",iso(next).take(7))
-            put("canPrevious",iso(previous).take(4).toInt()>=2&&(minimum==null||shifted(days=-1)>=minimum));put("canNext",iso(next).take(4).toInt()<=9997&&(maximum==null||next<=maximum))
-            put("weekdays",JsonArray((0..6).map {i->buildJsonObject {put("id",i);put("label",symbols[(i+start.toInt())%7+1].take(1))}}))
-            put("days",JsonArray((0..41).map {i->val day=shifted(days=i-offset);val dc=calendar().apply {time=day};val key=iso(day);buildJsonObject {put("id",key);put("date",key);put("text",dc.get(Calendar.DAY_OF_MONTH).toString());put("label",java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL,loc).apply {timeZone=utc;calendar=calendar()}.format(day));put("outside",dc.get(Calendar.MONTH)!=c.get(Calendar.MONTH));put("today",key==today);put("disabled",minimum!=null&&day<minimum||maximum!=null&&day>maximum)}}))
+            put("month", month)
+            put("title", title)
+            put("previousMonth", previousKey.take(7))
+            put("nextMonth", nextKey.take(7))
+            put("canPrevious", previousKey.take(4).toInt() >= 2 && (minimum == null || shifted(days = -1) >= minimum))
+            put("canNext", nextKey.take(4).toInt() <= 9997 && (maximum == null || next <= maximum))
+            put("weekdays", JsonArray((0..6).map { i -> buildJsonObject {
+                put("id", i)
+                put("label", symbols[(i + start.toInt()) % 7 + 1].take(1))
+            } }))
+            put("days", JsonArray(days))
         }
     }
     fun select(input:JsonElement):JsonElement {

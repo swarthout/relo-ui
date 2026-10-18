@@ -4,6 +4,7 @@ import { color } from './style.js';
 import { motionPlan, type Settings, type Endpoint, type Plan } from './motion-plan.js';
 import { TextMotion } from './text-motion.js';
 import { paintRange } from './range.js';
+import type { GeometrySnapshot } from './measurement.js';
 interface Presentation {
   id: string;
   element: HTMLElement;
@@ -19,6 +20,7 @@ interface Presentation {
   exiting?: boolean;
   settledHidden?: boolean;
   painted?: number[];
+  measurement?: GeometrySnapshot;
 }
 function lifecycleSize(plan: Plan) {
   return (
@@ -85,6 +87,7 @@ export class MotionCoordinator {
   }
   private rows = new Float64Array(CAPACITY * STRIDE);
   private used = new Set<number>();
+  private firstFree = 0;
   private high = 0;
   private frame = 0;
   private disposed = false;
@@ -141,20 +144,21 @@ export class MotionCoordinator {
       }
   }
   private allocate(value: number, channel: number): number {
-    for (let index = 0; index < CAPACITY; index++)
-      if (!this.used.has(index)) {
-        this.used.add(index);
-        this.high = Math.max(this.high, index + 1);
-        const row = this.rows.subarray(index * STRIDE, (index + 1) * STRIDE);
-        row.fill(0);
-        row[0] = row[2] = row[3] = value;
-        row[13] = channel === 0 || (channel >= 6 && channel <= 17) ? 0.001 : 0.1;
-        row[14] = 0.01;
-        row[15] = channel === 0 || (channel >= 6 && channel <= 17) ? 0 : -1e9;
-        row[16] = channel === 0 || (channel >= 6 && channel <= 17) ? 1 : 1e9;
-        return index;
-      }
-    return -1;
+    // Preserve first-fit reuse without rescanning the occupied prefix. A full
+    // pool must fail immediately when many new presentations request channels.
+    if (this.firstFree === CAPACITY) return -1;
+    const index = this.firstFree;
+    this.used.add(index);
+    while (this.firstFree < CAPACITY && this.used.has(this.firstFree)) this.firstFree++;
+    this.high = Math.max(this.high, index + 1);
+    const row = this.rows.subarray(index * STRIDE, (index + 1) * STRIDE);
+    row.fill(0);
+    row[0] = row[2] = row[3] = value;
+    row[13] = channel === 0 || (channel >= 6 && channel <= 17) ? 0.001 : 0.1;
+    row[14] = 0.01;
+    row[15] = channel === 0 || (channel >= 6 && channel <= 17) ? 0 : -1e9;
+    row[16] = channel === 0 || (channel >= 6 && channel <= 17) ? 1 : 1e9;
+    return index;
   }
   private configure(index: number, target: number, settings: Settings, animated: boolean) {
     const row = this.rows.subarray(index * STRIDE, (index + 1) * STRIDE);
@@ -213,8 +217,12 @@ export class MotionCoordinator {
     return [...this.entries.values()].some(
       (entry) =>
         !entry.ghost &&
-        (entry.plan.mask & 192 || sized(entry)) &&
-        entry.rows.some((index) => index >= 0 && this.rows[index * STRIDE + 17] !== 0),
+        // Only live geometry channels need layout. A color or range-value spring
+        // on a size-enabled control must not invalidate the whole surface.
+        entry.rows.some(
+          (index, channel) =>
+            channel >= 21 && channel <= 28 && index >= 0 && this.rows[index * STRIDE + 17] !== 0,
+        ),
     );
   }
   private values(entry: Presentation) {
@@ -304,6 +312,7 @@ export class MotionCoordinator {
     viewportOnly = false,
   ) {
     const ids = new Set<string>();
+    const updates: { node: Mounted; plan: Plan; target?: number[] }[] = [];
     let loops = 0;
     if (policy !== 'system' || this.media.matches) {
       for (const [id, entry] of this.entries)
@@ -316,13 +325,17 @@ export class MotionCoordinator {
     for (const node of nodes) {
       ids.add(node.node.id);
       const existing = this.entries.get(node.node.id);
+      const geometryUnchanged =
+        existing &&
+        existing.measurement === node.extra.measuredGeometry &&
+        (parseFloat(node.element.style.left) || 0) === existing.left &&
+        (parseFloat(node.element.style.top) || 0) === existing.top;
       if (
         (viewportOnly || !node.extra.paintDirty) &&
         existing?.node === node &&
-        !existing.plan.mask &&
-        !existing.plan.enter.length &&
-        !existing.plan.exit.length &&
-        !existing.plan.layout &&
+        !existing.exiting &&
+        geometryUnchanged &&
+        existing.rows.every((index) => index < 0 || this.rows[index * STRIDE + 17] === 0) &&
         !existing.plan.looping &&
         existing.target[1] === 0 &&
         existing.target[2] === 0 &&
@@ -347,7 +360,18 @@ export class MotionCoordinator {
       const classes = node.extra.expanded ?? node.node.classes;
       const plan: Plan = { ...motionPlan(classes, states, reduced) };
       if (reduced) plan.disabled = true;
+      updates.push({
+        node,
+        plan,
+        target:
+          shown(node) || (!existing && plan.mask & 64) ? this.targets(node, plan, dark) : undefined,
+      });
+    }
+    // Read presentation targets together. Interleaving computed-style/geometry
+    // reads with paint writes forced a browser layout for each changed node.
+    for (const { node, plan, target } of updates) {
       let entry = this.entries.get(node.node.id);
+      if (entry) entry.measurement = node.extra.measuredGeometry;
       if (!shown(node)) {
         if (entry) {
           entry.node = node;
@@ -360,15 +384,15 @@ export class MotionCoordinator {
           this.paint(entry, this.values(entry));
           this.finishHidden(entry);
         } else if (plan.mask & 64) {
-          const target = this.targets(node, plan, dark);
-          target[21] = node.parent?.element.offsetWidth ?? target[21];
-          target[22] = 0;
+          target![21] = node.parent?.element.offsetWidth ?? target![21];
+          target![22] = 0;
           entry = {
             id: node.node.id,
             element: presentation(node),
             node,
             plan,
-            target,
+            measurement: node.extra.measuredGeometry,
+            target: target!,
             rows: Array(33).fill(-1),
             left: 0,
             top: 0,
@@ -385,7 +409,8 @@ export class MotionCoordinator {
           element: presentation(node),
           node,
           plan,
-          target: this.targets(node, plan, dark),
+          measurement: node.extra.measuredGeometry,
+          target: target!,
           rows: Array(33).fill(-1),
           left: parseFloat(node.element.style.left) || 0,
           top: parseFloat(node.element.style.top) || 0,
@@ -408,7 +433,7 @@ export class MotionCoordinator {
           }
         });
       } else {
-        const targets = this.targets(node, plan, dark),
+        const targets = target!,
           left = parseFloat(node.element.style.left) || 0,
           top = parseFloat(node.element.style.top) || 0;
         entry.node = node;
@@ -643,9 +668,14 @@ export class MotionCoordinator {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       const layout = this.layoutActive;
+      // Capture activity before sampling: a row can settle in this sample and
+      // still needs its final value painted. Static siblings need no frame work.
+      const moving = [...this.entries.values()].filter((entry) =>
+        entry.rows.some((index) => index >= 0 && this.rows[index * STRIDE + 17] !== 0),
+      );
       getEngine().motion_sample(this.rows.subarray(0, this.high * STRIDE), this.now());
       if (layout) this.onFrame();
-      this.paintAll();
+      for (const entry of moving) this.paint(entry, this.values(entry));
       this.text.sample(this.now(), this.layoutActive);
       for (const [id, entry] of this.entries) {
         this.finishHidden(entry);
@@ -667,6 +697,7 @@ export class MotionCoordinator {
       if (index >= 0) {
         this.rows[index * STRIDE + 17] = 0;
         this.used.delete(index);
+        this.firstFree = Math.min(this.firstFree, index);
       }
     if (entry.ghost) entry.element.remove();
     while (this.high && !this.used.has(this.high - 1)) this.high--;
@@ -678,6 +709,7 @@ export class MotionCoordinator {
     for (const entry of this.entries.values()) this.release(entry);
     this.entries.clear();
     this.used.clear();
+    this.firstFree = 0;
     this.high = 0;
     this.ghostCount = 0;
   }
