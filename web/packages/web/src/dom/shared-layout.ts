@@ -68,16 +68,48 @@ export class DomLayout {
   private readonly targets = new Map<string, Frame>();
   private readonly scopes = new Map<Mounted, DomLayout>();
   private epoch = 0;
+  private phase: 'idle' | 'layout' | 'closing' | 'closed' = 'idle';
+  private invalidated = false;
+  private size = { width: 0, height: 0 };
+  private get closing() {
+    return this.phase === 'closing' || this.phase === 'closed';
+  }
   constructor(
     private readonly motion: MotionCoordinator,
     private readonly rendering: () => boolean,
   ) {}
   invalidate() {
+    if (this.closing) return;
     this.epoch++;
-    this.engine.invalidate_all_intrinsics();
+    this.invalidated = true;
+    if (this.phase === 'idle') this.flushInvalidation();
     for (const scope of this.scopes.values()) scope.invalidate();
   }
+  private flushInvalidation() {
+    if (!this.invalidated) return;
+    this.invalidated = false;
+    this.engine.invalidate_all_intrinsics();
+  }
   layout(root: Mounted, width: number, height?: number): { width: number; height: number } {
+    if (this.closing || this.phase === 'layout') return this.size;
+    this.phase = 'layout';
+    try {
+      this.size = this.performLayout(root, width, height);
+      return this.size;
+    } catch (error) {
+      if (this.closing) return this.size;
+      throw error;
+    } finally {
+      // Firefox can deliver pagehide during a synchronous DOM measurement.
+      // Release the Wasm owner only after its mutable call has returned.
+      if (this.closing) this.release();
+      else {
+        this.phase = 'idle';
+        this.flushInvalidation();
+      }
+    }
+  }
+  private performLayout(root: Mounted, width: number, height?: number) {
     const candidates: [Mounted, number, string][] = [];
     const describe = (
       value: Mounted,
@@ -181,6 +213,7 @@ export class DomLayout {
       return JSON.stringify(this.measure(value, request));
     };
     const targets = JSON.parse(this.engine.compute_targets(width, height, measure));
+    if (this.closing) return this.size;
     for (const positioned of targets.frames)
       this.targets.set(address(positioned.node), positioned.frame);
     for (const [key, value] of this.nodes) {
@@ -197,6 +230,7 @@ export class DomLayout {
         });
     this.engine.set_layout_overrides(JSON.stringify(overrides));
     const frames = JSON.parse(this.engine.compute(width, height, measure));
+    if (this.closing) return this.size;
     for (const positioned of frames.frames)
       this.apply(this.nodes.get(address(positioned.node))!, positioned.frame);
     for (const [value, scope] of this.scopes)
@@ -204,7 +238,10 @@ export class DomLayout {
         scope.dispose();
         this.scopes.delete(value);
       }
-    for (const value of this.nodes.values()) this.layoutSeparate(value);
+    for (const value of this.nodes.values()) {
+      if (this.closing) break;
+      this.layoutSeparate(value);
+    }
     return {
       width: parseFloat(root.element.style.width),
       height: parseFloat(root.element.style.height),
@@ -362,10 +399,22 @@ export class DomLayout {
     }
   }
   dispose() {
+    if (this.closing) return;
+    if (this.phase === 'layout') {
+      this.phase = 'closing';
+      for (const scope of this.scopes.values()) scope.dispose();
+      return;
+    }
+    this.release();
+  }
+  private release() {
+    if (this.phase === 'closed') return;
+    this.phase = 'closed';
     this.engine.free();
     for (const scope of this.scopes.values()) scope.dispose();
     this.scopes.clear();
     this.nodes.clear();
     this.handles.clear();
+    this.targets.clear();
   }
 }

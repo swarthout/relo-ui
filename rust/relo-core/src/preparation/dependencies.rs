@@ -19,7 +19,10 @@ fn changed_fields(
 ) -> bool {
     let mut any = false;
     for (field, value) in before {
-        if after.get(field) != Some(value) {
+        if !after
+            .get(field)
+            .is_some_and(|next| super::equality::value(value, next))
+        {
             changed(field);
             any = true;
         }

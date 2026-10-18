@@ -56,6 +56,12 @@ fn update(session: &mut PreparedSession, data: Value) {
     assert_eq!(session.stage.retained_bytes(), bytes);
 }
 #[test]
+fn numeric_representation_changes_preserve_full_evaluation_accounting() {
+    let source = r#"<Column><Column><Text bind-text="data.n == 0 ? 'Zero' : 'Other'"/><Range label="Value" bind-value="data.n"/><Text text="a"/><Text text="b"/><Text text="c"/><Text text="d"/><Text text="e"/><Text text="f"/></Column></Column>"#;
+    let mut session = session(source, json!({"n":-0.0}), json!({}));
+    update(&mut session, json!({"n":0.0}));
+}
+#[test]
 fn executed_field_reads_ignore_unrelated_data_and_host_updates() {
     let mut session = session(
         r#"<Column><Text bind-text="data.title"/><Text bind-text="host.account.name"/></Column>"#,
