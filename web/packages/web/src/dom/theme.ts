@@ -52,21 +52,29 @@ export function validateTheme(theme: RemoteTheme = {}): RemoteTheme {
   }
   return result;
 }
+const mergedThemes = new WeakMap<RemoteTheme, WeakMap<RenderNode['theme'], RenderNode['theme']>>();
 export function themedNode(node: RenderNode, host: RemoteTheme): RenderNode {
+  if (!Object.keys(host).length) return node;
+  let entries = mergedThemes.get(host);
+  if (!entries) {
+    entries = new WeakMap();
+    mergedThemes.set(host, entries);
+  }
+  const cached = entries.get(node.theme);
+  if (cached) return { ...node, theme: cached };
   const colors = Object.fromEntries(
     Object.entries(host.colors ?? {}).map(([key, value]) => [
       key,
       typeof value === 'string' ? { light: value, dark: value } : value,
     ]),
   );
-  return {
-    ...node,
-    theme: {
-      ...node.theme,
-      colors: { ...colors, ...node.theme.colors },
-      radii: { ...host.radii, ...node.theme.radii },
-      fonts: { ...host.fonts, ...node.theme.fonts },
-      textScale: host.textScale ?? 1,
-    },
+  const theme = {
+    ...node.theme,
+    colors: { ...colors, ...node.theme.colors },
+    radii: { ...host.radii, ...node.theme.radii },
+    fonts: { ...host.fonts, ...node.theme.fonts },
+    textScale: host.textScale ?? 1,
   };
+  entries.set(node.theme, theme);
+  return { ...node, theme };
 }

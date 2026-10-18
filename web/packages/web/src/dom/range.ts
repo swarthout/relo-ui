@@ -106,10 +106,21 @@ export function updateRange(value: Mounted) {
       String(index === 0 && values.length === 2 ? values[1] : (props.max ?? 100)),
     );
   });
+  paintRange(value, values);
+}
+/** Keep the fill and thumbs on the same presentation sample during value motion. */
+export function paintRange(value: Mounted, values: number[]) {
+  const props = value.node.props;
+  const displayed: number[] = [];
+  value.content?.querySelectorAll('input').forEach((input, index) => {
+    input.value = String(values[index]);
+    // Native range inputs quantize to step, including fractional spring samples.
+    displayed.push(input.valueAsNumber);
+  });
   const min = props.min ?? 0,
     max = props.max ?? 100,
-    start = values.length === 2 ? (values[0] - min) / (max - min) : 0,
-    end = (values.at(-1) - min) / (max - min);
+    start = displayed.length === 2 ? (displayed[0] - min) / (max - min) : 0,
+    end = (displayed.at(-1)! - min) / (max - min);
   Object.assign(value.extra.rangeFill.style, {
     insetInlineStart: `${start * 100}%`,
     width: `${(end - start) * 100}%`,
@@ -119,7 +130,7 @@ export const rangeCSS = `
 .relo-surface .relo-range{position:relative;width:100%;height:48px;touch-action:none}
 .relo-surface .relo-range-track{position:absolute;inset-inline:12px;top:calc(50% - 2px);height:4px;border-radius:2px;background:var(--relo-input-border)}
 .relo-surface .relo-range-fill{position:absolute;top:0;height:4px;border-radius:2px;background:var(--relo-accent)}
-.relo-surface .relo-range input{position:absolute;inset:0;width:100%;height:48px;margin:0;appearance:none;background:transparent;pointer-events:none;padding:0;border:0;accent-color:var(--relo-accent)}
+.relo-surface .relo-range input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:transparent;pointer-events:none;padding:0;border:0;accent-color:var(--relo-accent)}
 .relo-surface .relo-range input::-webkit-slider-runnable-track{background:transparent;height:4px}
 .relo-surface .relo-range input::-moz-range-track{background:transparent;height:4px}
 .relo-surface .relo-range input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;background:var(--relo-accent);border:2px solid var(--relo-input-background);pointer-events:auto;margin-top:-10px;cursor:grab}

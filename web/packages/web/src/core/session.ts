@@ -35,6 +35,7 @@ export interface RenderNode {
 }
 interface Candidate {
   graph: RenderNode;
+  themes?: RenderNode['theme'][];
   native_inputs: Record<string, Record<string, PropValue>>;
   native_sources?: Record<
     string,
@@ -93,6 +94,8 @@ export class RemoteSession {
   private attachment?: Attachment;
   private readonly owner = `web-surface-${++ownerCounter}`;
   private nativeInputs: Candidate['native_inputs'] = {};
+  private readonly themes = new Map<string, RenderNode['theme']>();
+  private themeBytes = 0;
   graph!: RenderNode;
   data: JsonRecord;
   isClosed = false;
@@ -179,7 +182,30 @@ export class RemoteSession {
       node.children.forEach(collect);
     };
     if (this.graph) collect(this.graph);
+    const internTheme = (value: RenderNode['theme']) => {
+      const themeKey = JSON.stringify(value);
+      const theme = this.themes.get(themeKey);
+      if (theme) return theme;
+      else if (themeKey.length <= 256_000) {
+        while (
+          this.themes.size &&
+          (this.themes.size >= 16 || this.themeBytes + themeKey.length * 2 > 1_048_576)
+        ) {
+          const oldest = this.themes.keys().next().value!;
+          this.themeBytes -= oldest.length * 2;
+          this.themes.delete(oldest);
+        }
+        this.themes.set(themeKey, value);
+        this.themeBytes += themeKey.length * 2;
+      }
+      return value;
+    };
+    const themes = candidate.themes?.map(internTheme);
     const visit = (node: RenderNode): RenderNode => {
+      const prior = old.get(node.id);
+      node.theme = typeof node.theme === 'number' ? themes![node.theme] : internTheme(node.theme);
+      if (prior && JSON.stringify(prior.props) === JSON.stringify(node.props))
+        node.props = prior.props;
       const registration = this.components.get(node.type);
       if (registration) {
         const inputs = candidate.native_inputs[node.id];
@@ -208,6 +234,23 @@ export class RemoteSession {
       } else if (this.supported && !this.supported.has(node.type))
         fail(`Web renderer does not support ${node.type}`, 'unsupportedComponent');
       node.children = node.children.map(visit);
+      if (
+        prior &&
+        prior.type === node.type &&
+        prior.props === node.props &&
+        prior.theme === node.theme &&
+        prior.classes === node.classes &&
+        prior.shown === node.shown &&
+        prior.ref === node.ref &&
+        prior.decoded === node.decoded &&
+        prior.presentation_anchor === node.presentation_anchor &&
+        prior.label_target === node.label_target &&
+        JSON.stringify(prior.geometry) === JSON.stringify(node.geometry) &&
+        JSON.stringify(prior.observed_events) === JSON.stringify(node.observed_events) &&
+        prior.children.length === node.children.length &&
+        node.children.every((child, index) => child === prior.children[index])
+      )
+        return prior;
       return node;
     };
     return visit(candidate.graph);

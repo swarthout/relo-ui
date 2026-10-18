@@ -33,8 +33,11 @@ fn stage(mut value: Value) -> String {
     stringify_token(&mut value, "token");
     value.to_string()
 }
-fn turn(value: relo_core::runtime::Turn) -> String {
+fn turn(mut value: relo_core::runtime::Turn) -> String {
+    // Move the candidate instead of serializing its already materialized Value again.
+    let candidate = value.candidate.take();
     let mut value = json!(value);
+    value["candidate"] = candidate.unwrap_or(Value::Null);
     if let Some(candidate) = value.get_mut("candidate") {
         stringify_token(candidate, "token");
     }
@@ -173,17 +176,17 @@ pub struct WasmSession {
 impl WasmSession {
     #[wasm_bindgen(constructor)]
     pub fn new(document: &str, registrations: &str, host: &str) -> Result<WasmSession, JsValue> {
-        Ok(Self {
-            inner: Runtime::new(
-                CompiledDocument::decode(document).map_err(diagnostic)?,
-                decode(registrations)?,
-                record(host)?,
-            )
-            .map_err(diagnostic)?,
-        })
+        let mut inner = Runtime::new(
+            CompiledDocument::decode(document).map_err(diagnostic)?,
+            decode(registrations)?,
+            record(host)?,
+        )
+        .map_err(diagnostic)?;
+        inner.core.browser_transport = true;
+        Ok(Self { inner })
     }
     pub fn snapshot(&self) -> String {
-        self.inner.core.stage.public_value().to_string()
+        self.inner.core.stage.browser_value().to_string()
     }
     pub fn prepare_update(&mut self, data: &str) -> Result<String, JsValue> {
         self.inner

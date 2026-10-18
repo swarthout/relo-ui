@@ -95,7 +95,7 @@ function reportPage(value: Mounted, host: PrimitiveHost) {
 export function finishScroll(value: Mounted, host: PrimitiveHost) {
   const m = metrics(value),
     props = value.node.props;
-  m.element.style.scrollbarWidth = props.indicators === false ? 'none' : 'auto';
+  m.element.style.scrollbarWidth = props.indicators === false ? 'none' : 'thin';
   m.element.style.scrollSnapType = props.paging
     ? m.horizontal
       ? 'x mandatory'

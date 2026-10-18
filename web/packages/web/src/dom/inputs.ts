@@ -96,6 +96,7 @@ export const inputCSS = `
 .relo-surface .relo-input-label,.relo-surface .relo-input-error{display:block;white-space:pre-wrap;font-size:.8em;line-height:1.4;margin:0 0 4px}
 .relo-surface .relo-input-error{color:var(--relo-danger);margin:4px 0 0}
 .relo-surface .relo-inputbox [hidden]{display:none!important}
+.relo-surface .relo-inputbox input:not([type=checkbox]):focus-visible,.relo-surface .relo-inputbox textarea:focus-visible{outline:0}
 .relo-surface .relo-inputbox input[type=checkbox]{accent-color:var(--relo-accent);width:40px;height:24px!important;margin:12px 0}
 .relo-surface .relo-editor-only::after{content:'';position:absolute;left:0;right:0;top:50%;height:max(100%,48px);transform:translateY(-50%);z-index:-1}
 `;
