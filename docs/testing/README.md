@@ -41,6 +41,7 @@ combinations require additional coverage. Do not infer iOS 16 device verificatio
 from tests run only on the installed newer simulator.
 
 Performance and live AI evaluations are opt-in. See [performance](performance.md),
+[shared-engine interactions and scrolling](interaction-performance.md),
 [motion](motion.md), and [AI evaluation](../examples/ai-chat.md#verification-and-evaluation)
 for methodology and remaining gates. CI packaging and platform-consumer checks are
 in [the workflow](../../.github/workflows/rust-shared-core.yml).
