@@ -41,8 +41,7 @@ fn candidate_commit_abort_and_failed_updates_are_transactional() {
     );
     let id = s.stage.graph.id.clone();
     s.stage
-        .states
-        .get_mut(&id)
+        .state_mut(&id)
         .unwrap()
         .insert("count".into(), json!(7));
     let original = s.stage.graph.clone();
@@ -50,7 +49,7 @@ fn candidate_commit_abort_and_failed_updates_are_transactional() {
         .prepare_update(json!({"title":"new"}).as_object().unwrap().clone(), false)
         .unwrap();
     assert_eq!(s.stage.graph, original);
-    assert_eq!(s.data["title"], "old");
+    assert_eq!(s.data()["title"], "old");
     s.abort();
     assert!(s.commit(candidate["token"].as_u64().unwrap()).is_err());
     let candidate = s
@@ -72,12 +71,12 @@ fn candidate_commit_abort_and_failed_updates_are_transactional() {
         )
         .unwrap();
     s.commit(candidate["token"].as_u64().unwrap()).unwrap();
-    assert_eq!(s.stage.states[&id]["count"], 7);
+    assert_eq!(s.stage.states()[&id]["count"], 7);
     let candidate = s
         .prepare_update(json!({"title":"reset"}).as_object().unwrap().clone(), true)
         .unwrap();
     s.commit(candidate["token"].as_u64().unwrap()).unwrap();
-    assert_eq!(s.stage.states[&id]["count"].as_f64(), Some(1.0));
+    assert_eq!(s.stage.states()[&id]["count"].as_f64(), Some(1.0));
 }
 #[test]
 fn keyed_reordering_keeps_state_and_removed_items_drop_it() {
@@ -87,8 +86,7 @@ fn keyed_reordering_keeps_state_and_removed_items_drop_it() {
     );
     let a = s.stage.graph.children[0].id.clone();
     s.stage
-        .states
-        .get_mut(&a)
+        .state_mut(&a)
         .unwrap()
         .insert("value".into(), json!(9));
     let next = s
@@ -102,12 +100,12 @@ fn keyed_reordering_keeps_state_and_removed_items_drop_it() {
         .unwrap();
     s.commit(next["token"].as_u64().unwrap()).unwrap();
     assert_eq!(s.stage.graph.children[1].id, a);
-    assert_eq!(s.stage.states[&a]["value"], 9);
+    assert_eq!(s.stage.states()[&a]["value"], 9);
     let next = s
         .prepare_update(json!({"items":[]}).as_object().unwrap().clone(), false)
         .unwrap();
     s.commit(next["token"].as_u64().unwrap()).unwrap();
-    assert!(s.stage.states.is_empty());
+    assert!(s.stage.states().is_empty());
     assert!(
         s.prepare_update(
             json!({"items":[{"id":1,"title":"A"},{"id":1.0,"title":"B"}]})

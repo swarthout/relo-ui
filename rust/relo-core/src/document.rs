@@ -6,7 +6,10 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Element {
@@ -19,7 +22,7 @@ pub struct Element {
     pub expressions: BTreeMap<String, Expr>,
     pub handlers: BTreeMap<String, Handler>,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SourceSpan {
     pub start: usize,
     pub end: usize,
@@ -46,6 +49,13 @@ pub struct CompiledDocument {
     pub data: Map<String, Value>,
     pub root: Element,
     pub definitions: BTreeMap<String, Definition>,
+    #[serde(skip)]
+    sites: Vec<Option<SitePath>>,
+}
+#[derive(Debug, Clone)]
+struct SitePath {
+    definition: Option<Arc<str>>,
+    children: Box<[usize]>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct NativeContract {
@@ -141,10 +151,15 @@ impl CompiledDocument {
         check_xml(source)?;
         let xml = roxmltree::Document::parse(source).map_err(|_| invalid("Invalid XML"))?;
         let mut site = 0;
-        fn element(node: roxmltree::Node<'_, '_>, site: &mut u32) -> Result<Element> {
+        let positions = crate::source_map::SourceMap::new(source);
+        fn element(
+            node: roxmltree::Node<'_, '_>,
+            site: &mut u32,
+            positions: &crate::source_map::SourceMap,
+        ) -> Result<Element> {
             *site += 1;
             let id = *site;
-            let pos = node.document().text_pos_at(node.range().start);
+            let pos = positions.position(node.range().start);
             let location = format!("line {}, column {}", pos.row, pos.col);
             let attributes = node
                 .attributes()
@@ -154,7 +169,7 @@ impl CompiledDocument {
                 .attributes()
                 .map(|attribute| {
                     let range = attribute.range_value();
-                    let pos = node.document().text_pos_at(range.start);
+                    let pos = positions.position(range.start);
                     (
                         attribute.name().to_owned(),
                         SourceSpan {
@@ -207,7 +222,7 @@ impl CompiledDocument {
             let children = node
                 .children()
                 .filter(roxmltree::Node::is_element)
-                .map(|node| element(node, site))
+                .map(|node| element(node, site, positions))
                 .collect::<Result<Vec<_>>>()?;
             Ok(Element {
                 tag: node.tag_name().name().into(),
@@ -220,7 +235,7 @@ impl CompiledDocument {
                 handlers,
             })
         }
-        let mut root = element(xml.root_element(), &mut site)?;
+        let mut root = element(xml.root_element(), &mut site, &positions)?;
         let mut definitions = BTreeMap::new();
         if root.tag == "UI" {
             let invocation = root.children.pop().ok_or_else(|| invalid("Missing root"))?;
@@ -305,11 +320,83 @@ impl CompiledDocument {
             }
             root = invocation;
         }
-        Ok(Self {
+        let mut document = Self {
             source: source.into(),
             data,
             root,
             definitions,
+            sites: Vec::new(),
+        };
+        document.index_sites();
+        Ok(document)
+    }
+    fn index_sites(&mut self) {
+        fn visit(
+            node: &Element,
+            definition: Option<Arc<str>>,
+            path: &mut Vec<usize>,
+            sites: &mut Vec<Option<SitePath>>,
+        ) {
+            let site = node.site as usize;
+            if sites.len() <= site {
+                sites.resize_with(site + 1, || None);
+            }
+            sites[site] = Some(SitePath {
+                definition: definition.clone(),
+                children: path.clone().into_boxed_slice(),
+            });
+            for (index, child) in node.children.iter().enumerate() {
+                path.push(index);
+                visit(child, definition.clone(), path, sites);
+                path.pop();
+            }
+        }
+        let mut sites = Vec::new();
+        visit(&self.root, None, &mut Vec::new(), &mut sites);
+        for (name, definition) in &self.definitions {
+            visit(
+                &definition.root,
+                Some(Arc::from(name.as_str())),
+                &mut Vec::new(),
+                &mut sites,
+            );
+        }
+        self.sites = sites;
+    }
+    /// Handler dispatch resolves a compiled site without searching every AST.
+    pub fn element(&self, site: u32) -> Option<&Element> {
+        if let Some(path) = self.sites.get(site as usize).and_then(Option::as_ref) {
+            let mut node = path
+                .definition
+                .as_ref()
+                .and_then(|name| self.definitions.get(name.as_ref()))
+                .map_or(&self.root, |definition| &definition.root);
+            let mut valid = true;
+            for index in &path.children {
+                if let Some(child) = node.children.get(*index) {
+                    node = child;
+                } else {
+                    valid = false;
+                    break;
+                }
+            }
+            if valid && node.site == site {
+                return Some(node);
+            }
+        }
+        // Serialized CompiledDocument values predate the private index. Keep
+        // their diagnostic/debug round trip valid without changing wire format.
+        fn find(node: &Element, site: u32) -> Option<&Element> {
+            if node.site == site {
+                Some(node)
+            } else {
+                node.children.iter().find_map(|child| find(child, site))
+            }
+        }
+        find(&self.root, site).or_else(|| {
+            self.definitions
+                .values()
+                .find_map(|definition| find(&definition.root, site))
         })
     }
     /// Portable mode discovers native requirements; mounted clients supply their live registrations.

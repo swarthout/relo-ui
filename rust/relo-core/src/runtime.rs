@@ -170,8 +170,7 @@ impl Runtime {
     }
     pub fn update_host(&mut self, host: Map<String, Value>) -> Result<Turn> {
         self.open()?;
-        if self.core.host != host {
-            self.core.host = host;
+        if self.core.set_host(host) {
             self.presentation_dirty = true;
         }
         let mut turn = Turn::default();
@@ -237,7 +236,7 @@ impl Runtime {
             self.cancel(&key, false, &mut turn);
         }
         self.core.abort();
-        self.core.stage.states.clear();
+        self.core.stage.clear_states();
         self.core.stage.targets.clear();
         self.core.stage.refs.clear();
         self.core.clear_caches();
@@ -369,7 +368,7 @@ impl Runtime {
         if !self.presentation_dirty || turn.candidate.is_some() {
             return;
         }
-        match self.core.prepare_update(self.core.data.clone(), false) {
+        match self.core.prepare_current() {
             Ok(candidate) => turn.candidate = Some(candidate),
             Err(e) => {
                 turn.candidate = None;
@@ -394,7 +393,7 @@ impl Runtime {
                 } else if let Some(value) = locals.get(name) {
                     Ok(std::borrow::Cow::Borrowed(value))
                 } else {
-                    read_shared(&env, name, &self.core.stage.states, &self.core.host)
+                    read_shared(&env, name, self.core.read_context())
                 }
             },
             &mut job.budget,
@@ -414,7 +413,7 @@ impl Runtime {
             || env.scopes.iter().any(|id| {
                 self.core
                     .stage
-                    .states
+                    .states()
                     .get(id)
                     .is_some_and(|s| s.contains_key(name))
             })
@@ -445,8 +444,8 @@ impl Runtime {
                     .map_or(0, |w| serialized_bytes(&w.effect.payload))
         }
         self.core.stage.retained_bytes()
-            + serialized_bytes(&self.core.data)
-            + serialized_bytes(&self.core.host)
+            + self.core.stage.data_bytes
+            + self.core.host_bytes()
             + self.jobs.values().map(size).sum::<usize>()
             + current.map_or(0, size)
     }
@@ -475,7 +474,7 @@ impl Runtime {
             .find(|id| {
                 self.core
                     .stage
-                    .states
+                    .states()
                     .get(*id)
                     .is_some_and(|s| s.contains_key(parts[0]))
             })
@@ -508,13 +507,13 @@ impl Runtime {
             );
             Ok(result)
         }
-        let state = patch(&self.core.stage.states[owner], &parts, value)?;
-        if self.core.stage.states[owner] == state {
+        let state = patch(&self.core.stage.states()[owner], &parts, value)?;
+        if self.core.stage.states()[owner].as_ref() == &state {
             return Ok(None);
         }
-        let old = self.core.stage.states.insert(owner.clone(), state).unwrap();
+        let old = self.core.stage.set_state(owner.clone(), state).unwrap();
         if self.core.stage.retained_bytes() > 8 * 1024 * 1024 {
-            self.core.stage.states.insert(owner.clone(), old);
+            self.core.stage.set_state(owner.clone(), old);
             return Err(error("limitExceeded", "Retained value limit"));
         }
         self.presentation_dirty = true;
@@ -692,8 +691,7 @@ impl Runtime {
         let continuation = match result {
             Ok(value) => {
                 if let Some((name, value)) = waiting.host_write {
-                    if self.core.host.get(&name) != Some(&value) {
-                        self.core.host.insert(name, value);
+                    if self.core.set_host_binding(name, value) {
                         self.presentation_dirty = true;
                     }
                     self.flush(&mut turn);

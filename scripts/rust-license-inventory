@@ -12,12 +12,12 @@ for package in metadata['packages']:
     if package['source'] is None:continue
     folder=Path(package['manifest_path']).parent
     candidates=set()
-    for pattern in ['LICENSE*','COPYING*','NOTICE*','COPYRIGHT*']:candidates.update(p for p in folder.glob(pattern) if p.is_file())
+    for pattern in ['LICENSE*','LICENCE*','COPYING*','NOTICE*','COPYRIGHT*']:candidates.update(p for p in folder.glob(pattern) if p.is_file())
     if package.get('license_file'):candidates.add(folder/package['license_file'])
     name=f"{package['name']}-{package['version']}";destination=output/name;destination.mkdir(exist_ok=True)
     for path in sorted(candidates):
         if path.is_file():shutil.copy2(path,destination/path.name)
-    inventory.append({'package':package['name'],'version':package['version'],'declaredLicense':package.get('license'),'files':sorted(p.name for p in candidates if p.is_file())})
+    inventory.append({'package':package['name'],'version':package['version'],'declaredLicense':package.get('license'),'sourceArchive':f"https://crates.io/api/v1/crates/{package['name']}/{package['version']}/download",'repository':package.get('repository'),'files':sorted(p.name for p in candidates if p.is_file())})
 (output/'cargo.json').write_text(json.dumps(inventory,indent=2)+'\n')
 # Rust's standard library/compiler-runtime notice accompanies static/dynamic artifacts.
 compiler=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True,cwd=root/'rust').strip())
