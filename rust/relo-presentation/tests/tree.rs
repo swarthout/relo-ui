@@ -307,3 +307,20 @@ fn intrinsic_invalidation_is_staged_independently_from_view_property_updates() {
         Some(2)
     );
 }
+
+#[test]
+fn explicit_replacement_recreates_native_identity_even_for_identical_input() {
+    let mut tree = RetainedTree::new(1);
+    let mut renderer = ReferenceRenderer::new(1);
+    let description = node("root", vec![node("root/editor", vec![])]);
+    commit(&mut tree, &mut renderer, Some(description.clone()));
+    let editor = tree.handle_for_key("root/editor").unwrap();
+    let candidate = tree.prepare_replace(Some(description.clone())).unwrap();
+    assert!(tree.contains(editor));
+    let batch = tree.commit(candidate).unwrap();
+    assert!(!tree.contains(editor));
+    assert_eq!(batch.work.created_nodes, 2);
+    assert_eq!(batch.work.retired_nodes, 2);
+    renderer.apply(&batch).unwrap();
+    assert_eq!(renderer.snapshot(), Some(description));
+}

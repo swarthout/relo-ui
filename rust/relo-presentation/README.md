@@ -46,6 +46,10 @@ numbers remain ordinary JSON values. Keyed reorders preserve handles and native
 buffer identity. `intrinsic_revision` is compiler/adapter metadata: change it
 when content or environment affects measurement, and leave it stable for
 fixed-geometry control values. It is not an authored document prop.
+Use `prepare_replace` for explicit resets even if descriptions are identical.
+When replacing the backend owner, assign a fresh attachment generation and close
+old emitters. Recreated native views need full frame delivery and fresh intrinsic
+measurements; `require_full_frames` resets just the delivery baseline.
 
 `testing::ReferenceRenderer` validates live handles, parentage, attachment/revision
 order and final reachability while replaying batches into a simple tree. It is a

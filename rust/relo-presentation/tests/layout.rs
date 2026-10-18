@@ -244,3 +244,95 @@ fn unchanged_frame_delivery_skips_snapshot_work_but_viewport_changes_recompute()
     assert_eq!(changed.frames["root"].width, 400.0);
     assert!(changed.work.frames_visited > 0);
 }
+
+#[test]
+fn padded_and_fixed_text_boxes_keep_their_native_baseline() {
+    use relo_presentation::style::Align;
+    for fixed in [false, true] {
+        let mut description = row();
+        description.style.align = Align::Baseline;
+        let mut children = description.children.clone();
+        children[0].style.padding[0] = 10.0;
+        if fixed {
+            children[0].style.width = Length::Fixed(40.0);
+            children[0].style.height = Length::Fixed(30.0);
+            children[1].style.width = Length::Fixed(40.0);
+            children[1].style.height = Length::Fixed(30.0);
+        }
+        description.children = children;
+        let mut tree = LayoutTree::new(&description).unwrap();
+        let result = tree
+            .compute(Space::Definite(300.0), Space::MaxContent, &mut |request| {
+                Ok(if request.node == "left" {
+                    metrics()
+                } else {
+                    IntrinsicMetrics {
+                        width: 40.0,
+                        height: 30.0,
+                        first_baseline: Some(10.0),
+                    }
+                })
+            })
+            .unwrap();
+        assert_eq!(
+            result.frames["left"].y + 10.0 + 15.0,
+            result.frames["right"].y + 10.0,
+            "Fixed: {fixed}"
+        );
+        assert_eq!(result.frames["root"].height, 45.0);
+    }
+}
+
+#[test]
+fn changing_baseline_alignment_invalidates_fixed_leaf_measurements() {
+    use relo_presentation::style::Align;
+    let mut description = row();
+    description.style.align = Align::Start;
+    for child in &mut description.children {
+        child.style.width = Length::Fixed(40.0);
+        child.style.height = Length::Fixed(30.0);
+    }
+    let mut tree = LayoutTree::new(&description).unwrap();
+    tree.compute(Space::Definite(300.0), Space::MaxContent, &mut |request| {
+        Ok(IntrinsicMetrics {
+            width: 40.0,
+            height: 30.0,
+            first_baseline: Some(if request.node == "left" { 15.0 } else { 10.0 }),
+        })
+    })
+    .unwrap();
+    description.style.align = Align::Baseline;
+    tree.set_style("root", &description.style).unwrap();
+    let result = tree
+        .compute(Space::Definite(300.0), Space::MaxContent, &mut |request| {
+            Ok(IntrinsicMetrics {
+                width: 40.0,
+                height: 30.0,
+                first_baseline: Some(if request.node == "left" { 15.0 } else { 10.0 }),
+            })
+        })
+        .unwrap();
+    assert!(result.work.measurements >= 2);
+    assert_eq!(
+        result.frames["left"].y + 15.0,
+        result.frames["right"].y + 10.0
+    );
+}
+
+#[test]
+fn recreating_native_views_requires_full_frame_delivery() {
+    let mut tree = LayoutTree::new(&row()).unwrap();
+    let first = tree
+        .compute_delta(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    tree.require_full_frames();
+    let restored = tree
+        .compute_delta(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            panic!("Geometry cache is valid")
+        })
+        .unwrap();
+    assert_eq!(restored.frames, first.frames);
+    assert_eq!(restored.work.measurements, 0);
+}

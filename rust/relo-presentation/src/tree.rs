@@ -210,6 +210,21 @@ impl RetainedTree {
     /// Reserved generations advance on aborted attempts, but committed slots,
     /// identities and indexes remain untouched until a valid commit.
     pub fn prepare(&mut self, description: Option<Arc<Description>>) -> Result<PreparedTree> {
+        self.prepare_inner(description, false)
+    }
+    /// Explicit reset/replacement recreates native state even when logical keys
+    /// and immutable descriptions are identical.
+    pub fn prepare_replace(
+        &mut self,
+        description: Option<Arc<Description>>,
+    ) -> Result<PreparedTree> {
+        self.prepare_inner(description, true)
+    }
+    fn prepare_inner(
+        &mut self,
+        description: Option<Arc<Description>>,
+        reset: bool,
+    ) -> Result<PreparedTree> {
         self.attempt = self
             .attempt
             .checked_add(1)
@@ -231,11 +246,14 @@ impl RetainedTree {
             retires: vec![],
             work: TreeWork::default(),
         };
-        let unchanged = match (&description, self.root) {
-            (Some(next), Some(root)) => Arc::ptr_eq(next, &self.record(root).unwrap().description),
-            (None, None) => true,
-            _ => false,
-        };
+        let unchanged = !reset
+            && match (&description, self.root) {
+                (Some(next), Some(root)) => {
+                    Arc::ptr_eq(next, &self.record(root).unwrap().description)
+                }
+                (None, None) => true,
+                _ => false,
+            };
         let root = if unchanged {
             // Already validated immutable input needs neither a key set nor a
             // journal entry. Keep the revision barrier for ordered delivery.
@@ -244,9 +262,10 @@ impl RetainedTree {
             self.root
         } else {
             if let Some(old) = self.root
-                && description
-                    .as_ref()
-                    .is_none_or(|next| next.key != self.record(old).unwrap().description.key)
+                && (reset
+                    || description
+                        .as_ref()
+                        .is_none_or(|next| next.key != self.record(old).unwrap().description.key))
             {
                 plan.retire(old);
             }
