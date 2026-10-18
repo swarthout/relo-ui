@@ -59,22 +59,46 @@ class MotionBuffer {
     private val colorRows = colorBytes.asDoubleBuffer()
     private val used = BooleanArray(CAPACITY)
     private var count=0
-    fun allocate(values:DoubleArray, normalized:Boolean=false, color:Boolean=false):Int? {
-        if(values.isEmpty()||values.size>CAPACITY)return null
-        for(i in 0..CAPACITY-values.size) {
-            if((i until i+values.size).any { used[it] })continue
-            values.forEachIndexed {j,x->val index=i+j;used[index]=true;val r=index*STRIDE
-                for(k in 0 until STRIDE)rows.put(r+k,0.0)
-                rows.put(r,x);rows.put(r+2,x);rows.put(r+3,x)
-                rows.put(r+13,if(normalized)0.001 else 0.1);rows.put(r+14,if(normalized)0.01 else 1.0)
-                rows.put(r+15,if(normalized)0.0 else -Double.MAX_VALUE);rows.put(r+16,if(normalized)1.0 else Double.MAX_VALUE)
-                rows.put(r+18,if(color&&j==0)1.0 else 0.0)
+    private var firstFree = 0
+    fun allocate(values: DoubleArray, normalized: Boolean = false, color: Boolean = false): Int? {
+        if (values.isEmpty() || values.size > CAPACITY) return null
+        var start = firstFree
+        while (start <= CAPACITY - values.size) {
+            var available = 0
+            while (available < values.size && !used[start + available]) available++
+            if (available != values.size) {
+                start += available + 1
+                continue
             }
-            count=maxOf(count,i+values.size);return i
+            values.forEachIndexed { offset, value ->
+                val index = start + offset
+                used[index] = true
+                val row = index * STRIDE
+                for (column in 0 until STRIDE) rows.put(row + column, 0.0)
+                rows.put(row, value); rows.put(row + 2, value); rows.put(row + 3, value)
+                rows.put(row + 13, if (normalized) 0.001 else 0.1)
+                rows.put(row + 14, if (normalized) 0.01 else 1.0)
+                rows.put(row + 15, if (normalized) 0.0 else -Double.MAX_VALUE)
+                rows.put(row + 16, if (normalized) 1.0 else Double.MAX_VALUE)
+                rows.put(row + 18, if (color && offset == 0) 1.0 else 0.0)
+            }
+            count = maxOf(count, start + values.size)
+            // A full pool now fails immediately, rather than scanning it for
+            // every channel of every newly mounted control.
+            while (firstFree < CAPACITY && used[firstFree]) firstFree++
+            return start
         }
         return null
     }
-    fun free(index:Int,n:Int=1){for(i in index until index+n){used[i]=false;rows.put(i*STRIDE+17,0.0);rows.put(i*STRIDE+18,0.0)};while(count>0&&!used[count-1])count--}
+    fun free(index: Int, n: Int = 1) {
+        for (i in index until index + n) {
+            used[i] = false
+            rows.put(i * STRIDE + 17, 0.0)
+            rows.put(i * STRIDE + 18, 0.0)
+        }
+        if (n > 0) firstFree = minOf(firstFree, index)
+        while (count > 0 && !used[count - 1]) count--
+    }
     fun value(i:Int)=rows.get(i*STRIDE)
     fun seed(i:Int,value:Double,velocity:Double){val r=i*STRIDE;rows.put(r,value);rows.put(r+1,velocity);rows.put(r+2,value);rows.put(r+3,value);rows.put(r+4,velocity);rows.put(r+17,0.0)}
     fun display(i:Int)=rows.get(i*STRIDE+20)

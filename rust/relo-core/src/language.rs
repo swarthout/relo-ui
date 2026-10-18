@@ -2,6 +2,7 @@ use crate::clock::Instant;
 use crate::{Diagnostic, error, identifier, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
+use std::sync::Arc;
 
 pub type Result<T> = std::result::Result<T, Diagnostic>;
 pub const RESERVED: &[&str] = &["data", "props", "host", "event", "refs"];
@@ -65,6 +66,9 @@ impl Default for Budget {
     }
 }
 impl Budget {
+    pub(crate) fn spent_work(&self) -> usize {
+        self.work
+    }
     pub fn pause(&mut self) {
         if let Some(start) = self.start.take() {
             self.active += start.elapsed();
@@ -95,6 +99,12 @@ impl Budget {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum Expr {
     Value(Value),
+    /// A prepared literal container, retaining its original budget/depth cost.
+    Constant {
+        value: Arc<Value>,
+        work: usize,
+        height: usize,
+    },
     Name(String),
     Access(Box<Expr>, Box<Expr>),
     Array(Vec<Expr>),
@@ -106,6 +116,7 @@ pub enum Expr {
 impl Expr {
     fn height(&self) -> usize {
         1 + match self {
+            Self::Constant { height, .. } => height.saturating_sub(1),
             Self::Access(a, b) | Self::Binary(_, a, b) => a.height().max(b.height()),
             Self::Unary(_, a) => a.height(),
             Self::Conditional(a, b, c) => a.height().max(b.height()).max(c.height()),
@@ -141,45 +152,49 @@ impl Expr {
         }
     }
     pub fn eval(&self, read: &dyn Fn(&str) -> Result<Value>, budget: &mut Budget) -> Result<Value> {
-        budget.tick(1)?;
+        self.eval_shared(&|name| read(name).map(std::borrow::Cow::Owned), budget)
+    }
+    /// Borrow scope values while selecting fields; the final result still has
+    /// value semantics. Accessing props.label need not copy the entire props record.
+    pub fn eval_shared<'a>(
+        &'a self,
+        read: &dyn Fn(&str) -> Result<std::borrow::Cow<'a, Value>>,
+        budget: &mut Budget,
+    ) -> Result<Value> {
+        budget.tick(if let Self::Constant { work, .. } = self {
+            *work
+        } else {
+            1
+        })?;
         match self {
-            Self::Conditional(condition, yes, no) => (if boolean(&condition.eval(read, budget)?)? {
-                yes
-            } else {
-                no
-            })
-            .eval(read, budget),
+            Self::Conditional(condition, yes, no) => {
+                (if boolean(&condition.eval_shared(read, budget)?)? {
+                    yes
+                } else {
+                    no
+                })
+                .eval_shared(read, budget)
+            }
             Self::Value(value) => Ok(value.clone()),
-            Self::Name(name) => read(name),
+            Self::Constant { value, .. } => Ok(value.as_ref().clone()),
+            Self::Name(name) => read(name).map(std::borrow::Cow::into_owned),
             Self::Array(items) => items
                 .iter()
-                .map(|item| item.eval(read, budget))
+                .map(|item| item.eval_shared(read, budget))
                 .collect::<Result<Vec<_>>>()
                 .map(Value::Array),
             Self::Record(items) => items
                 .iter()
-                .map(|(key, item)| Ok((key.clone(), item.eval(read, budget)?)))
+                .map(|(key, item)| Ok((key.clone(), item.eval_shared(read, budget)?)))
                 .collect::<Result<Map<_, _>>>()
                 .map(Value::Object),
             Self::Access(base, key) => {
-                let base = base.eval(read, budget)?;
-                let key = key.eval(read, budget)?;
-                match base {
-                    Value::Object(values) => {
-                        Ok(values.get(string(&key)?).cloned().unwrap_or(Value::Null))
-                    }
-                    Value::Array(values) => {
-                        let index = numeric(&key)?;
-                        if index < 0.0 || index.fract() != 0.0 || index >= values.len() as f64 {
-                            return Err(error("expressionError", "Index out of range"));
-                        }
-                        Ok(values[index as usize].clone())
-                    }
-                    _ => Err(error("expressionError", "Cannot access this value")),
-                }
+                let base = base.borrowed(read, budget)?;
+                let key = key.eval_shared(read, budget)?;
+                access(&base, &key).cloned()
             }
             Self::Unary(op, expr) => {
-                let value = expr.eval(read, budget)?;
+                let value = expr.eval_shared(read, budget)?;
                 if op == "not" {
                     Ok(Value::Bool(!boolean(&value)?))
                 } else {
@@ -187,10 +202,10 @@ impl Expr {
                 }
             }
             Self::Binary(op, left, right) => {
-                let a = left.eval(read, budget)?;
+                let a = left.eval_shared(read, budget)?;
                 if op == "??" {
                     return if a.is_null() {
-                        right.eval(read, budget)
+                        right.eval_shared(read, budget)
                     } else {
                         Ok(a)
                     };
@@ -201,7 +216,7 @@ impl Expr {
                 if op == "or" && boolean(&a)? {
                     return Ok(Value::Bool(true));
                 }
-                let b = right.eval(read, budget)?;
+                let b = right.eval_shared(read, budget)?;
                 match op.as_str() {
                     "and" | "or" => Ok(Value::Bool(boolean(&b)?)),
                     "==" | "!=" => {
@@ -271,6 +286,52 @@ impl Expr {
                 }
             }
         }
+    }
+    fn borrowed<'a>(
+        &'a self,
+        read: &dyn Fn(&str) -> Result<std::borrow::Cow<'a, Value>>,
+        budget: &mut Budget,
+    ) -> Result<std::borrow::Cow<'a, Value>> {
+        use std::borrow::Cow;
+        match self {
+            Self::Name(name) => {
+                budget.tick(1)?;
+                read(name)
+            }
+            Self::Value(value) => {
+                budget.tick(1)?;
+                Ok(Cow::Borrowed(value))
+            }
+            Self::Constant { value, work, .. } => {
+                budget.tick(*work)?;
+                Ok(Cow::Borrowed(value.as_ref()))
+            }
+            Self::Access(base, key) => {
+                budget.tick(1)?;
+                let base = base.borrowed(read, budget)?;
+                let key = key.eval_shared(read, budget)?;
+                match base {
+                    Cow::Borrowed(base) => access(base, &key).map(Cow::Borrowed),
+                    Cow::Owned(base) => access(&base, &key).cloned().map(Cow::Owned),
+                }
+            }
+            _ => self.eval_shared(read, budget).map(Cow::Owned),
+        }
+    }
+}
+
+fn access<'a>(base: &'a Value, key: &Value) -> Result<&'a Value> {
+    static NULL: Value = Value::Null;
+    match base {
+        Value::Object(values) => Ok(values.get(string(key)?).unwrap_or(&NULL)),
+        Value::Array(values) => {
+            let index = numeric(key)?;
+            if index < 0.0 || index.fract() != 0.0 || index >= values.len() as f64 {
+                return Err(error("expressionError", "Index out of range"));
+            }
+            Ok(&values[index as usize])
+        }
+        _ => Err(error("expressionError", "Cannot access this value")),
     }
 }
 
@@ -765,6 +826,26 @@ pub fn expression(source: &str) -> Result<Expr> {
     let mut parser = Parser::new(source)?;
     let expr = parser.expression()?;
     parser.end()?;
+    // Large literal projections (notably initial calendar pages) otherwise
+    // rebuild records and check the clock for every field on every UI edit.
+    // Prepare only successful constants. An invalid literal in an unreachable
+    // branch must keep its original lazy failure behavior.
+    if matches!(expr, Expr::Array(_) | Expr::Record(_)) {
+        let mut names = vec![];
+        expr.names(&mut names);
+        if names.is_empty() {
+            let mut budget = Budget::default();
+            if let Ok(value) = expr.eval(&|_| Err(invalid("Nonconstant expression")), &mut budget)
+                && budget.spent_work() >= 64
+            {
+                return Ok(Expr::Constant {
+                    value: Arc::new(value),
+                    work: budget.spent_work(),
+                    height: expr.height(),
+                });
+            }
+        }
+    }
     Ok(expr)
 }
 pub fn script(source: &str) -> Result<Vec<Statement>> {
