@@ -12,6 +12,7 @@ import kotlin.math.roundToInt
 
 /** Horizontal Scroll's optional native page snapping and settled-page reporting. */
 internal class PagedHorizontalScrollView(context: Context) : HorizontalScrollView(context) {
+    override fun dispatchDraw(canvas: android.graphics.Canvas) = drawViewport(canvas) { super.dispatchDraw(canvas) }
     var paging = false
         set(value) {
             if (field == value) return

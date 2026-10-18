@@ -26,6 +26,15 @@ import { coordinateTables } from './accessibility.js';
 import { DefaultImageLoader, MountedImage, imageCSS, type RemoteImageLoader } from './images.js';
 import { presentationCSS, presentationSize, positionPresentation } from './presentation.js';
 import { themedNode, validateTheme, type RemoteTheme } from './theme.js';
+import {
+  captureGeometry,
+  restoreGeometry,
+  type GeometrySnapshot,
+  IntrinsicMeasurements,
+  textMeasurementStyle,
+  geometryApplied,
+  invalidateGeometry,
+} from './measurement.js';
 
 export const supportedBuiltins = new Set([
   'Column',
@@ -91,10 +100,6 @@ export interface Mounted {
   parent?: Mounted;
   extra: Record<string, any>;
 }
-interface GeometryFrame {
-  element: HTMLElement;
-  geometry: { width: string; height: string; left: string; top: string; position: string };
-}
 const deniedImageLoader: RemoteImageLoader = async () => {
   throw new Error('Image unavailable');
 };
@@ -103,6 +108,8 @@ export class RemoteSurface implements Attachment {
   readonly element: HTMLElement;
   private readonly styleElement: HTMLStyleElement;
   private readonly mounted = new Map<string, Mounted>();
+  private readonly adapterElements = new WeakMap<Element, Mounted>();
+  private containerSize = { width: -1, height: -1 };
   private readonly resize: ResizeObserver;
   private readonly media = matchMedia('(prefers-color-scheme: dark)');
   private readonly reducedMedia = matchMedia('(prefers-reduced-motion: reduce)');
@@ -118,36 +125,53 @@ export class RemoteSurface implements Attachment {
     () => this.primitiveHost.refresh(),
   );
   private refreshFrame = 0;
+  private viewportRefresh = false;
+  private stateRefresh = false;
+  private interactionRevision = 0;
+  private environment: unknown[] = [];
+  private tableStructure = '';
+  private labelStructure = '';
   private activationTarget?: HTMLElement;
   private readonly primitiveHost: PrimitiveHost = {
     dispatch: (value, event, payload) => this.dispatch(value, event, payload),
     requestLayout: () => this.requestLayout(),
     focusOrigin: () => this.activationTarget ?? document.activeElement,
     viewportChanged: () => {
-      if (!this.disposed && !this.refreshFrame)
-        this.refreshFrame = requestAnimationFrame(() => {
-          this.refreshFrame = 0;
-          this.render(this.options.session.graph, true);
-        });
+      this.viewportRefresh = true;
+      this.scheduleRefresh();
     },
     refresh: () => {
-      if (!this.disposed && !this.refreshFrame)
-        this.refreshFrame = requestAnimationFrame(() => {
-          this.refreshFrame = 0;
-          this.render(this.options.session.graph);
-        });
+      this.stateRefresh = true;
+      this.scheduleRefresh();
     },
     find: (id) => this.mounted.get(id),
   };
   private readonly hosts = new Map<symbol, ComponentHost>();
+  private scheduleRefresh() {
+    if (!this.disposed && !this.refreshFrame)
+      this.refreshFrame = requestAnimationFrame(() => {
+        this.refreshFrame = 0;
+        this.render(this.options.session.graph, !this.stateRefresh);
+      });
+  }
+  private interaction(value: Mounted, kind: 'focused' | 'pressed', active: boolean) {
+    if (value[kind] === active) return;
+    value[kind] = active;
+    const revision = ++this.interactionRevision;
+    for (let ancestor: Mounted | undefined = value; ancestor; ancestor = ancestor.parent)
+      ancestor.extra.interactionRevision = revision;
+    this.primitiveHost.refresh();
+  }
   private measureWork = 0;
   private measurementBytes = 0;
   private geometryRevision = 0;
   private measuredMotion = false;
+  private readonly intrinsic = new IntrinsicMeasurements();
   private measurements = new Map<
     string,
-    { width: number; height: number; frames: GeometryFrame[]; bytes: number }
+    { id: string; width: number; height: number; snapshot: GeometrySnapshot; bytes: number }
   >();
+  private measurementKeys = new Map<string, Set<string>>();
   constructor(
     readonly container: HTMLElement,
     readonly options: MountOptions,
@@ -159,14 +183,43 @@ export class RemoteSurface implements Attachment {
     this.styleElement = document.createElement('style');
     this.styleElement.textContent = surfaceCSS + inputCSS + rangeCSS + presentationCSS + imageCSS;
     container.append(this.styleElement, this.element);
-    this.resize = new ResizeObserver(() => this.requestLayout());
+    this.resize = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === container) {
+          if (
+            container.clientWidth !== this.containerSize.width ||
+            (options.sizing === 'viewport' && container.clientHeight !== this.containerSize.height)
+          )
+            this.requestLayout();
+        } else {
+          const value = this.adapterElements.get(entry.target);
+          const box = entry.borderBoxSize[0];
+          // Assigning an adapter's measured frame also fires ResizeObserver.
+          // Only an independent intrinsic resize needs another measurement.
+          if (
+            value &&
+            box &&
+            (Math.abs(box.inlineSize - parseFloat(value.content!.style.width)) > 0.5 ||
+              Math.abs(box.blockSize - parseFloat(value.content!.style.height)) > 0.5)
+          )
+            this.requestLayout(value);
+        }
+      }
+    });
     this.resize.observe(container);
     this.media.addEventListener('change', () => this.render(options.session.graph), {
       signal: this.controller.signal,
     });
-    document.fonts?.addEventListener('loadingdone', () => this.requestLayout(), {
-      signal: this.controller.signal,
-    });
+    document.fonts?.addEventListener(
+      'loadingdone',
+      () => {
+        this.intrinsic.clear();
+        this.requestLayout();
+      },
+      {
+        signal: this.controller.signal,
+      },
+    );
     document.addEventListener(
       'visibilitychange',
       () => {
@@ -227,7 +280,7 @@ export class RemoteSurface implements Attachment {
         host,
         report: (error) => this.options.session.report(error),
         signal: value.controller.signal,
-        requestLayout: () => this.requestLayout(),
+        requestLayout: () => this.requestLayout(value),
         emit: (event, payload = {}) => {
           if (!registration.events.has(event)) {
             this.options.session.report(new Error('Undeclared component event'));
@@ -246,6 +299,7 @@ export class RemoteSurface implements Attachment {
         value.childHost = value.adapter.childrenHost;
       }
       this.resize.observe(value.content);
+      this.adapterElements.set(value.content, value);
     } else {
       const advanced = initializeAdvanced(value, this.primitiveHost);
       if (!advanced)
@@ -304,24 +358,21 @@ export class RemoteSurface implements Attachment {
     element.addEventListener(
       'focusin',
       () => {
-        value.focused = true;
-        this.primitiveHost.refresh();
+        this.interaction(value, 'focused', true);
       },
       { signal: value.controller.signal },
     );
     element.addEventListener(
       'focusout',
       () => {
-        value.focused = false;
-        this.primitiveHost.refresh();
+        this.interaction(value, 'focused', false);
       },
       { signal: value.controller.signal },
     );
     element.addEventListener(
       'pointerdown',
       () => {
-        value.pressed = true;
-        this.primitiveHost.refresh();
+        this.interaction(value, 'pressed', true);
       },
       { signal: value.controller.signal },
     );
@@ -329,10 +380,7 @@ export class RemoteSurface implements Attachment {
       element.addEventListener(
         event,
         () => {
-          if (value.pressed) {
-            value.pressed = false;
-            this.primitiveHost.refresh();
-          }
+          this.interaction(value, 'pressed', false);
         },
         { signal: value.controller.signal },
       );
@@ -431,6 +479,20 @@ export class RemoteSurface implements Attachment {
   }
   render(graph: RenderNode, viewportOnly = false): void {
     if (this.disposed) return;
+    // A graph commit already includes pending focus/pressed and viewport changes.
+    cancelAnimationFrame(this.refreshFrame);
+    this.refreshFrame = 0;
+    const viewportRefresh = this.viewportRefresh || viewportOnly;
+    this.viewportRefresh = this.stateRefresh = false;
+    const environment = [
+      this.options.tokens,
+      this.dark,
+      this.options.session.motionPolicy,
+      this.options.session.motionEpoch,
+      this.reducedMedia.matches,
+      this.element.dir,
+    ];
+    const environmentChanged = environment.some((part, index) => part !== this.environment[index]);
     this.rendering = true;
     this.element.style.colorScheme = this.dark ? 'dark' : 'light';
     const textCaptures = viewportOnly
@@ -444,6 +506,11 @@ export class RemoteSurface implements Attachment {
     for (const value of this.mounted.values())
       if (value.node.type === 'Scroll') captureScroll(value);
     const retained = new Set<string>();
+    const retainBranch = (value: Mounted) => {
+      retained.add(value.node.id);
+      value.extra.paintDirty = false;
+      value.children.forEach(retainBranch);
+    };
     const reconcile = (node: RenderNode, parent: HTMLElement, owner?: Mounted): Mounted => {
       let value = this.mounted.get(node.id);
       if (value && value.node.type !== node.type) {
@@ -451,6 +518,26 @@ export class RemoteSurface implements Attachment {
         value = undefined;
       }
       const priorNode = value?.node;
+      const revision = value?.extra.interactionRevision ?? 0;
+      const context = [
+        owner?.extra.disabled,
+        owner?.extra.inheritedClasses,
+        owner?.extra.selectionContext,
+        owner?.extra.direction,
+        owner ? visible(owner) : true,
+      ];
+      if (
+        value &&
+        priorNode === node &&
+        !viewportRefresh &&
+        !environmentChanged &&
+        value.extra.reconciledRevision === revision &&
+        value.element.parentElement === parent &&
+        context.every((part, index) => part === value!.extra.parentContext?.[index])
+      ) {
+        retainBranch(value);
+        return value;
+      }
       if (value && node.type === 'List') captureList(value);
       value ??= this.create(node);
       retained.add(node.id);
@@ -462,6 +549,8 @@ export class RemoteSurface implements Attachment {
       value.extra.retaining = this.motion.isRetaining(node.id);
       value.node = node;
       value.parent = owner;
+      value.extra.selectionContext =
+        node.type === 'SelectionGroup' ? node.props : owner?.extra.selectionContext;
       value.extra.direction =
         node.type === 'Direction' ? node.props.value : (owner?.extra.direction ?? this.element.dir);
       if (value.element.parentElement !== parent) parent.append(value.element);
@@ -476,6 +565,7 @@ export class RemoteSurface implements Attachment {
         this.options.tokens,
         this.dark,
         this.options.session.motionPolicy,
+        this.options.session.motionEpoch,
         this.reducedMedia.matches,
         value.focused,
         value.pressed,
@@ -492,34 +582,63 @@ export class RemoteSurface implements Attachment {
         this.update(value);
         value.extra.updateKey = updateKey;
       }
-      const css = value.element.style;
-      value.extra.geometryKey = JSON.stringify([
-        value.style,
-        css.padding,
-        css.font,
-        css.letterSpacing,
-        value.content?.style.font,
-        value.content?.style.padding,
-        value.extra.direction,
-      ]);
-      const geometryProps = { ...node.props };
-      delete geometryProps.selected;
-      delete geometryProps.enabled;
-      if (['Checkable', 'Toggle', 'Range', 'SelectionGroup'].includes(node.type))
-        delete geometryProps.value;
-      const contentKey = JSON.stringify([
-        geometryProps,
-        node.shown,
-        node.children.map((child) => child.id),
-      ]);
-      if (
-        value.extra.contentKey !== contentKey ||
-        beforeGeometry !== value.extra.geometryKey ||
-        node.type === 'List'
-      )
-        for (let ancestor: Mounted | undefined = value; ancestor; ancestor = ancestor.parent)
-          ancestor.extra.geometryRevision = ++this.geometryRevision;
-      value.extra.contentKey = contentKey;
+      if (value.extra.paintDirty || priorNode !== node) {
+        const css = value.element.style;
+        value.extra.geometryKey = JSON.stringify([
+          value.style,
+          css.padding,
+          css.paddingInlineStart,
+          css.paddingInlineEnd,
+          css.borderWidth,
+          css.font,
+          // WebKit can leave the font shorthand empty after longhand updates.
+          css.fontSize,
+          css.fontFamily,
+          css.fontWeight,
+          css.fontStyle,
+          css.lineHeight,
+          css.letterSpacing,
+          ['TextField', 'TextArea'].includes(node.type)
+            ? css.getPropertyValue('--relo-input-border-width')
+            : undefined,
+          value.content?.style.font,
+          value.content?.style.padding,
+          value.extra.direction,
+        ]);
+        if (beforeGeometry !== value.extra.geometryKey) delete value.extra.insets;
+        const geometryProps = { ...node.props };
+        delete geometryProps.selected;
+        delete geometryProps.enabled;
+        // Native editor buffers and controlled values do not determine intrinsic
+        // geometry. Labels, validation messages and presentation still do.
+        if (
+          [
+            'Checkable',
+            'Toggle',
+            'Range',
+            'Scrollbar',
+            'SelectionGroup',
+            'TextField',
+            'TextArea',
+          ].includes(node.type)
+        )
+          delete geometryProps.value;
+        const contentKey = JSON.stringify([
+          geometryProps,
+          node.shown,
+          node.children.map((child) => child.id),
+        ]);
+        if (
+          value.extra.contentKey !== contentKey ||
+          beforeGeometry !== value.extra.geometryKey ||
+          node.type === 'List'
+        )
+          for (let ancestor: Mounted | undefined = value; ancestor; ancestor = ancestor.parent) {
+            this.invalidateMeasurements(ancestor);
+            ancestor.extra.geometryRevision = ++this.geometryRevision;
+          }
+        value.extra.contentKey = contentKey;
+      }
       let children = node.children;
       if (node.type === 'List') children = listWindow(value);
       value.children = children.map((child) => reconcile(child, value!.childHost, value));
@@ -529,6 +648,8 @@ export class RemoteSurface implements Attachment {
         if (current !== child.element)
           value!.childHost.insertBefore(child.element, current ?? null);
       });
+      value.extra.parentContext = context;
+      value.extra.reconciledRevision = revision;
       return value;
     };
     this.root = reconcile(graph, this.element);
@@ -539,7 +660,16 @@ export class RemoteSurface implements Attachment {
       }
     this.layout();
     for (const value of this.mounted.values()) {
-      coordinateSelection(value, this.primitiveHost);
+      if (value.node.type === 'SelectionGroup') {
+        const key = [value.node, value.extra.rovingId, value.extra.disabled, visible(value)];
+        if (
+          !value.extra.selectionKey ||
+          key.some((part, index) => part !== value.extra.selectionKey[index])
+        ) {
+          coordinateSelection(value, this.primitiveHost);
+          value.extra.selectionKey = key;
+        }
+      }
       if (value.node.type === 'Split' && value.children.length === 3) {
         const props = value.node.props,
           vertical = props.orientation === 'vertical',
@@ -555,16 +685,38 @@ export class RemoteSurface implements Attachment {
         separator.style.cursor = vertical ? 'row-resize' : 'col-resize';
       }
     }
-    for (const value of this.mounted.values()) value.content?.removeAttribute('aria-labelledby');
-    for (const value of this.mounted.values())
-      if (value.node.label_target && value.content) {
-        const target = this.mounted.get(value.node.label_target)?.content;
-        if (target) {
-          value.content.id ||= `relo-label-${++labelSequence}`;
-          target.setAttribute('aria-labelledby', value.content.id);
+    const associations = [...this.mounted.values()].filter((value) => value.node.label_target);
+    const labelStructure = JSON.stringify(
+      associations.map((value) => [value.node.id, value.node.label_target]),
+    );
+    if (labelStructure !== this.labelStructure) {
+      for (const value of this.mounted.values()) value.content?.removeAttribute('aria-labelledby');
+      for (const value of associations)
+        if (value.content) {
+          const target = this.mounted.get(value.node.label_target!)?.content;
+          if (target) {
+            value.content.id ||= `relo-label-${++labelSequence}`;
+            target.setAttribute('aria-labelledby', value.content.id);
+          }
         }
-      }
-    coordinateTables(this.mounted.values());
+      this.labelStructure = labelStructure;
+    }
+    const structure = (value: Mounted): unknown => [
+      value.node.id,
+      value.node.props.semantics,
+      value.node.props.columns,
+      value.node.shown,
+      value.children.map(structure),
+    ];
+    const tableStructure = JSON.stringify(
+      [...this.mounted.values()]
+        .filter((value) => value.node.props.semantics === 'table')
+        .map(structure),
+    );
+    if (tableStructure !== this.tableStructure) {
+      coordinateTables(this.mounted.values());
+      this.tableStructure = tableStructure;
+    }
     this.motion.finishText(textCaptures, this.mounted.values(), this.options.session.motionPolicy);
     this.motion.commit(
       this.mounted.values(),
@@ -579,6 +731,7 @@ export class RemoteSurface implements Attachment {
     }
     for (const value of this.mounted.values())
       if (value.node.type === 'Scroll') finishScroll(value, this.primitiveHost);
+    this.environment = environment;
   }
   private update(value: Mounted): void {
     const { node, element, content } = value,
@@ -603,25 +756,49 @@ export class RemoteSurface implements Attachment {
       this.reducedMedia.matches;
     value.extra.paintNode = themedNode(node, this.options.tokens ?? {});
     value.extra.dark = this.dark;
-    const expanded = paint(
-      element,
-      content,
-      {
-        ...value.extra.paintNode,
-        props: { ...props, selected: value.extra.selected, enabled: !value.extra.disabled },
-        classes: `${inherited} ${node.classes}`,
-      },
+    const paintKey = [
+      value.extra.paintNode.theme,
+      node.classes,
+      inherited,
       this.dark,
       value.focused,
       value.pressed,
       reduced,
-    );
-    value.style = layoutStyle(expanded);
-    value.extra.expanded = expanded;
-    value.extra.inheritedClasses = expanded
-      .split(/\s+/)
-      .filter((token) => token.startsWith('text-') || token.startsWith('font-'))
-      .join(' ');
+      value.extra.selected,
+      value.extra.disabled,
+      !!props.expanded,
+      !!props.validationMessage,
+      value.extra.direction,
+      visible(value),
+      this.options.session.motionEpoch,
+    ];
+    // Text/editor values and accessibility labels still update below. They do
+    // not require resetting fonts, borders and padding on the live element.
+    if (
+      !value.extra.paintKey ||
+      paintKey.some((part, index) => part !== value.extra.paintKey[index])
+    ) {
+      const expanded = paint(
+        element,
+        content,
+        {
+          ...value.extra.paintNode,
+          props: { ...props, selected: value.extra.selected, enabled: !value.extra.disabled },
+          classes: `${inherited} ${node.classes}`,
+        },
+        this.dark,
+        value.focused,
+        value.pressed,
+        reduced,
+      );
+      value.style = layoutStyle(expanded);
+      value.extra.expanded = expanded;
+      value.extra.inheritedClasses = expanded
+        .split(/\s+/)
+        .filter((token) => token.startsWith('text-') || token.startsWith('font-'))
+        .join(' ');
+      value.extra.paintKey = paintKey;
+    }
     if (node.props.part) element.dataset.reloPart = node.props.part;
     if (node.type === 'Direction') element.dir = props.value;
     const accessible =
@@ -767,6 +944,12 @@ export class RemoteSurface implements Attachment {
       case 'Scroll':
         (content as HTMLElement).style.overflowX = props.axis === 'horizontal' ? 'auto' : 'hidden';
         (content as HTMLElement).style.overflowY = props.axis === 'horizontal' ? 'hidden' : 'auto';
+        // A carousel contains horizontal overscroll, while vertical wheels keep
+        // scrolling its enclosing page instead of getting trapped over tiles.
+        (content as HTMLElement).style.overscrollBehaviorX =
+          props.axis === 'horizontal' ? 'contain' : 'auto';
+        (content as HTMLElement).style.overscrollBehaviorY =
+          props.axis === 'horizontal' ? 'auto' : 'contain';
         break;
     }
   }
@@ -828,8 +1011,14 @@ export class RemoteSurface implements Attachment {
         );
       }
   }
-  requestLayout(): void {
-    this.clearMeasurements();
+  requestLayout(value?: Mounted): void {
+    if (value) {
+      delete value.extra.insets;
+      for (let ancestor: Mounted | undefined = value; ancestor; ancestor = ancestor.parent) {
+        this.invalidateMeasurements(ancestor);
+        ancestor.extra.geometryRevision = ++this.geometryRevision;
+      }
+    } else this.clearMeasurements();
     if (!this.disposed && !this.frame)
       this.frame = requestAnimationFrame(() => {
         this.frame = 0;
@@ -839,6 +1028,23 @@ export class RemoteSurface implements Attachment {
   private clearMeasurements(): void {
     this.measurementBytes = 0;
     this.measurements.clear();
+    this.measurementKeys.clear();
+    for (const value of this.mounted.values()) delete value.extra.insets;
+  }
+  private forgetMeasurement(key: string): void {
+    const entry = this.measurements.get(key);
+    if (!entry) return;
+    this.measurementBytes -= entry.bytes;
+    this.measurements.delete(key);
+    const keys = this.measurementKeys.get(entry.id)!;
+    keys.delete(key);
+    if (!keys.size) this.measurementKeys.delete(entry.id);
+  }
+  private invalidateMeasurements(value: Mounted): void {
+    // Revisions only increase. Old revisions can never be used again, and
+    // retaining them evicts useful measurements of unchanged sibling branches.
+    const keys = this.measurementKeys.get(value.node.id);
+    if (keys) for (const key of keys) this.forgetMeasurement(key);
   }
   private layout(): void {
     if (!this.root || this.layingOut || this.disposed) return;
@@ -862,6 +1068,22 @@ export class RemoteSurface implements Attachment {
       this.measuredMotion = this.motion.layoutActive;
       const width = this.container.clientWidth;
       const height = this.options.sizing === 'viewport' ? this.container.clientHeight : undefined;
+      this.containerSize = { width, height: this.container.clientHeight };
+      // Resolve style before writing proposal geometry. Reading computed styles
+      // between recursive width/height writes forces repeated browser layout.
+      for (const value of this.mounted.values()) {
+        if (value.extra.insets) continue;
+        const css = getComputedStyle(value.element);
+        value.extra.insets = {
+          left: parseFloat(css.paddingLeft),
+          right: parseFloat(css.paddingRight),
+          top: parseFloat(css.paddingTop),
+          bottom: parseFloat(css.paddingBottom),
+          direction: css.direction,
+        };
+        if (value.content && ['Text', 'Button'].includes(value.node.type))
+          value.extra.typography = textMeasurementStyle(value.content);
+      }
       const size = this.measure(this.root, width, height, true, height !== undefined);
       this.element.style.width = `${width}px`;
       this.element.style.height = `${height ?? size.height}px`;
@@ -898,20 +1120,16 @@ export class RemoteSurface implements Attachment {
     if (cached) {
       this.measurements.delete(key);
       this.measurements.set(key, cached);
-      const left = value.element.style.left,
-        top = value.element.style.top;
-      for (const frame of cached.frames)
-        for (const [name, value] of Object.entries(frame.geometry))
-          if (frame.element.style[name as keyof GeometryFrame['geometry']] !== value)
-            frame.element.style[name as keyof GeometryFrame['geometry']] = value;
-      // A container owns its child's position; the cached subtree owns sizes
-      // and descendant positions, never the root's offset in its parent.
-      value.element.style.left = left;
-      value.element.style.top = top;
+      if (!geometryApplied(value.element, cached.snapshot)) {
+        this.invalidateAppliedGeometry(value.parent);
+        restoreGeometry(cached.snapshot);
+      }
+      value.extra.measuredGeometry = cached.snapshot;
       return cached;
     }
     if (!value.node.shown && !this.motion.isCollapsing(value.node.id))
       return { width: 0, height: 0 };
+    this.invalidateAppliedGeometry(value);
     const s = {
         ...value.style,
         ...(!this.rendering || (!value.node.shown && this.motion.isCollapsing(value.node.id))
@@ -935,11 +1153,17 @@ export class RemoteSurface implements Attachment {
     const element = value.element;
     element.style.width = `${width}px`;
     element.style.height = height === undefined ? 'auto' : `${height}px`;
-    const css = getComputedStyle(element),
-      pl = parseFloat(css.paddingLeft),
-      pr = parseFloat(css.paddingRight),
-      pt = parseFloat(css.paddingTop),
-      pb = parseFloat(css.paddingBottom);
+    const css = value.extra.insets as {
+        left: number;
+        right: number;
+        top: number;
+        bottom: number;
+        direction: string;
+      },
+      pl = css.left,
+      pr = css.right,
+      pt = css.top,
+      pb = css.bottom;
     const innerWidth = Math.max(0, width - pl - pr),
       innerHeight = height === undefined ? undefined : Math.max(0, height - pt - pb);
     const children = value.children.filter(
@@ -963,7 +1187,7 @@ export class RemoteSurface implements Attachment {
           // constrained by the viewport, never that zero-size layout slot.
           dialog.style.height = `${Math.min(panelBounds.height, panelHeight + 32)}px`;
       }
-      return { width: 0, height: 0 };
+      return this.rememberMeasurement(value, key, 0, 0);
     } else if (node.type === 'List') {
       height ??= Math.min(300, value.extra.totalHeight ?? 0);
       const scroll = value.content as HTMLElement;
@@ -1050,7 +1274,7 @@ export class RemoteSurface implements Attachment {
         value.childHost.style.height = `${Math.max(0, height - pt - pb)}px`;
         element.style.width = `${width}px`;
         element.style.height = `${height}px`;
-        return { width, height };
+        return this.rememberMeasurement(value, key, width, height);
       }
       if (overlay) {
         children.forEach((child) => {
@@ -1188,21 +1412,34 @@ export class RemoteSurface implements Attachment {
       height ??= size.height + pt + pb;
     } else if (value.content) {
       const content = value.content;
+      const intrinsic = (proposal: string) => {
+        const read = () => content.getBoundingClientRect();
+        if (
+          !value.extra.typography ||
+          (content.textContent?.length ?? 0) > 32_768 ||
+          this.measuredMotion
+        )
+          return read();
+        return this.intrinsic.measure(
+          JSON.stringify([node.type, content.textContent, value.extra.typography, proposal]),
+          read,
+        );
+      };
       if (!exactWidth && explicitWidth === undefined) {
         content.style.width = 'max-content';
-        width = Math.min(width, content.getBoundingClientRect().width + pl + pr);
+        width = Math.min(width, intrinsic(`natural:${width}`).width + pl + pr);
       }
       content.style.width = `${Math.max(0, width - pl - pr)}px`;
       content.style.height = 'auto';
-      const defaultHeight: number =
-        node.type === 'Icon'
-          ? (node.props.size ?? 24)
-          : node.type === 'Image'
-            ? 160
-            : content.getBoundingClientRect().height;
+      if (height === undefined) {
+        const naturalHeight: number =
+          node.type === 'Icon'
+            ? (node.props.size ?? 24)
+            : intrinsic(`width:${Math.max(0, width - pl - pr)}`).height;
+        height = naturalHeight + pt + pb;
+      }
       if (node.type === 'Icon' && !exactWidth && explicitWidth === undefined)
         width = Math.min(availableWidth, node.props.size ?? 24);
-      height ??= defaultHeight + pt + pb;
       if (node.type === 'Image' || node.type === 'Icon' || node.type === 'Pressable')
         content.style.height = `${Math.max(0, height - pt - pb)}px`;
     } else if (node.type === 'Divider') {
@@ -1241,44 +1478,39 @@ export class RemoteSurface implements Attachment {
     if (!Number.isFinite(width) || !Number.isFinite(height)) fail('Nonfinite browser measurement');
     element.style.width = `${width}px`;
     element.style.height = `${height}px`;
-    const frames: GeometryFrame[] = [];
-    let bytes = 0;
-    const collect = (node: Mounted) => {
-      if (bytes > 16_000_000) return;
-      // Store geometry only: duplicating complete painted CSS for every
-      // ancestor/constraint wastes memory and can restore stale presentation.
-      for (const element of new Set([
-        node.element,
-        node.content,
-        node.childHost,
-        node.extra.inputBox,
-      ])) {
-        if (!(element instanceof HTMLElement)) continue;
-        const { width, height, left, top, position } = element.style;
-        const geometry = { width, height, left, top, position };
-        frames.push({ element, geometry });
-        bytes += 128 + Object.values(geometry).reduce((sum, value) => sum + value.length * 2, 0);
+    return this.rememberMeasurement(value, key, width, height);
+  }
+  private rememberMeasurement(value: Mounted, key: string, width: number, height: number) {
+    const snapshot = captureGeometry(
+      [value.element, value.content, value.childHost, value.extra.inputBox],
+      value.children.map((child) => ({
+        element: child.element,
+        snapshot: child.extra.measuredGeometry,
+      })),
+    );
+    value.extra.measuredGeometry = snapshot;
+    const bytes = snapshot.bytes;
+    // Reuse unchanged subtrees across turns with bounded retained DOM references.
+    if (bytes <= 16_000_000) {
+      this.forgetMeasurement(key);
+      while (
+        this.measurements.size &&
+        (this.measurements.size >= 2048 || bytes + this.measurementBytes > 16_000_000)
+      ) {
+        const oldest = this.measurements.keys().next().value!;
+        this.forgetMeasurement(oldest);
       }
-      node.children.forEach(collect);
-    };
-    // Restore descendant geometry with each constraint. Reuse unchanged subtrees
-    // across turns, while bounding both retained entries and their DOM references.
-    {
-      collect(value);
-      if (bytes <= 16_000_000) {
-        while (
-          this.measurements.size &&
-          (this.measurements.size >= 2048 || bytes + this.measurementBytes > 16_000_000)
-        ) {
-          const oldest = this.measurements.keys().next().value!;
-          this.measurementBytes -= this.measurements.get(oldest)!.bytes;
-          this.measurements.delete(oldest);
-        }
-        this.measurementBytes += bytes;
-        this.measurements.set(key, { width, height, frames, bytes });
-      }
+      this.measurementBytes += bytes;
+      this.measurements.set(key, { id: value.node.id, width, height, snapshot, bytes });
+      let keys = this.measurementKeys.get(value.node.id);
+      if (!keys) this.measurementKeys.set(value.node.id, (keys = new Set()));
+      keys.add(key);
     }
     return { width, height };
+  }
+  private invalidateAppliedGeometry(value?: Mounted) {
+    for (let ancestor = value; ancestor; ancestor = ancestor.parent)
+      invalidateGeometry(ancestor.element);
   }
   async command(
     id: string,
@@ -1314,8 +1546,12 @@ export class RemoteSurface implements Attachment {
   }
   private destroy(value: Mounted) {
     if (value.controller.signal.aborted) return;
+    this.invalidateMeasurements(value);
     value.controller.abort();
-    if (value.content) this.resize.unobserve(value.content);
+    if (value.content) {
+      this.resize.unobserve(value.content);
+      this.adapterElements.delete(value.content);
+    }
     value.adapter?.dispose();
     if (value.content instanceof HTMLImageElement) value.content.removeAttribute('src');
     value.element.remove();
@@ -1330,11 +1566,13 @@ export class RemoteSurface implements Attachment {
     if (this.disposed) return;
     this.disposed = true;
     this.clearMeasurements();
+    this.intrinsic.clear();
     this.detach();
     this.controller.abort();
     this.resize.disconnect();
     cancelAnimationFrame(this.frame);
     for (const value of [...this.mounted.values()]) this.destroy(value);
+    this.root = undefined;
     for (const host of this.hosts.values()) host.dispose();
     this.hosts.clear();
     this.motion.dispose();

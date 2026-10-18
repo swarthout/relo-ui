@@ -11,14 +11,136 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.relo_ui.core.RemoteDocument
 import com.relo_ui.views.RemoteTheme
 import com.relo_ui.views.ViewRuntime
+import com.relo_ui.views.NativeViewAdapter
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@Serializable private data class MeasurementProbeProps(val height: Int)
+
 @RunWith(AndroidJUnit4::class)
 class FlexRendererTest {
+    @Test
+    fun aControlUpdatePreservesUnchangedSiblingMeasurements() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                var measurements = 0
+                val runtime = ViewRuntime()
+                runtime.viewComponent<MeasurementProbeProps>("Probe") { context, _ ->
+                    object : NativeViewAdapter<MeasurementProbeProps> {
+                        override val view = object : View(context) {
+                            override fun onMeasure(w: Int, h: Int) {
+                                measurements++
+                                setMeasuredDimension(resolveSize(dp(this, 80), w), resolveSize(dp(this, 20), h))
+                            }
+                        }
+                        override fun update(props: MeasurementProbeProps) {}
+                    }
+                }
+                val session = runtime.session(RemoteDocument(
+                    "<Column><Toggle bind-value='data.on'/><Probe height='20' class='w-20 h-5'/></Column>",
+                    buildJsonObject { put("on", false) }
+                ))
+                activity.remote.attach(session, activity)
+                measure(activity.remote, 300, 500)
+                measurements = 0
+                session.updateData(buildJsonObject { put("on", true) })
+                measure(activity.remote, 300, 500)
+                assertEquals("A control edit remeasured its unchanged sibling", 0, measurements)
+                session.close()
+            }
+        }
+    }
+
+    @Test
+    fun nativeScrollViewportsClipContentBeforeFollowingSiblings() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                for (axis in listOf("vertical", "horizontal")) {
+                    val runtime = ViewRuntime()
+                    runtime.viewComponent<MeasurementProbeProps>("Paint") { context, _ ->
+                        object : NativeViewAdapter<MeasurementProbeProps> {
+                            override val view = object : View(context) {
+                                override fun onMeasure(w: Int, h: Int) {
+                                    setMeasuredDimension(resolveSize(dp(this, 200), w), resolveSize(dp(this, 200), h))
+                                }
+                                override fun onDraw(canvas: android.graphics.Canvas) { canvas.drawColor(Color.RED) }
+                            }
+                            override fun update(props: MeasurementProbeProps) {}
+                        }
+                    }
+                    val session = runtime.session(RemoteDocument(
+                        "<Column><Scroll axis='$axis' class='w-20 h-20'><Paint height='200'/></Scroll><View class='h-60'/></Column>"
+                    ))
+                    activity.remote.attach(session, activity)
+                    measure(activity.remote, 200, 300)
+                    val bitmap = android.graphics.Bitmap.createBitmap(activity.remote.width, activity.remote.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    val scroll = descendants(activity.remote).first {
+                        it is android.widget.ScrollView || it is android.widget.HorizontalScrollView
+                    }
+                    for (offset in listOf(0, 20)) {
+                        scroll.scrollTo(if (axis == "horizontal") dp(scroll, offset) else 0,
+                            if (axis == "vertical") dp(scroll, offset) else 0)
+                        bitmap.eraseColor(Color.TRANSPARENT)
+                        activity.remote.draw(android.graphics.Canvas(bitmap))
+                        assertEquals(Color.RED, bitmap.getPixel(dp(activity.remote, 10), dp(activity.remote, 10)))
+                        val x = if (axis == "horizontal") 100 else 10
+                        val y = if (axis == "vertical") 100 else 10
+                        assertNotEquals("$axis content escaped its viewport at $offset", Color.RED, bitmap.getPixel(dp(activity.remote, x), dp(activity.remote, y)))
+                    }
+                    bitmap.recycle()
+                    session.close()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun deeplyNestedProposalsKeepIntrinsicWorkBoundedAndRespectUpdates() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                var measurements = 0
+                lateinit var probe: View
+                val runtime = ViewRuntime()
+                runtime.viewComponent<MeasurementProbeProps>("Probe") { context, _ ->
+                    object : NativeViewAdapter<MeasurementProbeProps> {
+                        private var intrinsicHeight = 20
+                        override val view = object : View(context) {
+                            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+                                measurements++
+                                setMeasuredDimension(resolveSize(dp(this, 80), widthSpec),
+                                    resolveSize(dp(this, intrinsicHeight), heightSpec))
+                            }
+                        }.also { probe = it }
+                        override fun update(props: MeasurementProbeProps) {
+                            intrinsicHeight = props.height
+                            view.requestLayout()
+                        }
+                    }
+                }
+                val nested = (0 until 6).fold("<Probe bind-height='data.height'/>") { child, _ ->
+                    "<Column><Row>$child</Row></Column>"
+                }
+                val session = runtime.session(RemoteDocument(
+                    "<Column>$nested<Text text='After'/></Column>",
+                    buildJsonObject { put("height", 20) }
+                ))
+                activity.remote.attach(session, activity)
+                measure(activity.remote, 300, 500)
+                assertTrue("Repeated intrinsic work: $measurements", measurements < 1000)
+                assertEquals(dp(probe, 20), probe.height)
+                session.updateData(buildJsonObject { put("height", 40) })
+                measure(activity.remote, 160, 500)
+                assertEquals(dp(probe, 40), probe.height)
+                assertTrue(text(activity.remote, "After").top >= probe.height)
+                session.close()
+            }
+        }
+    }
+
     private fun descendants(view: View): List<View> =
         listOf(view) +
             if (view is ViewGroup)

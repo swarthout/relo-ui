@@ -243,3 +243,24 @@ test('resizing crossfades stable text layouts and retains one live editor', asyn
   await expect(effect).toHaveCount(0);
   await expect(input).toHaveValue('retained');
 });
+
+test('a newly enabled transition starts at the latest previously static geometry', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    `<Column><Column bind-class="data.wide ? 'w-64' : 'w-32'"><View bind-class="data.animate ? 'w-80 h-8 transition-size tween duration-400' : 'w-full h-8'"/></Column></Column>`,
+    { wide: false, animate: false },
+  );
+  const panel = page.locator('#demo [data-relo-type="View"]');
+  await page.evaluate(() =>
+    (window as any).parity.session.updateData({ wide: true, animate: false }),
+  );
+  expect((await panel.boundingBox())!.width).toBeCloseTo(256, 0);
+  const initial = await page.evaluate(() => {
+    (window as any).parity.session.updateData({ wide: true, animate: true });
+    return document.querySelector('#demo [data-relo-type="View"]')!.getBoundingClientRect().width;
+  });
+  expect(initial).toBeCloseTo(256, 0);
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeCloseTo(320, 0);
+});
