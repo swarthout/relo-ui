@@ -1,5 +1,7 @@
 # Layout migration characterization
 
+Implementation evidence: [Taffy and native measurement spike](taffy-spike.md).
+
 The [architecture audit](../design/rendering-architecture-audit.md) defines the
 target. The project is pre-release: update shared templates, fixtures, and all
 SDKs together when correcting semantics. A temporary test backend selector must
