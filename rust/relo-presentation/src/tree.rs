@@ -21,7 +21,8 @@ pub struct NodeHandle {
 
 /// Resolved input from the evaluator, never a platform view or decoded host
 /// object. Keys are full logical paths, not sibling-only user keys.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Description {
     pub key: String,
     pub kind: String,
@@ -111,7 +112,7 @@ pub struct RenderBatch {
     pub operations: Vec<RenderOp>,
     pub work: TreeWork,
 }
-mod revision {
+pub(crate) mod revision {
     use serde::{Deserialize, Deserializer, Serializer, de::Error};
     pub fn serialize<S: Serializer>(
         value: &u64,
@@ -152,6 +153,9 @@ impl PreparedTree {
     pub fn batch(&self) -> &RenderBatch {
         &self.batch
     }
+    pub fn token(&self) -> u32 {
+        self.attempt
+    }
 }
 
 pub struct RetainedTree {
@@ -179,6 +183,9 @@ impl RetainedTree {
     }
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+    pub fn attachment_generation(&self) -> u32 {
+        self.attachment_generation
     }
     pub fn root(&self) -> Option<NodeHandle> {
         self.root
