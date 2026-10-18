@@ -4,7 +4,7 @@ Browser support uses the same Rust engine as Android/iOS. The implementation is
 organized into the phases in [the plan](../docs/design/web-platform-plan.md).
 
 Maintainers need Node 24.10.0/npm 11.6.1, the pinned Rust toolchain,
-`wasm32-unknown-unknown`, and wasm-bindgen-cli 0.2.129. Local downloaded tools may
+`wasm32-unknown-unknown`, wasm-bindgen-cli 0.2.129, and Binaryen 125 (`wasm-opt`). Local downloaded tools may
 live under ignored `artifacts/web/toolchain`; `scripts/web` also finds installed
 tools on PATH. SDK consumers do not need Rust or wasm-bindgen.
 

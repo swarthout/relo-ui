@@ -113,6 +113,24 @@ export function color(node: RenderNode, name: string, dark: boolean): string {
     'transparent'
   );
 }
+const themeExpansions = new WeakMap<RenderNode['theme'], Map<string, string>>();
+function expandTheme(node: RenderNode, control: boolean): string {
+  let entries = themeExpansions.get(node.theme);
+  if (!entries) {
+    entries = new Map();
+    themeExpansions.set(node.theme, entries);
+  }
+  const key = `${control}|${node.classes}`;
+  const cached = entries.get(key);
+  if (cached !== undefined) return cached;
+  const expanded = getEngine().expand_theme(JSON.stringify(node.theme), node.classes, control);
+  // Bound retained classes per live theme; themes themselves are weakly held.
+  if (key.length + expanded.length <= 16_384) {
+    if (entries.size >= 128) entries.delete(entries.keys().next().value!);
+    entries.set(key, expanded);
+  }
+  return expanded;
+}
 export function paint(
   element: HTMLElement,
   control: HTMLElement | SVGElement | undefined,
@@ -124,7 +142,7 @@ export function paint(
 ): string {
   const style = element.style,
     target = control?.style ?? style;
-  const expanded = getEngine().expand_theme(JSON.stringify(node.theme), node.classes, !!control);
+  const expanded = expandTheme(node, !!control);
   const bits =
     (node.props.selected ? 1 : 0) |
     (node.props.expanded ? 2 : 0) |
@@ -315,7 +333,11 @@ export const surfaceCSS = `
 .relo-surface [data-relo-activation]::after,.relo-surface button.relo-control::after{content:'';position:absolute;top:50%;left:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%);z-index:-1}
 .relo-surface .relo-control:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .relo-surface .relo-box[hidden]{display:none!important}
-.relo-surface .relo-scroll{position:relative;width:100%;height:100%;overflow:auto;overscroll-behavior:contain}
+.relo-surface .relo-scroll{position:relative;width:100%;height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8886 transparent}
+.relo-surface .relo-scroll::-webkit-scrollbar{width:6px;height:6px}
+.relo-surface .relo-scroll::-webkit-scrollbar-track,.relo-surface .relo-scroll::-webkit-scrollbar-corner{background:transparent}
+.relo-surface .relo-scroll::-webkit-scrollbar-thumb{background:#8886;border-radius:999px}
+.relo-surface .relo-scroll::-webkit-scrollbar-thumb:hover{background:#888a}
 .relo-surface .relo-scrollbar{appearance:none;background:transparent;border:0!important;padding:0!important}
 .relo-surface .relo-scrollbar::-webkit-slider-runnable-track{background:#8883;height:4px;border-radius:2px}
 .relo-surface .relo-scrollbar::-webkit-slider-thumb{appearance:none;width:var(--relo-thumb,20%);height:4px;background:currentColor;border-radius:2px}

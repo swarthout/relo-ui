@@ -6,10 +6,10 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-serde.workspace = true
+serde = { workspace = true, features = ["rc"] }
 serde_json.workspace = true
 roxmltree.workspace = true
-regex = "1"
+regex = { version = "1", default-features = false, features = ["std", "perf-onepass", "perf-inline", "unicode-perl"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-time = "=1.1.0"
