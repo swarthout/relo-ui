@@ -158,10 +158,11 @@ pass, including separate light/dark contexts; the temporary lookup is cleared
 after rendering. Scroll/list drawing clips explicitly to its viewport even when
 ancestor layouts permit overflow.
 
-The Kotlin motion pool tracks its first free position and scans fragmented
-ranges without iterator allocation. Full pools fail immediately; capacity,
-contiguous color groups and first-fit reuse remain unchanged. The class-token
-separator regex is also compiled once.
+The browser and Kotlin motion pools track their first free position and fail
+immediately at capacity. Kotlin also scans fragmented contiguous ranges without
+iterator allocation. Capacity, row initialization, contiguous color groups and
+first-fit reuse remain unchanged. Android's class-token separator regex is
+compiled once.
 
 | Cache | Entry bound | Estimated byte bound |
 | --- | ---: | ---: |
@@ -184,3 +185,199 @@ disposing releases per-session/per-surface caches. Existing contract resource
 limits and synchronous effect/command ordering still apply.
 
 Shared style and numeric layout caches retain only bounded process-wide data.
+
+## Browser measurements (2026-10-18)
+
+Source `44013c5b62382f927ff64fde9bf85a08ecf11612` (clean working tree), Wasm SHA-256
+`c96cd87113853a515037392d897c31b9b9ab852bee9a357f11483bd87667754d`.
+Apple M4, Darwin 26.0.0 arm64;
+visible Chrome 155.0.8059.80 and Firefox 157.0, run
+sequentially with native emulators stopped. All eight reports record a
+visible, focused document. Each workload ran 30 repetitions and 30 seconds
+of scrolling. Raw evidence and screenshots are in
+`artifacts/web/benchmark-motion-final/`.
+
+The table excludes the first repetition per label. Cells are warm p95 ms
+followed by the number of reported durations in brackets (out of 29).
+A dash means fewer than 20 durations: the available observations do not
+establish acceptance. Bold values miss an explicit absolute interaction
+gate; complex open/close, disclosure, select and tab operations remain
+visible without silently treating them as simple-control gate passes.
+
+| Screen / interaction | Chrome p95 ms [n] | Firefox p95 ms [n] |
+| --- | ---: | ---: |
+| components-controls / checkbox | 48 [29] | 40 [28] |
+| components-controls / switch | 40 [29] | 32 [29] |
+| components-controls / slider | 48 [29] | — [1] |
+| components-controls / disclosure | 56 [29] | 48 [29] |
+| components-controls / select.open | 72 [29] | 48 [29] |
+| components-controls / select.choose | 72 [29] | 56 [29] |
+| components-controls / calendar | 72 [29] | 72 [29] |
+| components-controls / dialog.open | 72 [29] | 48 [29] |
+| components-controls / editor | **56 [29]** | — [2] |
+| components-controls / dialog.close | 56 [29] | 48 [29] |
+| airbnb-explore / search.open | 72 [29] | 72 [29] |
+| airbnb-explore / editor | **56 [29]** | — [1] |
+| airbnb-explore / search.close | 56 [29] | 24 [27] |
+| airbnb-explore / favorite | **56 [29]** | 40 [29] |
+| airbnb-explore / tab | 72 [29] | 56 [29] |
+| steam-home / search.open | 56 [29] | 48 [29] |
+| steam-home / editor | 48 [29] | — [1] |
+| steam-home / search.close | 72 [29] | 40 [29] |
+| steam-home / tab | 72 [29] | 72 [29] |
+| browser-controls / checkbox | **56 [29]** | 16 [20] |
+| browser-controls / switch | **56 [29]** | — [0] |
+| browser-controls / slider | 40 [29] | — [0] |
+| browser-controls / editor | 48 [29] | — [0] |
+
+### Scrolling
+
+Each screen’s 30-second workload is split across its available surfaces.
+Intervals are RAF pacing; wheel-to-scroll is main-thread observation,
+not compositor presentation. Counts verify actual scroll activity.
+
+| Browser / screen / axis | Duration s | Interval p95 ms | Gaps >25 ms / intervals | Wheel-to-scroll p95 ms | Scroll observations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| chrome / components-controls / vertical | 15.0 | 18.70 | 5 / 894 | 33.70 | 840 |
+| chrome / components-controls / vertical-observed | 15.0 | 18.60 | 0 / 899 | 49.80 | 450 |
+| chrome / airbnb-explore / vertical | 15.0 | 18.60 | 0 / 899 | 46.90 | 750 |
+| chrome / airbnb-explore / horizontal | 15.0 | 18.70 | 1 / 899 | 34.30 | 831 |
+| chrome / steam-home / vertical | 15.0 | 18.70 | 0 / 900 | 42.00 | 806 |
+| chrome / steam-home / horizontal | 15.0 | 18.70 | 2 / 898 | 44.90 | 770 |
+| chrome / browser-controls / vertical | 30.0 | 18.60 | 0 / 1800 | 43.50 | 1490 |
+| firefox / components-controls / vertical | 15.0 | 18.66 | 0 / 899 | 36.00 | 442 |
+| firefox / components-controls / vertical-observed | 15.1 | 18.66 | 0 / 899 | 34.00 | 448 |
+| firefox / airbnb-explore / vertical | 15.1 | 18.66 | 0 / 901 | 36.00 | 442 |
+| firefox / airbnb-explore / horizontal | 15.1 | 18.66 | 0 / 901 | 35.00 | 440 |
+| firefox / steam-home / vertical | 15.0 | 18.66 | 0 / 899 | 35.00 | 448 |
+| firefox / steam-home / horizontal | 15.1 | 18.66 | 0 / 901 | 36.00 | 450 |
+| firefox / browser-controls / vertical | 30.1 | 18.66 | 1 / 1800 | 36.00 | 893 |
+
+### CPU and retained measurements
+
+These CPU distributions include all 30 repetitions, including the first.
+Renderer includes layout; do not add those two columns.
+
+| Browser / screen / interaction | Engine p95 ms | Renderer p95 ms | Nested layout p95 ms |
+| --- | ---: | ---: | ---: |
+| chrome / components-controls / checkbox | 6.80 | 7.30 | 3.40 |
+| chrome / components-controls / editor | 6.50 | 5.00 | 1.20 |
+| chrome / components-controls / calendar | 16.70 | 21.90 | 10.80 |
+| chrome / airbnb-explore / editor | 6.20 | 3.10 | 0.60 |
+| chrome / airbnb-explore / favorite | 9.80 | 8.80 | 2.90 |
+| chrome / steam-home / editor | 5.40 | 3.50 | 0.60 |
+| firefox / components-controls / checkbox | 9.00 | 23.00 | 12.00 |
+| firefox / components-controls / editor | 9.00 | 6.00 | 2.00 |
+| firefox / components-controls / calendar | 20.00 | 49.00 | 24.00 |
+| firefox / airbnb-explore / editor | 8.00 | 4.00 | 2.00 |
+| firefox / airbnb-explore / favorite | 12.00 | 29.00 | 12.00 |
+| firefox / steam-home / editor | 8.00 | 5.00 | 1.00 |
+
+Gallery geometry working sets after the complete repeated-edit workload:
+
+| Browser | Geometry entries | Estimated retained bytes | Intrinsic text entries |
+| --- | ---: | ---: | ---: |
+| chrome | 843 | 2,130,812 | 141 |
+| firefox | 874 | 2,100,638 | 149 |
+
+### Acceptance and remaining work
+
+Calendar meets the original <75 ms warm p95 gate in both browsers at 72 ms.
+Chrome gallery checkbox/switch/slider meet <50 ms, as does Steam editor.
+Firefox checkbox/switch and Airbnb favorite meet their gates. Firefox keyboard
+slider/editor observations are too sparse to establish their p95s.
+
+Chrome gallery editor and Airbnb editor/favorite remain at 56 ms, missing the
+<50 ms absolute goal. The plain HTML reference also reaches 56 ms for checkbox
+and switch, but its editor reaches 48 ms: the reference provides context and
+**does not excuse the remaining editor cost**. Engine/render CPU phases and raw
+samples are retained to support further profiling. No thresholds were relaxed;
+the asserted complete workload exits nonzero for these remaining misses.
+
+The next browser step is a focused trace of preparation/transport and editor
+rendering under a stable presentation baseline. Deferring state commits or
+moving the engine to a worker would change ordering and delivery behavior; those
+require a separate design and evidence before adoption. Android's remaining
+scroll-pacing limitation is recorded below. Physical-device input/presentation
+acceptance remains outstanding on both native platforms.
+
+## Native measurements (2026-10-18)
+
+Apple M4 host. UIKit used a release build with release Rust on the iOS 27.0
+simulator (reported device `iPhone19,2`). Android used an API 36 arm64 emulator,
+debug test host with release Rust, and the host Apple M4/Metal graphics driver.
+Native runs were sequential. Every interaction below has 20 raw samples; values
+are nearest-rank p95 milliseconds from logical dispatch through changed graph
+and root layout. These are **not browser input-to-paint measurements**.
+
+| Screen / interaction | UIKit p95 ms | Android Views p95 ms |
+| --- | ---: | ---: |
+| components-controls / Accept terms | 7.79 | 16.64 |
+| components-controls / Notifications | 13.81 | 24.34 |
+| components-controls / slider | 13.75 | 23.46 |
+| components-controls / disclosure | 31.17 | 39.60 |
+| components-controls / calendar | 48.88 | 73.35 |
+| airbnb-explore / search.open | 20.53 | 19.53 |
+| airbnb-explore / editor | 18.92 | 13.94 |
+| airbnb-explore / search.close | 20.74 | 26.86 |
+| steam-home / search.open | 18.60 | 19.31 |
+| steam-home / editor | 17.69 | 11.76 |
+| steam-home / search.close | 19.26 | 23.39 |
+
+The simple-control/editor <50 ms and calendar <75 ms goals are met for these
+native logical/layout proxies. Android calendar diagnostic p95 was 4,999 ms
+before the numeric bridge and traversal caches, allocator and scoped-theme fixes;
+it is now 73.35 ms. That comparison uses the same logical/layout clock, but is
+not a controlled compositor or GPU comparison.
+
+| 30-second scroll workload | UIKit interval p95 ms | UIKit gaps >25 ms / intervals | Android interval p95 ms | Android gaps >25 ms / intervals | Android main-thread CPU p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| components-controls | 16.67 | 0 / 1799 | 83.33 | 433 / 894 | 1.32 |
+| airbnb-explore | 16.67 | 0 / 1799 | 33.33 | 130 / 1658 | 5.76 |
+| steam-home | 16.67 | 0 / 1798 | 33.33 | 131 / 1673 | 5.69 |
+| native-reference | 16.67 | 0 / 1798 | 33.33 | 150 / 1648 | 1.21 |
+
+| Scroll request to next callback | UIKit p95 ms | Android p95 ms |
+| --- | ---: | ---: |
+| components-controls | 16.69 | 89.41 |
+| airbnb-explore | 16.69 | 31.91 |
+| steam-home | 16.69 | 32.16 |
+
+UIKit has no >25 ms callback gaps in these four simulator workloads. Android
+Airbnb and Steam have the same 33.33 ms p95 interval as the plain native reference.
+**Android gallery scrolling remains below the desired pacing**: 83.33 ms p95,
+despite 1.32 ms p95 main-thread CPU between callbacks. Low CPU does not prove
+the renderer is innocent: render-thread, GPU, emulator scheduling and physical
+input/presentation are unmeasured. This result requires an Android device trace
+before claiming smooth native scrolling or choosing further rendering changes.
+The native stress workload moves available native scrollers simultaneously;
+the browser measures each surface/axis separately, so their pacing tables are
+not directly comparable.
+
+Raw native evidence (ignored build artifacts):
+
+- Android: `artifacts/android/performance/screen-performance.json`.
+- UIKit: `artifacts/ios/final-shared-interaction-scroll.xcresult`; exported JSON in
+  `artifacts/ios/final-shared-interaction-attachments/` (`11913FAA…` interactions,
+  `242782D3…` scrolling).
+- Android diagnostic baseline: `artifacts/android/diagnostic-layout-before.json`.
+
+## Validation and payload
+
+Local validation passed Rust formatting, strict Clippy and workspace tests;
+Swift/Kotlin core and binding checks; 222 browser regressions across Chromium,
+Firefox and WebKit; production playground and packed ESM/Vite/React/Astro
+consumers; UIKit integration and the three example UI flows; Android lint and
+connected renderer/example checks. Targeted native regressions cover live
+intrinsic measurements, traversal bounds, sibling constraints, viewport pixels,
+fragmented motion allocation and scoped themes. Hosted GitHub jobs could not
+start because of account billing/spending limits; these are local results.
+One Firefox focused-editor list-windowing case failed in an earlier run, then
+passed five targeted repetitions and the subsequent full 222-test run.
+
+The final Wasm is 1,338,085 bytes raw, 502,196 gzip and 375,983 Brotli. SDK ESM
+modules total 256,225 raw / 61,677 gzip / 53,332 Brotli bytes when compressed
+individually. Compressed sizes require the server to serve compressed assets;
+they are not the transfer size of an unconfigured Python static server. The
+playground build emits precompressed assets and the preview server negotiates
+encoding. See `artifacts/web/motion-pool-sizes.log` for the full breakdown.
