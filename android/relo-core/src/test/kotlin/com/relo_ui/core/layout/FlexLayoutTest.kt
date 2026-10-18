@@ -8,6 +8,36 @@ import org.junit.Test
 class FlexLayoutTest {
     private fun check(expected: Float, actual: Float) = assertEquals(expected, actual, 0.001f)
 
+    @Test
+    fun repeatedGeometryAlwaysMeasuresCurrentIntrinsicSizes() {
+        val items = listOf(FlexLayout.Item(37f), FlexLayout.Item(61f))
+        val config = FlexLayout.Config(mainGap = 3f, align = FlexLayout.Align.Start)
+        var calls = 0
+        repeat(40) { pass ->
+            val height = if (pass % 2 == 0) 13f else 29f
+            val result = FlexLayout.layout(items, config) { index, main ->
+                calls++
+                check(items[index].basis, main)
+                height
+            }
+            check(height, result.crossSize)
+            result.boxes.forEach { check(height, it.crossSize) }
+        }
+        assertEquals(80, calls)
+    }
+
+    @Test
+    fun callerOwnedListsCannotChangeRetainedGeometry() {
+        val items = mutableListOf(FlexLayout.Item(43f))
+        val config = FlexLayout.Config(mainGap = 7f)
+        val first = layout(items, config)
+        (first.boxes as MutableList)[0] = first.boxes[0].copy(mainSize = 999f)
+        check(43f, layout(items, config).boxes[0].mainSize)
+        items[0] = FlexLayout.Item(79f)
+        check(79f, layout(items, config).boxes[0].mainSize)
+        check(43f, layout(listOf(FlexLayout.Item(43f)), config).boxes[0].mainSize)
+    }
+
     private fun layout(
         items: List<FlexLayout.Item>,
         config: FlexLayout.Config = FlexLayout.Config(),

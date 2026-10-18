@@ -1,7 +1,33 @@
 import Foundation
 import XCTest
 @testable import ReloCore
+
+@MainActor private final class CheckpointNavigation: RemoteNavigation {
+    var onOpen: (() -> Void)?
+    func open(_ request: NavigationRequest) async throws { onOpen?() }
+    func close() async throws {}
+}
+
 final class RustFacadeTests:XCTestCase {
+    @MainActor func testNavigationAndOutputsSurviveCallerGraphCheckpoint() async throws {
+        let runtime = ReloRuntime(), navigation = CheckpointNavigation()
+        runtime.navigation = navigation
+        let session = try runtime.session(document: RemoteDocument(source: """
+            <UI><Component name="Launcher"><Button title="Go" on-press="emit change with {value:false}; navigate 'next'"/></Component>
+              <Column state="{open:true}"><Launcher on-change="emit closing with {}; set open to event.value"/><Text bind-text="open ? 'open' : 'closed'"/></Column>
+            </UI>
+            """))
+        var observed: [String] = []
+        session.onEvent = { name, _ in observed.append(name) }
+        navigation.onOpen = { [weak session] in
+            guard let session else { return }
+            observed.append(session.graph.children[1].props["text"]!.string!)
+        }
+        session.dispatch(id: session.graph.children[0].id, event: "press")
+        for _ in 0..<100 where observed.count < 2 { await Task.yield() }
+        XCTAssertEqual(observed, ["closing", "closed"])
+        session.close()
+    }
     @MainActor func testRejectedCustomUpdateKeepsGraphDataAndDecodedObjects() throws {
         let runtime=ReloRuntime()
         runtime.component("Custom") {props in guard props["value"]?.value == .string("ok") else {try fail("Rejected custom input")};return NSObject()}

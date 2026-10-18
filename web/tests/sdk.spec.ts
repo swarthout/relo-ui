@@ -6,6 +6,34 @@ test.beforeEach(async ({ page }) => {
   await page.waitForFunction(() => 'sdk' in window);
 });
 
+test('navigation and outputs survive a caller graph checkpoint', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { sdk } = window as any;
+    const runtime = new sdk.ReloUI();
+    const observed: string[] = [];
+    runtime.navigation = {
+      open() {
+        observed.push(session.graph.children[1].props.text);
+      },
+      close() {},
+    };
+    const session = runtime.session(
+      sdk.RemoteDocument.create({
+        source: `<UI>
+      <Component name="Launcher"><Button title="Go" on-press="emit change with {value:false}; navigate 'next'"/></Component>
+      <Column state="{open:true}"><Launcher on-change="emit closing with {}; set open to event.value"/><Text bind-text="open ? 'open' : 'closed'"/></Column>
+    </UI>`,
+      }),
+    );
+    session.onEvent((name: string) => observed.push(name));
+    session.dispatch(session.graph.children[0].id, 'press');
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    session.close();
+    return observed;
+  });
+  expect(result).toEqual(['closing', 'closed']);
+});
+
 test('DOM consumer edits and saves using typed service registration', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Display name' }).fill('Sam');
   await page.getByRole('button', { name: 'Save' }).click();

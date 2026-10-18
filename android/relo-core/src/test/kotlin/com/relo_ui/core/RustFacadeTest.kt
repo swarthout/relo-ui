@@ -6,6 +6,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RustFacadeTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun navigationAndOutputsSurviveCallerGraphCheckpoint() = runTest {
+        val runtime = ReloRuntime(StandardTestDispatcher(testScheduler))
+        lateinit var session: RemoteSession
+        val observed = mutableListOf<String>()
+        runtime.navigation = object : RemoteNavigation {
+            override suspend fun navigate(route: String, payload: JsonElement, present: Boolean) {
+                observed.add(session.graph.children[1].props.getValue("text").jsonPrimitive.content)
+            }
+            override suspend fun dismiss() {}
+        }
+        session = runtime.session(RemoteDocument("""
+            <UI><Component name="Launcher"><Button title="Go" on-press="emit change with {value:false}; navigate 'next'"/></Component>
+              <Column state="{open:true}"><Launcher on-change="emit closing with {}; set open to event.value"/><Text bind-text="open ? 'open' : 'closed'"/></Column>
+            </UI>
+        """.trimIndent()))
+        session.onEvent = { name, _ -> observed.add(name) }
+        session.dispatch(session.graph.children[0].id, "press")
+        runCurrent()
+        assertEquals(listOf("closing", "closed"), observed)
+        session.close()
+    }
     @Test fun rejectedCustomUpdateKeepsGraphDataAndDecodedObjects() {
         val runtime=ReloRuntime().apply {component("Custom") {props->if(props["value"]?.value != JsonPrimitive("ok"))fail("Rejected custom input");Any()}}
         val session=runtime.session(RemoteDocument("<Custom bind-value='data.value'/>",buildJsonObject {put("value","ok")}))

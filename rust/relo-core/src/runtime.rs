@@ -6,7 +6,7 @@ use crate::{
     document::{CompiledDocument, Registrations},
     error, invalid,
     language::{self, Budget, Expr, Result, Statement, boolean, record},
-    preparation::{Environment, PreparedSession, read},
+    preparation::{Environment, PreparedSession, read_shared, serialized_bytes},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -118,6 +118,9 @@ pub struct Runtime {
     closed: bool,
     replacement: bool,
     chain_count: usize,
+    // Logical state/host writes need preparation; locals and effect completion do not.
+    // Keep this set until commit, so a rejected native-prop batch is retried later.
+    presentation_dirty: bool,
 }
 impl Runtime {
     pub fn new(
@@ -137,6 +140,7 @@ impl Runtime {
             closed: false,
             replacement: false,
             chain_count: 0,
+            presentation_dirty: false,
         })
     }
     fn open(&self) -> Result<()> {
@@ -166,7 +170,10 @@ impl Runtime {
     }
     pub fn update_host(&mut self, host: Map<String, Value>) -> Result<Turn> {
         self.open()?;
-        self.core.host = host;
+        if self.core.host != host {
+            self.core.host = host;
+            self.presentation_dirty = true;
+        }
         let mut turn = Turn::default();
         self.flush(&mut turn);
         Ok(turn)
@@ -200,6 +207,7 @@ impl Runtime {
     pub fn commit(&mut self, token: u64) -> Result<Turn> {
         self.open()?;
         self.core.commit(token)?;
+        self.presentation_dirty = false;
         let mut turn = Turn::default();
         let removed: Vec<_> = self
             .jobs
@@ -232,6 +240,7 @@ impl Runtime {
         self.core.stage.states.clear();
         self.core.stage.targets.clear();
         self.core.stage.refs.clear();
+        self.core.clear_caches();
         self.queue.clear();
         self.outputs.clear();
         self.attachment = None;
@@ -357,6 +366,9 @@ impl Runtime {
         }
     }
     fn flush(&mut self, turn: &mut Turn) {
+        if !self.presentation_dirty || turn.candidate.is_some() {
+            return;
+        }
         match self.core.prepare_update(self.core.data.clone(), false) {
             Ok(candidate) => turn.candidate = Some(candidate),
             Err(e) => {
@@ -375,14 +387,14 @@ impl Runtime {
     }
     fn eval(&self, job: &mut Job, expr: &Expr, locals: &Map<String, Value>) -> Result<Value> {
         let env = self.env(job)?;
-        expr.eval(
+        expr.eval_shared(
             &|name| {
                 if name == "event" {
-                    Ok(job.payload.clone())
+                    Ok(std::borrow::Cow::Borrowed(&job.payload))
                 } else if let Some(value) = locals.get(name) {
-                    Ok(value.clone())
+                    Ok(std::borrow::Cow::Borrowed(value))
                 } else {
-                    read(&env, name, &self.core.stage.states, &self.core.host)
+                    read_shared(&env, name, &self.core.stage.states, &self.core.host)
                 }
             },
             &mut job.budget,
@@ -398,7 +410,7 @@ impl Runtime {
         language::local_name(name)?;
         let env = self.env(job)?;
         if locals.contains_key(name)
-            || env.values.contains_key(name)
+            || env.value(name).is_some()
             || env.scopes.iter().any(|id| {
                 self.core
                     .stage
@@ -411,7 +423,7 @@ impl Runtime {
         }
         if self
             .retained_values(Some(job))
-            .saturating_add(value.to_string().len())
+            .saturating_add(serialized_bytes(&value))
             > 8 * 1024 * 1024
         {
             return Err(error("limitExceeded", "Invocation retained value limit"));
@@ -421,20 +433,20 @@ impl Runtime {
     }
     fn retained_values(&self, current: Option<&Job>) -> usize {
         fn size(job: &Job) -> usize {
-            job.payload.to_string().len()
+            serialized_bytes(&job.payload)
                 + job
                     .frames
                     .iter()
-                    .map(|frame| Value::Object(frame.locals.clone()).to_string().len())
+                    .map(|frame| serialized_bytes(&frame.locals))
                     .sum::<usize>()
                 + job
                     .waiting
                     .as_ref()
-                    .map_or(0, |w| w.effect.payload.to_string().len())
+                    .map_or(0, |w| serialized_bytes(&w.effect.payload))
         }
         self.core.stage.retained_bytes()
-            + Value::Object(self.core.data.clone()).to_string().len()
-            + Value::Object(self.core.host.clone()).to_string().len()
+            + serialized_bytes(&self.core.data)
+            + serialized_bytes(&self.core.host)
             + self.jobs.values().map(size).sum::<usize>()
             + current.map_or(0, size)
     }
@@ -497,39 +509,58 @@ impl Runtime {
             Ok(result)
         }
         let state = patch(&self.core.stage.states[owner], &parts, value)?;
+        if self.core.stage.states[owner] == state {
+            return Ok(None);
+        }
         let old = self.core.stage.states.insert(owner.clone(), state).unwrap();
         if self.core.stage.retained_bytes() > 8 * 1024 * 1024 {
             self.core.stage.states.insert(owner.clone(), old);
             return Err(error("limitExceeded", "Retained value limit"));
         }
+        self.presentation_dirty = true;
         Ok(None)
     }
     fn start(&mut self, id: String, event: String, payload: Value, turn: &mut Turn) -> Result<()> {
         let Some(target) = self.core.stage.targets.get(&id).cloned() else {
             return Ok(());
         };
-        let element = self.core.find_element(target.site).unwrap().clone();
-        let events = if let Some(contract) = builtins().get(&element.tag) {
+        let (tag, model, handler) = {
+            let element = self.core.find_element(target.site).unwrap();
+            (
+                element.tag.clone(),
+                element.attributes.get("model").cloned(),
+                element
+                    .handlers
+                    .get(&event)
+                    .cloned()
+                    .unwrap_or(crate::document::Handler {
+                        statements: vec![],
+                        latest: false,
+                        busy: None,
+                    }),
+            )
+        };
+        // An event needs only its handler, not a clone of the element's entire
+        // XML subtree (which may be the whole screen for a Scroll).
+        let events = if let Some(contract) = builtins().get(&tag) {
             contract.events.iter().cloned().collect()
-        } else if let Some(definition) = self.core.document.definitions.get(&element.tag) {
+        } else if let Some(definition) = self.core.document.definitions.get(&tag) {
             definition.events.clone()
         } else {
-            self.core.registrations.components[&element.tag]
-                .events
-                .clone()
+            self.core.registrations.components[&tag].events.clone()
         };
         if !events.contains(&event) {
             return Err(invalid("Unsupported event"));
         }
         let mut model_write = None;
         if event == "change"
-            && let Some(path) = element.attributes.get("model")
+            && let Some(path) = model.as_ref()
         {
             let value = record(&payload)?
                 .get("value")
                 .ok_or_else(|| invalid("change requires value"))?
                 .clone();
-            match element.tag.as_str() {
+            match tag.as_str() {
                 "TextField" | "TextArea" => {
                     language::string(&value)?;
                 }
@@ -541,15 +572,6 @@ impl Runtime {
             model_write = self.assign(&target.env, path, value, false, false)?;
             self.flush(turn);
         }
-        let handler = element
-            .handlers
-            .get(&event)
-            .cloned()
-            .unwrap_or(crate::document::Handler {
-                statements: vec![],
-                latest: false,
-                busy: None,
-            });
         if event == "change" && handler.busy.is_none() && handler.statements.len() == 1 {
             let statement = &handler.statements[0];
             if statement.kind == "emit"
@@ -670,7 +692,10 @@ impl Runtime {
         let continuation = match result {
             Ok(value) => {
                 if let Some((name, value)) = waiting.host_write {
-                    self.core.host.insert(name, value);
+                    if self.core.host.get(&name) != Some(&value) {
+                        self.core.host.insert(name, value);
+                        self.presentation_dirty = true;
+                    }
                     self.flush(&mut turn);
                 }
                 if let Some(into) = waiting.into {

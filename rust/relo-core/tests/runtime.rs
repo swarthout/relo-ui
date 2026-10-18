@@ -302,7 +302,8 @@ fn shared_headless_trace_corpus() {
 
 #[test]
 fn resumed_template_reads_current_props_after_data_update() {
-    let source = r#"<UI><Component name="Child" props="label,suffix"><Column state="{result:'initial'}"><Text bind-text="result"/><Button title="Run" on-press="call test.work with {}; set result to props.suffix + props.label"/></Column></Component><Child bind-label="data.label" bind-suffix="data.suffix"/></UI>"#;
+    // Large enough to exercise isolated expansion reuse across the checkpoint.
+    let source = r#"<UI><Component name="Child" props="label,suffix"><Column state="{result:'initial'}"><Text bind-text="result"/><Button title="Run" on-press="call test.work with {}; set result to props.suffix + props.label"/><Column/><Column/><Column/><Column/><Column/></Column></Component><Child bind-label="data.label" bind-suffix="data.suffix"/></UI>"#;
     let mut registrations = Registrations::default();
     registrations.actions.insert("test.work".into());
     let mut r = Runtime::new(
@@ -335,4 +336,120 @@ fn resumed_template_reads_current_props_after_data_update() {
     let turn = settle(&mut r, turn);
     assert!(turn.errors.is_empty(), "{:?}", turn.errors);
     assert_eq!(texts(&r), ["newB"]);
+}
+
+#[test]
+fn unchanged_checkpoints_do_not_prepare_but_effects_and_outputs_still_run() {
+    let mut r = runtime(
+        "<Column state=\"{name:'initial'}\"><Button title='Run' on-press=\"set name to 'initial'; call test.work; emit saved with name\"/><Text bind-text='name'/></Column>",
+    );
+    let revision = r.core.revision;
+    let turn = dispatch(&mut r, "Button", "press", json!({}));
+    assert_eq!(r.core.revision, revision);
+    assert_eq!(turn.effects.len(), 1);
+    let turn = r.complete(turn.effects[0].id, Ok(Value::Null)).unwrap();
+    let turn = settle(&mut r, turn);
+    assert_eq!(r.core.revision, revision);
+    assert_eq!(turn.outputs[0]["payload"], "initial");
+    let turn = r.update_host(r.core.host.clone()).unwrap();
+    assert!(turn.candidate.is_none());
+}
+
+#[test]
+fn rejected_native_batch_remains_dirty_until_a_later_successful_commit() {
+    let mut r = runtime(
+        "<Column state=\"{name:'initial'}\"><TextField model='name'/><Button title='Run' on-press='call test.work'/><Text bind-text='name'/></Column>",
+    );
+    let turn = r
+        .dispatch(
+            id(&r, "TextField"),
+            "change".into(),
+            json!({"value":"draft"}),
+        )
+        .unwrap();
+    assert!(turn.candidate.is_some());
+    let turn = r.abort();
+    let turn = settle(&mut r, turn);
+    assert!(turn.errors.is_empty());
+    assert_eq!(texts(&r), ["draft"]);
+    let revision = r.core.revision;
+    dispatch(&mut r, "Button", "press", json!({}));
+    assert_eq!(r.core.revision, revision);
+}
+
+#[test]
+fn cached_isolated_templates_keep_private_edits_refs_and_live_host_values() {
+    let mut r = runtime(
+        r#"<UI><Component name="Heavy" props="initial">
+      <Column state="{draft:props.initial}"><Text bind-text="draft"/><Text bind-text="host.name"/>
+        <Text text="1"/><Text text="2"/><Text text="3"/><Text text="4"/><Text text="5"/>
+        <TextField ref="editor" model="draft"/><Button title="Focus" on-press="call refs.editor.focus"/>
+      </Column></Component><Component name="Wrapper" props="flag"><Heavy initial="seed"/></Component>
+      <Wrapper bind-flag="data.flag"/></UI>"#,
+    );
+    r.attach("surface".into(), true).unwrap();
+    let turn = dispatch(&mut r, "TextField", "change", json!({"value":"edited"}));
+    assert!(turn.errors.is_empty());
+    // Rebuild the wrapper while reusing its host-reading child, then change
+    // host below. Nested cache hits must propagate their host dependency.
+    let candidate = r
+        .prepare_update(json!({"flag":true}).as_object().unwrap().clone(), false)
+        .unwrap();
+    let turn = r.commit(candidate["token"].as_u64().unwrap()).unwrap();
+    settle(&mut r, turn);
+    assert_eq!(&texts(&r)[..2], ["edited", "initial"]);
+    let turn = dispatch(&mut r, "Button", "press", json!({}));
+    assert_eq!(turn.effects[0].target.as_ref(), Some(&id(&r, "TextField")));
+    let turn = r.complete(turn.effects[0].id, Ok(Value::Null)).unwrap();
+    settle(&mut r, turn);
+    let turn = r
+        .update_host(json!({"name":"current"}).as_object().unwrap().clone())
+        .unwrap();
+    settle(&mut r, turn);
+    assert_eq!(&texts(&r)[..2], ["edited", "current"]);
+}
+
+#[test]
+fn caller_fills_are_reconciled_against_current_lexical_state() {
+    let mut r = runtime(
+        r#"<UI><Component name="Panel"><Column><Text text="1"/><Text text="2"/>
+      <Text text="3"/><Text text="4"/><Text text="5"/><Text text="6"/><Slot/></Column></Component>
+      <Column state="{draft:'first'}"><TextField model="draft"/><Panel><Text bind-text="draft"/></Panel></Column></UI>"#,
+    );
+    dispatch(&mut r, "TextField", "change", json!({"value":"second"}));
+    assert_eq!(texts(&r).last().unwrap(), "second");
+}
+
+#[test]
+fn resumed_loop_handler_reads_current_item_after_data_update() {
+    let source = r#"<Column><For each="item" in="data.items" key="item.id">
+      <Button title="Run" on-press="call test.work; emit current with item.label"/>
+    </For></Column>"#;
+    let mut registrations = Registrations::default();
+    registrations.actions.insert("test.work".into());
+    let document = CompiledDocument::compile(
+        source,
+        json!({"items":[{"id":"one","label":"old"}]})
+            .as_object()
+            .unwrap()
+            .clone(),
+    )
+    .unwrap();
+    let mut r = Runtime::new(document, registrations, Default::default()).unwrap();
+    let turn = dispatch(&mut r, "Button", "press", json!({}));
+    let effect = turn.effects[0].id;
+    let candidate = r
+        .prepare_update(
+            json!({"items":[{"id":"one","label":"current"}]})
+                .as_object()
+                .unwrap()
+                .clone(),
+            false,
+        )
+        .unwrap();
+    let turn = r.commit(candidate["token"].as_u64().unwrap()).unwrap();
+    settle(&mut r, turn);
+    let turn = r.complete(effect, Ok(Value::Null)).unwrap();
+    let turn = settle(&mut r, turn);
+    assert_eq!(turn.outputs[0]["payload"], "current");
 }
