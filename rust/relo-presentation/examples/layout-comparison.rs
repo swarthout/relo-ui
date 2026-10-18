@@ -105,6 +105,7 @@ fn main() {
         let mut legacy = vec![];
         let mut retained = vec![];
         let mut cold = vec![];
+        let mut deltas = vec![];
         for _ in 0..repeats {
             timed(&mut legacy, || {
                 black_box(measure_sizes(black_box(&request)).unwrap());
@@ -118,6 +119,16 @@ fn main() {
                 )
                 .unwrap()
             });
+            let delta = timed(&mut deltas, || {
+                tree.compute_delta(
+                    Space::Definite(width as f32),
+                    Space::MaxContent,
+                    &mut |_| panic!("Fixed leaf"),
+                )
+                .unwrap()
+            });
+            assert!(delta.frames.is_empty());
+            assert_eq!(delta.work.frames_visited, 0);
             timed(&mut cold, || {
                 let mut tree = LayoutTree::new(black_box(&root)).unwrap();
                 tree.compute(
@@ -128,7 +139,7 @@ fn main() {
                 .unwrap()
             });
         }
-        reports.push(json!({"name":name,"nodes":count+1,"legacy_numeric_two_calls":distribution(legacy),"taffy_retained_including_snapshot":distribution(retained),"taffy_cold_including_tree":distribution(cold),"warm_work":tree.compute(Space::Definite(width as f32),Space::MaxContent,&mut |_| panic!("Fixed leaf")).unwrap().work}));
+        reports.push(json!({"name":name,"nodes":count+1,"legacy_numeric_two_calls":distribution(legacy),"taffy_retained_including_snapshot":distribution(retained),"taffy_unchanged_delta":distribution(deltas),"taffy_cold_including_tree":distribution(cold),"warm_work":tree.compute(Space::Definite(width as f32),Space::MaxContent,&mut |_| panic!("Fixed leaf")).unwrap().work}));
     }
     println!("{}",serde_json::to_string_pretty(&json!({"scope":"fixed-geometry-microbenchmark","includes_platform_measurement":false,"includes_native_numeric_caches":false,"results":reports})).unwrap());
 }

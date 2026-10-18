@@ -209,3 +209,38 @@ fn nested_wrapping_probes_stay_bounded_as_depth_increases() {
         );
     }
 }
+
+#[test]
+fn unchanged_frame_delivery_skips_snapshot_work_but_viewport_changes_recompute() {
+    let description = row();
+    let mut tree = LayoutTree::new(&description).unwrap();
+    let first = tree
+        .compute_delta(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    assert_eq!(first.frames.len(), 3);
+    let warm = tree
+        .compute_delta(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            panic!("No warm measurement")
+        })
+        .unwrap();
+    assert!(warm.frames.is_empty());
+    assert_eq!(warm.work.frames_visited, 0);
+    tree.set_style(
+        "root",
+        &LayoutStyle {
+            width: Length::Fixed(400.0),
+            ..description.style
+        },
+    )
+    .unwrap();
+    let changed = tree
+        .compute_delta(Space::Definite(400.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    assert_eq!(changed.frames.len(), 1);
+    assert_eq!(changed.frames["root"].width, 400.0);
+    assert!(changed.work.frames_visited > 0);
+}

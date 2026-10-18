@@ -76,11 +76,20 @@ pub struct LayoutSnapshot {
     pub frames: BTreeMap<String, Frame>,
     pub work: LayoutWork,
 }
+/// Only rectangles that differ from the last successful layout. An unchanged
+/// request performs no measurement, frame traversal, or snapshot allocation.
+#[derive(Debug, Clone, Serialize)]
+pub struct LayoutDelta {
+    pub frames: BTreeMap<String, Frame>,
+    pub work: LayoutWork,
+}
 pub struct LayoutTree {
     tree: TaffyTree<String>,
     root: t::NodeId,
     nodes: BTreeMap<String, t::NodeId>,
     frames: BTreeMap<String, Frame>,
+    dirty: bool,
+    constraints: Option<(AvailableSpace, AvailableSpace)>,
 }
 impl LayoutTree {
     pub fn new(root: &LayoutNode) -> Result<Self> {
@@ -123,6 +132,8 @@ impl LayoutTree {
             root,
             nodes,
             frames: BTreeMap::new(),
+            dirty: true,
+            constraints: None,
         })
     }
     fn node(&self, key: &str) -> Result<t::NodeId> {
@@ -136,14 +147,17 @@ impl LayoutTree {
         let style = style.lower()?;
         if self.tree.style(id)? != &style {
             self.tree.set_style(id, style)?;
+            self.dirty = true;
         }
         Ok(())
     }
     pub fn invalidate_intrinsic(&mut self, key: &str) -> Result<()> {
         self.tree.mark_dirty(self.node(key)?)?;
+        self.dirty = true;
         Ok(())
     }
     pub fn invalidate_all_intrinsics(&mut self) -> Result<()> {
+        self.dirty = true;
         for id in self.nodes.values() {
             self.tree.mark_dirty(*id)?;
         }
@@ -155,14 +169,46 @@ impl LayoutTree {
         height: AvailableSpace,
         measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<LayoutSnapshot> {
+        self.compute_frames(width, height, false, measure)
+    }
+    pub fn compute_delta(
+        &mut self,
+        width: AvailableSpace,
+        height: AvailableSpace,
+        measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+    ) -> Result<LayoutDelta> {
+        let result = self.compute_frames(width, height, true, measure)?;
+        Ok(LayoutDelta {
+            frames: result.frames,
+            work: result.work,
+        })
+    }
+    fn compute_frames(
+        &mut self,
+        width: AvailableSpace,
+        height: AvailableSpace,
+        changed_only: bool,
+        measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+    ) -> Result<LayoutSnapshot> {
         let mut work = LayoutWork::default();
+        let available = t::Size {
+            width: width.lower()?,
+            height: height.lower()?,
+        };
+        if !self.dirty && self.constraints == Some((width, height)) {
+            return Ok(LayoutSnapshot {
+                frames: if changed_only {
+                    BTreeMap::new()
+                } else {
+                    self.frames.clone()
+                },
+                work,
+            });
+        }
         let mut failure = None;
         self.tree.compute_layout_with_measure(
             self.root,
-            t::Size {
-                width: width.lower()?,
-                height: height.lower()?,
-            },
+            available,
             |inputs, _, context, style| {
                 let mut baseline = None;
                 let mut output = taffy::compute_leaf_layout(
@@ -238,7 +284,21 @@ impl LayoutTree {
             work.frames_changed += usize::from(self.frames.get(key) != Some(&frame));
             frames.insert(key.clone(), frame);
         }
-        self.frames = frames.clone();
-        Ok(LayoutSnapshot { frames, work })
+        let result = if changed_only {
+            frames
+                .iter()
+                .filter(|(key, frame)| self.frames.get(*key) != Some(*frame))
+                .map(|(key, frame)| (key.clone(), *frame))
+                .collect()
+        } else {
+            frames.clone()
+        };
+        self.frames = frames;
+        self.dirty = false;
+        self.constraints = Some((width, height));
+        Ok(LayoutSnapshot {
+            frames: result,
+            work,
+        })
     }
 }
