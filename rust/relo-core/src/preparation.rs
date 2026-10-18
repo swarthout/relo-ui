@@ -13,6 +13,16 @@ use std::{collections::BTreeMap, sync::Arc};
 mod cache;
 
 pub type States = BTreeMap<String, Map<String, Value>>;
+/// Preparation work for one accepted stage. These counts are diagnostics, not
+/// resource limits: cached expansions still charge their original logical work.
+#[derive(Debug, Clone, Copy, Default, Serialize, PartialEq, Eq)]
+pub struct PreparationWork {
+    pub visited_elements: usize,
+    pub primitive_reuses: usize,
+    pub component_reuses: usize,
+    pub charged_instances: usize,
+    pub charged_expression_work: usize,
+}
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct RenderNode {
     pub id: String,
@@ -130,6 +140,7 @@ pub struct Stage {
     pub busy: BTreeMap<(String, String), String>,
     pub native_inputs: BTreeMap<String, BTreeMap<String, PropValue>>,
     pub native_sources: BTreeMap<String, NativeSource>,
+    pub work: PreparationWork,
     // Graph and native inputs/sources are immutable for the life of a stage.
     // Runtime writes only states, whose current size is counted on every check.
     serialized_payload_bytes: usize,
@@ -352,6 +363,7 @@ fn prepare_cached(
         components: cache::Components::default(),
         host_snapshot: Arc::new(host.clone()),
         host_reads: Default::default(),
+        work: PreparationWork::default(),
     };
     let env = Environment {
         values: Arc::new(Map::from_iter([(
@@ -380,6 +392,11 @@ fn prepare_cached(
         busy: builder.busy,
         native_inputs: builder.native_inputs,
         native_sources: builder.native_sources,
+        work: PreparationWork {
+            charged_instances: builder.count,
+            charged_expression_work: builder.budget.spent_work(),
+            ..builder.work
+        },
         serialized_payload_bytes,
         cache: builder.cache,
         components: builder.components,
@@ -410,6 +427,7 @@ struct Builder<'a> {
     components: cache::Components,
     host_snapshot: Arc<Map<String, Value>>,
     host_reads: std::cell::Cell<usize>,
+    work: PreparationWork,
 }
 impl<'a> Builder<'a> {
     fn eval(&mut self, expr: &Expr, env: &Environment) -> Result<Value> {
@@ -434,6 +452,7 @@ impl<'a> Builder<'a> {
         fills: &BTreeMap<String, Fill<'a>>,
         extra_class: &str,
     ) -> Result<Vec<RenderNode>> {
+        self.work.visited_elements += 1;
         self.budget.tick(1)?;
         self.count += 1;
         if self.count > 10_000 {
@@ -708,6 +727,7 @@ impl<'a> Builder<'a> {
             let icon_bytes = self.icon_bytes;
             let host_reads = self.host_reads.get();
             let mut rendered = if let Some(cached) = cached {
+                self.work.component_reuses += 1;
                 // Propagate a nested hit's dependency to any enclosing snapshot.
                 if cached.host.is_some() {
                     self.host_reads.set(self.host_reads.get() + 1);
@@ -968,6 +988,7 @@ impl<'a> Builder<'a> {
                 .as_ref()
                 .is_some_and(|cached| cached.inherited_theme == inherited_theme)
         {
+            self.work.primitive_reuses += 1;
             cached.unwrap()
         } else {
             let mut value = cache::Primitive {
