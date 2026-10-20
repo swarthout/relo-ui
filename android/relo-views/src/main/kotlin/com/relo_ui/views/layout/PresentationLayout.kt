@@ -6,7 +6,10 @@ import android.view.ViewGroup
 import android.widget.TextView
 import com.relo_ui.core.ReloError
 import com.relo_ui.core.RenderNode
-import com.relo_ui.internal.rust.LayoutProbeMeasurer
+import com.relo_ui.internal.rust.LayoutMeasurer
+import com.relo_ui.internal.rust.LayoutMeasureRequest
+import com.relo_ui.internal.rust.LayoutMetrics
+import com.relo_ui.internal.rust.LayoutSpace
 import com.relo_ui.internal.rust.RustPresentation
 import com.relo_ui.views.R
 import java.lang.ref.WeakReference
@@ -196,26 +199,21 @@ internal class PresentationLayout {
         }
         val measured = mutableSetOf<View>()
         val measurer =
-            object : LayoutProbeMeasurer {
-                override fun measure(request: String): String {
-                    val input = Json.parseToJsonElement(request).jsonObject
+            object : LayoutMeasurer {
+                override fun measure(request: LayoutMeasureRequest): LayoutMetrics {
                     val widget =
-                        widgets[measurementHandle(input.getValue("node").jsonPrimitive.content)]?.get()
+                        widgets[measurementHandle(request.node)]?.get()
                             ?: throw ReloError("layoutError", "Retired measurement target")
                     val view = widget.presentationView
                     measured += view
-                    val known = input["knownWidth"]?.jsonPrimitive?.floatOrNull
-                    val limit =
-                        (input["availableWidth"] as? JsonObject)
-                            ?.get("definite")
-                            ?.jsonPrimitive
-                            ?.float
+                    val known = request.knownWidth
+                    val limit = (request.availableWidth as? LayoutSpace.Definite)?.value
                     val horizontal = view.paddingLeft + view.paddingRight
                     val vertical = view.paddingTop + view.paddingBottom
                     val minimum =
                         if (
                             known == null &&
-                                input["availableWidth"] == JsonPrimitive("minContent") &&
+                                request.availableWidth is LayoutSpace.MinContent &&
                                 view is TextView
                         ) {
                             val breaks =
@@ -258,19 +256,12 @@ internal class PresentationLayout {
                         View.MeasureSpec.makeMeasureSpec(proposedWidth, mode),
                         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                     )
-                    return buildJsonObject {
-                            put("width", maxOf(0, view.measuredWidth - horizontal) / density)
-                            put("height", maxOf(0, view.measuredHeight - vertical) / density)
-                            put(
-                                "firstBaseline",
-                                if (view is TextView && view.baseline >= 0)
-                                    JsonPrimitive(
-                                        maxOf(0, view.baseline - view.paddingTop) / density
-                                    )
-                                else JsonNull,
-                            )
-                        }
-                        .toString()
+                    return LayoutMetrics(
+                        width = maxOf(0, view.measuredWidth - horizontal) / density,
+                        height = maxOf(0, view.measuredHeight - vertical) / density,
+                        firstBaseline = if (view is TextView && view.baseline >= 0)
+                            maxOf(0, view.baseline - view.paddingTop) / density else null,
+                    )
                 }
             }
         if (targetWidgets.isNotEmpty()) {
