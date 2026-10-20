@@ -15,6 +15,7 @@ fn leaf(key: &str) -> Arc<Description> {
         layout: LayoutStyle::default(),
         properties: Map::new(),
         intrinsic_revision: Some(1),
+        intrinsic_metrics: None,
         children: Arc::from([]),
     })
 }
@@ -29,6 +30,7 @@ fn root(children: Vec<Arc<Description>>) -> Arc<Description> {
         },
         properties: Map::new(),
         intrinsic_revision: None,
+        intrinsic_metrics: None,
         children: children.into(),
     })
 }
@@ -277,6 +279,85 @@ fn layout_bridge_delivers_only_committed_address_changes_from_the_full_replay_jo
             .is_err()
     );
     assert!(layout.commit_layout(token).is_err());
+}
+
+#[test]
+fn premeasured_intrinsics_match_callbacks_and_changes_invalidate_both_layouts() {
+    let mut hinted = Presentation::new(1);
+    let mut callback = Presentation::new(1);
+    for (step, width) in [180.0, 60.0, 0.0, 240.0].into_iter().enumerate() {
+        let metrics = IntrinsicMetrics {
+            width: 140.0,
+            height: 20.0 + step as f32,
+            first_baseline: Some(15.0),
+        };
+        for (engine, use_hint) in [(&mut hinted, true), (&mut callback, false)] {
+            let mut text = (*leaf("root/text")).clone();
+            text.intrinsic_metrics = use_hint.then_some(metrics);
+            text.intrinsic_revision = Some(if use_hint { 1 } else { step as u64 + 1 });
+            let mut description = (*root(vec![Arc::new(text)])).clone();
+            description.layout.width = Length::Percent(1.0);
+            commit(engine, Some(Arc::new(description)));
+        }
+        let mut calls = 0;
+        let actual = hinted
+            .compute_targets(Space::Definite(width), Space::MaxContent, &mut |_| {
+                calls += 1;
+                Ok(metrics)
+            })
+            .unwrap();
+        let mut native = |request: relo_presentation::layout::MeasureRequest| {
+            let mut result = metrics;
+            result.width = request
+                .known_width
+                .unwrap_or(match request.available_width {
+                    Space::Definite(limit) => result.width.min(limit),
+                    _ => result.width,
+                });
+            Ok(result)
+        };
+        let expected = callback
+            .compute_targets(Space::Definite(width), Space::MaxContent, &mut native)
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(actual.frames).unwrap(),
+            serde_json::to_value(expected.frames).unwrap()
+        );
+        assert_eq!(calls, 0);
+        let actual = hinted
+            .compute(Space::Definite(width), Space::MaxContent, &mut |_| {
+                calls += 1;
+                Ok(metrics)
+            })
+            .unwrap();
+        let expected = callback
+            .compute(Space::Definite(width), Space::MaxContent, &mut native)
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(actual.frames).unwrap(),
+            serde_json::to_value(expected.frames).unwrap()
+        );
+        assert_eq!(calls, 0);
+    }
+    let mut invalid = (*leaf("root")).clone();
+    invalid.intrinsic_metrics = Some(IntrinsicMetrics {
+        width: -1.0,
+        height: 20.0,
+        first_baseline: None,
+    });
+    assert!(hinted.prepare(Some(Arc::new(invalid)), false).is_err());
+    // Removing the hint restores the callback even with the same content revision.
+    let mut description = (*root(vec![leaf("root/text")])).clone();
+    description.layout.width = Length::Percent(1.0);
+    commit(&mut hinted, Some(Arc::new(description)));
+    let mut calls = 0;
+    hinted
+        .compute(Space::Definite(240.0), Space::MaxContent, &mut |_| {
+            calls += 1;
+            Ok(metrics())
+        })
+        .unwrap();
+    assert!(calls > 0);
 }
 
 #[test]

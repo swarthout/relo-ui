@@ -33,6 +33,26 @@ pub struct MountBatch {
     pub retired: Vec<String>,
     pub replaced: bool,
 }
+impl MountBatch {
+    /// Physical adapters already have the committed logical graph. Layout styles,
+    /// content counters and child-order replay commands stay inside Rust.
+    pub fn transport(&self) -> serde_json::Value {
+        let operations: Vec<_> = self.batch.operations.iter().filter_map(|operation| match operation {
+            RenderOp::Create { node, key, properties, .. } => Some(json!({
+                "op":"create", "node":node, "key":key,
+                "properties":{"materialized":properties.get("materialized").and_then(serde_json::Value::as_bool).unwrap_or(true)},
+            })),
+            RenderOp::Update { node, properties, .. } => {
+                let value = properties.set.get("materialized").and_then(serde_json::Value::as_bool)
+                    .or_else(|| properties.remove.iter().any(|key| key == "materialized").then_some(true));
+                value.map(|value| json!({"op":"update", "node":node, "properties":{"set":{"materialized":value}}}))
+            },
+            RenderOp::Retire { node } => Some(json!({"op":"retire", "node":node})),
+            RenderOp::SetChildren { .. } => None,
+        }).collect();
+        json!({"batch":{"operations":operations},"changed":self.changed,"retired":self.retired,"replaced":self.replaced})
+    }
+}
 pub struct MountSession {
     tree: RetainedTree,
     cache: HashMap<String, Cached>,
@@ -114,6 +134,7 @@ impl MountSession {
                     ("materialized".into(), json!(materialized)),
                 ]),
                 intrinsic_revision: None,
+                intrinsic_metrics: None,
                 children: children.into(),
             });
             updates.insert(

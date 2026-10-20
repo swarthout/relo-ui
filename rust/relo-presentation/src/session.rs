@@ -2,6 +2,7 @@
 //! immutable branches; rejected candidates are never valid reuse baselines.
 use crate::{
     PresentationError, Result,
+    layout::IntrinsicMetrics,
     presentation::Presentation,
     resolve::{StyleInput, StyleResolver},
     style::LayoutStyle,
@@ -52,20 +53,22 @@ struct WireInput {
     source: Field<StyleInput>,
     properties: Field<Map<String, Value>>,
     intrinsic_revision: Field<Option<u64>>,
+    intrinsic_metrics: Field<Option<IntrinsicMetrics>>,
     children: Field<Vec<Input>>,
 }
-struct Resolved {
-    key: String,
-    kind: String,
-    layout: LayoutStyle,
-    source: Option<StyleInput>,
-    properties: Map<String, Value>,
-    intrinsic_revision: Option<u64>,
-    children: Vec<Input>,
+pub struct Resolved {
+    pub key: String,
+    pub kind: String,
+    pub layout: LayoutStyle,
+    pub source: Option<StyleInput>,
+    pub properties: Map<String, Value>,
+    pub intrinsic_revision: Option<u64>,
+    pub intrinsic_metrics: Option<IntrinsicMetrics>,
+    pub children: Vec<Input>,
 }
 #[derive(Deserialize)]
 #[serde(try_from = "WireInput")]
-enum Input {
+pub enum Input {
     Reuse(NodeHandle),
     Resolved(Box<Resolved>),
 }
@@ -79,6 +82,7 @@ impl TryFrom<WireInput> for Input {
                 || value.source.present()
                 || value.properties.present()
                 || value.intrinsic_revision.present()
+                || value.intrinsic_metrics.present()
                 || value.children.present()
             {
                 return Err("A presentation reference cannot also describe a node".into());
@@ -98,6 +102,7 @@ impl TryFrom<WireInput> for Input {
             },
             properties: value.properties.or(Map::new()),
             intrinsic_revision: value.intrinsic_revision.or(None),
+            intrinsic_metrics: value.intrinsic_metrics.or(None),
             children: value.children.or(Vec::new()),
         })))
     }
@@ -129,6 +134,7 @@ impl Input {
                 kind: value.kind,
                 properties: value.properties,
                 intrinsic_revision: value.intrinsic_revision,
+                intrinsic_metrics: value.intrinsic_metrics,
                 children: value
                     .children
                     .into_iter()
@@ -176,12 +182,19 @@ impl PresentationSession {
         self.pending = None;
         let input: Option<Input> =
             serde_json::from_value(root).map_err(|error| PresentationError(error.to_string()))?;
+        self.prepare_input(input, replace)?;
+        Ok(self.pending.as_ref().unwrap())
+    }
+    /// Native records and browser JSON share the same validation and style cache.
+    pub fn prepare_input(&mut self, input: Option<Input>, replace: bool) -> Result<u32> {
+        self.pending = None;
         let root = input
             .map(|root| root.resolve(&self.engine, &mut self.styles))
             .transpose()?;
         let pending = self.engine.prepare(root, replace)?;
+        let token = pending.token();
         self.pending = Some(pending);
-        Ok(self.pending.as_ref().unwrap())
+        Ok(token)
     }
     pub fn commit(&mut self, token: u32) -> Result<RenderBatch> {
         if self

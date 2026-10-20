@@ -39,6 +39,7 @@ interface Cached {
   epoch: number;
   rootSize: string;
   handle: Handle;
+  key: string;
 }
 const address = (node: Handle) => `${node.slot}:${node.generation}`;
 
@@ -48,6 +49,7 @@ export class DomLayout {
   private readonly cached = new WeakMap<Mounted, Cached>();
   private readonly nodes = new Map<string, Mounted>();
   private readonly handles = new Map<string, Handle>();
+  private readonly logicalIDs = new Map<string, string>();
   private readonly styles = new WeakMap<Mounted, Insets>();
   private readonly styleKeys = new WeakMap<Mounted, { key: unknown; epoch: number }>();
   private readonly typography = new WeakMap<Mounted, string>();
@@ -103,20 +105,26 @@ export class DomLayout {
     }
   }
   private performLayout(root: Mounted, width: number, height?: number) {
-    const candidates: [Mounted, number, string][] = [];
+    const candidates: [Mounted, number, string, string][] = [];
+    const aliases = new Map<string, string>();
     const describe = (
       value: Mounted,
       isRoot = false,
       paging?: { pages?: number; page?: boolean },
+      parentKey = '',
     ): Input => {
       const revision = value.extra.geometryRevision ?? 0;
+      const key = parentKey
+        ? `${parentKey}/${value.extra.layoutIdentity}`
+        : value.extra.layoutIdentity;
       const rootSize = `${isRoot ? `${width}:${height}` : ''}|${paging?.pages ?? ''}:${paging?.page ?? ''}`;
       const prior = this.cached.get(value);
       if (
         prior &&
         prior.revision === revision &&
         prior.epoch === this.epoch &&
-        prior.rootSize === rootSize
+        prior.rootSize === rootSize &&
+        prior.key === key
       )
         return { reuse: prior.handle };
       const insets = this.readInsets(value);
@@ -160,10 +168,11 @@ export class DomLayout {
       const separate = value.node.type === 'Popup' || value.node.type === 'List';
       const children = separate
         ? []
-        : value.children.map((child) => describe(child, false, childPaging));
-      candidates.push([value, revision, rootSize]);
+        : value.children.map((child) => describe(child, false, childPaging, key));
+      candidates.push([value, revision, rootSize, key]);
+      aliases.set(key, value.node.id);
       return {
-        key: value.node.id,
+        key,
         kind: value.node.type,
         source,
         properties: { materialized: value.extra.materialized !== false },
@@ -174,18 +183,23 @@ export class DomLayout {
     const prepared = JSON.parse(this.engine.prepare(JSON.stringify(describe(root, true)), false));
     const batch = JSON.parse(this.engine.commit(prepared.token));
     for (const operation of batch.operations) {
-      if (operation.op === 'create') this.handles.set(operation.key, operation.node);
+      if (operation.op === 'create') {
+        const id = aliases.get(operation.key)!;
+        this.handles.set(id, operation.node);
+        this.logicalIDs.set(address(operation.node), id);
+      }
       if (operation.op === 'retire') {
-        const value = this.nodes.get(address(operation.node));
-        if (value && address(this.handles.get(value.node.id)!) === address(operation.node))
-          this.handles.delete(value.node.id);
+        const id = this.logicalIDs.get(address(operation.node));
+        if (id && address(this.handles.get(id)!) === address(operation.node))
+          this.handles.delete(id);
+        this.logicalIDs.delete(address(operation.node));
         this.nodes.delete(address(operation.node));
         this.targets.delete(address(operation.node));
       }
     }
-    for (const [value, revision, rootSize] of candidates) {
+    for (const [value, revision, rootSize, key] of candidates) {
       const handle = this.handles.get(value.node.id)!;
-      this.cached.set(value, { revision, epoch: this.epoch, rootSize, handle });
+      this.cached.set(value, { revision, epoch: this.epoch, rootSize, handle, key });
       this.nodes.set(address(handle), value);
     }
     const measure = (raw: string) => {
@@ -463,6 +477,7 @@ export class DomLayout {
     this.scopes.clear();
     this.nodes.clear();
     this.handles.clear();
+    this.logicalIDs.clear();
     this.targets.clear();
     if (this.ownsTextMetrics) this.textMetrics.clear();
   }

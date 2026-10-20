@@ -14,6 +14,17 @@ fn mount_journal_reuses_graph_routes_and_keeps_logical_layout_only_identity() {
     let mut mounts = MountSession::new(9);
     let token = mounts.prepare(session.stage.graph.clone(), false).unwrap();
     let first = mounts.commit(token).unwrap();
+    let transport = first.transport();
+    assert_eq!(transport["changed"], json!(first.changed));
+    assert!(
+        transport["batch"]["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|operation| operation.get("layout").is_none()
+                && operation.get("kind").is_none()
+                && operation["properties"].get("content").is_none())
+    );
     let row = first
         .batch
         .operations
@@ -40,6 +51,8 @@ fn mount_journal_reuses_graph_routes_and_keeps_logical_layout_only_identity() {
     assert_eq!(update.batch.work.created_nodes, 0);
     assert_eq!(update.batch.work.updated_nodes, 1);
     assert_eq!(update.changed.len(), 3);
+    assert_eq!(update.transport()["changed"], json!(update.changed));
+    assert_eq!(update.transport()["batch"]["operations"], json!([]));
     assert!(mounts.contains(row));
     let token = mounts.prepare(session.stage.graph.clone(), false).unwrap();
     let unchanged = mounts.commit(token).unwrap();

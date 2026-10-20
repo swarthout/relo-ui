@@ -51,7 +51,7 @@ pub struct MeasureRequest {
     pub available_width: AvailableSpace,
     pub available_height: AvailableSpace,
 }
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntrinsicMetrics {
     pub width: f32,
@@ -152,6 +152,17 @@ fn intrinsic_metrics(
     Ok(metrics)
 }
 impl IntrinsicMetrics {
+    /// Natural metrics for an unwrapped leaf: constrain its width without
+    /// inventing wrapping or changing its native line height/baseline.
+    pub(crate) fn constrained(mut self, request: &MeasureRequest) -> Self {
+        self.width = request
+            .known_width
+            .unwrap_or(match request.available_width {
+                AvailableSpace::Definite(limit) => self.width.min(limit),
+                AvailableSpace::MinContent | AvailableSpace::MaxContent => self.width,
+            });
+        self
+    }
     pub(crate) fn validate(self) -> Result<()> {
         // A clipped text box may have a baseline beyond its allocated height.
         if [self.width, self.height]

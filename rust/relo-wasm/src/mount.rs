@@ -18,7 +18,8 @@ impl WasmMountTree {
         }
     }
     pub fn commit(&mut self, token: u32) -> Result<String, JsValue> {
-        serde_json::to_string(&self.inner.commit(token).map_err(failure)?).map_err(failure)
+        serde_json::to_string(&self.inner.commit(token).map_err(failure)?.transport())
+            .map_err(failure)
     }
     pub fn abort(&mut self) {
         self.inner.abort();

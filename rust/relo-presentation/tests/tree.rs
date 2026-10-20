@@ -13,6 +13,7 @@ fn node(key: &str, children: Vec<Arc<Description>>) -> Arc<Description> {
         layout: LayoutStyle::default(),
         properties: Map::new(),
         intrinsic_revision: None,
+        intrinsic_metrics: None,
         children: children.into(),
     })
 }
