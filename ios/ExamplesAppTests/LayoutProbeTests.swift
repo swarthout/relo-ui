@@ -2,21 +2,21 @@ import XCTest
 import UIKit
 import ReloRustInternal
 
-private final class UIKitLayoutMeasurer: LayoutProbeMeasurer, @unchecked Sendable {
-    func measure(request: String) throws -> String {
+private final class UIKitLayoutMeasurer: LayoutMeasurer, @unchecked Sendable {
+    func measure(request: LayoutMeasureRequest) throws -> LayoutMetrics {
         precondition(Thread.isMainThread)
         return try MainActor.assumeIsolated {
-            let value = try JSONSerialization.jsonObject(with: Data(request.utf8)) as! [String: Any]
             let label = UILabel()
             label.font = .systemFont(ofSize: 16)
             label.numberOfLines = 0
             label.text = String(repeating: "Native text wraps at its allocated width. ", count: 8)
-            let available = (value["availableWidth"] as? [String: Any])?["definite"] as? Double
-            let width = (value["knownWidth"] as? Double) ?? available ?? Double.greatestFiniteMagnitude
+            let available: CGFloat
+            if case .definite(let value) = request.availableWidth { available = CGFloat(value) }
+            else { available = .greatestFiniteMagnitude }
+            let width = request.knownWidth.map(CGFloat.init) ?? available
             let measured = label.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-            let metrics: [String: Any] = ["width": measured.width, "height": measured.height,
-                                         "firstBaseline": min(measured.height, label.font.ascender)]
-            return String(data: try JSONSerialization.data(withJSONObject: metrics), encoding: .utf8)!
+            return LayoutMetrics(width: Float(measured.width), height: Float(measured.height),
+                                 firstBaseline: Float(min(measured.height, label.font.ascender)))
         }
     }
 }

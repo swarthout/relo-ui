@@ -83,15 +83,14 @@ assert json.loads(session.snapshot())["graph"]["children"][1]["props"]["text"] =
 assert not json.loads(session.complete(invocation, '{"result":"stale"}'))["candidate"]
 session.shutdown()
 
-class ProbeMeasurer(relo_ffi.LayoutProbeMeasurer):
+class ProbeMeasurer(relo_ffi.LayoutMeasurer):
     def __init__(self):
         self.requests = []
 
     def measure(self, request):
-        value = json.loads(request)
-        self.requests.append(value)
-        width = value["knownWidth"] if value["knownWidth"] is not None else 80
-        return json.dumps({"width": width, "height": 20, "firstBaseline": 15})
+        self.requests.append(request)
+        width = request.known_width if request.known_width is not None else 80
+        return relo_ffi.LayoutMetrics(width=width, height=20, first_baseline=15)
 
 measurer = ProbeMeasurer()
 probe = json.loads(relo_ffi.probe_layout(
@@ -100,7 +99,18 @@ probe = json.loads(relo_ffi.probe_layout(
 ))
 assert probe["frames"]["text"]["width"] == 120
 assert probe["frames"]["text"]["height"] == 20
-assert measurer.requests and all(request["node"] == "text" for request in measurer.requests)
+assert measurer.requests and all(request.node == "text" for request in measurer.requests)
+assert any(request.known_width == 120 for request in measurer.requests)
+
+class InvalidMeasurer(relo_ffi.LayoutMeasurer):
+    def measure(self, request):
+        return relo_ffi.LayoutMetrics(width=float('nan'), height=20, first_baseline=None)
+
+try:
+    relo_ffi.probe_layout('{"key":"text","measurable":true}', 120, None, InvalidMeasurer())
+    raise AssertionError("Non-finite native metrics must fail")
+except relo_ffi.CoreError.Failure as error:
+    assert error.code == "layoutError"
 print("Clean effects, acknowledged graph effects, and native measurement callbacks passed")
 
 for case in json.loads((root/'fixtures/layout-parity.json').read_text()) if (root/'fixtures/layout-parity.json').exists() else []:

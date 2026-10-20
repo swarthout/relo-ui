@@ -1,10 +1,7 @@
 //! Retained presentation bridge. Taking exclusive ownership releases the mutex
 //! before any native measurement, and rejects reentrant access without blocking.
-use crate::{CoreError, LayoutProbeMeasurer};
-use relo_presentation::{
-    layout::{AvailableSpace, IntrinsicMetrics},
-    session::PresentationSession,
-};
+use crate::{CoreError, LayoutMeasurer};
+use relo_presentation::{layout::AvailableSpace, session::PresentationSession};
 use std::sync::{Arc, Mutex};
 
 fn failure(detail: impl ToString) -> CoreError {
@@ -33,13 +30,20 @@ mod tests {
         owner: Arc<RustPresentation>,
         fail: bool,
     }
-    impl LayoutProbeMeasurer for Reentrant {
-        fn measure(&self, _: String) -> Result<String, CoreError> {
+    impl LayoutMeasurer for Reentrant {
+        fn measure(
+            &self,
+            _: crate::LayoutMeasureRequest,
+        ) -> Result<crate::LayoutMetrics, CoreError> {
             assert!(self.owner.require_full_frames().is_err());
             if self.fail {
                 Err(failure("Unavailable font"))
             } else {
-                Ok(r#"{"width":40,"height":20,"firstBaseline":15}"#.into())
+                Ok(crate::LayoutMetrics {
+                    width: 40.0,
+                    height: 20.0,
+                    first_baseline: Some(15.0),
+                })
             }
         }
     }
@@ -104,20 +108,15 @@ impl RustPresentation {
         &self,
         width: f32,
         height: Option<f32>,
-        measurer: Box<dyn LayoutProbeMeasurer>,
+        measurer: Box<dyn LayoutMeasurer>,
         targets: bool,
     ) -> Result<String, CoreError> {
         self.with_owner(|owner| {
-            let mut measure = |request| {
-                let request = serde_json::to_string(&request)
-                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))?;
+            let mut measure = |request: relo_presentation::layout::MeasureRequest| {
                 let response = measurer
-                    .measure(request)
+                    .measure(request.into())
                     .map_err(|error| relo_presentation::PresentationError(error.to_string()))?;
-                let value = relo_core::decode_value(&response)
-                    .map_err(|error| relo_presentation::PresentationError(error.message))?;
-                serde_json::from_value::<IntrinsicMetrics>(value)
-                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))
+                Ok(response.into())
             };
             let width = AvailableSpace::Definite(width);
             let height = height.map_or(AvailableSpace::MaxContent, AvailableSpace::Definite);
@@ -196,7 +195,7 @@ impl RustPresentation {
         &self,
         width: f32,
         height: Option<f32>,
-        measurer: Box<dyn LayoutProbeMeasurer>,
+        measurer: Box<dyn LayoutMeasurer>,
     ) -> Result<String, CoreError> {
         self.compute_pass(width, height, measurer, true)
     }
@@ -204,7 +203,7 @@ impl RustPresentation {
         &self,
         width: f32,
         height: Option<f32>,
-        measurer: Box<dyn LayoutProbeMeasurer>,
+        measurer: Box<dyn LayoutMeasurer>,
     ) -> Result<String, CoreError> {
         self.compute_pass(width, height, measurer, false)
     }

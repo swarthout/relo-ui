@@ -1430,15 +1430,20 @@ extension MountedNode: PresentationWidget {
             "minimumHeight": .number(["Pressable", "Checkable", "TextField", "TextArea"].contains(node.type) ? Double(minimumTouch) : 0),
         ]
     }
-    func presentationMeasure(_ request: JSONValue) throws -> JSONValue {
-        let width = CGFloat(request["knownWidth"]?.number ?? request["availableWidth"]?["definite"]?.number ?? Double.greatestFiniteMagnitude)
-        let minimum = request["availableWidth"]?.string == "minContent" && request["knownWidth"]?.number == nil
+    func presentationMeasure(_ request: LayoutMeasureRequest) throws -> LayoutMetrics {
+        let availableWidth: CGFloat
+        if case .definite(let value) = request.availableWidth { availableWidth = CGFloat(value) }
+        else { availableWidth = .greatestFiniteMagnitude }
+        let width = request.knownWidth.map(CGFloat.init) ?? availableWidth
+        let minimum: Bool
+        if case .minContent = request.availableWidth { minimum = request.knownWidth == nil }
+        else { minimum = false }
         let proposal = minimum ? (content as? UILabel).map(minContentWidth) ?? width : width
         let available = CGSize(width: proposal, height: .greatestFiniteMagnitude)
         let measured: CGSize
         var baseline: CGFloat?
         if node.type == "Popup" { measured = .zero }
-        else if node.type == "Divider" { measured = node.props["orientation"]?.string == "vertical" ? CGSize(width: 1, height: request["knownHeight"]?.number ?? 24) : CGSize(width: 1, height: 1) }
+        else if node.type == "Divider" { measured = node.props["orientation"]?.string == "vertical" ? CGSize(width: 1, height: CGFloat(request.knownHeight ?? 24)) : CGSize(width: 1, height: 1) }
         else if let adapter, let result = adapter.sizeThatFits(available) { measured = result }
         else if let content {
             var result = content.sizeThatFits(available)
@@ -1454,7 +1459,7 @@ extension MountedNode: PresentationWidget {
         guard measured.width.isFinite, measured.height.isFinite, measured.width >= 0, measured.height >= 0 else {
             throw ReloError(code: "layoutError", message: "Invalid UIKit intrinsic metrics")
         }
-        return .object(["width": .number(Double(measured.width)), "height": .number(Double(measured.height)), "firstBaseline": baseline.map { .number(Double($0)) } ?? .null])
+        return LayoutMetrics(width: Float(measured.width), height: Float(measured.height), firstBaseline: baseline.map(Float.init))
     }
     func presentationApply(_ frame: CGRect) {
         place(self,frame)

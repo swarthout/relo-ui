@@ -16,7 +16,7 @@
     var presentationOverrides: JSONRecord? { get }
     func presentationTarget(_ size: CGSize)
     func presentationStyleSource(paging: JSONValue?) throws -> JSONRecord
-    func presentationMeasure(_ request: JSONValue) throws -> JSONValue
+    func presentationMeasure(_ request: LayoutMeasureRequest) throws -> LayoutMetrics
     func presentationApply(_ frame: CGRect)
     func presentationComplete()
   }
@@ -47,16 +47,15 @@
     let handle: Handle
   }
 
-  private final class NativeMeasurer: LayoutProbeMeasurer, @unchecked Sendable {
-    private let callback: @MainActor (JSONValue) throws -> JSONValue
-    @MainActor init(_ callback: @escaping @MainActor (JSONValue) throws -> JSONValue) {
+  private final class NativeMeasurer: LayoutMeasurer, @unchecked Sendable {
+    private let callback: @MainActor (LayoutMeasureRequest) throws -> LayoutMetrics
+    @MainActor init(_ callback: @escaping @MainActor (LayoutMeasureRequest) throws -> LayoutMetrics) {
       self.callback = callback
     }
-    func measure(request: String) throws -> String {
+    func measure(request: LayoutMeasureRequest) throws -> LayoutMetrics {
       precondition(Thread.isMainThread)
       return try MainActor.assumeIsolated {
-        let request = try StrictJSON.decodeEngine(Data(request.utf8))
-        return try String(decoding: StrictJSON.encode(callback(request)), as: UTF8.self)
+        try callback(request)
       }
     }
   }
@@ -168,7 +167,7 @@
         }
       }
       let measurer = NativeMeasurer { [unowned self] request in
-        guard let key = request["node"]?.string, let handle = Handle(address: key),
+        guard let handle = Handle(address: request.node),
           let widget = self.widgets[handle]?.value
         else {
           throw ReloError(code: "layoutError", message: "Retired measurement target")
