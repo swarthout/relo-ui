@@ -89,6 +89,7 @@ export async function mount(screen: string) {
   const metrics = {
     work: [] as { name: string; start: number; ms: number }[],
     events: [] as any[],
+    preparations: [] as { start: number; work: unknown }[],
     errors: [] as string[],
     clicks: [] as any[],
     frames: [] as number[],
@@ -104,6 +105,8 @@ export async function mount(screen: string) {
         return original(...args);
       } finally {
         metrics.work.push({ name: label, start, ms: performance.now() - start });
+        if (label === 'engine.commit' && typeof object.preparation_work === 'function')
+          metrics.preparations.push({ start, work: JSON.parse(object.preparation_work()) });
       }
     };
   };
@@ -203,8 +206,12 @@ export async function mount(screen: string) {
           linearMemoryBytes: memory?.buffer.byteLength ?? null,
           geometryEntries: measured.measurements?.size ?? null,
           geometryEstimatedBytes: measured.measurementBytes ?? null,
-          intrinsicEntries: measured.intrinsic?.entries.size ?? null,
-          intrinsicEstimatedBytes: measured.intrinsic?.bytes ?? null,
+          intrinsicEntries:
+            measured.sharedLayout?.textMetrics.entries.size ??
+            measured.intrinsic?.entries.size ??
+            null,
+          intrinsicEstimatedBytes:
+            measured.sharedLayout?.textMetrics.bytes ?? measured.intrinsic?.bytes ?? null,
         };
       },
       scroll(active: boolean) {

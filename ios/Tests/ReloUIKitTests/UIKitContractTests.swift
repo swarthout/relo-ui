@@ -21,6 +21,8 @@ final class UIKitContractTests: XCTestCase {
         label.text = "Short longestword tail"
         let word = ("longestword" as NSString).size(withAttributes: [.font: label.font!]).width
         XCTAssertEqual(minContentWidth(label), word, accuracy: 0.01)
+        label.text = "word\u{00a0}"
+        XCTAssertEqual(minContentWidth(label), (label.text! as NSString).size(withAttributes: [.font: label.font!]).width, accuracy: 0.01)
         label.text = "東京旅行"
         XCTAssertGreaterThan(minContentWidth(label), 0)
         XCTAssertLessThan(minContentWidth(label), label.intrinsicContentSize.width)

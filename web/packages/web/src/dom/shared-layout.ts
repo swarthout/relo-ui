@@ -1,6 +1,7 @@
 import { getEngine } from '../core/engine.js';
 import { fail } from '../core/value.js';
 import { measureInput } from './inputs.js';
+import { IntrinsicMeasurements, textMeasurementStyle } from './measurement.js';
 import { measureList } from './lists.js';
 import { presentationSize } from './presentation.js';
 import type { Mounted } from './renderer.js';
@@ -20,19 +21,14 @@ interface NativeFrame {
   frame: Frame;
   parent: Handle | null;
 }
-interface ResolvedStyle {
-  [name: string]: unknown;
-  width: unknown;
-  height: unknown;
-  display: string;
-  shrink: number;
+interface Insets {
   padding: number[];
   border: number[];
 }
 interface Description {
   key: string;
   kind: string;
-  layout: ResolvedStyle;
+  source: Record<string, unknown>;
   properties: Record<string, unknown>;
   intrinsicRevision: number | null;
   children: Input[];
@@ -52,8 +48,11 @@ export class DomLayout {
   private readonly cached = new WeakMap<Mounted, Cached>();
   private readonly nodes = new Map<string, Mounted>();
   private readonly handles = new Map<string, Handle>();
-  private readonly styles = new WeakMap<Mounted, ResolvedStyle>();
-  private readonly styleKeys = new WeakMap<Mounted, unknown>();
+  private readonly styles = new WeakMap<Mounted, Insets>();
+  private readonly styleKeys = new WeakMap<Mounted, { key: unknown; epoch: number }>();
+  private readonly typography = new WeakMap<Mounted, string>();
+  private readonly textMetrics: IntrinsicMeasurements;
+  private readonly ownsTextMetrics: boolean;
   private readonly targets = new Map<string, Frame>();
   private readonly scopes = new Map<Mounted, DomLayout>();
   private epoch = 0;
@@ -66,10 +65,15 @@ export class DomLayout {
   constructor(
     private readonly motion: MotionCoordinator,
     private readonly rendering: () => boolean,
-  ) {}
+    textMetrics?: IntrinsicMeasurements,
+  ) {
+    this.ownsTextMetrics = !textMetrics;
+    this.textMetrics = textMetrics ?? new IntrinsicMeasurements();
+  }
   invalidate() {
     if (this.closing) return;
     this.epoch++;
+    this.textMetrics.clear();
     this.invalidated = true;
     if (this.phase === 'idle') this.flushInvalidation();
     for (const scope of this.scopes.values()) scope.invalidate();
@@ -130,32 +134,29 @@ export class DomLayout {
         value.node.props.axis === 'horizontal'
       )
         childPaging = {};
-      const style: ResolvedStyle = JSON.parse(
-        getEngine().presentation_style(
-          JSON.stringify({
-            kind: value.node.type,
-            classes: value.extra.expanded ?? value.node.classes,
-            props: value.node.props,
-            padding: insets.padding,
-            border: insets.border,
-            rtl: value.extra.direction === 'rtl',
-            shown: value.node.shown,
-            stacked: value.parent?.node.type === 'Overlay',
-            paging: role,
-          }),
-        ),
+      const source = {
+        kind: value.node.type,
+        classes: value.extra.expanded ?? value.node.classes,
+        props: value.node.props,
+        padding: insets.padding,
+        border: insets.border,
+        rtl: value.extra.direction === 'rtl',
+        shown: value.node.shown,
+        stacked: value.parent?.node.type === 'Overlay',
+        paging: role,
+        fillWidth: isRoot,
+        fillHeight: isRoot && height !== undefined,
+        scrollChild: value.parent?.node.type === 'Scroll',
+      };
+      this.styles.set(
+        value,
+        value.node.type === 'Popup' ? { padding: [0, 0, 0, 0], border: [0, 0, 0, 0] } : insets,
       );
-      if (isRoot) {
-        if (style.width === 'auto') style.width = { percent: 1 };
-        if (height !== undefined && style.height === 'auto') style.height = { percent: 1 };
-      }
-      if (value.parent?.node.type === 'Scroll') style.shrink = 0;
-      if (value.node.type === 'Popup') {
-        style.width = { fixed: 0 };
-        style.height = { fixed: 0 };
-        style.padding = style.border = [0, 0, 0, 0];
-      }
-      this.styles.set(value, style);
+      if (
+        value.content instanceof HTMLElement &&
+        ['Text', 'Button', 'RichText'].includes(value.node.type)
+      )
+        this.typography.set(value, textMeasurementStyle(value.content));
       const separate = value.node.type === 'Popup' || value.node.type === 'List';
       const children = separate
         ? []
@@ -164,7 +165,7 @@ export class DomLayout {
       return {
         key: value.node.id,
         kind: value.node.type,
-        layout: style,
+        source,
         properties: { materialized: value.extra.materialized !== false },
         intrinsicRevision: children.length || value.node.type === 'Popup' ? null : revision,
         children,
@@ -189,7 +190,7 @@ export class DomLayout {
     }
     const measure = (raw: string) => {
       const request = JSON.parse(raw),
-        value = this.nodes.get(address(this.handles.get(request.node)!))!;
+        value = this.nodes.get(request.node)!;
       return JSON.stringify(this.measure(value, request));
     };
     const targets = JSON.parse(this.engine.compute_targets(width, height, measure));
@@ -230,9 +231,9 @@ export class DomLayout {
   private readInsets(value: Mounted) {
     const prior = this.styles.get(value);
     if (
-      value.extra.materialized === false &&
       prior &&
-      this.styleKeys.get(value) === value.extra.geometryKey
+      this.styleKeys.get(value)?.key === value.extra.geometryKey &&
+      this.styleKeys.get(value)?.epoch === this.epoch
     )
       return { padding: prior.padding, border: prior.border };
     const detached = !value.element.isConnected;
@@ -256,7 +257,7 @@ export class DomLayout {
             ) || 0,
         );
       const result = { padding: edges('padding'), border: edges('border') };
-      this.styleKeys.set(value, value.extra.geometryKey);
+      this.styleKeys.set(value, { key: value.extra.geometryKey, epoch: this.epoch });
       return result;
     } finally {
       if (detached) {
@@ -274,14 +275,17 @@ export class DomLayout {
       element.style.height,
       element.style.maxWidth,
     ]);
+    let restore = false;
     try {
       const known = request.knownWidth;
       const available = request.availableWidth;
       const limit = available.definite as number | undefined;
       const width = known ?? limit ?? (available === 'minContent' ? 44 : 240);
       let measured: { width: number; height: number };
-      if (value.extra.inputBox) measured = { width, height: measureInput(value, width) };
-      else if (value.adapter?.measure) measured = value.adapter.measure(width);
+      if (value.extra.inputBox) {
+        restore = true;
+        measured = { width, height: measureInput(value, width) };
+      } else if (value.adapter?.measure) measured = value.adapter.measure(width);
       else if (value.node.type === 'List')
         measured = { width, height: Math.min(300, value.extra.totalHeight ?? 0) };
       else if (value.node.type === 'Range') measured = { width, height: 48 };
@@ -295,41 +299,57 @@ export class DomLayout {
             : { width: 1, height: 1 };
       else if (value.content) {
         const content = value.content;
-        // A target proposal must not be clamped by the widget's previous frame.
-        // Read untransformed layout metrics so ancestor scale/rotation cannot
-        // feed back into intrinsic text size during an animation.
-        content.style.maxWidth = 'none';
-        content.style.height = 'auto';
-        content.style.width =
-          known === null
-            ? available === 'minContent'
-              ? 'min-content'
-              : 'max-content'
-            : `${known}px`;
-        const read = () => {
-          const css = getComputedStyle(content);
-          const extra = (axis: 'width' | 'height') =>
-            css.boxSizing === 'border-box'
-              ? 0
-              : (axis === 'width'
-                  ? ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
-                  : ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
-                ).reduce(
-                  (sum, name) =>
-                    sum + (parseFloat(css[name as keyof CSSStyleDeclaration] as string) || 0),
-                  0,
-                );
-          return {
-            width: parseFloat(css.width) + extra('width'),
-            height: parseFloat(css.height) + extra('height'),
+        const probe = () => {
+          restore = true;
+          // A target proposal must not be clamped by the widget's previous frame.
+          // Read untransformed layout metrics so ancestor scale/rotation cannot
+          // feed back into intrinsic text size during an animation.
+          content.style.maxWidth = 'none';
+          content.style.height = 'auto';
+          content.style.width =
+            known === null
+              ? available === 'minContent'
+                ? 'min-content'
+                : 'max-content'
+              : `${known}px`;
+          const read = () => {
+            const css = getComputedStyle(content);
+            const extra = (axis: 'width' | 'height') =>
+              css.boxSizing === 'border-box'
+                ? 0
+                : (axis === 'width'
+                    ? ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+                    : ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+                  ).reduce(
+                    (sum, name) =>
+                      sum + (parseFloat(css[name as keyof CSSStyleDeclaration] as string) || 0),
+                    0,
+                  );
+            return {
+              width: parseFloat(css.width) + extra('width'),
+              height: parseFloat(css.height) + extra('height'),
+            };
           };
+          let rect = read();
+          if (known === null && limit !== undefined && rect.width > limit) {
+            content.style.width = `${limit}px`;
+            rect = read();
+          }
+          return rect;
         };
-        let rect = read();
-        if (known === null && limit !== undefined && rect.width > limit) {
-          content.style.width = `${limit}px`;
-          rect = read();
-        }
-        measured = rect;
+        const typography = this.typography.get(value);
+        measured =
+          typography && content instanceof HTMLElement
+            ? this.textMetrics.measure(
+                JSON.stringify([
+                  value.node.type,
+                  typography,
+                  content.innerHTML,
+                  known === null ? available : known,
+                ]),
+                probe,
+              )
+            : probe();
       } else measured = { width: 0, height: 0 };
       if (
         !Number.isFinite(measured.width) ||
@@ -340,11 +360,12 @@ export class DomLayout {
         fail('Invalid native DOM measurement');
       return { width: measured.width, height: measured.height, firstBaseline: null };
     } finally {
-      elements.forEach((element, index) => {
-        element.style.width = saved[index][0];
-        element.style.height = saved[index][1];
-        element.style.maxWidth = saved[index][2];
-      });
+      if (restore)
+        elements.forEach((element, index) => {
+          element.style.width = saved[index][0];
+          element.style.height = saved[index][1];
+          element.style.maxWidth = saved[index][2];
+        });
     }
   }
   private apply(value: Mounted, logical: Frame, native?: NativeFrame) {
@@ -405,7 +426,7 @@ export class DomLayout {
   private scope(root: Mounted) {
     let value = this.scopes.get(root);
     if (!value) {
-      value = new DomLayout(this.motion, this.rendering);
+      value = new DomLayout(this.motion, this.rendering, this.textMetrics);
       this.scopes.set(root, value);
     }
     return value;
@@ -444,5 +465,6 @@ export class DomLayout {
     this.nodes.clear();
     this.handles.clear();
     this.targets.clear();
+    if (this.ownsTextMetrics) this.textMetrics.clear();
   }
 }

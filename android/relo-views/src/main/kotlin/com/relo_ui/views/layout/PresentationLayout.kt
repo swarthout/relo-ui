@@ -27,7 +27,7 @@ internal interface PresentationWidget {
 
     fun presentationTarget(width: Float, height: Float)
 
-    fun presentationStyle(paging: JsonElement?): JsonObject
+    fun presentationStyleSource(paging: JsonElement?): JsonObject
 }
 
 /** Native container plumbing only. Geometry is already resolved by Rust. */
@@ -95,6 +95,14 @@ internal class PresentationLayout {
         )
     }
 
+    private fun measurementHandle(address: String): Handle {
+        val parts = address.split(':', limit = 2)
+        val slot = parts.getOrNull(0)?.toUIntOrNull()
+        val generation = parts.getOrNull(1)?.toUIntOrNull()
+        if (slot == null || generation == null) throw ReloError("layoutError", "Invalid measurement target")
+        return Handle(slot, generation)
+    }
+
     fun measure(root: PresentationWidget, width: Int, height: Int?): Pair<Int, Int> {
         this.root = root
         val density = root.presentationView.resources.displayMetrics.density
@@ -133,19 +141,15 @@ internal class PresentationLayout {
                     node.props["pageExtent"]?.jsonPrimitive?.content == "viewport"
             )
                 childPaging = Paging()
-            val style = widget.presentationStyle(role).toMutableMap()
-            if (isRoot) {
-                if (style["width"] == JsonPrimitive("auto"))
-                    style["width"] = buildJsonObject { put("percent", 1) }
-                if (height != null && style["height"] == JsonPrimitive("auto"))
-                    style["height"] = buildJsonObject { put("percent", 1) }
-            }
+            val source = widget.presentationStyleSource(role).toMutableMap()
+            source["fillWidth"] = JsonPrimitive(isRoot)
+            source["fillHeight"] = JsonPrimitive(isRoot && height != null)
             val children = widget.presentationChildren.map { describe(it, paging = childPaging) }
             candidates += widget to context
             return buildJsonObject {
                 put("key", node.id)
                 put("kind", node.type)
-                put("layout", JsonObject(style))
+                put("source", JsonObject(source))
                 put("properties", buildJsonObject { put("materialized", widget.presentationMaterialized) })
                 put(
                     "intrinsicRevision",
@@ -196,7 +200,7 @@ internal class PresentationLayout {
                 override fun measure(request: String): String {
                     val input = Json.parseToJsonElement(request).jsonObject
                     val widget =
-                        widgets[handles[input.getValue("node").jsonPrimitive.content]]?.get()
+                        widgets[measurementHandle(input.getValue("node").jsonPrimitive.content)]?.get()
                             ?: throw ReloError("layoutError", "Retired measurement target")
                     val view = widget.presentationView
                     measured += view

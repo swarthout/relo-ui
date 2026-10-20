@@ -10,12 +10,15 @@ import CoreFoundation
     let text = attributed.string as NSString
     let tokenizer = CFStringTokenizerCreate(nil, text as CFString,
         CFRange(location: 0, length: text.length), CFOptionFlags(kCFStringTokenizerUnitLineBreak), nil)
+    var whitespace = CharacterSet.whitespacesAndNewlines
+    // Nonbreaking spaces remain part of an unbreakable text segment.
+    whitespace.remove(charactersIn: "\u{00a0}\u{2007}\u{202f}")
     var widest: CGFloat = 0
     while CFStringTokenizerAdvanceToNextToken(tokenizer).rawValue != 0 {
         let token = CFStringTokenizerGetCurrentTokenRange(tokenizer)
         let range = NSRange(location: token.location, length: token.length)
         let segment = text.substring(with: range)
-        let trimmed = segment.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = segment.trimmingCharacters(in: whitespace)
         guard !trimmed.isEmpty else { continue }
         let local = (segment as NSString).range(of: trimmed)
         let content = NSRange(location: range.location + local.location, length: local.length)

@@ -4,7 +4,7 @@ use crate::{
     error,
     icon::IconCommand,
     invalid,
-    language::{self, Budget, Expr, Result, boolean, numeric, record, string},
+    language::{self, Budget, CompiledExpression, Result, boolean, numeric, record, string},
     primitives::{PropValue, Theme, validate_builtin},
 };
 use serde::{Deserialize, Serialize};
@@ -18,7 +18,7 @@ mod evaluation;
 mod instances;
 mod materialization;
 mod state;
-use imbl::OrdMap;
+use imbl::{HashMap, OrdMap};
 pub use state::{StateEdit, StateRecord};
 
 pub type States = OrdMap<String, StateRecord>;
@@ -231,7 +231,7 @@ pub struct Stage {
     prepared_states: States,
     host_snapshot: Arc<Value>,
     states: state::StateStore,
-    pub targets: OrdMap<String, Arc<Target>>,
+    pub targets: HashMap<String, Arc<Target>>,
     pub boundaries: OrdMap<String, Boundary>,
     pub refs: OrdMap<String, String>,
     pub busy: OrdMap<(String, String), String>,
@@ -245,8 +245,10 @@ pub struct Stage {
     instances: instances::Instances,
     evaluations: evaluation::Evaluations,
     native_costs: cost::NativeCosts,
-    nodes: OrdMap<String, RenderNode>,
-    native_dirty: std::collections::BTreeSet<String>,
+    // Full routes share long prefixes; hash lookup avoids comparing each prefix
+    // at every level of an ordered tree. Journal order comes from graph traversal.
+    nodes: HashMap<String, RenderNode>,
+    native_dirty: std::collections::HashSet<String>,
 }
 pub(crate) fn serialized_bytes(value: &impl Serialize) -> usize {
     struct Counter(usize);
@@ -305,14 +307,14 @@ impl Stage {
     /// References only nodes from the committed stage; rejected candidates never
     /// become a transport baseline. Native prop inputs are part of reuse checks.
     fn compact_update(&self, previous: Option<&Stage>) -> Value {
-        let mut reusable = std::collections::BTreeSet::new();
+        let mut reusable = std::collections::HashSet::new();
         if let Some(previous) = previous {
             fn mark<'a>(
                 node: &'a RenderNode,
-                old: &OrdMap<String, RenderNode>,
+                old: &HashMap<String, RenderNode>,
                 stage: &Stage,
                 previous: &Stage,
-                reusable: &mut std::collections::BTreeSet<&'a str>,
+                reusable: &mut std::collections::HashSet<&'a str>,
             ) -> bool {
                 let prior = old.get(node.id.as_str());
                 if prior.is_some_and(|prior| Arc::ptr_eq(node, prior))
@@ -351,7 +353,7 @@ impl Stage {
         fn node_value(
             node: &RenderNode,
             themes: &mut Vec<Theme>,
-            reusable: &std::collections::BTreeSet<&str>,
+            reusable: &std::collections::HashSet<&str>,
         ) -> Value {
             if reusable.contains(node.id.as_str()) {
                 return json!({"reuse": node.id});
@@ -368,7 +370,12 @@ impl Stage {
                 .iter()
                 .map(|node| node_value(node, themes, reusable))
                 .collect();
-            serde_json::to_value(node.fields(index, children)).expect("validated graph values")
+            // Children are already materialized JSON. Move them into the parent
+            // instead of serializing each descendant again at every ancestor.
+            let mut value =
+                serde_json::to_value(node.fields(index, ())).expect("validated graph values");
+            value["children"] = Value::Array(children);
+            value
         }
         let mut themes = vec![];
         let graph = node_value(&self.graph, &mut themes, &reusable);
@@ -451,7 +458,7 @@ fn prepare_cached(
         data_snapshot: data,
         budget: Budget::default(),
         states: prior.map_or_else(state::StateStore::default, |stage| stage.states.clone()),
-        targets: prior.map_or_else(OrdMap::new, |stage| stage.targets.clone()),
+        targets: prior.map_or_else(HashMap::new, |stage| stage.targets.clone()),
         boundaries: prior.map_or_else(
             || {
                 OrdMap::from_iter([(
@@ -489,7 +496,7 @@ fn prepare_cached(
         native_costs: prior.map_or_else(cost::NativeCosts::default, |stage| {
             stage.native_costs.clone()
         }),
-        nodes: prior.map_or_else(OrdMap::new, |stage| stage.nodes.clone()),
+        nodes: prior.map_or_else(HashMap::new, |stage| stage.nodes.clone()),
         native_dirty: Default::default(),
         evaluation_instance: String::new(),
         work: PreparationWork {
@@ -549,7 +556,7 @@ struct Builder<'a> {
     data_snapshot: Arc<Value>,
     budget: Budget,
     states: state::StateStore,
-    targets: OrdMap<String, Arc<Target>>,
+    targets: HashMap<String, Arc<Target>>,
     boundaries: OrdMap<String, Boundary>,
     refs: OrdMap<String, String>,
     busy: OrdMap<(String, String), String>,
@@ -564,19 +571,24 @@ struct Builder<'a> {
     instances: instances::Instances,
     evaluations: evaluation::Evaluations,
     native_costs: cost::NativeCosts,
-    nodes: OrdMap<String, RenderNode>,
-    native_dirty: std::collections::BTreeSet<String>,
+    nodes: HashMap<String, RenderNode>,
+    native_dirty: std::collections::HashSet<String>,
     work: PreparationWork,
     evaluation_instance: String,
     frame: instances::Frame,
     claims: instances::Claims,
-    dirty: std::collections::BTreeSet<String>,
+    dirty: std::collections::HashSet<String>,
     initializer_work: usize,
     uncacheable: usize,
     theme_bytes: Vec<(Theme, usize)>,
 }
 impl<'a> Builder<'a> {
-    fn eval(&mut self, binding: &str, expr: &Expr, env: &Environment) -> Result<Value> {
+    fn eval(
+        &mut self,
+        binding: &str,
+        expr: &CompiledExpression,
+        env: &Environment,
+    ) -> Result<Value> {
         let context = ReadContext {
             states: &self.states,
             host: &self.host_snapshot,
@@ -717,7 +729,7 @@ impl<'a> Builder<'a> {
             if items.len() > 10_000 {
                 return Err(error("limitExceeded", "List item limit"));
             }
-            let mut seen = std::collections::BTreeSet::new();
+            let mut seen = std::collections::HashSet::new();
             let mut nodes = vec![];
             for (index, item) in items.iter().enumerate() {
                 let mut env = outer.clone();
@@ -865,11 +877,11 @@ impl<'a> Builder<'a> {
             };
             props.insert(name.into(), PropValue { value, literal });
         }
-        if let Some(model) = e.attributes.get("model") {
+        if e.attributes.contains_key("model") {
             props.insert(
                 "value".into(),
                 PropValue {
-                    value: self.eval("model", &language::expression(model)?, &env)?,
+                    value: self.eval("model", &e.expressions["model"], &env)?,
                     literal: false,
                 },
             );
@@ -1085,7 +1097,7 @@ impl<'a> Builder<'a> {
                     }
                 }
             } else {
-                let mut seen = std::collections::BTreeSet::new();
+                let mut seen = std::collections::HashSet::new();
                 for (index, value) in entries.iter().enumerate() {
                     let mut item_env = env.clone();
                     Arc::make_mut(&mut item_env.iteration_values)

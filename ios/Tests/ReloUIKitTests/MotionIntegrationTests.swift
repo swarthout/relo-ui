@@ -36,7 +36,7 @@ final class MotionIntegrationTests: XCTestCase {
         XCTAssertEqual(scroll.contentOffset.y,offset.y,accuracy:1)
         let layouts = views(controller.view).compactMap { view -> String? in
             guard let widget = view as? any PresentationWidget else { return nil }
-            let style = (try? widget.presentationStyle(paging: nil)).map(JSONValue.object) ?? .null
+            let style = (try? widget.presentationStyleSource(paging: nil)).map(JSONValue.object) ?? .null
             return "\(widget.presentationNode.type): \(view.bounds), \(style)"
         }.joined(separator: "\n")
         XCTAssertEqual(scroll.contentSize.height,content.height,accuracy:1, layouts)

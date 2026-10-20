@@ -2,7 +2,7 @@ use crate::{
     check_xml,
     contracts::{builtins, validate_classes},
     error, identifier, invalid, json,
-    language::{self, Budget, Expr, Parser, RESERVED, Result, Statement},
+    language::{self, Budget, CompiledExpression, Expr, Parser, RESERVED, Result, Statement},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -19,7 +19,7 @@ pub struct Element {
     pub site: u32,
     pub location: String,
     pub attribute_spans: BTreeMap<String, SourceSpan>,
-    pub expressions: BTreeMap<String, Expr>,
+    pub expressions: BTreeMap<String, CompiledExpression>,
     pub handlers: BTreeMap<String, Handler>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -185,13 +185,15 @@ impl CompiledDocument {
             let mut handlers = BTreeMap::new();
             for (key, value) in &attributes {
                 if key.starts_with("bind-")
-                    || ["state", "if", "show", "in"].contains(&key.as_str())
+                    || ["state", "if", "show", "in", "model"].contains(&key.as_str())
                     || key == "key" && ["For", "Item"].contains(&node.tag_name().name())
                 {
                     expressions.insert(
                         key.clone(),
-                        language::expression(value)
-                            .map_err(|error| attribute_error(node, key, error))?,
+                        CompiledExpression::new(
+                            language::expression(value)
+                                .map_err(|error| attribute_error(node, key, error))?,
+                        ),
                     );
                 }
                 if key.starts_with("on-") && !key.ends_with(".busy") {

@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{error, invalid, language::Result};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     sync::Arc,
 };
 
@@ -85,7 +85,7 @@ struct Instance {
 }
 #[derive(Debug, Clone, Default)]
 pub(super) struct Instances {
-    nodes: imbl::OrdMap<String, Arc<Instance>>,
+    nodes: imbl::HashMap<String, Arc<Instance>>,
     subscriptions: imbl::OrdMap<super::dependencies::Source, imbl::OrdSet<String>>,
     memo_bytes: usize,
 }
@@ -118,13 +118,13 @@ impl Instances {
         states: &States,
         data: &serde_json::Value,
         host: &serde_json::Value,
-    ) -> (BTreeSet<String>, usize) {
+    ) -> (HashSet<String>, usize) {
         let candidates: BTreeSet<_> = sources
             .iter()
             .filter_map(|source| self.subscriptions.get(source))
             .flat_map(|subscribers| subscribers.iter())
             .collect();
-        let mut dirty = BTreeSet::new();
+        let mut dirty = HashSet::new();
         let mut checks = 0;
         for key in candidates {
             let instance = &self.nodes[key];
@@ -161,11 +161,11 @@ impl Instances {
         (dirty, checks)
     }
 }
-fn retired<'a, T: Ord>(old: &'a [T], next: &[T]) -> Vec<&'a T> {
+fn retired<'a, T: Eq + std::hash::Hash>(old: &'a [T], next: &[T]) -> Vec<&'a T> {
     if old == next {
         return Vec::new();
     }
-    let retained: BTreeSet<_> = next.iter().collect();
+    let retained: HashSet<_> = next.iter().collect();
     old.iter().filter(|key| !retained.contains(key)).collect()
 }
 impl<'a> Builder<'a> {

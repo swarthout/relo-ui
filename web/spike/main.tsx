@@ -58,7 +58,7 @@ const prepared = JSON.parse(
   ),
 );
 const batch = JSON.parse(layout.commit(prepared.token));
-const indexes = new Map(
+const indexes = new Map<string, number>(
   batch.operations
     .filter((op: any) => op.op === 'create')
     .map((op: any) => [`${op.node.slot}:${op.node.generation}`, Number(op.key.split('/')[1])]),
@@ -66,7 +66,7 @@ const indexes = new Map(
 const geometry = JSON.parse(
   layout.compute(240, undefined, (raw: string) => {
     const request = JSON.parse(raw);
-    const element = children[Number(request.node.split('/')[1])];
+    const element = children[indexes.get(request.node)!];
     return JSON.stringify({ width: 240, height: element.scrollHeight });
   }),
 );

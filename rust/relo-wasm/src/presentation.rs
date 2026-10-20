@@ -6,13 +6,6 @@ use relo_presentation::{
 };
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen]
-pub fn presentation_style(input: &str) -> Result<String, JsValue> {
-    let style = relo_presentation::resolve::resolve(&decode(input)?)
-        .map_err(|error| failure(&error.to_string()))?;
-    serde_json::to_string(&style).map_err(|error| failure(&error.to_string()))
-}
-
 pub(crate) fn intrinsic(
     measure: &js_sys::Function,
     request: MeasureRequest,
@@ -44,10 +37,7 @@ impl WasmPresentation {
         self.inner.abort();
         self.inner
             .prepare(
-                serde_json::from_value(
-                    relo_core::decode_engine_value(description).map_err(super::diagnostic)?,
-                )
-                .map_err(|error| failure(&error.to_string()))?,
+                relo_core::decode_engine_value(description).map_err(super::diagnostic)?,
                 replace,
             )
             .map(|value| value.to_string())

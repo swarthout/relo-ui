@@ -61,7 +61,8 @@ case "$command" in
     "$0" rust-build --release
     "$0" examples-test \
       -Pandroid.testInstrumentationRunnerArguments.class=com.relo_ui.examples.ScreenPerformanceTest \
-      -Pandroid.testInstrumentationRunnerArguments.reloPerformance=1 "$@"
+      -Pandroid.testInstrumentationRunnerArguments.reloPerformance=1 \
+      -Pandroid.testInstrumentationRunnerArguments.reloBackendURL="${RELO_PERFORMANCE_BASE_URL:-http://127.0.0.1:8080}" "$@"
     mkdir -p "$RELO_ROOT/artifacts/android/performance"
     adb_device pull /sdcard/Download/relo-performance/screen-performance.json \
       "$RELO_ROOT/artifacts/android/performance/screen-performance.json"

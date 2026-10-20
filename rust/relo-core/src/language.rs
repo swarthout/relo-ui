@@ -119,6 +119,39 @@ pub enum Expr {
     Binary(String, Box<Expr>, Box<Expr>),
     Conditional(Box<Expr>, Box<Expr>, Box<Expr>),
 }
+/// An immutable compiled AST and its exact serialized charge. Repetition and
+/// retained evaluations share the AST instead of cloning/charging it by walking
+/// it on every preparation. The wire representation remains the original Expr.
+#[derive(Debug, Clone, Serialize)]
+#[serde(transparent)]
+pub struct CompiledExpression {
+    ast: Arc<Expr>,
+    #[serde(skip)]
+    pub(crate) bytes: usize,
+}
+impl CompiledExpression {
+    pub fn new(ast: Expr) -> Self {
+        let bytes = crate::preparation::serialized_bytes(&ast);
+        Self {
+            ast: Arc::new(ast),
+            bytes,
+        }
+    }
+    pub(crate) fn same_ast(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.ast, &other.ast) || self.ast == other.ast
+    }
+}
+impl std::ops::Deref for CompiledExpression {
+    type Target = Expr;
+    fn deref(&self) -> &Expr {
+        &self.ast
+    }
+}
+impl<'de> Deserialize<'de> for CompiledExpression {
+    fn deserialize<D: serde::Deserializer<'de>>(decoder: D) -> std::result::Result<Self, D::Error> {
+        Expr::deserialize(decoder).map(Self::new)
+    }
+}
 impl Expr {
     /// Static traversal includes inactive branches but never treats literal
     /// strings as source code. Shared by registration preflight.

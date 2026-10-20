@@ -1,6 +1,9 @@
 # Rendering architecture audit and proposed redesign
 
-Date: 18 October 2026. Status: audit and proposal, not an implemented migration.
+Date: 18 October 2026. Status: historical audit and migration proposal.
+Implementation and validation are recorded in the
+[retained renderer release report](../testing/shared-renderer-release.md).
+The findings below describe the audited revision, before migration.
 Audited ReloUI revision: `94fbab2118e1572cada72e3e733b5859bbb38091`.
 
 The recommendation is to build a retained Rust presentation engine: incremental

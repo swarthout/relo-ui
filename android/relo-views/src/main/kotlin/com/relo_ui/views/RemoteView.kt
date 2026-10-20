@@ -955,10 +955,10 @@ private class Entry(
             if (node?.shown == false) put("shown", true)
         }.takeUnless { it.isEmpty() }
     }
-    override fun presentationStyle(paging: JsonElement?): JsonObject {
+    override fun presentationStyleSource(paging: JsonElement?): JsonObject {
         val current = presentationNode
         val density = view.resources.displayMetrics.density
-        val input = buildJsonObject {
+        return buildJsonObject {
             put("kind", current.type); put("classes", view.getTag(R.id.relo_resolved_classes) as? String ?: current.classes)
             put("props", current.props)
             val padding = view.getTag(R.id.relo_target_padding) as? IntArray ?: intArrayOf(view.paddingLeft, view.paddingTop, view.paddingRight, view.paddingBottom)
@@ -966,15 +966,9 @@ private class Entry(
             put("border", JsonArray(List(4) { JsonPrimitive(view.layoutBorder / density) }))
             put("rtl", presentationRtl); put("shown", current.shown)
             put("stacked", parent?.node?.type == "Overlay"); put("paging", paging ?: JsonNull); put("splitHandle", 44)
+            put("scrollChild", parent?.node?.type == "Scroll")
+            put("minimumHeight", view.minimumHeight / density)
         }
-        val style = Json.parseToJsonElement(com.relo_ui.internal.rust.resolvePresentationStyle(input.toString())).jsonObject.toMutableMap()
-        if (view.minimumHeight > 0 && style["minHeight"] == JsonPrimitive("auto")) style["minHeight"] = buildJsonObject { put("fixed", view.minimumHeight / density) }
-        if (parent?.node?.type == "Scroll") style["shrink"] = JsonPrimitive(0)
-        if (current.type == "Popup") {
-            style["width"] = buildJsonObject { put("fixed", 0) }; style["height"] = buildJsonObject { put("fixed", 0) }
-            style["padding"] = JsonArray(List(4) { JsonPrimitive(0) })
-        }
-        return JsonObject(style)
     }
     var building=false
     var renderContext: RenderContext? = null

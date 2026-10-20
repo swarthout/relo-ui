@@ -62,9 +62,13 @@ tracing support; save traces under `artifacts/android/performance/`. Native
 simulator dispatch-to-layout and callback pacing are proxies, not physical input
 presentation certification.
 
-## Shared layout adapter checkpoint
+## Historical shared layout adapter checkpoint
 
-The temporary selectors are `RELO_SHARED_LAYOUT=1` for web builds and UIKit test
+This section records phase 3. The selectors and recursive production paths it
+mentions have since been removed; current behavior and measurements are recorded
+in the [release validation](shared-renderer-release.md).
+
+At this checkpoint the temporary selectors were `RELO_SHARED_LAYOUT=1` for web builds and UIKit test
 build settings, and Android instrumentation argument `reloSharedLayout=1`. These
 are migration tools, not document or supported application settings.
 

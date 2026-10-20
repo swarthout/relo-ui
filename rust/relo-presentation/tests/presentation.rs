@@ -494,3 +494,174 @@ fn logical_keys_can_contain_long_ancestor_and_repeat_paths() {
             .is_ok()
     );
 }
+
+#[test]
+fn natural_and_presented_layout_share_metrics_and_invalidate_only_changed_content() {
+    let row = |children| {
+        let mut description = (*root(children)).clone();
+        description.layout.height = Length::Fixed(100.0);
+        description.layout.align = relo_presentation::style::Align::Start;
+        Arc::new(description)
+    };
+    let mut engine = Presentation::new(1);
+    let a = leaf("root/a");
+    let b = leaf("root/b");
+    commit(&mut engine, Some(row(vec![a.clone(), b.clone()])));
+    engine
+        .compute_targets(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            Ok(metrics())
+        })
+        .unwrap();
+    let presented = engine
+        .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            panic!("Repeated native metric")
+        })
+        .unwrap();
+    assert_eq!(presented.work.measurements, 0);
+    // Natural geometry is also the presented geometry until an override exists.
+    assert_eq!(presented.work.measurement_cache_hits, 0);
+    let mut changed = (*a).clone();
+    changed.intrinsic_revision = Some(2);
+    commit(&mut engine, Some(row(vec![Arc::new(changed), b])));
+    let handle = engine.tree().handle_for_key("root/a").unwrap();
+    let measurement_address = format!("{}:{}", handle.slot, handle.generation);
+    let mut calls = 0;
+    engine
+        .compute_targets(Space::Definite(300.0), Space::MaxContent, &mut |request| {
+            assert_eq!(request.node, measurement_address);
+            calls += 1;
+            Ok(IntrinsicMetrics {
+                height: 80.0,
+                ..metrics()
+            })
+        })
+        .unwrap();
+    assert!(calls > 0);
+    let changed = engine
+        .compute(Space::Definite(300.0), Space::MaxContent, &mut |_| {
+            panic!("Repeated changed metric")
+        })
+        .unwrap();
+    assert_eq!(changed.work.measurements, 0);
+    assert!(
+        changed
+            .frames
+            .iter()
+            .any(|positioned| positioned.frame.height == 80.0)
+    );
+    let node = engine.tree().handle_for_key("root/a").unwrap();
+    engine.invalidate_intrinsic(node).unwrap();
+    let retry = engine
+        .compute(Space::Definite(300.0), Space::MaxContent, &mut |request| {
+            assert_eq!(request.node, measurement_address);
+            Ok(metrics())
+        })
+        .unwrap();
+    assert!(retry.work.measurements > 0);
+}
+
+#[test]
+fn overlay_tracks_stay_inside_fixed_bounds_despite_large_native_intrinsics() {
+    let mut child = (*leaf("root/scrollbar")).clone();
+    child.layout.width = Length::Percent(1.0);
+    child.layout.height = Length::Percent(1.0);
+    child.layout.stacked = true;
+    let mut source = (*root(vec![Arc::new(child)])).clone();
+    source.layout.display = Display::Overlay;
+    source.layout.width = Length::Fixed(200.0);
+    source.layout.height = Length::Fixed(100.0);
+    let mut engine = Presentation::new(1);
+    commit(&mut engine, Some(Arc::new(source)));
+    let result = engine
+        .compute(Space::Definite(200.0), Space::Definite(100.0), &mut |_| {
+            Ok(IntrinsicMetrics {
+                width: 200.0,
+                height: 180.0,
+                first_baseline: None,
+            })
+        })
+        .unwrap();
+    for positioned in result.frames {
+        assert_eq!(positioned.frame.height, 100.0);
+    }
+}
+
+#[test]
+fn batched_style_source_preserves_native_policies_and_rejects_ambiguous_inputs() {
+    use relo_presentation::session::PresentationSession;
+    let mut session = PresentationSession::new(1);
+    let source = json!({"kind":"Row","classes":"p-2 flex-1","padding":[8,8,8,8],
+        "fillWidth":true,"fillHeight":true,"scrollChild":true,"minimumHeight":44});
+    let input = json!({"key":"root","kind":"Row","source":source});
+    let batch = session.prepare(input.clone(), false).unwrap();
+    let style = &batch["batch"]["operations"][0]["layout"];
+    assert_eq!(style["width"], json!({"percent":1.0}));
+    assert_eq!(style["height"], json!({"percent":1.0}));
+    assert_eq!(style["minHeight"], json!({"fixed":44.0}));
+    assert_eq!(style["shrink"], json!(0.0));
+    assert_eq!(style["padding"], json!([8.0, 8.0, 8.0, 8.0]));
+    let mut ambiguous = input.clone();
+    ambiguous["layout"] = json!({});
+    assert!(session.prepare(ambiguous, false).is_err());
+    let mut wrong_kind = input;
+    wrong_kind["source"]["kind"] = json!("Text");
+    assert!(session.prepare(wrong_kind, false).is_err());
+}
+
+#[test]
+fn natural_frame_adoption_then_overrides_match_fresh_layout_after_content_and_constraint_changes() {
+    use relo_presentation::presentation::{PresentedOverride, StyleOverride};
+    let mut retained = Presentation::new(1);
+    for step in 0..16 {
+        let width = if step % 3 == 0 { 180.0 } else { 300.0 };
+        let mut first = (*leaf("root/a")).clone();
+        first.layout.height = Length::Fixed(20.0 + step as f32);
+        let mut description = (*root(vec![Arc::new(first), leaf("root/b")])).clone();
+        description.layout.width = Length::Fixed(width);
+        description.layout.display = Display::Column;
+        let description = Arc::new(description);
+        commit(&mut retained, Some(description.clone()));
+        retained
+            .compute_targets(Space::Definite(width), Space::MaxContent, &mut |_| {
+                Ok(metrics())
+            })
+            .unwrap();
+        let mut fresh = Presentation::new(1);
+        commit(&mut fresh, Some(description));
+        for engine in [&mut retained, &mut fresh] {
+            let first = engine.tree().handle_for_key("root/a").unwrap();
+            engine
+                .set_overrides(if step % 2 == 0 {
+                    vec![]
+                } else {
+                    vec![PresentedOverride {
+                        node: first,
+                        values: StyleOverride {
+                            height: Some(8.0),
+                            ..Default::default()
+                        },
+                    }]
+                })
+                .unwrap();
+            engine.require_full_frames();
+        }
+        let actual = retained
+            .compute(Space::Definite(width), Space::MaxContent, &mut |_| {
+                Ok(metrics())
+            })
+            .unwrap();
+        let expected = fresh
+            .compute(Space::Definite(width), Space::MaxContent, &mut |_| {
+                Ok(metrics())
+            })
+            .unwrap();
+        let rectangles = |batch: relo_presentation::presentation::FrameBatch| {
+            batch
+                .frames
+                .into_iter()
+                .map(|frame| frame.frame)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(rectangles(actual), rectangles(expected), "step {step}");
+    }
+}

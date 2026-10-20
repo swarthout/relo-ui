@@ -7,6 +7,7 @@ use crate::{
         AvailableSpace, Frame, IntrinsicMetrics, LayoutDelta, LayoutTree, LayoutWork,
         MeasureRequest,
     },
+    measurement::Measurements,
     style::{LayoutStyle, Length},
     tree::{Description, NodeHandle, PreparedTree, RenderBatch, RenderOp, RetainedTree, revision},
 };
@@ -96,6 +97,7 @@ pub struct PresentedOverride {
 }
 
 pub struct Presentation {
+    measurements: Measurements,
     tree: RetainedTree,
     layout: LayoutTree,
     targets: LayoutTree,
@@ -105,6 +107,7 @@ pub struct Presentation {
 impl Presentation {
     pub fn new(attachment_generation: u32) -> Self {
         Self {
+            measurements: Measurements::default(),
             tree: RetainedTree::new(attachment_generation),
             layout: LayoutTree::empty(),
             targets: LayoutTree::empty(),
@@ -172,6 +175,7 @@ impl Presentation {
                         self.targets.set_style(&key, style)?;
                     }
                     if impact.measurement {
+                        self.measurements.invalidate(*node);
                         self.layout
                             .set_measurement(&key, self.measurement_key(*node))?;
                         self.targets
@@ -179,6 +183,7 @@ impl Presentation {
                     }
                 }
                 RenderOp::SetChildren { parent, children } => {
+                    self.measurements.invalidate(*parent);
                     let key = address(*parent);
                     self.layout.set_children(
                         &key,
@@ -201,6 +206,7 @@ impl Presentation {
                     structure_changed = true;
                 }
                 RenderOp::Retire { node } => {
+                    self.measurements.invalidate(*node);
                     let key = address(*node);
                     self.layout.retire(&key)?;
                     self.targets.retire(&key)?;
@@ -221,13 +227,15 @@ impl Presentation {
             .filter(|description| {
                 description.children.is_empty() && description.intrinsic_revision.is_some()
             })
-            .map(|description| description.key.clone())
+            .map(|_| address(node))
     }
     pub fn invalidate_intrinsic(&mut self, node: NodeHandle) -> Result<()> {
+        self.measurements.invalidate(node);
         self.layout.invalidate_intrinsic(&address(node))?;
         self.targets.invalidate_intrinsic(&address(node))
     }
     pub fn invalidate_all_intrinsics(&mut self) -> Result<()> {
+        self.measurements.clear();
         self.layout.invalidate_all_intrinsics()?;
         self.targets.invalidate_all_intrinsics()
     }
@@ -277,7 +285,22 @@ impl Presentation {
         height: AvailableSpace,
         measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
-        let delta = self.targets.compute_delta(width, height, measure)?;
+        let addresses = &self.addresses;
+        let store = &mut self.measurements;
+        let mut native_calls = 0;
+        let result = self.targets.compute_delta(width, height, &mut |request| {
+            let node = addresses
+                .get(&request.node)
+                .copied()
+                .ok_or_else(|| PresentationError("Retired measurement target".into()))?;
+            store.measure(node, request, &mut |request| {
+                native_calls += 1;
+                measure(request)
+            })
+        });
+        let mut delta = self.finish_measurement(result)?;
+        delta.work.measurement_cache_hits = delta.work.measurements.saturating_sub(native_calls);
+        delta.work.measurements = native_calls;
         Ok(self.frame_batch(delta, false))
     }
     pub fn compute(
@@ -286,8 +309,37 @@ impl Presentation {
         height: AvailableSpace,
         measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
-        let delta = self.layout.compute_delta(width, height, measure)?;
+        if self.overrides.is_empty()
+            && let Some(delta) = self.layout.adopt_targets(&self.targets, width, height)
+        {
+            return Ok(self.frame_batch(delta, true));
+        }
+        let addresses = &self.addresses;
+        let store = &mut self.measurements;
+        let mut native_calls = 0;
+        let result = self.layout.compute_delta(width, height, &mut |request| {
+            let node = addresses
+                .get(&request.node)
+                .copied()
+                .ok_or_else(|| PresentationError("Retired measurement target".into()))?;
+            store.measure(node, request, &mut |request| {
+                native_calls += 1;
+                measure(request)
+            })
+        });
+        let mut delta = self.finish_measurement(result)?;
+        delta.work.measurement_cache_hits = delta.work.measurements.saturating_sub(native_calls);
+        delta.work.measurements = native_calls;
         Ok(self.frame_batch(delta, true))
+    }
+    fn finish_measurement(&mut self, result: Result<LayoutDelta>) -> Result<LayoutDelta> {
+        if result.is_err() {
+            // A failed native probe must not leave partial results as a retry baseline.
+            self.measurements.clear();
+            self.layout.invalidate_all_intrinsics()?;
+            self.targets.invalidate_all_intrinsics()?;
+        }
+        result
     }
     fn materialized(&self, node: NodeHandle) -> bool {
         self.tree.description(node).is_none_or(|description| {
