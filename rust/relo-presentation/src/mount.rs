@@ -9,7 +9,7 @@ use relo_core::document::CompiledDocument;
 use relo_core::preparation::RenderNode;
 use serde::Serialize;
 use serde_json::{Map, json};
-use std::{collections::BTreeMap, sync::Arc};
+use std::{collections::HashMap, sync::Arc};
 
 struct Cached {
     input: RenderNode,
@@ -18,7 +18,7 @@ struct Cached {
 }
 struct Pending {
     tree: PreparedTree,
-    updates: BTreeMap<String, Cached>,
+    updates: HashMap<String, Cached>,
     retired: Vec<String>,
     replaced: bool,
     document: Option<Arc<CompiledDocument>>,
@@ -35,7 +35,7 @@ pub struct MountBatch {
 }
 pub struct MountSession {
     tree: RetainedTree,
-    cache: BTreeMap<String, Cached>,
+    cache: HashMap<String, Cached>,
     pending: Option<Pending>,
     content: u64,
     document: Option<Arc<CompiledDocument>>,
@@ -44,7 +44,7 @@ impl MountSession {
     pub fn new(generation: u32) -> Self {
         Self {
             tree: RetainedTree::new(generation),
-            cache: BTreeMap::new(),
+            cache: HashMap::new(),
             pending: None,
             content: 0,
             document: None,
@@ -70,12 +70,12 @@ impl MountSession {
     }
     pub fn prepare(&mut self, root: RenderNode, replace: bool) -> Result<u32> {
         self.pending = None;
-        let mut updates = BTreeMap::new();
+        let mut updates = HashMap::new();
         fn describe(
             owner: &mut MountSession,
             node: &RenderNode,
             parent: Option<&RenderNode>,
-            updates: &mut BTreeMap<String, Cached>,
+            updates: &mut HashMap<String, Cached>,
             replace: bool,
         ) -> Result<Arc<Description>> {
             let materialized = !(parent
@@ -163,7 +163,8 @@ impl MountSession {
         }
         let pending = self.pending.take().unwrap();
         let batch = self.tree.commit(pending.tree)?;
-        let changed = pending.updates.keys().cloned().collect();
+        let mut changed: Vec<_> = pending.updates.keys().cloned().collect();
+        changed.sort();
         for key in &pending.retired {
             self.cache.remove(key);
         }

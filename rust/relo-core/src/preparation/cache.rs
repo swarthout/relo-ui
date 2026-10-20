@@ -37,7 +37,7 @@ impl Primitive {
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Cache {
-    nodes: imbl::OrdMap<String, Arc<Primitive>>,
+    nodes: imbl::HashMap<String, Arc<Primitive>>,
     bytes: usize,
 }
 impl Cache {

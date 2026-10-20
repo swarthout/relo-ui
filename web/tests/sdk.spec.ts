@@ -324,18 +324,76 @@ test('unsupported renderer features fail before attachment and keyed editor surv
   });
 });
 
-test('shared runtime traces execute through Wasm exports', async ({ page }) => {
+test('shared runtime traces execute through the production session API', async ({ page }) => {
   const traces = JSON.parse(
     readFileSync(new URL('../../fixtures/runtime-traces.json', import.meta.url), 'utf8'),
   );
   expect(traces.length).toBeGreaterThan(0);
   for (const trace of traces) {
-    const result = await page.evaluate(async (request) => {
-      const wasm = await import('/packages/web/dist/wasm/relo_wasm.js' as string);
-      await wasm.default();
-      return JSON.parse(wasm.verify(JSON.stringify(request)));
+    await page.evaluate((request) => {
+      const { sdk, z } = window as any;
+      const runtime = new sdk.ReloUI();
+      const calls: string[] = [],
+        outputs: string[] = [],
+        errors: string[] = [];
+      runtime.action(
+        'assistant.save',
+        { input: z.object({ value: z.string() }), output: z.string() },
+        (input: { value: string }) => {
+          calls.push('assistant.save');
+          return input.value;
+        },
+      );
+      const session = runtime.session(sdk.RemoteDocument.create(request.document));
+      session.onEvent((name: string) => outputs.push(name));
+      session.onError((error: Error) => errors.push(error.message));
+      Object.assign(window, { runtimeTrace: { session, calls, outputs, errors } });
     }, trace);
-    expect(result.valid, trace.name).toBe(true);
-    expect(result.texts).toEqual(trace.expectedTexts);
+    try {
+      for (const step of trace.steps) {
+        await page.evaluate((step) => {
+          const { session } = (window as any).runtimeTrace;
+          const nodes = (node: any): any[] => [node, ...node.children.flatMap(nodes)];
+          const target = nodes(session.graph).find(
+            (node) => node.props.label === step.label || node.props.title === step.label,
+          );
+          if (!target) throw new Error('Missing trace target: ' + step.label);
+          session.dispatch(
+            target.id,
+            'value' in step ? 'change' : 'press',
+            'value' in step ? { value: step.value } : {},
+          );
+        }, step);
+        if (step.assertText)
+          await expect
+            .poll(() =>
+              page.evaluate(() => {
+                const texts = (node: any): string[] => [
+                  ...(node.type === 'Text' && node.shown ? [node.props.text] : []),
+                  ...node.children.flatMap(texts),
+                ];
+                return texts((window as any).runtimeTrace.session.graph);
+              }),
+            )
+            .toContain(step.assertText);
+        if (step.assertAction)
+          expect(await page.evaluate(() => (window as any).runtimeTrace.calls)).toContain(
+            step.assertAction,
+          );
+      }
+      const result = await page.evaluate(() => {
+        const { session, outputs, errors } = (window as any).runtimeTrace;
+        const texts = (node: any): string[] =>
+          node.shown
+            ? [...(node.type === 'Text' ? [node.props.text] : []), ...node.children.flatMap(texts)]
+            : [];
+        return { texts: texts(session.graph), outputs, errors };
+      });
+      expect(result.texts).toEqual(trace.expectedTexts);
+      expect(result.errors).toEqual([]);
+      if (trace.expectedOutput) expect(result.outputs).toContain(trace.expectedOutput);
+    } finally {
+      await page.evaluate(() => (window as any).runtimeTrace.session.close());
+    }
   }
 });

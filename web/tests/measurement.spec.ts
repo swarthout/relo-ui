@@ -229,3 +229,48 @@ test('adapter intrinsic changes invalidate their ancestors and retain sibling me
   });
   expect(work.after).toEqual(work.before);
 });
+
+test('scroll-driven graph updates preserve browser offsets without redundant assignments', async ({
+  page,
+}) => {
+  await page.goto('/examples/dom/');
+  await page.waitForFunction(() => 'sdk' in window);
+  await page.evaluate(() => {
+    const { sdk, demo } = window as any;
+    demo.surface.dispose();
+    demo.session.close();
+    const runtime = new sdk.ReloUI();
+    const session = runtime.session(
+      sdk.RemoteDocument.create({
+        source: `<Column state="{offset:0}"><Text bind-text="offset == 0 ? 'Start' : 'Scrolled'"/><Scroll class="h-64" on-scroll.latest="set offset to event.offset"><View class="h-500"/></Scroll></Column>`,
+      }),
+    );
+    const host = document.getElementById('demo')!;
+    host.style.cssText = 'width:360px;height:500px';
+    const surface = runtime.mount(host, { session, sizing: 'viewport' });
+    const scroll = host.querySelector<HTMLElement>('.relo-scroll')!;
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+    let writes = 0;
+    Object.defineProperty(scroll, 'scrollTop', {
+      get() {
+        return descriptor.get!.call(this);
+      },
+      set(value) {
+        writes++;
+        descriptor.set!.call(this, value);
+      },
+    });
+    Object.assign(window, { scrollOwnership: { surface, session, writes: () => writes } });
+  });
+  const scroll = page.locator('[data-relo-type="Scroll"]>.relo-scroll');
+  await scroll.hover();
+  for (let index = 0; index < 4; index++) {
+    const previous = await scroll.evaluate((element) => element.scrollTop);
+    await page.mouse.wheel(0, 120);
+    await expect
+      .poll(() => scroll.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(previous);
+  }
+  await expect(page.getByText('Scrolled', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).scrollOwnership.writes())).toBe(0);
+});

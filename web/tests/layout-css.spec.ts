@@ -23,7 +23,7 @@ for (const fixture of fixtures)
         const style = node.style ?? {};
         Object.assign(element.style, {
           boxSizing: 'border-box',
-          display: style.display === 'grid' ? 'grid' : 'flex',
+          display: ['grid', 'overlay'].includes(style.display) ? 'grid' : 'flex',
           flexDirection: style.display === 'row' ? 'row' : 'column',
           width: length(style.width),
           height: length(style.height),
@@ -35,8 +35,14 @@ for (const fixture of fixtures)
           rowGap: `${style.gapY ?? 0}px`,
           alignItems: style.align ?? 'stretch',
           direction: style.rtl ? 'rtl' : 'ltr',
-          gridColumn: `span ${style.columnSpan ?? 1}`,
-          gridTemplateColumns: (style.columns ?? [])
+          gridColumn: style.stacked ? '1' : `span ${style.columnSpan ?? 1}`,
+          gridRow: style.stacked ? '1' : 'auto',
+          justifyItems: node.style?.display === 'overlay' ? style.justify : undefined,
+          gridTemplateRows: style.display === 'overlay' ? 'minmax(0,1fr)' : undefined,
+          gridTemplateColumns: (style.display === 'overlay'
+            ? [{ fraction: 1 }]
+            : (style.columns ?? [])
+          )
             .map((track: any) =>
               track.fraction !== undefined ? `minmax(0,${track.fraction}fr)` : length(track),
             )

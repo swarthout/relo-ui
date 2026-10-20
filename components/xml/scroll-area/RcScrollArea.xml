@@ -1,5 +1,5 @@
 <Component name="RcScrollArea" props="axis='vertical', label='Scroll area'">
-  <Overlay state="{metrics:{offset:0,content:1,viewport:1}}" class="flex-1 justify-end items-end">
+  <Overlay state="{metrics:{offset:0,content:1,viewport:1}}" class="justify-end items-end">
     <Scroll ref="viewport" bind-axis="props.axis" bind-label="props.label" indicators="false" class="w-full h-full" on-scroll.latest="set metrics to event">
       <Column class="gap-2">
         <Slot />

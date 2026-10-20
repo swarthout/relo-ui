@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    (window as any).__reloSharedLayout = true;
-  });
   await page.goto('/examples/dom/');
   await page.waitForFunction(() => 'sdk' in window);
 });

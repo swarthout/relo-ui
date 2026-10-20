@@ -15,7 +15,7 @@
     var presentationNeedsTarget: Bool { get }
     var presentationOverrides: JSONRecord? { get }
     func presentationTarget(_ size: CGSize)
-    func presentationStyle(paging: JSONValue?) throws -> JSONRecord
+    func presentationStyleSource(paging: JSONValue?) throws -> JSONRecord
     func presentationMeasure(_ request: JSONValue) throws -> JSONValue
     func presentationApply(_ frame: CGRect)
     func presentationComplete()
@@ -29,6 +29,11 @@
     init(_ value: JSONValue) {
       slot = UInt32(value["slot"]!.number!)
       generation = UInt32(value["generation"]!.number!)
+    }
+    init?(address: String) {
+      let parts = address.split(separator: ":", omittingEmptySubsequences: false)
+      guard parts.count == 2, let slot = UInt32(parts[0]), let generation = UInt32(parts[1]) else { return nil }
+      self.slot = slot; self.generation = generation
     }
   }
   @MainActor private final class WeakWidget {
@@ -110,18 +115,14 @@
         {
           childPaging = .wrapper
         }
-        var style = try widget.presentationStyle(paging: role)
-        if isRoot {
-          if style["width"] == .string("auto") { style["width"] = .object(["percent": .number(1)]) }
-          if height != nil, style["height"] == .string("auto") {
-            style["height"] = .object(["percent": .number(1)])
-          }
-        }
+        var source = try widget.presentationStyleSource(paging: role)
+        source["fillWidth"] = .bool(isRoot)
+        source["fillHeight"] = .bool(isRoot && height != nil)
         let children = try widget.presentationChildren.map { try describe($0, paging: childPaging) }
         candidates.append((widget, constraints))
         return .object([
           "key": .string(key), "kind": .string(widget.presentationNode.type),
-          "layout": .object(style), "properties": .object(["materialized": .bool(widget.presentationMaterialized)]),
+          "source": .object(source), "properties": .object(["materialized": .bool(widget.presentationMaterialized)]),
           "intrinsicRevision": children.isEmpty
             ? .number(Double(widget.presentationRevision)) : .null,
           "children": .array(children),
@@ -163,7 +164,7 @@
         }
       }
       let measurer = NativeMeasurer { [unowned self] request in
-        guard let key = request["node"]?.string, let handle = self.handles[key],
+        guard let key = request["node"]?.string, let handle = Handle(address: key),
           let widget = self.widgets[handle]?.value
         else {
           throw ReloError(code: "layoutError", message: "Retired measurement target")

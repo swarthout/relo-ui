@@ -1415,10 +1415,10 @@ extension MountedNode: PresentationWidget {
         return values.isEmpty ? nil : values
     }
 
-    func presentationStyle(paging: JSONValue?) throws -> JSONRecord {
+    func presentationStyleSource(paging: JSONValue?) throws -> JSONRecord {
         sharedManaged = true
         let targetPadding = parsePadding(resolvedClasses.isEmpty ? node.classes : resolvedClasses, rtl: renderDirection == .rightToLeft)
-        let input: JSONValue = .object([
+        return [
             "kind": .string(node.type), "classes": .string(resolvedClasses.isEmpty ? node.classes : resolvedClasses),
             "props": .object(JSONRecord(node.props)),
             "padding": .array([targetPadding.top, targetPadding.right, targetPadding.bottom, targetPadding.left].map { .number(Double($0)) }),
@@ -1426,18 +1426,9 @@ extension MountedNode: PresentationWidget {
             "rtl": .bool(renderDirection == .rightToLeft), "shown": .bool(node.shown),
             "stacked": .bool(layoutParent?.node.type == "Overlay"),
             "paging": paging ?? .null, "splitHandle": .number(44),
-        ])
-        let encoded = try String(decoding: StrictJSON.encode(input), as: UTF8.self)
-        var resolved = try StrictJSON.decode(Data(resolvePresentationStyle(input: encoded).utf8)).object!
-        if ["Pressable", "Checkable", "TextField", "TextArea"].contains(node.type), resolved["minHeight"] == .string("auto") { resolved["minHeight"] = .object(["fixed": .number(Double(minimumTouch))]) }
-        if layoutParent?.node.type == "Scroll" { resolved["shrink"] = .number(0) }
-        if node.type == "Scroll", node.props["axis"]?.string == "horizontal" { resolved["display"] = .string("row") }
-        if node.type == "Popup" {
-            resolved["width"] = .object(["fixed": .number(0)]); resolved["height"] = .object(["fixed": .number(0)])
-            resolved["padding"] = .array(Array(repeating: .number(0), count: 4))
-            resolved["border"] = .array(Array(repeating: .number(0), count: 4))
-        }
-        return resolved
+            "scrollChild": .bool(layoutParent?.node.type == "Scroll"),
+            "minimumHeight": .number(["Pressable", "Checkable", "TextField", "TextArea"].contains(node.type) ? Double(minimumTouch) : 0),
+        ]
     }
     func presentationMeasure(_ request: JSONValue) throws -> JSONValue {
         let width = CGFloat(request["knownWidth"]?.number ?? request["availableWidth"]?["definite"]?.number ?? Double.greatestFiniteMagnitude)

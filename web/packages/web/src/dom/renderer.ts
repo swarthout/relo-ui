@@ -1040,18 +1040,8 @@ export class RemoteSurface implements Attachment {
     if (!this.root || this.layingOut || this.disposed) return;
     this.layingOut = true;
     try {
-      // Intrinsic measurement temporarily clears absolute content heights.
-      // Preserve scroll offsets while the browser clamps those transient boxes.
       for (const value of this.mounted.values())
         if (value.node.type === 'List' && !value.extra.listAnchor) captureList(value);
-      const scrollPositions = [...this.mounted.values()]
-        .filter((value) => value.node.type === 'Scroll' || value.node.type === 'List')
-        .map((value) => ({
-          value,
-          element: value.content as HTMLElement,
-          left: (value.content as HTMLElement).scrollLeft,
-          top: (value.content as HTMLElement).scrollTop,
-        }));
       const width = this.container.clientWidth;
       const height = this.options.sizing === 'viewport' ? this.container.clientHeight : undefined;
       this.containerSize = { width, height: this.container.clientHeight };
@@ -1061,11 +1051,13 @@ export class RemoteSurface implements Attachment {
       this.element.style.height = `${height ?? size.height}px`;
       this.root.element.style.left = '0px';
       this.root.element.style.top = '0px';
-      for (const position of scrollPositions) {
-        position.element.scrollLeft = position.left;
-        position.element.scrollTop = position.value.extra.listPendingOffset ?? position.top;
-        delete position.value.extra.listPendingOffset;
-        delete position.value.extra.listAnchor;
+      for (const value of this.mounted.values()) {
+        if (value.node.type !== 'List') continue;
+        // Correct content shifts, preserving native scroll movement during layout.
+        const delta = value.extra.listPendingDelta ?? 0;
+        if (Math.abs(delta) > 0.01) (value.content as HTMLElement).scrollTop += delta;
+        delete value.extra.listPendingDelta;
+        delete value.extra.listAnchor;
       }
       for (const value of this.mounted.values())
         if (value.node.type === 'Popup') positionPresentation(value, this.primitiveHost);

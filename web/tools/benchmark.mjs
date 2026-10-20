@@ -244,6 +244,11 @@ for (const [name, engine] of [
             target: target.nth(index),
           });
       }
+      if (
+        screen === 'components-controls' &&
+        !surfaces.some((surface) => surface.name === 'vertical-observed')
+      )
+        throw new Error('Gallery observed scroll area has no scrollable viewport');
       const scrollAxes = {};
       for (const { axis, name, target } of surfaces) {
         console.log(`Scrolling ${screen}/${name}`);

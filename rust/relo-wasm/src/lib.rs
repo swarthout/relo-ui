@@ -62,14 +62,6 @@ pub fn compile_document(input: &str) -> Result<String, JsValue> {
     Ok(json!({"source":document.source,"data":document.data,"format":1}).to_string())
 }
 #[wasm_bindgen]
-pub fn validate(input: &str) -> String {
-    relo_core::server::validate(input, false).to_string()
-}
-#[wasm_bindgen]
-pub fn verify(input: &str) -> String {
-    relo_core::server::verify(input).to_string()
-}
-#[wasm_bindgen]
 pub fn evaluate_expression(source: &str, values: &str) -> Result<String, JsValue> {
     let values = record(values)?;
     let result = relo_core::language::expression(source)
@@ -184,6 +176,10 @@ impl WasmSession {
         .map_err(diagnostic)?;
         inner.core.compact_transport = true;
         Ok(Self { inner })
+    }
+    /// Internal diagnostics for the accepted preparation, outside the public graph.
+    pub fn preparation_work(&self) -> String {
+        json!(self.inner.core.stage.work).to_string()
     }
     pub fn snapshot(&self) -> String {
         self.inner.core.stage.compact_value().to_string()

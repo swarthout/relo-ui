@@ -34,5 +34,6 @@
       {"key":"second","style":{"width":{"fixed":30},"height":{"fixed":20}}}
     ]},
     "expected":{"root":{"x":0,"y":0,"width":300,"height":20},"first":{"x":250,"y":0,"width":50,"height":20},"second":{"x":210,"y":0,"width":30,"height":20}}
-  }
+  },
+  {"name": "bounded overlay aligns coincident children within one track","availableWidth": 200,"root": {"key": "root","style": {"display": "overlay","width": {"fixed": 200},"height": {"fixed": 100},"justify": "end","align": "end"},"children": [{"key": "layer","style": {"width": {"fixed": 80},"height": {"fixed": 40},"stacked": true}}]},"expected": {"root": {"x": 0,"y": 0,"width": 200,"height": 100},"layer": {"x": 120,"y": 60,"width": 80,"height": 40}}}
 ]

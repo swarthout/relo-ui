@@ -4,7 +4,7 @@ use crate::{PresentationError, Result, style::LayoutStyle};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     sync::Arc,
 };
 
@@ -167,7 +167,7 @@ pub struct RetainedTree {
     root: Option<NodeHandle>,
     slots: Vec<Slot>,
     free: Vec<u32>,
-    keys: BTreeMap<String, NodeHandle>,
+    keys: HashMap<String, NodeHandle>,
 }
 impl RetainedTree {
     pub fn new(attachment_generation: u32) -> Self {
@@ -179,7 +179,7 @@ impl RetainedTree {
             root: None,
             slots: vec![],
             free: vec![],
-            keys: BTreeMap::new(),
+            keys: HashMap::new(),
         }
     }
     pub fn revision(&self) -> u64 {
@@ -252,7 +252,7 @@ impl RetainedTree {
             attempt: self.attempt,
             edits: BTreeMap::new(),
             removed: BTreeSet::new(),
-            seen: BTreeSet::new(),
+            seen: HashSet::new(),
             allocated: 0,
             creates: vec![],
             updates: vec![],
@@ -351,7 +351,7 @@ struct Planner<'a> {
     attempt: u32,
     edits: BTreeMap<NodeHandle, Record>,
     removed: BTreeSet<NodeHandle>,
-    seen: BTreeSet<String>,
+    seen: HashSet<String>,
     allocated: usize,
     creates: Vec<RenderOp>,
     updates: Vec<RenderOp>,

@@ -10,6 +10,25 @@ The temporary comparison switches are removed.
 Rust owns dependency evaluation, immutable logical graphs, generational mount
 journals, materialization eligibility, Taffy layout, changed frame delivery,
 layout allocation overrides, presence/channel policy and spring sampling.
+Adapters submit style sources, native insets and native minimum sizes with the
+changed tree in one batch. Rust lowers utilities inside preparation and retains a
+bounded class-parser cache; there is no per-node style-resolution round trip.
+
+Natural and presented layout retain independent animation caches. With no active
+layout override, presented frames reuse a valid natural result; Taffy's pending
+invalidations remain intact for the next animated solve. A fresh-layout oracle
+checks transitions through content edits, constraint changes and overrides.
+Native metric proposals share one bounded numeric store across both paths and
+use short generational addresses across bridges. Failed measurements invalidate
+both paths and cannot become a retry baseline.
+
+Private route lookup indexes use hash maps to avoid repeated comparisons of long
+common prefixes. Ordered state diffs and public metadata remain ordered, and mount
+change lists are sorted explicitly. Compiled expressions share immutable ASTs and
+cache their exact serialized charges; retained-value and evaluation-budget oracles
+preserve existing accounting. Shared-value identity checks avoid walking the same
+immutable theme dictionaries. Compact graph transport moves already-built child
+JSON into parents instead of serializing descendants again at each ancestor.
 Platform adapters own native controls, intrinsic measurements, editing buffers,
 accessibility, clocks, scrolling and paint resources. Native collection views
 retain their collection indices; the web list uses the Rust height index.
@@ -49,7 +68,10 @@ Registration preflight traverses compiled expressions, including inactive branch
 models and handler writes. Literal text containing `host.name` no longer invents
 a host-binding requirement. Constant bracket access discovers the same binding as
 dot access. Browser releases use Rust's size profile and Binaryen's normal
-instruction optimization; native release profiles are unchanged.
+instruction optimization; native release profiles are unchanged. Browser-only
+server validation, mocked verification and the obsolete per-node presentation-style
+exports are removed. The shared behavior traces exercise the production browser
+session API, including typed actions, model forwarding, finally blocks and outputs.
 
 ## Bundle comparison
 
@@ -58,18 +80,24 @@ Both use the same pinned compiler, binding generator and Binaryen toolchain.
 
 | Wasm bytes | Main | Retained renderer |
 | --- | ---: | ---: |
-| Raw | 1,338,085 | 1,229,139 |
-| Gzip | 502,196 | 465,489 |
-| Brotli | 375,983 | 359,232 |
+| Raw | 1,338,085 | 1,388,072 |
+| Gzip | 502,196 | 521,318 |
+| Brotli | 375,983 | 393,208 |
 
-All existing download ceilings pass without an increase. SDK ESM gzip grows from
-61,677 to 65,800 bytes; Wasm plus SDK ESM gzip falls from 563,873 to 531,289 bytes.
-ESM totals compress modules individually and are not a bundler's transfer estimate.
+All existing download ceilings pass without an increase. The final engine is
+3.8% larger with gzip and 4.6% larger with Brotli than the optimized main baseline.
+SDK ESM gzip grows from 61,677 to 65,318 bytes; combined Wasm plus SDK ESM gzip is
+586,636 bytes versus 563,873. ESM totals compress modules individually and are
+not a bundler's transfer estimate. The complete playground JavaScript, including
+the SDK, is 70,233 gzip bytes; React is optional (1,720 additional ESM gzip bytes,
+excluding React itself). The editor entry is 1,311 gzip bytes.
+
 The playground emits compressed Wasm assets and its preview serves negotiated
 compression. Plain static servers without compression transfer the raw asset.
+Production HTTP tests check the sidecars, CSP, CORS, MIME and transfer lengths.
 
 Evidence: `artifacts/web/migration-baseline-size-report.log`,
-`artifacts/web/retained-final-size-report.log`.
+`artifacts/web/migration-release-size-report-final.log`.
 
 ## Validation and performance
 

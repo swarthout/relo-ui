@@ -27,7 +27,9 @@ function rows(value: Mounted, width?: number): Rows {
 }
 export function captureList(value: Mounted) {
   const scroll = value.content as HTMLElement;
-  value.extra.listAnchor = JSON.parse(rows(value).index.anchor(Math.max(0, scroll.scrollTop)));
+  const origin = Math.max(0, scroll.scrollTop);
+  const anchor = JSON.parse(rows(value).index.anchor(origin));
+  value.extra.listAnchor = anchor ? { ...anchor, origin } : undefined;
 }
 export function listWindow(value: Mounted) {
   const scroll = value.content as HTMLElement;
@@ -53,6 +55,6 @@ export function measureList(
   }
   const anchor = value.extra.listAnchor;
   const offset = anchor ? index.offset(anchor.id) : undefined;
-  if (offset !== undefined) value.extra.listPendingOffset = Math.max(0, offset - anchor.offset);
+  if (offset !== undefined) value.extra.listPendingDelta = offset - anchor.offset - anchor.origin;
   value.extra.totalHeight = total;
 }

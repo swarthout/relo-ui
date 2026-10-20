@@ -6,6 +6,7 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +29,10 @@ pub struct StyleInput {
     pub stacked: bool,
     pub paging: Option<Paging>,
     pub split_handle: f32,
+    pub fill_width: bool,
+    pub fill_height: bool,
+    pub scroll_child: bool,
+    pub minimum_height: f32,
 }
 impl Default for StyleInput {
     fn default() -> Self {
@@ -42,11 +47,57 @@ impl Default for StyleInput {
             stacked: false,
             paging: None,
             split_handle: 8.0,
+            fill_width: false,
+            fill_height: false,
+            scroll_child: false,
+            minimum_height: 0.0,
         }
     }
 }
 pub fn resolve(input: &StyleInput) -> Result<LayoutStyle> {
-    let parsed = relo_core::layout_style::parse(&input.classes);
+    lower(input, &relo_core::layout_style::parse(&input.classes))
+}
+
+/// Attachment-owned, bounded utility parsing. Only immutable class text and
+/// numeric parser results are retained; candidate/host objects never enter it.
+const STYLE_ENTRIES: usize = 512;
+const STYLE_BYTES: usize = 512 * 1024;
+struct ParsedStyle {
+    value: Value,
+    bytes: usize,
+}
+#[derive(Default)]
+pub(crate) struct StyleResolver {
+    parsed: BTreeMap<String, ParsedStyle>,
+    bytes: usize,
+}
+impl StyleResolver {
+    pub fn resolve(&mut self, input: &StyleInput) -> Result<LayoutStyle> {
+        if let Some(parsed) = self.parsed.get(&input.classes) {
+            return lower(input, &parsed.value);
+        }
+        let parsed = relo_core::layout_style::parse(&input.classes);
+        let style = lower(input, &parsed)?;
+        let bytes = input.classes.len() + parsed.to_string().len() * 4 + 256;
+        if bytes <= STYLE_BYTES {
+            while !self.parsed.is_empty()
+                && (self.parsed.len() >= STYLE_ENTRIES || self.bytes + bytes > STYLE_BYTES)
+            {
+                self.bytes -= self.parsed.pop_first().unwrap().1.bytes;
+            }
+            self.bytes += bytes;
+            self.parsed.insert(
+                input.classes.clone(),
+                ParsedStyle {
+                    value: parsed,
+                    bytes,
+                },
+            );
+        }
+        Ok(style)
+    }
+}
+fn lower(input: &StyleInput, parsed: &Value) -> Result<LayoutStyle> {
     let length = |name: &str| {
         parsed[name]["fixed"]
             .as_f64()
@@ -194,6 +245,55 @@ pub fn resolve(input: &StyleInput) -> Result<LayoutStyle> {
         });
         style.shrink = 0.0;
     }
+    if !input.minimum_height.is_finite() || input.minimum_height < 0.0 {
+        return Err(crate::PresentationError(
+            "Invalid native minimum height".into(),
+        ));
+    }
+    if input.fill_width && style.width == Length::Auto {
+        style.width = Length::Percent(1.0);
+    }
+    if input.fill_height && style.height == Length::Auto {
+        style.height = Length::Percent(1.0);
+    }
+    if input.scroll_child {
+        style.shrink = 0.0;
+    }
+    if input.minimum_height > 0.0 && style.min_height == Length::Auto {
+        style.min_height = Length::Fixed(input.minimum_height);
+    }
+    if input.kind == "Popup" {
+        style.width = Length::Fixed(0.0);
+        style.height = Length::Fixed(0.0);
+        style.padding = [0.0; 4];
+        style.border = [0.0; 4];
+    }
     style.lower()?;
     Ok(style)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn cached_utility_parsing_is_bounded_and_keeps_per_node_policy_independent() {
+        let mut resolver = StyleResolver::default();
+        let mut input = StyleInput {
+            classes: "flex-1 p-2".into(),
+            ..Default::default()
+        };
+        assert_eq!(resolver.resolve(&input).unwrap().width, Length::Auto);
+        input.fill_width = true;
+        assert_eq!(
+            resolver.resolve(&input).unwrap().width,
+            Length::Percent(1.0)
+        );
+        assert_eq!(resolver.parsed.len(), 1);
+        for width in 0..1000 {
+            input.classes = format!("w-{width}");
+            resolver.resolve(&input).unwrap();
+        }
+        assert!(resolver.parsed.len() <= 512);
+        assert!(resolver.bytes <= 512 * 1024);
+    }
 }
