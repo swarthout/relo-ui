@@ -40,7 +40,9 @@ async function mountRelo(screen: string) {
     envelope.data.wishlist = envelope.data.featured.slice(0, 2);
     envelope.data.library = envelope.data.recommended.slice(0, 2);
   }
+  const prepareStart = performance.now();
   const session = runtime.session(RemoteDocument.create(envelope));
+  const prepared = performance.now();
   const host = document.getElementById('demo')!;
   host.style.cssText = 'width:390px;height:760px';
   const surface = runtime.mount(host, {
@@ -49,7 +51,14 @@ async function mountRelo(screen: string) {
     theme: 'light',
     imageBaseUrl: location.origin + '/',
   });
-  return { session, surface };
+  return {
+    session,
+    surface,
+    startup: {
+      sessionPrepareMs: prepared - prepareStart,
+      mountToLayoutMs: performance.now() - prepared,
+    },
+  };
 }
 
 function mountReference() {
@@ -75,14 +84,14 @@ function mountReference() {
     row.textContent = `Reference row ${index}`;
     host.append(row);
   }
-  return { session: undefined, surface: undefined };
+  return { session: undefined, surface: undefined, startup: null };
 }
 
 export async function mount(screen: string) {
   const old = (window as any).demo;
   old.surface.dispose();
   old.session.close();
-  const { session, surface } =
+  const { session, surface, startup } =
     screen === 'browser-controls' ? mountReference() : await mountRelo(screen);
   const memory = session ? (await initWasm()).memory : undefined;
   const initialMemoryBytes = memory?.buffer.byteLength ?? null;
@@ -184,6 +193,9 @@ export async function mount(screen: string) {
     benchmark: {
       session,
       surface,
+      // One first attachment after Wasm initialization; excludes network and
+      // images. It is a single sample, not a cold-start percentile.
+      startup,
       metrics,
       workingSet() {
         if (!surface) return null;

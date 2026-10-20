@@ -397,6 +397,7 @@ for (const [name, engine] of [
         })),
         method:
           'Trusted clicks/keys and wheel input. Event Timing duration is next-paint latency (16ms reporting threshold; absent entries stay null). Renderer includes nested layout. Wheel-to-scroll is main-thread observation, RAF intervals are pacing, neither certifies compositor presentation. Bundled local host actions and shared local images; network latency excluded.',
+        startup: await page.evaluate(() => window.benchmark.startup),
         workingSet: await page.evaluate(() => window.benchmark.workingSet()),
         interactions,
         pageErrors,

@@ -417,7 +417,6 @@ export class DomLayout {
         top: '0px',
         width: `${frame.width}px`,
         height: `${frame.height}px`,
-        padding: '0',
         border: '0',
         borderRadius: 'inherit',
         background: 'transparent',
