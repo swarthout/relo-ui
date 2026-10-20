@@ -1,5 +1,9 @@
 # Taffy and native measurement comparison
 
+This is the historical phase-1 comparison. Retained Rust layout is now the
+production path on all three platforms; current full-screen measurements and
+validation are in the [release report](shared-renderer-release.md).
+
 Date: 18 October 2026. Source: `f33f81d` on the architecture stack. This is a
 comparison backend; live document rendering has not switched to it.
 

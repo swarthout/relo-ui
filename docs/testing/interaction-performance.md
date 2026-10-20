@@ -1,5 +1,9 @@
 # Shared-engine interaction and scrolling benchmark
 
+Current retained-renderer results, main comparisons, bundle sizes and remaining
+misses are in the [release validation report](shared-renderer-release.md). The
+dated results below preserve the earlier checkpoints.
+
 This suite exercises the component gallery, Airbnb Explore and Steam Home using
 the shared backend documents and component XML. It complements the historical
 [performance assessment](performance.md), which predates the Rust runtime migration.
@@ -39,6 +43,32 @@ limit diagnostic runs. `RELO_BENCH_OUTPUT` selects the output directory;
 `RELO_BENCH_ASSERT=1` fails a missed warm interaction gate. The default output is
 `artifacts/web/benchmark/`. Disabling benchmark-server HMR prevents source edits
 from interrupting a run; normal development retains HMR.
+
+To measure the optimized Android host, opt in to release instrumentation. This
+adds the test activity and local debug signing only for this benchmark build;
+normal release configuration is unchanged. Instrumentation shares the host's
+dependencies, so benchmark-only R8 rules retain symbols while allowing method
+optimization. Use this to measure execution, not production APK size.
+
+```sh
+scripts/android gradle :examples-app:assembleRelease \
+  :examples-app:assembleReleaseAndroidTest -PreloPerformanceRelease=true
+scripts/android adb install -r \
+  android/examples-app/build/outputs/apk/release/examples-app-release.apk
+scripts/android adb install -r \
+  android/examples-app/build/outputs/apk/androidTest/release/examples-app-release-androidTest.apk
+scripts/android adb reverse tcp:8094 tcp:8094
+# Start an isolated backend with scripts/backend serve --port 8094 first.
+scripts/android adb shell am instrument -w \
+  -e class com.relo_ui.examples.ScreenPerformanceTest -e reloPerformance 1 \
+  -e reloBackendURL http://127.0.0.1:8094 \
+  com.relo_ui.examples.test/androidx.test.runner.AndroidJUnitRunner
+scripts/android adb pull /sdcard/Download/relo-performance/screen-performance.json \
+  artifacts/android/performance/release-screen-performance.json
+```
+
+Restore debug host/test APKs before running `connectedDebugAndroidTest`. Reports
+record `host_build`; compare release and debug results in separate columns.
 
 ## Workloads and interpretation
 

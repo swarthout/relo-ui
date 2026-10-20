@@ -9,13 +9,13 @@ transaction, identity and frame-delivery results.
 | Phase | Status |
 | --- | --- |
 | 0. Characterization | Counters and behavior ledger implemented; current performance misses retained. |
-| 1. Taffy/measurement comparison | Rust, DOM, UIKit and Android text probes implemented; geometry and payload cost measured. Full-screen and physical-device gates remain open. |
+| 1. Taffy/measurement comparison | Rust, DOM, UIKit and Android text probes implemented; geometry and payload cost measured. Final full-screen measurements are in the release report; physical-device acceptance remains open. |
 | 2. Retained presentation | Journaled identity/diff core, reference renderer and layout deltas implemented. |
 | 3. Shared layout/platform application | Retained Rust frames are the production path on DOM, UIKit and Android. Target and presented caches remain separate; temporary selectors and recursive geometry paths are removed. |
 | 4. Incremental evaluation | Retained source subscriptions, instances, metadata and immutable value contexts implemented; full-preparation and resource-cost oracles agree. See [report](incremental-evaluation.md). |
 | 5. Shared animation lifecycle | Shared presence/channel policy and allocation/content boxes implemented across adapters. See [report](shared-animation-lifecycle.md); 17 UIKit, 12 Android and 39 browser lifecycle/layout checks passed. |
 | 6. Flattening/list indexing | Shared web-list indexing, static materialization proof and physical hierarchy flattening implemented across all adapters. See [report](viewport-indexing.md). |
-| 7. Removal/release | Final package/conformance and interaction/scroll acceptance in progress. See [release validation](shared-renderer-release.md). |
+| 7. Removal/release | Production migration, flattening, old-path removal and local package/conformance validation complete. Final interaction, scrolling, startup, memory and bundle measurements retain known misses. See [release validation](shared-renderer-release.md); hosted CI and physical-device acceptance remain open. |
 
 The [architecture audit](../design/rendering-architecture-audit.md) defines the
 target. The project is pre-release: update shared templates, fixtures, and all
