@@ -30,10 +30,11 @@ scripts/rust test
 ```
 
 `playground` builds matching Wasm, ESM/declarations, shared exports and static
-assets. The browser-only Cargo profile uses LTO, one codegen unit and aborting
-panics; pinned `wasm-opt -O3` removes unused code after wasm-bindgen. Fixed grammar
-regexes retain Unicode Perl semantics but omit unused Unicode tables and matcher
-engines. Native build profiles and serialized graph contracts remain unchanged.
+assets. The browser-only Cargo profile uses `opt-level="s"`, LTO, one codegen unit
+and aborting panics; pinned `wasm-opt -O3` optimizes after wasm-bindgen. Finite token
+and SVG scanners replace runtime regex. Native build profiles and serialized
+document graph contracts remain unchanged. The [migration release report](shared-renderer-release.md)
+records current production bundle and performance measurements.
 Run it before tests or packaging. `package` installs actual tarballs in
 an isolated consumer and tests bare ESM, Vite 8.3.4/React 19.3.1, and an Astro
 5.13.5/@astrojs/react 4.3.0 server-rendered shell with a hydrated client island.

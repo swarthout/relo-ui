@@ -13,6 +13,12 @@ layout allocation overrides, presence/channel policy and spring sampling.
 Adapters submit style sources, native insets and native minimum sizes with the
 changed tree in one batch. Rust lowers utilities inside preparation and retains a
 bounded class-parser cache; there is no per-node style-resolution round trip.
+Production preparation returns only its token. Commit returns only created and
+retired addresses; adapters already supplied the styles and structure. Full
+replay batches remain inside Rust for reconciliation oracles instead of being
+serialized twice and decoded by every host. Native measurement proposals and
+metrics cross UniFFI as typed numeric records, preserving definite/min-content/
+max-content constraints without a JSON round trip for every leaf callback.
 
 Natural and presented layout retain independent animation caches. With no active
 layout override, presented frames reuse a valid natural result; Taffy's pending
@@ -32,6 +38,9 @@ JSON into parents instead of serializing descendants again at each ancestor.
 Platform adapters own native controls, intrinsic measurements, editing buffers,
 accessibility, clocks, scrolling and paint resources. Native collection views
 retain their collection indices; the web list uses the Rust height index.
+The DOM skips layout for paint-only focus/pressed changes and fixed-size values;
+geometry, environment, viewport and synchronous host-size changes still request
+layout. Layout-owned child-host resets are established before geometry is cached.
 
 The adapters consume the Rust journal to identify changed and retired routes.
 Their accepted node indexes update along changed routes after commit and skip
@@ -80,16 +89,16 @@ Both use the same pinned compiler, binding generator and Binaryen toolchain.
 
 | Wasm bytes | Main | Retained renderer |
 | --- | ---: | ---: |
-| Raw | 1,338,085 | 1,388,072 |
-| Gzip | 502,196 | 521,318 |
-| Brotli | 375,983 | 393,208 |
+| Raw | 1,338,085 | 1,376,952 |
+| Gzip | 502,196 | 518,149 |
+| Brotli | 375,983 | 391,693 |
 
 All existing download ceilings pass without an increase. The final engine is
-3.8% larger with gzip and 4.6% larger with Brotli than the optimized main baseline.
-SDK ESM gzip grows from 61,677 to 65,318 bytes; combined Wasm plus SDK ESM gzip is
-586,636 bytes versus 563,873. ESM totals compress modules individually and are
+3.2% larger with gzip and 4.2% larger with Brotli than the optimized main baseline.
+SDK ESM gzip grows from 61,677 to 65,543 bytes; combined Wasm plus SDK ESM gzip is
+583,692 bytes versus 563,873. ESM totals compress modules individually and are
 not a bundler's transfer estimate. The complete playground JavaScript, including
-the SDK, is 70,233 gzip bytes; React is optional (1,720 additional ESM gzip bytes,
+the SDK, is 70,285 gzip bytes; React is optional (1,720 additional ESM gzip bytes,
 excluding React itself). The editor entry is 1,311 gzip bytes.
 
 The playground emits compressed Wasm assets and its preview serves negotiated
@@ -97,7 +106,7 @@ compression. Plain static servers without compression transfer the raw asset.
 Production HTTP tests check the sidecars, CSP, CORS, MIME and transfer lengths.
 
 Evidence: `artifacts/web/migration-baseline-size-report.log`,
-`artifacts/web/migration-release-size-report-final.log`.
+`artifacts/web/migration-final-sizes.log`.
 
 ## Validation and performance
 
