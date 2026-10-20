@@ -1,6 +1,7 @@
 package com.relo_ui.views.layout
 
 import android.graphics.Rect
+import android.os.Trace
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -11,26 +12,37 @@ import com.relo_ui.internal.rust.LayoutMeasureRequest
 import com.relo_ui.internal.rust.LayoutMetrics
 import com.relo_ui.internal.rust.LayoutSpace
 import com.relo_ui.internal.rust.RustPresentation
+import com.relo_ui.internal.rust.NativeLayoutHandle
+import com.relo_ui.internal.rust.NativeLayoutInput
+import com.relo_ui.internal.rust.NativeLayoutPaging
+import com.relo_ui.internal.rust.NativeLayoutSource
 import com.relo_ui.views.R
 import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.*
+
+private inline fun <T> traceLayout(name: String, block: () -> T): T {
+    Trace.beginSection(name)
+    return try { block() } finally { Trace.endSection() }
+}
 
 internal interface PresentationWidget {
     val presentationView: View
     val presentationNode: RenderNode
     val presentationChildren: List<PresentationWidget>
     val presentationMaterialized: Boolean
+    val presentationIdentity: String
     /** Native scroll content starts after its physical padding, in pixels. */
     val presentationContentOrigin: Pair<Float, Float>
     val presentationRevision: Long
     val presentationRtl: Boolean
     val presentationNeedsTarget: Boolean
+    val presentationIntrinsicMetrics: LayoutMetrics?
     val presentationOverrides: JsonObject?
 
     fun presentationTarget(width: Float, height: Float)
 
-    fun presentationStyleSource(paging: JsonElement?): JsonObject
+    fun presentationStyleSource(paging: NativeLayoutPaging?): NativeLayoutSource
 }
 
 /** Native container plumbing only. Geometry is already resolved by Rust. */
@@ -64,6 +76,7 @@ internal object SharedFrames {
 /** One retained layout owner per native surface or virtualized/portal root. */
 internal class PresentationLayout {
     private data class Handle(val slot: UInt, val generation: UInt) {
+        fun native() = NativeLayoutHandle(slot, generation)
         fun json() = buildJsonObject {
             put("slot", slot.toLong())
             put("generation", generation.toLong())
@@ -75,6 +88,7 @@ internal class PresentationLayout {
         val revision: Long,
         val context: String,
         val handle: Handle,
+        val key: String,
     )
 
     private data class Paging(val pages: Int? = null, val page: Boolean = false)
@@ -82,6 +96,7 @@ internal class PresentationLayout {
     private val engine = RustPresentation(1u)
     private val cached = mutableMapOf<String, Cached>()
     private val handles = mutableMapOf<String, Handle>()
+    private val logicalIDs = mutableMapOf<Handle, String>()
     private val widgets = mutableMapOf<Handle, WeakReference<PresentationWidget>>()
     private val frames = mutableMapOf<Handle, Rect>()
     private val nativeFrames = mutableMapOf<Handle, JsonObject>()
@@ -109,33 +124,37 @@ internal class PresentationLayout {
     fun measure(root: PresentationWidget, width: Int, height: Int?): Pair<Int, Int> {
         this.root = root
         val density = root.presentationView.resources.displayMetrics.density
-        val candidates = mutableListOf<Pair<PresentationWidget, String>>()
+        val candidates = mutableListOf<Triple<PresentationWidget, String, String>>()
+        val aliases = mutableMapOf<String, String>()
+        val measured = mutableSetOf<View>()
         fun describe(
             widget: PresentationWidget,
             isRoot: Boolean = false,
             paging: Paging? = null,
-        ): JsonElement {
+            parentKey: String = "",
+        ): NativeLayoutInput {
             val node = widget.presentationNode
+            val key = if (parentKey.isEmpty()) widget.presentationIdentity else "$parentKey/${widget.presentationIdentity}"
             val context =
                 (if (isRoot) "$width:$height" else "") + "|$paging|${widget.presentationRtl}"
             val prior = cached[node.id]
             if (
                 prior?.widget?.get() === widget &&
                     prior.revision == widget.presentationRevision &&
-                    prior.context == context
+                    prior.context == context && prior.key == key
             )
-                return buildJsonObject { put("reuse", prior.handle.json()) }
+                return NativeLayoutInput.Reuse(prior.handle.native())
             var childPaging: Paging? = null
             val role =
-                if (paging?.page == true) buildJsonObject { put("page", paging.pages) }
+                if (paging?.page == true) NativeLayoutPaging.Page(paging.pages!!.toUShort())
                 else if (paging != null) {
                     if (node.type == "Row") {
                         val count = maxOf(1, widget.presentationChildren.size)
                         childPaging = Paging(count, true)
-                        buildJsonObject { put("strip", count) }
+                        NativeLayoutPaging.Strip(count.toUShort())
                     } else {
                         childPaging = paging
-                        JsonPrimitive("wrapper")
+                        NativeLayoutPaging.Wrapper
                     }
                 } else null
             if (
@@ -144,43 +163,46 @@ internal class PresentationLayout {
                     node.props["pageExtent"]?.jsonPrimitive?.content == "viewport"
             )
                 childPaging = Paging()
-            val source = widget.presentationStyleSource(role).toMutableMap()
-            source["fillWidth"] = JsonPrimitive(isRoot)
-            source["fillHeight"] = JsonPrimitive(isRoot && height != null)
-            val children = widget.presentationChildren.map { describe(it, paging = childPaging) }
-            candidates += widget to context
-            return buildJsonObject {
-                put("key", node.id)
-                put("kind", node.type)
-                put("source", JsonObject(source))
-                put("properties", buildJsonObject { put("materialized", widget.presentationMaterialized) })
-                put(
-                    "intrinsicRevision",
-                    if (children.isEmpty()) JsonPrimitive(widget.presentationRevision) else JsonNull,
-                )
-                put("children", JsonArray(children))
-            }
+            val source = widget.presentationStyleSource(role).copy(
+                fillWidth = isRoot, fillHeight = isRoot && height != null,
+            )
+            val children = widget.presentationChildren.map { describe(it, paging = childPaging, parentKey = key) }
+            val metrics = widget.presentationIntrinsicMetrics
+            if (metrics != null) measured += widget.presentationView
+            candidates += Triple(widget, context, key)
+            aliases[key] = node.id
+            return NativeLayoutInput.Node(
+                key = key, kind = node.type, source = source,
+                materialized = widget.presentationMaterialized,
+                intrinsicRevision = if (children.isEmpty()) widget.presentationRevision.toULong() else null,
+                intrinsicMetrics = metrics, children = children,
+            )
         }
-        val prepared =
-            Json.parseToJsonElement(engine.prepare(describe(root, true).toString(), false))
-                .jsonObject
-        val batch =
+        val description = traceLayout("ReloLayout.describe") { describe(root, true) }
+        val token = traceLayout("ReloLayout.prepare") {
+            engine.prepareNative(description, false)
+        }
+        val batch = traceLayout("ReloLayout.commit") {
             Json.parseToJsonElement(
-                    engine.commit(prepared.getValue("token").jsonPrimitive.long.toUInt())
+                    engine.commit(token)
                 )
                 .jsonObject
+        }
         for (item in batch.getValue("operations").jsonArray) {
             val operation = item.jsonObject
             val node = operation["node"]?.let(::handle) ?: continue
             when (operation.getValue("op").jsonPrimitive.content) {
-                "create" -> handles[operation.getValue("key").jsonPrimitive.content] = node
+                "create" -> {
+                    val id = aliases.getValue(operation.getValue("key").jsonPrimitive.content)
+                    handles[id] = node; logicalIDs[node] = id
+                }
                 "retire" -> {
+                    logicalIDs.remove(node)?.let { id ->
+                        if (handles[id] == node) { handles.remove(id); cached.remove(id) }
+                    }
                     widgets.remove(node)?.get()?.let { widget ->
-                        if (handles[widget.presentationNode.id] == node) {
-                            handles.remove(widget.presentationNode.id)
-                            cached.remove(widget.presentationNode.id)
-                        }
                         widget.presentationView.setTag(R.id.relo_shared_frame, null)
+                        pendingLayout.remove(widget.presentationView)
                     }
                     frames.remove(node)
                     nativeFrames.remove(node)
@@ -189,18 +211,17 @@ internal class PresentationLayout {
                 }
             }
         }
-        for ((widget, context) in candidates) {
+        for ((widget, context, key) in candidates) {
             val handle = handles.getValue(widget.presentationNode.id)
             val reference = WeakReference(widget)
             cached[widget.presentationNode.id] =
-                Cached(reference, widget.presentationRevision, context, handle)
+                Cached(reference, widget.presentationRevision, context, handle, key)
             widgets[handle] = reference
             if (widget.presentationNeedsTarget) targetWidgets += handle else targetWidgets -= handle
         }
-        val measured = mutableSetOf<View>()
         val measurer =
             object : LayoutMeasurer {
-                override fun measure(request: LayoutMeasureRequest): LayoutMetrics {
+                override fun measure(request: LayoutMeasureRequest): LayoutMetrics = traceLayout("ReloLayout.nativeMeasure") {
                     val widget =
                         widgets[measurementHandle(request.node)]?.get()
                             ?: throw ReloError("layoutError", "Retired measurement target")
@@ -256,7 +277,7 @@ internal class PresentationLayout {
                         View.MeasureSpec.makeMeasureSpec(proposedWidth, mode),
                         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                     )
-                    return LayoutMetrics(
+                    LayoutMetrics(
                         width = maxOf(0, view.measuredWidth - horizontal) / density,
                         height = maxOf(0, view.measuredHeight - vertical) / density,
                         firstBaseline = if (view is TextView && view.baseline >= 0)
@@ -265,18 +286,13 @@ internal class PresentationLayout {
                 }
             }
         if (targetWidgets.isNotEmpty()) {
-            val result =
-                Json.parseToJsonElement(
-                        engine.computeTargets(width / density, height?.div(density), measurer)
-                    )
-                    .jsonObject
-            for (item in result.getValue("frames").jsonArray) {
-                val positioned = item.jsonObject
-                val node = handle(positioned.getValue("node"))
-                val frame = positioned.getValue("frame").jsonObject
-                targets[node] =
-                    frame.getValue("width").jsonPrimitive.float to
-                        frame.getValue("height").jsonPrimitive.float
+            val result = traceLayout("ReloLayout.targets") {
+                engine.computeTargetSizes(width / density, height?.div(density),
+                    targetWidgets.map { it.native() }, measurer)
+            }
+            for (target in result) {
+                val node = Handle(target.node.slot, target.node.generation)
+                targets[node] = target.width to target.height
             }
             for (node in targetWidgets) targets[node]?.let { size ->
                 widgets[node]?.get()?.presentationTarget(size.first, size.second)
@@ -292,9 +308,10 @@ internal class PresentationLayout {
                 }
             }
         engine.setLayoutOverrides(JsonArray(overrides).toString())
-        val result =
+        val result = traceLayout("ReloLayout.compute") {
             Json.parseToJsonElement(engine.compute(width / density, height?.div(density), measurer))
                 .jsonObject
+        }
         for (item in result.getValue("frames").jsonArray) {
             val positioned = item.jsonObject
             val node = handle(positioned.getValue("node"))
@@ -341,10 +358,11 @@ internal class PresentationLayout {
             }
         }
         val rect = frames.getValue(handles.getValue(root.presentationNode.id))
-        root.presentationView.measure(
+        traceLayout("ReloLayout.nativeTree") { root.presentationView.measure(
             View.MeasureSpec.makeMeasureSpec(rect.width(), View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(rect.height(), View.MeasureSpec.EXACTLY),
         )
+        }
         return rect.width() to rect.height()
     }
 
@@ -365,6 +383,7 @@ internal class PresentationLayout {
         widgets.clear()
         cached.clear()
         handles.clear()
+        logicalIDs.clear()
         frames.clear()
         nativeFrames.clear()
         pendingLayout.clear()

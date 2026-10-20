@@ -23,6 +23,30 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FlexRendererTest {
+    @Test fun singleLineMetricsRefreshAfterContentFontAndWidthChanges() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val session = ViewRuntime().session(RemoteDocument(
+                    """<Column><Text bind-text="data.label" bind-class="data.large ? 'font-title' : 'font-body'" maxLines="1"/><Text text="After" maxLines="1"/></Column>""",
+                    buildJsonObject { put("label", "Short"); put("large", false) },
+                ))
+                activity.remote.attach(session, activity)
+                measure(activity.remote, 240, 500)
+                val label = text(activity.remote, "Short")
+                val height = label.height
+                session.updateData(buildJsonObject { put("label", "ALongSingleLineLabelRemainsOneLine"); put("large", false) })
+                measure(activity.remote, 60, 500)
+                assertEquals(height, label.height)
+                session.updateData(buildJsonObject { put("label", "Larger"); put("large", true) })
+                measure(activity.remote, 60, 500)
+                assertTrue(label.height > height)
+                assertEquals(1, label.maxLines)
+                assertEquals(label.bottom, text(activity.remote, "After").top)
+                activity.remote.detach(); session.close()
+            }
+        }
+    }
+
     @Test fun flattenedWrappersKeepAncestorOffsetsAndEditors() {
         ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->

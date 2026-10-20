@@ -19,6 +19,18 @@ replay batches remain inside Rust for reconciliation oracles instead of being
 serialized twice and decoded by every host. Native measurement proposals and
 metrics cross UniFFI as typed numeric records, preserving definite/min-content/
 max-content constraints without a JSON round trip for every leaf callback.
+Native tree descriptions also use typed records; only their open-ended primitive
+props remain strict JSON. Browser JSON and native records enter the same staging,
+style cache and validation path. Native motion requests sizes for its animated
+widgets instead of receiving frame JSON for every changed descendant. A requested
+size remains available after a settled layout emits an empty delta.
+
+Premeasured natural metrics avoid repeated native calls for unbreakable,
+explicitly single-line labels. Calendar labels declare their single-line intent;
+wrapped text and custom views retain proposal-based native measurement. Insets,
+font changes, hint replacement/removal and constraints remain part of invalidation.
+The physical mount packet carries only addresses, materialization and changed/
+retired routes; layout styles and content-counter replay commands stay in Rust.
 
 Natural and presented layout retain independent animation caches. With no active
 layout override, presented frames reuse a valid natural result; Taffy's pending
@@ -43,6 +55,10 @@ geometry, environment, viewport and synchronous host-size changes still request
 layout. Layout-owned child-host resets are established before geometry is cached.
 
 The adapters consume the Rust journal to identify changed and retired routes.
+Their private layout keys are compact paths of committed logical generations;
+aliases retain the mapping to authored routes. This avoids serializing long
+document paths a second time and distinguishes replacement lifetimes. Reverse
+identity maps retire caches even after a weak native widget reference expires.
 Their accepted node indexes update along changed routes after commit and skip
 reused subtrees. Failed custom decoders cannot install a candidate index. Reset
 uses the existing compiled document and preserves native controls; replacement
@@ -70,6 +86,9 @@ an SDK bridge without relaxing public data decoding. Potential rendered depth is
 bounded at 128 before evaluation, including component expansion and deepest-slot
 fills; an evaluator check also covers retained subtrees. Logical keys use the
 retained transport byte bound instead of the prototype's 4 KiB per-key ceiling.
+Native description records enforce 128 levels, 10,000 described nodes and an
+8 MiB transport budget before staging; committed subtree references retain the
+tree's own logical-node accounting.
 
 Runtime regex is removed. Finite style tokens and SVG numbers use small parsers;
 the test-only regex dependency checks numeric and named token equivalence.

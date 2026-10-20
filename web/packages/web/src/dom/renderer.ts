@@ -549,6 +549,7 @@ export class RemoteSurface implements Attachment {
         node.type === 'Direction' ? node.props.value : (owner?.extra.direction ?? this.element.dir);
       const wasMaterialized = value.extra.materialized;
       value.extra.materialized = !this.sharedLayout || this.mounts.materialized(node.id);
+      value.extra.layoutIdentity = this.mounts.incarnation(node.id);
       if (value.extra.materialized) {
         if (wasMaterialized === false) value.childHost = value.element;
         if (value.element.parentElement !== parent) parent.append(value.element);

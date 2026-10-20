@@ -23,7 +23,7 @@ impl RustMountTree {
     }
     pub fn commit(&self, token: u32) -> Result<String, CoreError> {
         let batch = self.inner.lock().unwrap().commit(token).map_err(failure)?;
-        serde_json::to_string(&batch).map_err(failure)
+        serde_json::to_string(&batch.transport()).map_err(failure)
     }
     pub fn abort(&self) {
         self.inner.lock().unwrap().abort();

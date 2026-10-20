@@ -4,14 +4,14 @@
       <RcButton label="Previous month" bind-enabled="monthPage.canPrevious ?? true" variant="ghost" size="icon" on-press="call uiCalendar.page with {month:monthPage.previousMonth, locale:props.locale, weekStart:props.weekStart, today:props.today, min:props.min, max:props.max} into result; set monthPage to result">
         <RcIconChevronLeft class="w-4 h-4" />
       </RcButton>
-      <Text bind-text="monthPage.title" class="font-rc-small font-medium" />
+      <Text bind-text="monthPage.title" class="font-rc-small font-medium" maxLines="1" />
       <RcButton label="Next month" bind-enabled="monthPage.canNext ?? true" variant="ghost" size="icon" on-press="call uiCalendar.page with {month:monthPage.nextMonth, locale:props.locale, weekStart:props.weekStart, today:props.today, min:props.min, max:props.max} into result; set monthPage to result">
         <RcIconChevronRight class="w-4 h-4" />
       </RcButton>
     </Row>
     <Grid columns="7" gap="0">
       <For each="weekday" in="monthPage.weekdays" key="weekday.id">
-        <Text bind-text="weekday.label" class="font-rc-small text-center text-rc-muted-foreground" />
+        <Text bind-text="weekday.label" class="font-rc-small text-center text-rc-muted-foreground" maxLines="1" />
       </For>
     </Grid>
     <SelectionGroup bind-value="null" mode="focus" orientation="grid" columns="7" activation="manual" on-activate="call uiSelection.change with {value:props.value,item:event.value,mode:props.mode} into result; emit change with {value:result}">
@@ -19,8 +19,8 @@
         <For each="day" in="monthPage.days" key="day.id">
           <Pressable bind-label="day.label" bind-itemValue="day.date" bind-selected="(props.mode == 'single' and props.value == day.date) or (props.mode == 'multiple' and day.date in props.value) or (props.mode == 'range' and props.value != null and props.value.start != null and day.date &gt;= props.value.start and day.date &lt;= (props.value['end'] ?? props.value.start))" bind-enabled="not day.disabled" class="transition spring-fast rc-item p-1">
             <Row class="items-center justify-center">
-              <Text if="not day.outside" bind-text="day.text" class="font-rc-small text-center" />
-              <Text if="day.outside" bind-text="day.text" class="font-rc-small text-center text-rc-muted-foreground" />
+              <Text if="not day.outside" bind-text="day.text" class="font-rc-small text-center" maxLines="1" />
+              <Text if="day.outside" bind-text="day.text" class="font-rc-small text-center text-rc-muted-foreground" maxLines="1" />
             </Row>
           </Pressable>
         </For>

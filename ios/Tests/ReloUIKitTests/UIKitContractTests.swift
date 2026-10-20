@@ -16,6 +16,27 @@ final class UIKitContractTests: XCTestCase {
     }
 
 #if canImport(UIKit)
+    @MainActor func testSingleLineMetricsRefreshAfterContentFontAndWidthChanges() throws {
+        let wasEnabled = ReloPerformance.enabled
+        ReloPerformance.enabled = true; ReloPerformance.reset()
+        defer { ReloPerformance.enabled = wasEnabled }
+        let source = #"<Column><Text bind-text="data.label" bind-class="data.large ? 'font-title' : 'font-body'" maxLines="1"/><Text text="After" maxLines="1"/></Column>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source, data: ["label": .string("Short"), "large": .bool(false)]))
+        let controller = RemoteViewController(session: session, sizing: .content)
+        controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 240, height: 500)
+        controller.view.layoutIfNeeded()
+        defer { controller.detach(); session.close() }
+        let label = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UILabel }.first { $0.text == "Short" })
+        let height = label.bounds.height
+        try session.updateData(["label": .string("ALongSingleLineLabelRemainsOneLine"), "large": .bool(false)])
+        controller.view.frame.size.width = 60; controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
+        XCTAssertEqual(label.bounds.height, height, accuracy: 0.5)
+        try session.updateData(["label": .string("Larger"), "large": .bool(true)]); controller.view.layoutIfNeeded()
+        XCTAssertGreaterThan(label.bounds.height, height)
+        XCTAssertEqual(label.numberOfLines, 1)
+        XCTAssertEqual(ReloPerformance.counters["layout.measure", default: 0], 0)
+    }
+
     @MainActor func testMinContentMeasuresLineBreakSegmentsInsteadOfAParagraph() {
         let label = UILabel(); label.font = .systemFont(ofSize: 17); label.numberOfLines = 0
         label.text = "Short longestword tail"

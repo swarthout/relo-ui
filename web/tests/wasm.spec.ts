@@ -65,6 +65,41 @@ test('retained Wasm layout consumes the CSS conformance corpus', async ({ page }
   }
 });
 
+test('premeasured unwrapped leaves avoid callbacks and refresh their geometry', async ({
+  page,
+}) => {
+  const heights = await page.evaluate(() => {
+    const { wasm } = (window as any).spike;
+    const engine = new wasm.WasmPresentation(1);
+    try {
+      return [20, 30].map((height) => {
+        const prepared = JSON.parse(
+          engine.prepare(
+            JSON.stringify({
+              key: 'label',
+              kind: 'Text',
+              layout: { width: { fixed: 120 } },
+              intrinsicRevision: 1,
+              intrinsicMetrics: { width: 80, height, firstBaseline: 15 },
+            }),
+            false,
+          ),
+        );
+        engine.commit(prepared.token);
+        const result = JSON.parse(
+          engine.compute(120, undefined, () => {
+            throw new Error('Premeasured leaves must not call the host');
+          }),
+        );
+        return result.frames[0].frame.height;
+      });
+    } finally {
+      engine.free();
+    }
+  });
+  expect(heights).toEqual([20, 30]);
+});
+
 test('browser clock supports async effects, cancellation and strict JSON', async ({ page }) => {
   const result = await page.evaluate(() => {
     const { wasm } = (window as any).spike;

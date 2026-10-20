@@ -237,7 +237,9 @@ class ScreenPerformanceTest {
                             "revision ${session.graph.revision} (was $revision), errors $errors"
                         }
                         val started = System.nanoTime()
-                        session.dispatch(node.id, event, payload)
+                        android.os.Trace.beginSection("ReloBenchmark.dispatch.$label")
+                        try { session.dispatch(node.id, event, payload) }
+                        finally { android.os.Trace.endSection() }
                         val dispatched = System.nanoTime()
                         // Stay on the UI thread while awaiting host continuation;
                         // instrumentation-thread coordination is outside the timer.
@@ -249,11 +251,14 @@ class ScreenPerformanceTest {
                                     return
                                 }
                                 val graphReady = System.nanoTime()
-                                root.measure(
-                                    View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
-                                    View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY)
-                                )
-                                root.layout(root.left, root.top, root.right, root.bottom)
+                                android.os.Trace.beginSection("ReloBenchmark.layout.$label")
+                                try {
+                                    root.measure(
+                                        View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+                                        View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY)
+                                    )
+                                    root.layout(root.left, root.top, root.right, root.bottom)
+                                } finally { android.os.Trace.endSection() }
                                 val finished = System.nanoTime()
                                 samples.getOrPut(label) { mutableListOf() }.add((finished - started) / 1e6)
                                 phases.getOrPut(label) { mutableListOf() }.add(buildJsonObject {

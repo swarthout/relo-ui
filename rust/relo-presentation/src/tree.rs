@@ -1,6 +1,6 @@
 //! Staged reconciliation. Preparation writes a journal; only commit mutates the
 //! live arena and key index. Unchanged immutable descriptions skip whole branches.
-use crate::{PresentationError, Result, style::LayoutStyle};
+use crate::{PresentationError, Result, layout::IntrinsicMetrics, style::LayoutStyle};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::{
@@ -32,6 +32,10 @@ pub struct Description {
     /// Changes only when intrinsic content/typography/environment changes.
     /// A control value with fixed intrinsic geometry can leave this unchanged.
     pub intrinsic_revision: Option<u64>,
+    /// Natural metrics for unwrapped native content, such as a single-line word.
+    /// Wrapping/custom content continues to use the measurement callback.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intrinsic_metrics: Option<IntrinsicMetrics>,
     pub children: Arc<[Arc<Description>]>,
 }
 
@@ -440,6 +444,14 @@ impl Planner<'_> {
                 return Ok(old_handle.unwrap());
             }
         }
+        if let Some(metrics) = description.intrinsic_metrics {
+            metrics.validate()?;
+            if !description.children.is_empty() || description.intrinsic_revision.is_none() {
+                return Err(PresentationError(
+                    "Intrinsic metrics require a measurable leaf".into(),
+                ));
+            }
+        }
         if old
             .as_ref()
             .is_none_or(|old| old.description.layout != description.layout)
@@ -504,7 +516,8 @@ impl Planner<'_> {
             let properties =
                 PropertyPatch::between(&old.description.properties, &description.properties);
             let layout_changed = old.description.layout != description.layout;
-            let measurement = old.description.intrinsic_revision != description.intrinsic_revision;
+            let measurement = old.description.intrinsic_revision != description.intrinsic_revision
+                || old.description.intrinsic_metrics != description.intrinsic_metrics;
             let structure = old.children.as_ref() != children;
             if layout_changed || measurement || !properties.is_empty() {
                 let impact = ChangeImpact {

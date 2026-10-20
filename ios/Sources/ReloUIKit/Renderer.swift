@@ -618,6 +618,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 
 @MainActor private final class MountedNode: UIView, UIAccessibilityContainerDataTable, UIAccessibilityContainerDataTableCell, FocusGroupProviding, NativeLayoutPart {
     var materialized = true
+    var presentationIdentity = ""
     var sharedScope: PresentationLayout?
     var sharedManaged = false
     var presentationRevision = 0
@@ -925,6 +926,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         }
         let visible = ancestorShown && node.shown && (node.type != "Popup" || node.props["value"]?.bool == true)
         view.materialized = mounts.materialized(node.id)
+        view.presentationIdentity = mounts.incarnation(node.id)!
         if ["List", "Popup"].contains(parent?.node.type ?? ""), view.sharedScope == nil { view.sharedScope = PresentationLayout() }
         let selectionOwner = parent?.node.type == "SelectionGroup" ? parent : parent?.selectionOwner
         let groupSelection: Bool?
@@ -1415,20 +1417,28 @@ extension MountedNode: PresentationWidget {
         return values.isEmpty ? nil : values
     }
 
-    func presentationStyleSource(paging: JSONValue?) throws -> JSONRecord {
+    func presentationStyleSource(paging: NativeLayoutPaging?) throws -> NativeLayoutSource {
         sharedManaged = true
         let targetPadding = parsePadding(resolvedClasses.isEmpty ? node.classes : resolvedClasses, rtl: renderDirection == .rightToLeft)
-        return [
-            "kind": .string(node.type), "classes": .string(resolvedClasses.isEmpty ? node.classes : resolvedClasses),
-            "props": .object(JSONRecord(node.props)),
-            "padding": .array([targetPadding.top, targetPadding.right, targetPadding.bottom, targetPadding.left].map { .number(Double($0)) }),
-            "border": .array(Array(repeating: .number(Double(presentationBorder)), count: 4)),
-            "rtl": .bool(renderDirection == .rightToLeft), "shown": .bool(node.shown),
-            "stacked": .bool(layoutParent?.node.type == "Overlay"),
-            "paging": paging ?? .null, "splitHandle": .number(44),
-            "scrollChild": .bool(layoutParent?.node.type == "Scroll"),
-            "minimumHeight": .number(["Pressable", "Checkable", "TextField", "TextArea"].contains(node.type) ? Double(minimumTouch) : 0),
-        ]
+        return NativeLayoutSource(
+            classes: resolvedClasses.isEmpty ? node.classes : resolvedClasses,
+            propsJson: String(decoding: try StrictJSON.encode(.object(JSONRecord(node.props))), as: UTF8.self),
+            padding: [targetPadding.top, targetPadding.right, targetPadding.bottom, targetPadding.left].map(Float.init),
+            border: Array(repeating: Float(presentationBorder), count: 4),
+            rtl: renderDirection == .rightToLeft, shown: node.shown,
+            stacked: layoutParent?.node.type == "Overlay", paging: paging, splitHandle: 44,
+            fillWidth: false, fillHeight: false, scrollChild: layoutParent?.node.type == "Scroll",
+            minimumHeight: ["Pressable", "Checkable", "TextField", "TextArea"].contains(node.type) ? Float(minimumTouch) : 0)
+    }
+    func presentationIntrinsicMetrics() throws -> LayoutMetrics? {
+        guard node.type == "Text", node.props["maxLines"]?.number == 1, content is UILabel else { return nil }
+        // Restrict the hint to labels whose min/max-content widths agree.
+        // Paragraphs, CJK wrapping and rich text retain native proposals.
+        guard (node.props["text"]?.string ?? "").utf8.allSatisfy({
+            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
+        }) else { return nil }
+        return try presentationMeasure(LayoutMeasureRequest(node: node.id, knownWidth: nil, knownHeight: nil,
+            availableWidth: .maxContent, availableHeight: .maxContent))
     }
     func presentationMeasure(_ request: LayoutMeasureRequest) throws -> LayoutMetrics {
         let availableWidth: CGFloat

@@ -88,6 +88,43 @@ mod tests {
         )
         .unwrap();
         assert_eq!(frames["frames"][0]["frame"]["height"], 20.0);
+        let handle = || crate::NativeLayoutHandle {
+            slot: frames["frames"][0]["node"]["slot"].as_u64().unwrap() as u32,
+            generation: frames["frames"][0]["node"]["generation"].as_u64().unwrap() as u32,
+        };
+        for fail in [false, true] {
+            let sizes = owner
+                .compute_target_sizes(
+                    200.0,
+                    None,
+                    vec![handle()],
+                    Box::new(Reentrant {
+                        owner: owner.clone(),
+                        fail,
+                    }),
+                )
+                .unwrap();
+            assert_eq!(sizes.len(), 1);
+            assert_eq!(sizes[0].height, 20.0);
+        }
+        // A settled natural layout still returns explicitly requested sizes;
+        // the second callback above would fail if the warm cache were ignored.
+        assert!(
+            owner
+                .compute_target_sizes(
+                    200.0,
+                    None,
+                    vec![crate::NativeLayoutHandle {
+                        slot: u32::MAX,
+                        generation: 1
+                    }],
+                    Box::new(Reentrant {
+                        owner: owner.clone(),
+                        fail: true
+                    })
+                )
+                .is_err()
+        );
         owner.require_full_frames().unwrap();
     }
 }
@@ -164,6 +201,17 @@ impl RustPresentation {
                 .map_err(failure)
         })
     }
+    pub fn prepare_native(
+        &self,
+        description: crate::NativeLayoutInput,
+        replace: bool,
+    ) -> Result<u32, CoreError> {
+        self.with_owner(|owner| {
+            owner.abort();
+            let input = description.into_input()?;
+            owner.prepare_input(Some(input), replace).map_err(failure)
+        })
+    }
     pub fn commit(&self, token: u32) -> Result<String, CoreError> {
         self.with_owner(|owner| {
             serde_json::to_string(&owner.commit_layout(token).map_err(failure)?).map_err(failure)
@@ -198,6 +246,66 @@ impl RustPresentation {
         measurer: Box<dyn LayoutMeasurer>,
     ) -> Result<String, CoreError> {
         self.compute_pass(width, height, measurer, true)
+    }
+    /// Native motion needs sizes only for geometry-animated widgets, not a JSON
+    /// frame delta for every changed descendant. Cached targets remain queryable
+    /// when a widget enables an animation after its layout has already settled.
+    pub fn compute_target_sizes(
+        &self,
+        width: f32,
+        height: Option<f32>,
+        nodes: Vec<crate::NativeLayoutHandle>,
+        measurer: Box<dyn LayoutMeasurer>,
+    ) -> Result<Vec<crate::NativeLayoutTarget>, CoreError> {
+        self.with_owner(|owner| {
+            if nodes.len() > 10_000 {
+                return Err(failure("Target query limit"));
+            }
+            let handles: Vec<_> = nodes
+                .into_iter()
+                .map(|node| relo_presentation::tree::NodeHandle {
+                    slot: node.slot,
+                    generation: node.generation,
+                })
+                .collect();
+            if handles
+                .iter()
+                .any(|node| owner.engine.tree().description(*node).is_none())
+            {
+                return Err(failure("Retired target-size node"));
+            }
+            let mut measure = |request: relo_presentation::layout::MeasureRequest| {
+                measurer
+                    .measure(request.into())
+                    .map(Into::into)
+                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))
+            };
+            owner
+                .engine
+                .compute_targets(
+                    AvailableSpace::Definite(width),
+                    height.map_or(AvailableSpace::MaxContent, AvailableSpace::Definite),
+                    &mut measure,
+                )
+                .map_err(failure)?;
+            handles
+                .into_iter()
+                .map(|node| {
+                    let (width, height) = owner
+                        .engine
+                        .target_size(node)
+                        .ok_or_else(|| failure("Unavailable natural target"))?;
+                    Ok(crate::NativeLayoutTarget {
+                        node: crate::NativeLayoutHandle {
+                            slot: node.slot,
+                            generation: node.generation,
+                        },
+                        width,
+                        height,
+                    })
+                })
+                .collect()
+        })
     }
     pub fn compute(
         &self,

@@ -118,6 +118,12 @@ impl Presentation {
     pub fn tree(&self) -> &RetainedTree {
         &self.tree
     }
+    pub fn target_size(&self, node: NodeHandle) -> Option<(f32, f32)> {
+        self.tree.description(node)?;
+        self.targets
+            .frame(&address(node))
+            .map(|frame| (frame.width, frame.height))
+    }
     pub fn prepare(
         &mut self,
         root: Option<Arc<Description>>,
@@ -285,6 +291,7 @@ impl Presentation {
         height: AvailableSpace,
         measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
+        let tree = &self.tree;
         let addresses = &self.addresses;
         let store = &mut self.measurements;
         let mut native_calls = 0;
@@ -293,6 +300,12 @@ impl Presentation {
                 .get(&request.node)
                 .copied()
                 .ok_or_else(|| PresentationError("Retired measurement target".into()))?;
+            if let Some(metrics) = tree
+                .description(node)
+                .and_then(|value| value.intrinsic_metrics)
+            {
+                return Ok(metrics.constrained(&request));
+            }
             store.measure(node, request, &mut |request| {
                 native_calls += 1;
                 measure(request)
@@ -314,6 +327,7 @@ impl Presentation {
         {
             return Ok(self.frame_batch(delta, true));
         }
+        let tree = &self.tree;
         let addresses = &self.addresses;
         let store = &mut self.measurements;
         let mut native_calls = 0;
@@ -322,6 +336,12 @@ impl Presentation {
                 .get(&request.node)
                 .copied()
                 .ok_or_else(|| PresentationError("Retired measurement target".into()))?;
+            if let Some(metrics) = tree
+                .description(node)
+                .and_then(|value| value.intrinsic_metrics)
+            {
+                return Ok(metrics.constrained(&request));
+            }
             store.measure(node, request, &mut |request| {
                 native_calls += 1;
                 measure(request)

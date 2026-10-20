@@ -24,6 +24,7 @@ def component(item,name,props,root,sample=None):
     # and invocation classes remain free to override them.
     for element in root.iter():
         tag=element.tag
+        if item == 'calendar' and tag == 'Text': element.set('maxLines', '1')
         if tag in ['Pressable','Checkable','TextField','TextArea']:
             if 'bind-class' in element.attrib:
                 element.set('bind-class', "'transition spring-fast ' + ("+element.get('bind-class')+")")
@@ -254,7 +255,7 @@ part('questionnaire','RcQuestionnaireActions','gap-2 justify-end','Row')
 for n in ['RcQuestionnaireSkip','RcQuestionnaireSubmit']:button('questionnaire',n)
 component('questionnaire','RcQuestionnaireChoice',"value=false, label='', enabled=true",node('RcCheckbox',{'bind-'+k:'props.'+k for k in ['value','label','enabled']}|{'on-change':'emit change with event'}));items['questionnaire']['dependencies'].append('checkbox')
 component('questionnaire','RcQuestionnaireProgress',"value=0",node('RcProgress',{'bind-value':'props.value'}));items['questionnaire']['dependencies'].append('progress')
-component('calendar','RcCalendarDayButton',"value='', label='', selected=false, enabled=true",node('Pressable',{'bind-label':'props.label','bind-selected':'props.selected','bind-enabled':'props.enabled','class':'rc-item h-8 w-8','on-press':'emit selected with {value:props.value}'},text(bind='props.label',classes='font-rc-small text-center')))
+component('calendar','RcCalendarDayButton',"value='', label='', selected=false, enabled=true",node('Pressable',{'bind-label':'props.label','bind-selected':'props.selected','bind-enabled':'props.enabled','class':'rc-item h-8 w-8','on-press':'emit selected with {value:props.value}'},node('Text', {'bind-text':'props.label','class':'font-rc-small text-center','maxLines':'1'})))
 for n in ['RcSidebarGroupAction','RcSidebarMenuSubButton','RcSidebarRail']:button('sidebar',n)
 part('sidebar','RcSidebarMenuSubItem','gap-1');labelpart('sidebar','RcSidebarMenuBadge');component('sidebar','RcSidebarMenuSkeleton','',node('RcSkeleton'));items['sidebar']['dependencies'].append('skeleton')
 for n in ['RcMessageScrollerProvider','RcMessageScrollerContent','RcMessageScrollerItem']:part('message-scroller',n,'gap-4')

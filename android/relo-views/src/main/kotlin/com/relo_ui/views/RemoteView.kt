@@ -21,6 +21,8 @@ import com.relo_ui.core.layout.LayoutStyle
 import com.relo_ui.views.images.*
 import com.relo_ui.views.layout.FlexViewGroup
 import com.relo_ui.views.layout.PresentationLayout
+import com.relo_ui.internal.rust.NativeLayoutSource
+import com.relo_ui.internal.rust.NativeLayoutPaging
 import com.relo_ui.views.layout.PresentationWidget
 import java.util.WeakHashMap
 import kotlinx.serialization.json.*
@@ -416,6 +418,7 @@ private class Renderer(
                     ghosts.remove(node.id)?.let {ghost->val next=MotionPresentation(it.view,motionCoordinator);ghost.first.handoff(next);it.motion=next;ghost.first.release();root.overlay.remove(ghost.first.view);ghost.second.recycle()}
                 }
         entry.materialized = mounts.materialized(node.id)
+        entry.presentationIdentity = checkNotNull(mounts.incarnation(node.id))
         val configuration = root.resources.configuration
         val context = RenderContext(selection?.id, selection?.props, inherited, visible, parentSelected, theme(), configuration.uiMode, configuration.fontScale, configuration.layoutDirection, images.started, images.loader, tableRevision,session.motionPolicy)
         if(node.id !in mounts.changed&&entry.node!=null&&entry.renderContext==context) {
@@ -928,6 +931,7 @@ private class Entry(
 ) : PresentationWidget {
     var materialized = true
     override val presentationMaterialized get() = materialized
+    override var presentationIdentity = ""
     override val presentationContentOrigin: Pair<Float, Float> get() =
         if (view is ScrollView || view is HorizontalScrollView) view.paddingLeft.toFloat() to view.paddingTop.toFloat() else 0f to 0f
     var parent: Entry? = null
@@ -941,6 +945,20 @@ private class Entry(
     override val presentationRevision get() = geometryRevision
     override val presentationRtl: Boolean get() = if (node?.type == "Direction") node?.props?.get("value")?.jsonPrimitive?.content == "rtl" else parent?.presentationRtl ?: (rootDirection == View.LAYOUT_DIRECTION_RTL)
     override val presentationNeedsTarget: Boolean get() = motion?.plan?.let { it.mask and 192 != 0 || it.enterTarget.width != null || it.enterTarget.height != null || it.exitTarget.width != null || it.exitTarget.height != null } == true
+    override val presentationIntrinsicMetrics: com.relo_ui.internal.rust.LayoutMetrics? get() {
+        // Protocol numbers may be encoded as 1.0 as well as 1.
+        if (node?.type != "Text" || node?.props?.get("maxLines")?.jsonPrimitive?.doubleOrNull != 1.0 || view !is TextView || native != null) return null
+        // Only unbreakable labels have equal min/max-content widths. Paragraphs,
+        // CJK wrapping and rich text retain the native proposal callback.
+        if (!view.text.all { it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' }) return null
+        view.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val density = view.resources.displayMetrics.density
+        return com.relo_ui.internal.rust.LayoutMetrics(
+            maxOf(0, view.measuredWidth - view.paddingLeft - view.paddingRight) / density,
+            maxOf(0, view.measuredHeight - view.paddingTop - view.paddingBottom) / density,
+            if (view.baseline >= 0) maxOf(0, view.baseline - view.paddingTop) / density else null,
+        )
+    }
     override fun presentationTarget(width: Float, height: Float) { motion?.measuredSize(width.toDouble(), height.toDouble()) }
     override val presentationOverrides: JsonObject? get() {
         val active = motion ?: return null
@@ -955,20 +973,20 @@ private class Entry(
             if (node?.shown == false) put("shown", true)
         }.takeUnless { it.isEmpty() }
     }
-    override fun presentationStyleSource(paging: JsonElement?): JsonObject {
+    override fun presentationStyleSource(paging: NativeLayoutPaging?): NativeLayoutSource {
         val current = presentationNode
         val density = view.resources.displayMetrics.density
-        return buildJsonObject {
-            put("kind", current.type); put("classes", view.getTag(R.id.relo_resolved_classes) as? String ?: current.classes)
-            put("props", current.props)
-            val padding = view.getTag(R.id.relo_target_padding) as? IntArray ?: intArrayOf(view.paddingLeft, view.paddingTop, view.paddingRight, view.paddingBottom)
-            put("padding", JsonArray(listOf(padding[1], padding[2], padding[3], padding[0]).map { JsonPrimitive(it / density) }))
-            put("border", JsonArray(List(4) { JsonPrimitive(view.layoutBorder / density) }))
-            put("rtl", presentationRtl); put("shown", current.shown)
-            put("stacked", parent?.node?.type == "Overlay"); put("paging", paging ?: JsonNull); put("splitHandle", 44)
-            put("scrollChild", parent?.node?.type == "Scroll")
-            put("minimumHeight", view.minimumHeight / density)
-        }
+        val padding = view.getTag(R.id.relo_target_padding) as? IntArray
+            ?: intArrayOf(view.paddingLeft, view.paddingTop, view.paddingRight, view.paddingBottom)
+        return NativeLayoutSource(
+            classes = view.getTag(R.id.relo_resolved_classes) as? String ?: current.classes,
+            propsJson = Json.encodeToString(JsonElement.serializer(), current.props),
+            padding = listOf(padding[1], padding[2], padding[3], padding[0]).map { it / density },
+            border = List(4) { view.layoutBorder / density },
+            rtl = presentationRtl, shown = current.shown, stacked = parent?.node?.type == "Overlay",
+            paging = paging, splitHandle = 44f, fillWidth = false, fillHeight = false,
+            scrollChild = parent?.node?.type == "Scroll", minimumHeight = view.minimumHeight / density,
+        )
     }
     var building=false
     var renderContext: RenderContext? = null
