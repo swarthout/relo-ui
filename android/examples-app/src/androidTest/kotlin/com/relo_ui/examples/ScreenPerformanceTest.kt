@@ -322,12 +322,16 @@ class ScreenPerformanceTest {
             }
         }
         val report = buildJsonObject {
+            val debuggable = instrumentation.targetContext.applicationInfo.flags and
+                android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+            val hostBuild = if (debuggable) "debug" else "release"
+            put("host_build", hostBuild)
             put("device", Build.MODEL)
             put("android_api", Build.VERSION.SDK_INT)
             put("fingerprint", Build.FINGERPRINT)
             put("graphics", device.executeShellCommand("dumpsys SurfaceFlinger").lineSequence()
                 .firstOrNull { it.trimStart().startsWith("GLES:") }?.trim() ?: "unavailable")
-            put("method", "20 logical interactions per control on real Android Views, dispatch through changed graph and explicit activity-root measure/layout. Targets are revealed before timing. Timer starts on the UI thread, excluding test-thread handoff, OS input and compositor presentation. 30s Choreographer scroll/reverse with native scroll listeners; request-to-next-callback and frame intervals are main-thread proxies. Emulator, debug host with release Rust.")
+            put("method", "20 logical interactions per control on real Android Views, dispatch through changed graph and explicit activity-root measure/layout. Targets are revealed before timing. Timer starts on the UI thread, excluding test-thread handoff, OS input and compositor presentation. 30s Choreographer scroll/reverse with native scroll listeners; request-to-next-callback and frame intervals are main-thread proxies. Emulator, $hostBuild host with release Rust.")
             put("reports", JsonArray(reports))
         }
         val output = File(instrumentation.targetContext.getExternalFilesDir(null), "screen-performance.json")
