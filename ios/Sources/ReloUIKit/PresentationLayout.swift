@@ -128,12 +128,16 @@
           "children": .array(children),
         ])
       }
+      let descriptionStart = ReloPerformance.begin("layout.describe")
       let input = try String(
         decoding: StrictJSON.encode(describe(root, isRoot: true)), as: UTF8.self)
+      ReloPerformance.end("layout.describe", descriptionStart)
+      let preparationStart = ReloPerformance.begin("layout.prepare")
       let prepared = try StrictJSON.decodeEngine(
         Data(engine.prepare(description: input, replace: false).utf8))
       let batch = try StrictJSON.decodeEngine(
         Data(engine.commit(token: UInt32(prepared["token"]!.number!)).utf8))
+      ReloPerformance.end("layout.prepare", preparationStart)
       for operation in batch["operations"]!.array! {
         guard let node = operation["node"] else { continue }
         let handle = Handle(node)
@@ -172,6 +176,7 @@
         ReloPerformance.increment("layout.measure")
         return try widget.presentationMeasure(request)
       }
+      let solveStart = ReloPerformance.begin("layout.solve")
       if !targetWidgets.isEmpty {
         let targets = try StrictJSON.decodeEngine(
           Data(
@@ -197,6 +202,8 @@
         Data(
           engine.compute(width: Float(width), height: height.map(Float.init), measurer: measurer)
             .utf8))
+      ReloPerformance.end("layout.solve", solveStart)
+      let applicationStart = ReloPerformance.begin("layout.apply")
       if let work = result["work"] {
         let visited = Int(work["frames_visited"]!.number!)
         if visited == 0 { ReloPerformance.increment("layout.hit") }
@@ -234,6 +241,7 @@
       } else if !changed.isEmpty {
         needsFullApplication = true
       }
+      ReloPerformance.end("layout.apply", applicationStart)
       return frames[handles[root.presentationNode.id]!]!.size
     }
   }

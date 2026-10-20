@@ -74,6 +74,8 @@ final class ScreenPerformanceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["RELO_PERFORMANCE_TESTS"] == "1" else {
             throw XCTSkip("Run the opt-in performance suite")
         }
+        ReloPerformance.enabled = true
+        defer { ReloPerformance.enabled = false }
         let repository = performanceRepository(sessionID: "interaction-perf-\(UUID().uuidString)")
         var reports: [[String: Any]] = []
         for screen in ["components-controls", "airbnb-explore", "steam-home"] {
@@ -89,9 +91,11 @@ final class ScreenPerformanceTests: XCTestCase {
             session.onError = { failures.append($0.message) }
             func nodes(_ node: RenderNode) -> [RenderNode] { [node] + node.children.flatMap(nodes) }
             var samples: [String: [Double]] = [:]
+            var phases: [String: [String: [Double]]] = [:]
             func interaction(_ label: String, find: (RenderNode) -> Bool, event: String = "press", payload: JSONValue = .object([:])) async throws {
                 let target = try XCTUnwrap(nodes(session.graph).first(where: find), label)
                 let revision = session.graph.revision
+                ReloPerformance.reset()
                 let start = ProcessInfo.processInfo.systemUptime
                 session.dispatch(id: target.id, event: event, payload: payload)
                 // Include asynchronous host actions and model forwarding. A timeout
@@ -103,6 +107,9 @@ final class ScreenPerformanceTests: XCTestCase {
                 XCTAssertNotEqual(session.graph.revision, revision, label)
                 remote.view.layoutIfNeeded()
                 samples[label, default: []].append((ProcessInfo.processInfo.systemUptime - start) * 1_000)
+                for (name, values) in ReloPerformance.milliseconds {
+                    phases[label, default: [:]][name, default: []].append(contentsOf: values)
+                }
                 try await Task.sleep(for: .milliseconds(80))
             }
             for index in 0..<20 {
@@ -125,7 +132,7 @@ final class ScreenPerformanceTests: XCTestCase {
                     try await interaction("search.close", find: { $0.type == "Pressable" && $0.props["label"] == .string("Close") })
                 }
             }
-            reports.append(["screen": screen, "dispatch_to_layout": samples.mapValues(summary), "samples_ms": samples, "errors": failures])
+            reports.append(["screen": screen, "dispatch_to_layout": samples.mapValues(summary), "samples_ms": samples, "cpu_phases": phases.mapValues { $0.mapValues(summary) }, "errors": failures])
             XCTAssertEqual(failures, [], screen)
             remote.detach()
             model.close()
