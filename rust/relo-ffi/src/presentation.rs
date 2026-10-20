@@ -160,14 +160,14 @@ impl RustPresentation {
             owner.abort();
             let value = relo_core::decode_engine_value(&description)?;
             owner
-                .prepare(value, replace)
-                .map(|value| value.to_string())
+                .prepare_token(value, replace)
+                .map(|token| serde_json::json!({"token":token}).to_string())
                 .map_err(failure)
         })
     }
     pub fn commit(&self, token: u32) -> Result<String, CoreError> {
         self.with_owner(|owner| {
-            serde_json::to_string(&owner.commit(token).map_err(failure)?).map_err(failure)
+            serde_json::to_string(&owner.commit_layout(token).map_err(failure)?).map_err(failure)
         })
     }
     pub fn abort(&self) -> Result<(), CoreError> {

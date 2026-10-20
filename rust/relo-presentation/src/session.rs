@@ -5,9 +5,9 @@ use crate::{
     presentation::Presentation,
     resolve::{StyleInput, StyleResolver},
     style::LayoutStyle,
-    tree::{Description, NodeHandle, PreparedTree, RenderBatch},
+    tree::{Description, NodeHandle, PreparedTree, RenderBatch, RenderOp},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
 
@@ -143,6 +143,20 @@ pub struct PresentationSession {
     pending: Option<PreparedTree>,
     styles: StyleResolver,
 }
+
+/// Layout adapters already supplied styles and children. Only physical address
+/// creation/retirement needs to cross back; replay batches remain in Rust.
+#[derive(Debug, Serialize)]
+pub struct LayoutJournal {
+    pub operations: Vec<LayoutMutation>,
+}
+#[derive(Debug, Serialize)]
+#[serde(tag = "op", rename_all = "camelCase")]
+pub enum LayoutMutation {
+    Create { node: NodeHandle, key: String },
+    Retire { node: NodeHandle },
+}
+
 impl PresentationSession {
     pub fn new(attachment_generation: u32) -> Self {
         Self {
@@ -152,6 +166,13 @@ impl PresentationSession {
         }
     }
     pub fn prepare(&mut self, root: Value, replace: bool) -> Result<Value> {
+        let pending = self.stage(root, replace)?;
+        Ok(json!({"token":pending.token(),"batch":pending.batch()}))
+    }
+    pub fn prepare_token(&mut self, root: Value, replace: bool) -> Result<u32> {
+        Ok(self.stage(root, replace)?.token())
+    }
+    fn stage(&mut self, root: Value, replace: bool) -> Result<&PreparedTree> {
         self.pending = None;
         let input: Option<Input> =
             serde_json::from_value(root).map_err(|error| PresentationError(error.to_string()))?;
@@ -159,9 +180,8 @@ impl PresentationSession {
             .map(|root| root.resolve(&self.engine, &mut self.styles))
             .transpose()?;
         let pending = self.engine.prepare(root, replace)?;
-        let value = json!({"token":pending.token(),"batch":pending.batch()});
         self.pending = Some(pending);
-        Ok(value)
+        Ok(self.pending.as_ref().unwrap())
     }
     pub fn commit(&mut self, token: u32) -> Result<RenderBatch> {
         if self
@@ -172,6 +192,22 @@ impl PresentationSession {
             return Err(PresentationError("Stale presentation token".into()));
         }
         self.engine.commit(self.pending.take().unwrap())
+    }
+    pub fn commit_layout(&mut self, token: u32) -> Result<LayoutJournal> {
+        let batch = self.commit(token)?;
+        Ok(LayoutJournal {
+            operations: batch
+                .operations
+                .into_iter()
+                .filter_map(|operation| match operation {
+                    RenderOp::Create { node, key, .. } => {
+                        Some(LayoutMutation::Create { node, key })
+                    }
+                    RenderOp::Retire { node } => Some(LayoutMutation::Retire { node }),
+                    RenderOp::Update { .. } | RenderOp::SetChildren { .. } => None,
+                })
+                .collect(),
+        })
     }
     pub fn abort(&mut self) {
         self.pending = None;

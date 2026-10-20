@@ -3,9 +3,9 @@ use relo_presentation::{
     layout::{AvailableSpace as Space, Frame, IntrinsicMetrics},
     presentation::Presentation,
     style::{Display, LayoutStyle, Length},
-    tree::{Description, NodeHandle},
+    tree::{Description, NodeHandle, RenderOp},
 };
-use serde_json::{Map, json};
+use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 
 fn leaf(key: &str) -> Arc<Description> {
@@ -235,6 +235,48 @@ fn exclusively_owned_numeric_layout_can_move_without_retaining_host_callbacks() 
         })
         .unwrap();
     assert!(unchanged.frames.is_empty());
+}
+
+#[test]
+fn layout_bridge_delivers_only_committed_address_changes_from_the_full_replay_journal() {
+    use relo_presentation::session::PresentationSession;
+    let mut replay = PresentationSession::new(1);
+    let mut layout = PresentationSession::new(1);
+    for input in [
+        json!({"key":"root","kind":"Column","children":[{"key":"root/a","kind":"Text"},{"key":"root/b","kind":"Text"}]}),
+        json!({"key":"root","kind":"Column","children":[{"key":"root/b","kind":"Text","intrinsicRevision":2},{"key":"root/a","kind":"Text"}]}),
+        json!({"key":"root","kind":"Column","children":[{"key":"root/b","kind":"Text"},{"key":"root/c","kind":"Text"}]}),
+        Value::Null,
+    ] {
+        let prepared = replay.prepare(input.clone(), false).unwrap();
+        let full = replay
+            .commit(prepared["token"].as_u64().unwrap() as u32)
+            .unwrap();
+        let token = layout.prepare_token(input, false).unwrap();
+        let compact = serde_json::to_value(layout.commit_layout(token).unwrap()).unwrap();
+        let expected: Vec<_> = full
+            .operations
+            .iter()
+            .filter_map(|operation| match operation {
+                RenderOp::Create { node, key, .. } => {
+                    Some(json!({"op":"create","node":node,"key":key}))
+                }
+                RenderOp::Retire { node } => Some(json!({"op":"retire","node":node})),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(compact["operations"], json!(expected));
+        assert!(layout.commit_layout(token).is_err());
+    }
+    let token = layout
+        .prepare_token(json!({"key":"root","kind":"View"}), false)
+        .unwrap();
+    assert!(
+        layout
+            .prepare_token(json!({"reuse":{"slot":999,"generation":1}}), false)
+            .is_err()
+    );
+    assert!(layout.commit_layout(token).is_err());
 }
 
 #[test]
