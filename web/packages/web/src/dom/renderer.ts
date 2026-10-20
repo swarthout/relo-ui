@@ -333,6 +333,10 @@ export class RemoteSurface implements Attachment {
         element.append(value.content);
       }
       initializeInput(value);
+      // These child hosts cover the outer box; authored insets belong to that
+      // box. Establish the reset before recording geometry, not during layout.
+      if (node.type === 'Pressable' || node.type === 'Checkable')
+        value.content!.style.padding = '0';
       if (node.type === 'Image')
         value.extra.image = new MountedImage(value, (success) =>
           this.dispatch(value, 'load', { success }),
@@ -464,6 +468,7 @@ export class RemoteSurface implements Attachment {
   }
   render(graph: RenderNode, viewportOnly = false): void {
     if (this.disposed) return;
+    const geometryBefore = this.geometryRevision;
     // A graph commit already includes pending focus/pressed and viewport changes.
     cancelAnimationFrame(this.refreshFrame);
     this.refreshFrame = 0;
@@ -662,7 +667,16 @@ export class RemoteSurface implements Attachment {
       return value;
     };
     this.root = reconcile(graph, this.element);
-    this.layout();
+    // Focus, pressed colors and fixed-size values need paint, not another layout.
+    // Keep synchronous sizing when the host changed before ResizeObserver ran.
+    if (
+      this.geometryRevision !== geometryBefore ||
+      environmentChanged ||
+      viewportRefresh ||
+      this.containerSize.width !== this.container.clientWidth ||
+      this.containerSize.height !== this.container.clientHeight
+    )
+      this.layout();
     if (this.disposed) {
       this.rendering = false;
       return;

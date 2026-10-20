@@ -274,3 +274,47 @@ test('scroll-driven graph updates preserve browser offsets without redundant ass
   await expect(page.getByText('Scrolled', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as any).scrollOwnership.writes())).toBe(0);
 });
+
+test('paint-only focus skips layout and a synchronous host resize still updates geometry', async ({
+  page,
+}) => {
+  await page.goto('/examples/dom/');
+  await page.waitForFunction(() => 'sdk' in window);
+  await page.evaluate(() => {
+    const { sdk, demo } = window as any;
+    demo.surface.dispose();
+    demo.session.close();
+    const runtime = new sdk.ReloUI();
+    const session = runtime.session(
+      sdk.RemoteDocument.create({
+        source:
+          '<Column><Pressable label="Paint" class="focused:bg-accent"><Text text="Paint"/></Pressable><Range label="Budget" bind-value="data.value"/></Column>',
+        data: { value: 50 },
+      }),
+    );
+    const host = document.getElementById('demo')!;
+    host.style.cssText = 'width:360px;height:500px';
+    const surface = runtime.mount(host, { session, sizing: 'viewport' });
+    const engine = surface.sharedLayout.engine;
+    const prepare = engine.prepare.bind(engine);
+    let layouts = 0;
+    engine.prepare = (...args: any[]) => {
+      layouts++;
+      return prepare(...args);
+    };
+    Object.assign(window, { paintOnly: { surface, session, layouts: () => layouts } });
+  });
+  await page.getByRole('button', { name: 'Paint', exact: true }).focus();
+  await expect(page.getByRole('button', { name: 'Paint', exact: true }).locator('..')).toHaveCSS(
+    'background-color',
+    'rgb(20, 108, 82)',
+  );
+  expect(await page.evaluate(() => (window as any).paintOnly.layouts())).toBe(0);
+  const resized = await page.evaluate(() => {
+    const { session } = (window as any).paintOnly;
+    document.getElementById('demo')!.style.width = '300px';
+    session.updateData({ value: 60 });
+    return document.querySelector('[data-relo-type="Pressable"]')!.getBoundingClientRect().width;
+  });
+  expect(resized).toBe(300);
+});
