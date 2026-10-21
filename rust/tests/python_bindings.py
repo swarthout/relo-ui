@@ -46,12 +46,15 @@ candidate = json.loads(session.prepare_update('{"title":"new"}', False))
 session.commit(candidate["token"])
 assert json.loads(session.snapshot())["graph"]["props"]["text"] == "new"
 
-# Host effects are delivered after graph acknowledgement, and each completes once.
-session = relo_ffi.RustSession(json.dumps({"source":"<Column state=\"{value:''}\"><Button title='Run' on-press='call test.work into result; set value to result'/><Text bind-text='value'/></Column>"}), '{"actions":["test.work"]}', '{}')
+# A clean segment can offer its effect without manufacturing a graph checkpoint.
+source = """<Column state="{value:''}">
+  <Button title="Run" on-press="call test.work into result; set value to result"/>
+  <Text bind-text="value"/>
+</Column>"""
+session = relo_ffi.RustSession(json.dumps({"source": source}), '{"actions":["test.work"]}', '{}')
 graph = json.loads(session.snapshot())["graph"]
 turn = json.loads(session.dispatch(graph["children"][0]["id"], "press", '{}'))
-assert turn["candidate"] and not turn["effects"]
-turn = json.loads(session.commit(turn["candidate"]["token"]))
+assert turn["candidate"] is None
 assert len(turn["effects"]) == 1
 invocation = turn["effects"][0]["id"]
 turn = json.loads(session.complete(invocation, '{"result":"done"}'))
@@ -59,6 +62,46 @@ session.commit(turn["candidate"]["token"])
 assert json.loads(session.snapshot())["graph"]["children"][1]["props"]["text"] == "done"
 assert not json.loads(session.complete(invocation, '{"result":"stale"}'))["candidate"]
 session.shutdown()
+
+# Changed presentation must still be acknowledged before its effect is offered.
+source = """<Column state="{value:''}">
+  <Button title="Run" on-press="set value to 'starting'; call test.work into result; set value to result"/>
+  <Text bind-text="value"/>
+</Column>"""
+session = relo_ffi.RustSession(json.dumps({"source": source}), '{"actions":["test.work"]}', '{}')
+graph = json.loads(session.snapshot())["graph"]
+turn = json.loads(session.dispatch(graph["children"][0]["id"], "press", '{}'))
+assert turn["candidate"] and not turn["effects"]
+assert json.loads(session.snapshot())["graph"]["children"][1]["props"]["text"] == ""
+turn = json.loads(session.commit(turn["candidate"]["token"]))
+assert json.loads(session.snapshot())["graph"]["children"][1]["props"]["text"] == "starting"
+assert len(turn["effects"]) == 1
+invocation = turn["effects"][0]["id"]
+turn = json.loads(session.complete(invocation, '{"result":"done"}'))
+session.commit(turn["candidate"]["token"])
+assert json.loads(session.snapshot())["graph"]["children"][1]["props"]["text"] == "done"
+assert not json.loads(session.complete(invocation, '{"result":"stale"}'))["candidate"]
+session.shutdown()
+
+class ProbeMeasurer(relo_ffi.LayoutProbeMeasurer):
+    def __init__(self):
+        self.requests = []
+
+    def measure(self, request):
+        value = json.loads(request)
+        self.requests.append(value)
+        width = value["knownWidth"] if value["knownWidth"] is not None else 80
+        return json.dumps({"width": width, "height": 20, "firstBaseline": 15})
+
+measurer = ProbeMeasurer()
+probe = json.loads(relo_ffi.probe_layout(
+    '{"key":"root","style":{"width":{"fixed":120}},"children":[{"key":"text","measurable":true}]}',
+    120, None, measurer,
+))
+assert probe["frames"]["text"]["width"] == 120
+assert probe["frames"]["text"]["height"] == 20
+assert measurer.requests and all(request["node"] == "text" for request in measurer.requests)
+print("Clean effects, acknowledged graph effects, and native measurement callbacks passed")
 
 for case in json.loads((root/'fixtures/layout-parity.json').read_text()) if (root/'fixtures/layout-parity.json').exists() else []:
     request=json.dumps(case['request'])
