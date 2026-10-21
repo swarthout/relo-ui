@@ -19,6 +19,7 @@ import {
 } from './primitives.js';
 import { initializeScroll, captureScroll, finishScroll, scrollCommand } from './scroll.js';
 import { MotionCoordinator } from './motion.js';
+import { DomLayout, sharedLayoutEnabled } from './shared-layout.js';
 import { initializeInput, updateInput, measureInput, inputCSS } from './inputs.js';
 import { namedIcons } from './icons.js';
 import { rangeCSS } from './range.js';
@@ -166,6 +167,9 @@ export class RemoteSurface implements Attachment {
   private measurementBytes = 0;
   private geometryRevision = 0;
   private measuredMotion = false;
+  private readonly sharedLayout = sharedLayoutEnabled()
+    ? new DomLayout(this.motion, () => this.rendering)
+    : undefined;
   private readonly intrinsic = new IntrinsicMeasurements();
   private measurements = new Map<
     string,
@@ -1026,6 +1030,7 @@ export class RemoteSurface implements Attachment {
       });
   }
   private clearMeasurements(): void {
+    this.sharedLayout?.invalidate();
     this.measurementBytes = 0;
     this.measurements.clear();
     this.measurementKeys.clear();
@@ -1064,7 +1069,8 @@ export class RemoteSurface implements Attachment {
         }));
       this.measureWork = 0;
       // Size/spacing animation changes constraints between frames without a new graph.
-      if (this.motion.layoutActive || this.measuredMotion) this.clearMeasurements();
+      if (!this.sharedLayout && (this.motion.layoutActive || this.measuredMotion))
+        this.clearMeasurements();
       this.measuredMotion = this.motion.layoutActive;
       const width = this.container.clientWidth;
       const height = this.options.sizing === 'viewport' ? this.container.clientHeight : undefined;
@@ -1084,7 +1090,9 @@ export class RemoteSurface implements Attachment {
         if (value.content && ['Text', 'Button'].includes(value.node.type))
           value.extra.typography = textMeasurementStyle(value.content);
       }
-      const size = this.measure(this.root, width, height, true, height !== undefined);
+      const size = this.sharedLayout
+        ? this.sharedLayout.layout(this.root, width, height)
+        : this.measure(this.root, width, height, true, height !== undefined);
       this.element.style.width = `${width}px`;
       this.element.style.height = `${height ?? size.height}px`;
       this.root.element.style.left = '0px';
@@ -1125,6 +1133,7 @@ export class RemoteSurface implements Attachment {
         restoreGeometry(cached.snapshot);
       }
       value.extra.measuredGeometry = cached.snapshot;
+      value.extra.layoutGeometry = cached.snapshot;
       return cached;
     }
     if (!value.node.shown && !this.motion.isCollapsing(value.node.id))
@@ -1489,6 +1498,7 @@ export class RemoteSurface implements Attachment {
       })),
     );
     value.extra.measuredGeometry = snapshot;
+    value.extra.layoutGeometry = snapshot;
     const bytes = snapshot.bytes;
     // Reuse unchanged subtrees across turns with bounded retained DOM references.
     if (bytes <= 16_000_000) {
@@ -1576,6 +1586,7 @@ export class RemoteSurface implements Attachment {
     for (const host of this.hosts.values()) host.dispose();
     this.hosts.clear();
     this.motion.dispose();
+    this.sharedLayout?.dispose();
     cancelAnimationFrame(this.refreshFrame);
     this.styleElement.remove();
     this.element.remove();

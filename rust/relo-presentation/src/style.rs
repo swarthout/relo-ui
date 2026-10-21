@@ -40,6 +40,7 @@ pub enum Display {
     #[default]
     Column,
     Grid,
+    Overlay,
     None,
 }
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,6 +116,7 @@ impl Track {
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct LayoutStyle {
     pub display: Display,
+    pub hidden: bool,
     pub width: Length,
     pub height: Length,
     pub min_width: Length,
@@ -145,11 +147,15 @@ pub struct LayoutStyle {
     /// Scrolling is platform-owned; these flags affect CSS automatic minimums.
     pub scroll_x: bool,
     pub scroll_y: bool,
+    /// Overlay children occupy the same grid cell. This is resolved by the
+    /// layout compiler, independently of their logical/native parent identity.
+    pub stacked: bool,
 }
 impl Default for LayoutStyle {
     fn default() -> Self {
         Self {
             display: Display::Column,
+            hidden: false,
             width: Length::Auto,
             height: Length::Auto,
             min_width: Length::Auto,
@@ -178,6 +184,7 @@ impl Default for LayoutStyle {
             row_span: 1,
             scroll_x: false,
             scroll_y: false,
+            stacked: false,
         }
     }
 }
@@ -219,9 +226,13 @@ impl LayoutStyle {
             }
         }
         Ok(t::Style {
-            display: match self.display {
+            display: match if self.hidden {
+                Display::None
+            } else {
+                self.display
+            } {
                 Display::None => t::Display::None,
-                Display::Grid => t::Display::Grid,
+                Display::Grid | Display::Overlay => t::Display::Grid,
                 _ => t::Display::Flex,
             },
             flex_direction: match (self.display == Display::Row, self.reverse) {
@@ -270,8 +281,22 @@ impl LayoutStyle {
             align_content: self.content.lower(),
             grid_template_columns: self.columns.iter().map(|n| n.lower()).collect(),
             grid_template_rows: self.rows.iter().map(|n| n.lower()).collect(),
-            grid_column: t::span(self.column_span),
-            grid_row: t::span(self.row_span),
+            grid_column: if self.stacked {
+                taffy::geometry::Line {
+                    start: t::line(1),
+                    end: t::span(1),
+                }
+            } else {
+                t::span(self.column_span)
+            },
+            grid_row: if self.stacked {
+                taffy::geometry::Line {
+                    start: t::line(1),
+                    end: t::span(1),
+                }
+            } else {
+                t::span(self.row_span)
+            },
             overflow: taffy::geometry::Point {
                 x: if self.scroll_x {
                     taffy::Overflow::Scroll

@@ -1,6 +1,7 @@
 #if canImport(UIKit)
 import UIKit
 import ReloCore
+import ReloRustInternal
 
 private struct StyleInput: Equatable {
     let classes: String, props: [String: JSONValue], theme: RemoteTheme
@@ -281,7 +282,7 @@ private struct TextLayoutCapture {
     /// Resolve targets under the actual parent constraint, not the old native bounds.
     /// Native measurement owns text layout; Rust continues to own every scalar trajectory.
     func measured(width: CGFloat, height: CGFloat) {
-        guard let host, let plan, plan.mask & 64 != 0 else { return }
+        guard let host, let plan, plan.mask & 64 != 0 || plan.enter_target.width != nil || plan.enter_target.height != nil || plan.exit_target.width != nil || plan.exit_target.height != nil else { return }
         let now = coordinator.now()
         let settings = !shown ? plan.exit_settings : phaseActive ? plan.enter_settings : plan.settings
         let endpoint: MotionEndpoint? = !shown ? plan.exit_target : nil
@@ -382,7 +383,7 @@ private struct TextLayoutCapture {
         let height: CGFloat? = slots[28] >= 0 && coordinator.buffer.active(slots[28]) ? values[28] : nil
         if shown && height == nil { heightReveal = false }
         if host.motionWidth != width || host.motionHeight != height || spacingChanged {
-            host.motionWidth=width; host.motionHeight=height; host.invalidateMeasurement()
+            host.motionWidth=width; host.motionHeight=height; host.invalidateMeasurement(presentationOnly: true)
             host.superview?.setNeedsLayout(); host.superview?.invalidateIntrinsicContentSize()
         }
         if slots[29] >= 0 {
@@ -392,7 +393,7 @@ private struct TextLayoutCapture {
         }
         if !phaseSizePending && !slots[0..<30].contains(where:{$0>=0 && coordinator.buffer.active($0)}) {phaseActive=false}
         for i in 0..<34 {lastPaint[i]=values[i]}
-        if !shown && !running && !ghost { host.motionVisible=false;host.isHidden=true;host.layoutParent?.invalidateMeasurement() }
+        if !shown && !running && !ghost && (host.motionVisible || !host.isHidden) { host.motionVisible=false;host.isHidden=true;host.layoutParent?.invalidateMeasurement(presentationOnly: true) }
     }
 }
 private func measurementProps(_ node: RenderNode) -> [String: JSONValue] {
@@ -621,6 +622,11 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
 }
 
 @MainActor private final class MountedNode: UIView, UIAccessibilityContainerDataTable, UIAccessibilityContainerDataTableCell, FocusGroupProviding, NativeLayoutPart {
+    var sharedScope: PresentationLayout?
+    var sharedManaged = false
+    var presentationRevision = 0
+    var resolvedClasses = ""
+    var presentationBorder: CGFloat = 0
     var motionCoordinator: MotionCoordinator?
     var motion: MotionPresentation?
     var logicalForeground: UIColor?
@@ -647,12 +653,13 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var needsContentLayout = true
     weak var layoutParent: MountedNode?
     private var measurements: [MeasurementProposal: CGSize] = [:]
-    func invalidateMeasurement() {
+    func invalidateMeasurement(presentationOnly: Bool = false) {
+        if !presentationOnly { presentationRevision += 1 }
         needsContentLayout = true
         measurements.removeAll(keepingCapacity: true)
         ReloPerformance.increment("layout.invalidate")
         setNeedsLayout(); invalidateIntrinsicContentSize()
-        if let layoutParent { layoutParent.invalidateMeasurement() }
+        if let layoutParent { layoutParent.invalidateMeasurement(presentationOnly: presentationOnly) }
         else { superview?.setNeedsLayout(); superview?.invalidateIntrinsicContentSize() }
     }
 
@@ -734,6 +741,10 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
     var bodyViews: [UIView] { content.map { [$0] } ?? children }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
+        if let sharedScope {
+            do { return try sharedScope.compute(self, width: isBounded(size.width) ? size.width : UIScreen.main.bounds.width, height: isBounded(size.height) ? size.height : nil, apply: false) }
+            catch { return .zero }
+        }
         guard layoutShown else {return .zero}
         let natural = naturalSizeThatFits(size)
         if !measuringMotionTarget && !targetLayout {
@@ -901,6 +912,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         let area = visual.inset(by: UIEdgeInsets(top: padding.top, left: padding.left, bottom: padding.bottom, right: padding.right))
         if node.type == "Popup" { return }
         if let content { content.frame = area; return }
+        if sharedManaged { scrollView?.frame = area; return }
         if ["Pressable", "Checkable"].contains(node.type), let child = children.first {
             let measured = child.sizeThatFits(area.size)
             let width = min(area.width, CGFloat(child.allocationStyle.width?.resolve(Double(area.width)) ?? Double(node.type == "Checkable" ? measured.width : area.width)))
@@ -1117,11 +1129,11 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
                 host.style.gapX=target.gapX;host.style.gapY=target.gapY
                 host.padding=parsePadding(plan.style,rtl:host.renderDirection == .rightToLeft)
             }
-            host.invalidateMeasurement()
+            host.invalidateMeasurement(presentationOnly: PresentationLayout.comparisonEnabled)
         }
         owner.contentView.setNeedsLayout();owner.contentView.layoutIfNeeded()
         for capture in captures {motion.crossfade(capture)}
-        for (host,style,padding) in saved {host.style=style;host.padding=padding;host.invalidateMeasurement()}
+        for (host,style,padding) in saved {host.style=style;host.padding=padding;host.invalidateMeasurement(presentationOnly: PresentationLayout.comparisonEnabled)}
         motion.targetLayout=false
         owner.contentView.setNeedsLayout();owner.contentView.layoutIfNeeded()
         for (scroll,offset) in offsets {scroll.setContentOffset(offset,animated:false);scroll.preparingTextLayout=false;scroll.restoreAnchor();scroll.reportMetrics();if let page=scroll.pendingPage {scroll.pendingPage=nil;scroll.scrollToPage(page)} else {scroll.reportPage()}}
@@ -1141,6 +1153,7 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
             mounted[node.id] = view
         }
         let visible = ancestorShown && node.shown && (node.type != "Popup" || node.props["value"]?.bool == true)
+        if PresentationLayout.comparisonEnabled, ["List", "Popup"].contains(parent?.node.type ?? ""), view.sharedScope == nil { view.sharedScope = PresentationLayout() }
         let selectionOwner = parent?.node.type == "SelectionGroup" ? parent : parent?.selectionOwner
         let groupSelection: Bool?
         if let value = node.props["itemValue"], let group = selectionOwner {
@@ -1508,6 +1521,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     ReloPerformance.increment("renderer.style")
     let bits: UInt32 = (selected ? 1 : 0) | (node.props["expanded"]?.bool == true ? 2 : 0) | (pressed ? 4 : 0) | (focused ? 8 : 0) | (invalid ? 16 : 0) | (disabled ? 32 : 0)
     guard let motionPlan = try? MotionPlan.compile(node.classes, states: bits, reduced: !host.motionAllowed) else { return }
+    if host.resolvedClasses != motionPlan.style { host.resolvedClasses = motionPlan.style; host.invalidateMeasurement() }
     tokens = motionPlan.style.split(whereSeparator: \.isWhitespace).map(String.init).filter { !$0.contains(":") }
     let styleTokens = motionPlan.style.split(whereSeparator: \.isWhitespace).map(String.init)
     for (state, active) in [("selected",selected),("expanded",node.props["expanded"]?.bool == true),("pressed",pressed),("focused",focused),("invalid",invalid),("disabled",disabled)] where active { tokens += styleTokens.filter { $0.hasPrefix("\(state):") }.map { String($0.dropFirst(state.count+1)) } }
@@ -1565,6 +1579,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
         }
     }
     let needsMotion = motionPlan.mask != 0 || motionPlan.layout || motionPlan.looping != 0 || !motionPlan.enter.isEmpty || !motionPlan.exit.isEmpty || motionPlan.transform != [0,0,1,1,0]
+    host.presentationBorder = borderWidth
     if needsMotion, host.motion == nil, let coordinator=host.motionCoordinator { host.motion=MotionPresentation(host,coordinator) }
     if let presentation = host.motion {
         var values = [Double](repeating: 0, count: 34)
@@ -1580,7 +1595,8 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
         values[21]=Double(host.padding.left);values[22]=Double(host.padding.top);values[23]=Double(host.padding.right);values[24]=Double(host.padding.bottom)
         values[25]=host.style.gapX;values[26]=host.style.gapY
         let wasVisible=host.motionVisible; host.motionVisible=true;host.measuringMotionTarget=true
-        let natural=motionPlan.mask & 64 != 0 || motionPlan.enter_target.height != nil || motionPlan.exit_target.height != nil ? host.naturalSizeThatFits(CGSize(width:host.bounds.width > 0 ? host.bounds.width : UIScreen.main.bounds.width,height:.greatestFiniteMagnitude)) : host.bounds.size
+        let needsNatural = motionPlan.mask & 64 != 0 || motionPlan.enter_target.height != nil || motionPlan.exit_target.height != nil
+        let natural = needsNatural && !PresentationLayout.comparisonEnabled ? host.naturalSizeThatFits(CGSize(width:host.bounds.width > 0 ? host.bounds.width : UIScreen.main.bounds.width,height:.greatestFiniteMagnitude)) : host.bounds.size
         host.motionVisible=wasVisible;host.measuringMotionTarget=false;host.motionNaturalHeight=natural.height
         values[27]=Double(natural.width);values[28]=node.shown ? Double(natural.height) : 0
         if let meter=host.content as? MeterView { values[29]=Double(meter.progress.progress) }
@@ -1590,6 +1606,103 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     }
     if recursive { for child in host.children { child.inheritedForeground = foreground; child.inheritedFont = font; child.inheritedWeight = weight; child.inheritedSelected = selected; applyStyle(child, child.node) } }
     if recursive { host.motion?.refreshForeground() }
+}
+
+extension MountedNode: PresentationWidget {
+    var presentationView: UIView { self }
+    var presentationNode: RenderNode { node }
+    var presentationChildren: [any PresentationWidget] { node.type == "Popup" ? [] : children }
+    var presentationNeedsTarget: Bool {
+        guard let plan = motion?.plan else { return false }
+        return plan.mask & 192 != 0 || plan.enter_target.width != nil || plan.enter_target.height != nil || plan.exit_target.width != nil || plan.exit_target.height != nil
+    }
+    func presentationTarget(_ size: CGSize) {
+        guard !targetLayout else { return }
+        if node.shown { motionNaturalHeight = size.height }
+        motion?.measured(width: size.width, height: size.height)
+        if let motion { motion.paint(motion.coordinator.now()) }
+    }
+    var presentationOverrides: JSONRecord? {
+        guard !targetLayout, let motion, motion.layoutRunning else { return nil }
+        var values = JSONRecord()
+        if let motionWidth { values["width"] = .number(Double(motionWidth)) }
+        if let motionHeight { values["height"] = .number(Double(motionHeight)) }
+        if (motion.plan?.mask ?? 0) & 128 != 0 {
+            values["padding"] = .array([padding.top, padding.right, padding.bottom, padding.left].map { .number(Double($0)) })
+            values["gapX"] = .number(style.gapX); values["gapY"] = .number(style.gapY)
+        }
+        if !node.shown { values["shown"] = .bool(true) }
+        return values.isEmpty ? nil : values
+    }
+
+    func presentationStyle(paging: JSONValue?) throws -> JSONRecord {
+        sharedManaged = true
+        let targetPadding = parsePadding(resolvedClasses.isEmpty ? node.classes : resolvedClasses, rtl: renderDirection == .rightToLeft)
+        let input: JSONValue = .object([
+            "kind": .string(node.type), "classes": .string(resolvedClasses.isEmpty ? node.classes : resolvedClasses),
+            "props": .object(JSONRecord(node.props)),
+            "padding": .array([targetPadding.top, targetPadding.right, targetPadding.bottom, targetPadding.left].map { .number(Double($0)) }),
+            "border": .array(Array(repeating: .number(Double(presentationBorder)), count: 4)),
+            "rtl": .bool(renderDirection == .rightToLeft), "shown": .bool(node.shown),
+            "stacked": .bool(layoutParent?.node.type == "Overlay"),
+            "paging": paging ?? .null, "splitHandle": .number(44),
+        ])
+        let encoded = try String(decoding: StrictJSON.encode(input), as: UTF8.self)
+        var resolved = try StrictJSON.decode(Data(resolvePresentationStyle(input: encoded).utf8)).object!
+        if ["Pressable", "Checkable", "TextField", "TextArea"].contains(node.type), resolved["minHeight"] == .string("auto") { resolved["minHeight"] = .object(["fixed": .number(Double(minimumTouch))]) }
+        if layoutParent?.node.type == "Scroll" { resolved["shrink"] = .number(0) }
+        if node.type == "Scroll", node.props["axis"]?.string == "horizontal" { resolved["display"] = .string("row") }
+        if node.type == "Popup" {
+            resolved["width"] = .object(["fixed": .number(0)]); resolved["height"] = .object(["fixed": .number(0)])
+            resolved["padding"] = .array(Array(repeating: .number(0), count: 4))
+            resolved["border"] = .array(Array(repeating: .number(0), count: 4))
+        }
+        return resolved
+    }
+    func presentationMeasure(_ request: JSONValue) throws -> JSONValue {
+        let width = request["knownWidth"]?.number ?? request["availableWidth"]?["definite"]?.number ?? .greatestFiniteMagnitude
+        let available = CGSize(width: width, height: .greatestFiniteMagnitude)
+        let measured: CGSize
+        var baseline: CGFloat?
+        if node.type == "Popup" { measured = .zero }
+        else if node.type == "Divider" { measured = node.props["orientation"]?.string == "vertical" ? CGSize(width: 1, height: request["knownHeight"]?.number ?? 24) : CGSize(width: 1, height: 1) }
+        else if let adapter, let result = adapter.sizeThatFits(available) { measured = result }
+        else if let content {
+            var result = content.sizeThatFits(available)
+            if let label = content as? UILabel {
+                let scale = window?.screen.scale ?? UIScreen.main.scale
+                result.width = ceil(result.width * scale) / scale
+                result.height = ceil(result.height * scale) / scale
+                baseline = label.font.ascender
+            }
+            if node.type == "Button" { result.height = max(48, result.height) }
+            measured = result
+        } else { measured = .zero }
+        guard measured.width.isFinite, measured.height.isFinite, measured.width >= 0, measured.height >= 0 else {
+            throw ReloError(code: "layoutError", message: "Invalid UIKit intrinsic metrics")
+        }
+        return .object(["width": .number(Double(measured.width)), "height": .number(Double(measured.height)), "firstBaseline": baseline.map { .number(Double($0)) } ?? .null])
+    }
+    func presentationApply(_ frame: CGRect) {
+        var frame = frame
+        if let parent = layoutParent, parent.scrollView != nil {
+            frame.origin.x -= parent.padding.left
+            frame.origin.y -= parent.padding.top
+        }
+        place(self, physicalRect(frame, scale: window?.screen.scale ?? UIScreen.main.scale))
+    }
+    func presentationComplete() {
+        if let scrollView, let child = children.first {
+            scrollView.frame = bounds.inset(by: UIEdgeInsets(top: padding.top, left: padding.left, bottom: padding.bottom, right: padding.right))
+            scrollView.contentSize = child.bounds.size
+            let paged = scrollView as? PagedScrollView
+            paged?.reportMetrics()
+            if paged?.paging != true { paged?.restoreAnchor() }
+            if let page = paged?.pendingPage { paged?.pendingPage = nil; paged?.scrollToPage(page) }
+            else { paged?.reportPage() }
+            paged?.viewportChanged?()
+        }
+    }
 }
 
 @MainActor final class RemoteContentView: UIView {
@@ -1604,6 +1717,12 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let root = subviews.first else { return }
+        if PresentationLayout.comparisonEnabled, let root = root as? MountedNode {
+            root.sharedScope = root.sharedScope ?? PresentationLayout()
+            do { _ = try root.sharedScope!.compute(root, width: bounds.width, height: controller?.sizing == .viewport ? bounds.height : nil, apply: true) }
+            catch { controller?.report(error) }
+            return
+        }
         let width = (root as? MountedNode)?.allocationStyle.width?.resolve(Double(bounds.width)).map { CGFloat($0) } ?? bounds.width
         if controller?.sizing == .viewport { place(root,CGRect(x:0,y:0,width:width,height:bounds.height)) }
         else {
@@ -1611,7 +1730,7 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
             place(root,CGRect(x: 0, y: 0, width: width, height: measured.height))
         }
     }
-    override var intrinsicContentSize: CGSize { guard let root = subviews.first else { return .zero }; return root.sizeThatFits(CGSize(width: bounds.width > 0 ? bounds.width : UIScreen.main.bounds.width, height: .greatestFiniteMagnitude)) }
+    override var intrinsicContentSize: CGSize { guard let root = subviews.first else { return .zero }; if PresentationLayout.comparisonEnabled, let root = root as? MountedNode { root.sharedScope = root.sharedScope ?? PresentationLayout() }; return root.sizeThatFits(CGSize(width: bounds.width > 0 ? bounds.width : UIScreen.main.bounds.width, height: .greatestFiniteMagnitude)) }
 }
 
 @MainActor public final class RemoteViewController: UIViewController {
