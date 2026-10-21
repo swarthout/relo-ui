@@ -7,6 +7,7 @@ pub mod session;
 pub mod style;
 pub mod testing;
 pub mod tree;
+pub mod viewport;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PresentationError(pub String);
