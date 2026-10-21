@@ -74,7 +74,7 @@ fn latest_cancels_old_continuation_drop_keeps_first_and_busy_is_owned() {
     );
     let first = dispatch(&mut r, "Button", "press", json!({"a":1}));
     let first_id = first.effects[0].id;
-    assert_eq!(r.core.stage.states[&r.core.stage.graph.id]["busy"], true);
+    assert_eq!(r.core.stage.states()[&r.core.stage.graph.id]["busy"], true);
     let second = dispatch(&mut r, "Button", "press", json!({"a":2}));
     assert_eq!(second.cancelled, [first_id]);
     let turn = r
@@ -85,7 +85,7 @@ fn latest_cancels_old_continuation_drop_keeps_first_and_busy_is_owned() {
     let turn = r.complete(first_id, Ok(json!("stale"))).unwrap();
     assert!(turn.candidate.is_none());
     assert_eq!(texts(&r), ["latest"]);
-    assert_eq!(r.core.stage.states[&r.core.stage.graph.id]["busy"], false);
+    assert_eq!(r.core.stage.states()[&r.core.stage.graph.id]["busy"], false);
     let mut r = runtime("<Button title='run' on-press='call test.work'/>");
     let first = dispatch(&mut r, "Button", "press", json!({}));
     let second = dispatch(&mut r, "Button", "press", json!({}));
@@ -228,7 +228,7 @@ fn failed_flush_keeps_last_coherent_graph_but_script_state_write_survives() {
     assert!(!turn.errors.is_empty());
     assert_eq!(texts(&r), ["ok"]);
     assert_eq!(
-        r.core.stage.states[&r.core.stage.graph.id]["value"].as_f64(),
+        r.core.stage.states()[&r.core.stage.graph.id]["value"].as_f64(),
         Some(3.0)
     );
 }
@@ -351,7 +351,7 @@ fn unchanged_checkpoints_do_not_prepare_but_effects_and_outputs_still_run() {
     let turn = settle(&mut r, turn);
     assert_eq!(r.core.revision, revision);
     assert_eq!(turn.outputs[0]["payload"], "initial");
-    let turn = r.update_host(r.core.host.clone()).unwrap();
+    let turn = r.update_host(r.core.host().clone()).unwrap();
     assert!(turn.candidate.is_none());
 }
 
@@ -452,4 +452,44 @@ fn resumed_loop_handler_reads_current_item_after_data_update() {
     let turn = r.complete(effect, Ok(Value::Null)).unwrap();
     let turn = settle(&mut r, turn);
     assert_eq!(turn.outputs[0]["payload"], "current");
+}
+
+#[test]
+fn retained_event_targets_read_only_accepted_data_after_await() {
+    let source = "<Column state=\"{observed:''}\"><Text text='1'/><Text text='2'/><Text text='3'/><Text text='4'/><Text text='5'/><Text text='6'/><Button title='Run' on-press='call test.work; set observed to data.version'/><Text bind-text='observed'/></Column>";
+    let mut r = Runtime::new(
+        CompiledDocument::compile(
+            source,
+            json!({"version":"First"}).as_object().unwrap().clone(),
+        )
+        .unwrap(),
+        Registrations {
+            actions: ["test.work".into()].into(),
+            ..Default::default()
+        },
+        Default::default(),
+    )
+    .unwrap();
+    let first = dispatch(&mut r, "Button", "press", json!({}));
+    let effect = &first.effects[0];
+    let rejected = r
+        .prepare_update(
+            json!({"version":"Rejected"}).as_object().unwrap().clone(),
+            false,
+        )
+        .unwrap();
+    r.abort();
+    assert!(r.commit(rejected["token"].as_u64().unwrap()).is_err());
+    let accepted = r
+        .prepare_update(
+            json!({"version":"Accepted"}).as_object().unwrap().clone(),
+            false,
+        )
+        .unwrap();
+    r.commit(accepted["token"].as_u64().unwrap()).unwrap();
+    assert_eq!(r.core.stage.work.visited_elements, 0);
+    let turn = r.complete(effect.id, Ok(json!({}))).unwrap();
+    let settled = settle(&mut r, turn);
+    assert!(settled.errors.is_empty());
+    assert_eq!(texts(&r).last().unwrap(), "Accepted");
 }

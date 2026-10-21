@@ -5,6 +5,12 @@ use serde_json::{Map, Number, Value};
 use std::sync::Arc;
 
 pub type Result<T> = std::result::Result<T, Diagnostic>;
+struct ReadPath {
+    name: String,
+    keys: Vec<Value>,
+}
+type ReadObserver<'a> = Option<&'a dyn Fn(&str, &[Value], &Value)>;
+type BorrowedProjection<'a> = (std::borrow::Cow<'a, Value>, Option<ReadPath>);
 pub const RESERVED: &[&str] = &["data", "props", "host", "event", "refs"];
 
 pub fn local_name(name: &str) -> Result<()> {
@@ -161,6 +167,25 @@ impl Expr {
         read: &dyn Fn(&str) -> Result<std::borrow::Cow<'a, Value>>,
         budget: &mut Budget,
     ) -> Result<Value> {
+        self.eval_inner(read, budget, None)
+    }
+    /// Observe only values actually consumed by the executed branch. Access
+    /// chains retain provenance until the final projection, so reading data.name
+    /// does not subscribe to unrelated fields in data.
+    pub(crate) fn eval_observed<'a>(
+        &'a self,
+        read: &dyn Fn(&str) -> Result<std::borrow::Cow<'a, Value>>,
+        budget: &mut Budget,
+        observe: &dyn Fn(&str, &[Value], &Value),
+    ) -> Result<Value> {
+        self.eval_inner(read, budget, Some(observe))
+    }
+    fn eval_inner<'a>(
+        &'a self,
+        read: &dyn Fn(&str) -> Result<std::borrow::Cow<'a, Value>>,
+        budget: &mut Budget,
+        observe: ReadObserver<'_>,
+    ) -> Result<Value> {
         budget.tick(if let Self::Constant { work, .. } = self {
             *work
         } else {
@@ -168,33 +193,46 @@ impl Expr {
         })?;
         match self {
             Self::Conditional(condition, yes, no) => {
-                (if boolean(&condition.eval_shared(read, budget)?)? {
+                (if boolean(&condition.eval_inner(read, budget, observe)?)? {
                     yes
                 } else {
                     no
                 })
-                .eval_shared(read, budget)
+                .eval_inner(read, budget, observe)
             }
             Self::Value(value) => Ok(value.clone()),
             Self::Constant { value, .. } => Ok(value.as_ref().clone()),
-            Self::Name(name) => read(name).map(std::borrow::Cow::into_owned),
+            Self::Name(name) => {
+                let value = read(name)?;
+                if let Some(observe) = observe {
+                    observe(name, &[], &value);
+                }
+                Ok(value.into_owned())
+            }
             Self::Array(items) => items
                 .iter()
-                .map(|item| item.eval_shared(read, budget))
+                .map(|item| item.eval_inner(read, budget, observe))
                 .collect::<Result<Vec<_>>>()
                 .map(Value::Array),
             Self::Record(items) => items
                 .iter()
-                .map(|(key, item)| Ok((key.clone(), item.eval_shared(read, budget)?)))
+                .map(|(key, item)| Ok((key.clone(), item.eval_inner(read, budget, observe)?)))
                 .collect::<Result<Map<_, _>>>()
                 .map(Value::Object),
             Self::Access(base, key) => {
-                let base = base.borrowed(read, budget)?;
-                let key = key.eval_shared(read, budget)?;
-                access(&base, &key).cloned()
+                let (base, path) = base.borrowed(read, budget, observe)?;
+                let key = key.eval_inner(read, budget, observe)?;
+                let value = access(&base, &key)?;
+                if let Some(mut path) = path {
+                    path.keys.push(key);
+                    if let Some(observe) = observe {
+                        observe(&path.name, &path.keys, value);
+                    }
+                }
+                Ok(value.clone())
             }
             Self::Unary(op, expr) => {
-                let value = expr.eval_shared(read, budget)?;
+                let value = expr.eval_inner(read, budget, observe)?;
                 if op == "not" {
                     Ok(Value::Bool(!boolean(&value)?))
                 } else {
@@ -202,10 +240,10 @@ impl Expr {
                 }
             }
             Self::Binary(op, left, right) => {
-                let a = left.eval_shared(read, budget)?;
+                let a = left.eval_inner(read, budget, observe)?;
                 if op == "??" {
                     return if a.is_null() {
-                        right.eval_shared(read, budget)
+                        right.eval_inner(read, budget, observe)
                     } else {
                         Ok(a)
                     };
@@ -216,7 +254,7 @@ impl Expr {
                 if op == "or" && boolean(&a)? {
                     return Ok(Value::Bool(true));
                 }
-                let b = right.eval_shared(read, budget)?;
+                let b = right.eval_inner(read, budget, observe)?;
                 match op.as_str() {
                     "and" | "or" => Ok(Value::Bool(boolean(&b)?)),
                     "==" | "!=" => {
@@ -291,36 +329,50 @@ impl Expr {
         &'a self,
         read: &dyn Fn(&str) -> Result<std::borrow::Cow<'a, Value>>,
         budget: &mut Budget,
-    ) -> Result<std::borrow::Cow<'a, Value>> {
+        observe: ReadObserver<'_>,
+    ) -> Result<BorrowedProjection<'a>> {
         use std::borrow::Cow;
         match self {
             Self::Name(name) => {
                 budget.tick(1)?;
-                read(name)
+                Ok((
+                    read(name)?,
+                    observe.map(|_| ReadPath {
+                        name: name.clone(),
+                        keys: vec![],
+                    }),
+                ))
             }
             Self::Value(value) => {
                 budget.tick(1)?;
-                Ok(Cow::Borrowed(value))
+                Ok((Cow::Borrowed(value), None))
             }
             Self::Constant { value, work, .. } => {
                 budget.tick(*work)?;
-                Ok(Cow::Borrowed(value.as_ref()))
+                Ok((Cow::Borrowed(value.as_ref()), None))
             }
             Self::Access(base, key) => {
                 budget.tick(1)?;
-                let base = base.borrowed(read, budget)?;
-                let key = key.eval_shared(read, budget)?;
-                match base {
+                let (base, path) = base.borrowed(read, budget, observe)?;
+                let key = key.eval_inner(read, budget, observe)?;
+                let value = match base {
                     Cow::Borrowed(base) => access(base, &key).map(Cow::Borrowed),
                     Cow::Owned(base) => access(&base, &key).cloned().map(Cow::Owned),
-                }
+                }?;
+                let path = path.map(|mut path| {
+                    path.keys.push(key);
+                    path
+                });
+                Ok((value, path))
             }
-            _ => self.eval_shared(read, budget).map(Cow::Owned),
+            _ => self
+                .eval_inner(read, budget, observe)
+                .map(|value| (Cow::Owned(value), None)),
         }
     }
 }
 
-fn access<'a>(base: &'a Value, key: &Value) -> Result<&'a Value> {
+pub(crate) fn access<'a>(base: &'a Value, key: &Value) -> Result<&'a Value> {
     static NULL: Value = Value::Null;
     match base {
         Value::Object(values) => Ok(values.get(string(key)?).unwrap_or(&NULL)),

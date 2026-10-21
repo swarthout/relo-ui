@@ -10,6 +10,7 @@ pub mod layout_style;
 pub mod motion;
 pub mod preparation;
 pub mod primitives;
+mod source_map;
 
 use roxmltree::{Document, Node, ParsingOptions};
 use serde::{Deserialize, Serialize};

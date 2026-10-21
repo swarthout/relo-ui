@@ -63,8 +63,7 @@ fn compact_host_themes_round_trip_scopes_and_transactional_updates() {
     let state = json!({"draft":"quotes: \"; unicode: é🚀; newline: \n"});
     session
         .stage
-        .states
-        .insert("mutable-state".into(), state.as_object().unwrap().clone());
+        .set_state("mutable-state".into(), state.as_object().unwrap().clone());
     assert_eq!(
         session.stage.retained_bytes(),
         expected + state.to_string().len()

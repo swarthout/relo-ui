@@ -11,8 +11,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 mod cache;
+mod cost;
+mod dependencies;
+pub(crate) mod equality;
+mod evaluation;
+mod instances;
+mod state;
+use imbl::OrdMap;
+pub use state::{StateEdit, StateRecord};
 
-pub type States = BTreeMap<String, Map<String, Value>>;
+pub type States = OrdMap<String, StateRecord>;
 /// Preparation work for one accepted stage. These counts are diagnostics, not
 /// resource limits: cached expansions still charge their original logical work.
 #[derive(Debug, Clone, Copy, Default, Serialize, PartialEq, Eq)]
@@ -20,11 +28,18 @@ pub struct PreparationWork {
     pub visited_elements: usize,
     pub primitive_reuses: usize,
     pub component_reuses: usize,
+    pub expression_evaluations: usize,
+    pub expression_reuses: usize,
+    pub fragment_reuses: usize,
+    pub metadata_writes: usize,
+    pub graph_writes: usize,
+    pub dependency_checks: usize,
     pub charged_instances: usize,
     pub charged_expression_work: usize,
 }
-#[derive(Debug, Clone, Deserialize, PartialEq)]
-pub struct RenderNode {
+pub type RenderNode = Arc<RenderNodeData>;
+#[derive(Debug, Clone, Deserialize)]
+pub struct RenderNodeData {
     pub id: String,
     #[serde(rename = "type")]
     pub tag: String,
@@ -40,6 +55,12 @@ pub struct RenderNode {
     pub geometry: Option<Vec<IconCommand>>,
     #[serde(default)]
     pub observed_events: Vec<String>,
+    #[serde(skip)]
+    payload_bytes: usize,
+    #[serde(skip)]
+    theme_bytes: usize,
+    #[serde(skip)]
+    needs_anchors: bool,
 }
 // One field list serves the canonical graph, compact host transport and exact
 // retained-value counting. Keep field order stable for direct binding consumers.
@@ -59,7 +80,19 @@ struct NodeFields<'a, T, C> {
     geometry: &'a Option<Vec<IconCommand>>,
     observed_events: &'a Vec<String>,
 }
-impl RenderNode {
+impl PartialEq for RenderNodeData {
+    fn eq(&self, other: &Self) -> bool {
+        self.fields(&self.theme, &self.children) == other.fields(&other.theme, &other.children)
+    }
+}
+impl RenderNodeData {
+    fn refresh_cost(&mut self) {
+        self.payload_bytes = serialized_bytes(&self.fields((), &[] as &[RenderNode]))
+            .saturating_sub(4)
+            + self.theme_bytes
+            + self.children.iter().map(graph_bytes).sum::<usize>()
+            + self.children.len().saturating_sub(1);
+    }
     fn fields<T, C>(&self, theme: T, children: C) -> NodeFields<'_, T, C> {
         NodeFields {
             id: &self.id,
@@ -77,7 +110,7 @@ impl RenderNode {
         }
     }
 }
-impl Serialize for RenderNode {
+impl Serialize for RenderNodeData {
     fn serialize<S: serde::Serializer>(
         &self,
         serializer: S,
@@ -86,8 +119,10 @@ impl Serialize for RenderNode {
             .serialize(serializer)
     }
 }
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default)]
 pub struct Environment {
+    /// Root and caller-fill scopes read data from the selected stage.
+    pub has_data: bool,
     pub values: Arc<Map<String, Value>>,
     /// Loop bindings share the base props/data and any enclosing item values.
     /// Adding an item must not copy an entire calendar page or feed per row.
@@ -99,6 +134,29 @@ pub struct Environment {
     pub theme: Theme,
     pub grid_columns: Option<Value>,
 }
+impl PartialEq for Environment {
+    fn eq(&self, other: &Self) -> bool {
+        self.has_data == other.has_data
+            && equality::record(&self.values, &other.values)
+            && self.iteration_values.len() == other.iteration_values.len()
+            && self.iteration_values.iter().all(|(key, value)| {
+                other
+                    .iteration_values
+                    .get(key)
+                    .is_some_and(|other| equality::value(value, other))
+            })
+            && self.scopes == other.scopes
+            && self.boundary == other.boundary
+            && self.ref_scope == other.ref_scope
+            && self.parent_ref_scope == other.parent_ref_scope
+            && self.theme == other.theme
+            && match (&self.grid_columns, &other.grid_columns) {
+                (Some(a), Some(b)) => equality::value(a, b),
+                (None, None) => true,
+                _ => false,
+            }
+    }
+}
 impl Environment {
     pub(crate) fn value(&self, name: &str) -> Option<&Value> {
         self.iteration_values
@@ -107,12 +165,12 @@ impl Environment {
             .or_else(|| self.values.get(name))
     }
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Target {
     pub site: u32,
     pub env: Environment,
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Boundary {
     pub caller: Option<String>,
     pub root: bool,
@@ -125,7 +183,20 @@ struct Fill<'a> {
     env: Environment,
     inherited: Arc<BTreeMap<String, Fill<'a>>>,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Fill<'_> {
+    fn identity(&self) -> cache::FillIdentity {
+        cache::FillIdentity {
+            sites: self.children.iter().map(|child| child.site).collect(),
+            env: self.env.clone(),
+            inherited: self
+                .inherited
+                .iter()
+                .map(|(name, fill)| (name.clone(), fill.identity()))
+                .collect(),
+        }
+    }
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct NativeSource {
     pub location: String,
     pub attributes: BTreeMap<String, crate::document::SourceSpan>,
@@ -133,19 +204,27 @@ pub struct NativeSource {
 #[derive(Debug, Clone)]
 pub struct Stage {
     pub graph: RenderNode,
-    pub states: States,
-    pub targets: BTreeMap<String, Arc<Target>>,
-    pub boundaries: BTreeMap<String, Boundary>,
-    pub refs: BTreeMap<String, String>,
-    pub busy: BTreeMap<(String, String), String>,
-    pub native_inputs: BTreeMap<String, BTreeMap<String, PropValue>>,
-    pub native_sources: BTreeMap<String, NativeSource>,
+    pub(crate) data_snapshot: Arc<Value>,
+    pub(crate) data_bytes: usize,
+    prepared_states: States,
+    host_snapshot: Arc<Value>,
+    states: state::StateStore,
+    pub targets: OrdMap<String, Arc<Target>>,
+    pub boundaries: OrdMap<String, Boundary>,
+    pub refs: OrdMap<String, String>,
+    pub busy: OrdMap<(String, String), String>,
+    pub native_inputs: OrdMap<String, BTreeMap<String, PropValue>>,
+    pub native_sources: OrdMap<String, NativeSource>,
     pub work: PreparationWork,
     // Graph and native inputs/sources are immutable for the life of a stage.
     // Runtime writes only states, whose current size is counted on every check.
     serialized_payload_bytes: usize,
     cache: cache::Cache,
-    components: cache::Components,
+    instances: instances::Instances,
+    evaluations: evaluation::Evaluations,
+    native_costs: cost::NativeCosts,
+    nodes: OrdMap<String, RenderNode>,
+    native_dirty: std::collections::BTreeSet<String>,
 }
 pub(crate) fn serialized_bytes(value: &impl Serialize) -> usize {
     struct Counter(usize);
@@ -162,33 +241,33 @@ pub(crate) fn serialized_bytes(value: &impl Serialize) -> usize {
     serde_json::to_writer(&mut counter, value).map_or(usize::MAX, |_| counter.0)
 }
 fn graph_bytes(graph: &RenderNode) -> usize {
-    fn count(node: &RenderNode, themes: &mut Vec<(Theme, usize)>) -> usize {
-        let theme_bytes =
-            if let Some((_, bytes)) = themes.iter().find(|(theme, _)| theme == &node.theme) {
-                *bytes
-            } else {
-                let bytes = serialized_bytes(&node.theme);
-                if themes.len() < 64 {
-                    themes.push((node.theme.clone(), bytes));
-                }
-                bytes
-            };
-        // Count each distinct theme once, but charge its full size on every
-        // node. Replace the null theme (four bytes) and fill the empty [] list.
-        let own = serialized_bytes(&node.fields((), &[] as &[RenderNode]));
-        node.children
-            .iter()
-            .fold(
-                own.saturating_sub(4).saturating_add(theme_bytes),
-                |bytes, child| bytes.saturating_add(count(child, themes)),
-            )
-            .saturating_add(node.children.len().saturating_sub(1))
+    if graph.payload_bytes != 0 {
+        graph.payload_bytes
+    } else {
+        serialized_bytes(graph)
     }
-    count(graph, &mut vec![])
 }
+
 impl Stage {
+    pub fn states(&self) -> &States {
+        &self.states
+    }
+    pub fn state_mut(&mut self, scope: &str) -> Option<StateEdit<'_>> {
+        self.states.edit(scope)
+    }
+    pub fn set_state(
+        &mut self,
+        scope: String,
+        record: impl Into<StateRecord>,
+    ) -> Option<StateRecord> {
+        self.states.insert(scope, record.into())
+    }
+    pub(crate) fn clear_states(&mut self) {
+        self.states.clear();
+        self.prepared_states.clear();
+    }
     pub fn retained_bytes(&self) -> usize {
-        self.states.values().map(serialized_bytes).sum::<usize>() + self.serialized_payload_bytes
+        self.states.bytes() + self.serialized_payload_bytes
     }
     pub fn public_value(&self) -> Value {
         json!({"graph":self.graph,"native_inputs":self.native_inputs,"native_sources":self.native_sources})
@@ -203,39 +282,28 @@ impl Stage {
     fn compact_update(&self, previous: Option<&Stage>) -> Value {
         let mut reusable = std::collections::BTreeSet::new();
         if let Some(previous) = previous {
-            fn collect<'a>(node: &'a RenderNode, nodes: &mut BTreeMap<&'a str, &'a RenderNode>) {
-                nodes.insert(&node.id, node);
-                for child in node.children.iter() {
-                    collect(child, nodes);
-                }
-            }
             fn mark<'a>(
                 node: &'a RenderNode,
-                old: &BTreeMap<&str, &RenderNode>,
+                old: &OrdMap<String, RenderNode>,
                 stage: &Stage,
                 previous: &Stage,
-                same_native_inputs: bool,
                 reusable: &mut std::collections::BTreeSet<&'a str>,
             ) -> bool {
                 let prior = old.get(node.id.as_str());
-                let same_node = prior.is_some_and(|old| {
-                    node.fields(&node.theme, ()) == old.fields(&old.theme, ())
-                        && stage.native_inputs.get(&node.id) == previous.native_inputs.get(&node.id)
-                });
-                // Shared immutable children need no recursive comparison when
-                // native inputs also match. Otherwise still inspect descendants:
-                // equal render values alone do not establish equal prop origins.
-                if same_node
-                    && same_native_inputs
-                    && Arc::ptr_eq(&node.children, &prior.unwrap().children)
+                if prior.is_some_and(|prior| Arc::ptr_eq(node, prior))
+                    && !stage.native_dirty.contains(&node.id)
                 {
                     reusable.insert(&node.id);
                     return true;
                 }
+                let same_node = prior.is_some_and(|old| {
+                    node.fields(&node.theme, ()) == old.fields(&old.theme, ())
+                        && equality::record(&node.props, &old.props)
+                        && stage.native_inputs.get(&node.id) == previous.native_inputs.get(&node.id)
+                });
                 let mut same_children = true;
                 for child in node.children.iter() {
-                    same_children &=
-                        mark(child, old, stage, previous, same_native_inputs, reusable);
+                    same_children &= mark(child, old, stage, previous, reusable);
                 }
                 let same = same_node
                     && same_children
@@ -252,16 +320,8 @@ impl Stage {
                 }
                 same
             }
-            let mut old = BTreeMap::new();
-            collect(&previous.graph, &mut old);
-            mark(
-                &self.graph,
-                &old,
-                self,
-                previous,
-                self.native_inputs == previous.native_inputs,
-                &mut reusable,
-            );
+            let old = &previous.nodes;
+            mark(&self.graph, old, self, previous, &mut reusable);
         }
         fn node_value(
             node: &RenderNode,
@@ -292,26 +352,31 @@ impl Stage {
         value
     }
 }
-pub fn read(
-    env: &Environment,
-    name: &str,
-    states: &States,
-    host: &Map<String, Value>,
-) -> Result<Value> {
-    read_shared(env, name, states, host).map(std::borrow::Cow::into_owned)
+/// Immutable values visible to one pure evaluation. Data belongs to the
+/// accepted stage; host values belong to the live observable binding owner.
+#[derive(Clone, Copy)]
+pub struct ReadContext<'a> {
+    pub states: &'a States,
+    pub host: &'a Value,
+    pub data: &'a Value,
+}
+pub fn read(env: &Environment, name: &str, context: ReadContext<'_>) -> Result<Value> {
+    read_shared(env, name, context).map(std::borrow::Cow::into_owned)
 }
 pub fn read_shared<'a>(
     env: &'a Environment,
     name: &str,
-    states: &'a States,
-    host: &'a Map<String, Value>,
+    context: ReadContext<'a>,
 ) -> Result<std::borrow::Cow<'a, Value>> {
     use std::borrow::Cow;
+    if name == "data" && env.has_data {
+        return Ok(Cow::Borrowed(context.data));
+    }
     if name == "host" {
-        return Ok(Cow::Owned(Value::Object(host.clone())));
+        return Ok(Cow::Borrowed(context.host));
     }
     for id in env.scopes.iter().rev() {
-        if let Some(value) = states.get(id).and_then(|state| state.get(name)) {
+        if let Some(value) = context.states.get(id).and_then(|state| state.get(name)) {
             return Ok(Cow::Borrowed(value));
         }
     }
@@ -319,6 +384,7 @@ pub fn read_shared<'a>(
         .map(Cow::Borrowed)
         .ok_or_else(|| error("expressionError", "Unbound identifier"))
 }
+
 pub fn prepare(
     document: &CompiledDocument,
     data: &Map<String, Value>,
@@ -326,50 +392,87 @@ pub fn prepare(
     registrations: &Registrations,
     host: &Map<String, Value>,
 ) -> Result<Stage> {
-    prepare_cached(document, data, old, registrations, host, None)
+    prepare_cached(
+        document,
+        Arc::new(Value::Object(data.clone())),
+        old,
+        registrations,
+        Arc::new(Value::Object(host.clone())),
+        None,
+    )
 }
 fn prepare_cached(
     document: &CompiledDocument,
-    data: &Map<String, Value>,
+    data: Arc<Value>,
     old: &States,
     registrations: &Registrations,
-    host: &Map<String, Value>,
+    host: Arc<Value>,
     prior: Option<&Stage>,
 ) -> Result<Stage> {
+    let data_bytes = prior
+        .filter(|prior| Arc::ptr_eq(&prior.data_snapshot, &data))
+        .map_or_else(|| serialized_bytes(&data), |prior| prior.data_bytes);
+    let (dirty, dependency_checks) = if let Some(prior) = prior {
+        let sources = dependencies::changes(prior, old, &data, &host);
+        prior.instances.dirty(&sources, old, &data, &host)
+    } else {
+        (Default::default(), 0)
+    };
     let mut builder = Builder {
         document,
         old,
         registrations,
-        host,
+        host_snapshot: host.clone(),
+        data_snapshot: data,
         budget: Budget::default(),
-        states: BTreeMap::new(),
-        targets: BTreeMap::new(),
-        boundaries: BTreeMap::from([(
-            "root".into(),
-            Boundary {
-                caller: None,
-                root: true,
+        states: prior.map_or_else(state::StateStore::default, |stage| stage.states.clone()),
+        targets: prior.map_or_else(OrdMap::new, |stage| stage.targets.clone()),
+        boundaries: prior.map_or_else(
+            || {
+                OrdMap::from_iter([(
+                    "root".to_owned(),
+                    Boundary {
+                        caller: None,
+                        root: true,
+                    },
+                )])
             },
-        )]),
-        refs: BTreeMap::new(),
-        busy: BTreeMap::new(),
-        native_inputs: BTreeMap::new(),
-        native_sources: BTreeMap::new(),
+            |stage| stage.boundaries.clone(),
+        ),
+        refs: prior.map_or_else(OrdMap::new, |stage| stage.refs.clone()),
+        busy: prior.map_or_else(OrdMap::new, |stage| stage.busy.clone()),
+        native_inputs: prior.map_or_else(OrdMap::new, |stage| stage.native_inputs.clone()),
+        native_sources: prior.map_or_else(OrdMap::new, |stage| stage.native_sources.clone()),
         count: 0,
         icon_segments: 0,
         icon_bytes: 0,
         prior,
-        cache: cache::Cache::default(),
-        components: cache::Components::default(),
-        host_snapshot: Arc::new(host.clone()),
-        host_reads: Default::default(),
-        work: PreparationWork::default(),
+        cache: prior.map_or_else(cache::Cache::default, |stage| stage.cache.clone()),
+        instances: prior.map_or_else(instances::Instances::default, |stage| {
+            stage.instances.clone()
+        }),
+        frame: instances::Frame::default(),
+        claims: Default::default(),
+        dirty,
+        initializer_work: 0,
+        uncacheable: 0,
+        theme_bytes: Vec::new(),
+        evaluations: prior.map_or_else(evaluation::Evaluations::default, |stage| {
+            stage.evaluations.clone()
+        }),
+        native_costs: prior.map_or_else(cost::NativeCosts::default, |stage| {
+            stage.native_costs.clone()
+        }),
+        nodes: prior.map_or_else(OrdMap::new, |stage| stage.nodes.clone()),
+        native_dirty: Default::default(),
+        evaluation_instance: String::new(),
+        work: PreparationWork {
+            dependency_checks,
+            ..Default::default()
+        },
     };
     let env = Environment {
-        values: Arc::new(Map::from_iter([(
-            "data".into(),
-            Value::Object(data.clone()),
-        )])),
+        has_data: true,
         boundary: "root".into(),
         ref_scope: "root".into(),
         ..Default::default()
@@ -380,11 +483,13 @@ fn prepare_cached(
     }
     let graph = roots.remove(0);
     let graph = builder.anchors(&graph)?.unwrap_or(graph);
-    let serialized_payload_bytes = graph_bytes(&graph)
-        + serialized_bytes(&builder.native_inputs)
-        + serialized_bytes(&builder.native_sources);
+    let serialized_payload_bytes = graph_bytes(&graph) + builder.native_costs.bytes();
     let stage = Stage {
         graph,
+        data_snapshot: builder.data_snapshot,
+        data_bytes,
+        prepared_states: (*builder.states).clone(),
+        host_snapshot: host,
         states: builder.states,
         targets: builder.targets,
         boundaries: builder.boundaries,
@@ -399,9 +504,13 @@ fn prepare_cached(
         },
         serialized_payload_bytes,
         cache: builder.cache,
-        components: builder.components,
+        instances: builder.instances,
+        evaluations: builder.evaluations,
+        native_costs: builder.native_costs,
+        nodes: builder.nodes,
+        native_dirty: builder.native_dirty,
     };
-    if stage.retained_bytes() + serialized_bytes(data) > 8 * 1024 * 1024 {
+    if stage.retained_bytes() + stage.data_bytes > 8 * 1024 * 1024 {
         return Err(error("limitExceeded", "Retained value limit"));
     }
     Ok(stage)
@@ -410,41 +519,111 @@ struct Builder<'a> {
     document: &'a CompiledDocument,
     old: &'a States,
     registrations: &'a Registrations,
-    host: &'a Map<String, Value>,
+    host_snapshot: Arc<Value>,
+    data_snapshot: Arc<Value>,
     budget: Budget,
-    states: States,
-    targets: BTreeMap<String, Arc<Target>>,
-    boundaries: BTreeMap<String, Boundary>,
-    refs: BTreeMap<String, String>,
-    busy: BTreeMap<(String, String), String>,
-    native_inputs: BTreeMap<String, BTreeMap<String, PropValue>>,
-    native_sources: BTreeMap<String, NativeSource>,
+    states: state::StateStore,
+    targets: OrdMap<String, Arc<Target>>,
+    boundaries: OrdMap<String, Boundary>,
+    refs: OrdMap<String, String>,
+    busy: OrdMap<(String, String), String>,
+    native_inputs: OrdMap<String, BTreeMap<String, PropValue>>,
+    native_sources: OrdMap<String, NativeSource>,
     count: usize,
     icon_segments: usize,
     icon_bytes: usize,
     prior: Option<&'a Stage>,
     cache: cache::Cache,
-    components: cache::Components,
-    host_snapshot: Arc<Map<String, Value>>,
-    host_reads: std::cell::Cell<usize>,
+    instances: instances::Instances,
+    evaluations: evaluation::Evaluations,
+    native_costs: cost::NativeCosts,
+    nodes: OrdMap<String, RenderNode>,
+    native_dirty: std::collections::BTreeSet<String>,
     work: PreparationWork,
+    evaluation_instance: String,
+    frame: instances::Frame,
+    claims: instances::Claims,
+    dirty: std::collections::BTreeSet<String>,
+    initializer_work: usize,
+    uncacheable: usize,
+    theme_bytes: Vec<(Theme, usize)>,
 }
 impl<'a> Builder<'a> {
-    fn eval(&mut self, expr: &Expr, env: &Environment) -> Result<Value> {
+    fn eval(&mut self, binding: &str, expr: &Expr, env: &Environment) -> Result<Value> {
+        let context = ReadContext {
+            states: &self.states,
+            host: &self.host_snapshot,
+            data: &self.data_snapshot,
+        };
+        if binding == "state" {
+            self.work.expression_evaluations += 1;
+            let before = self.budget.spent_work();
+            let result =
+                expr.eval_shared(&|name| read_shared(env, name, context), &mut self.budget)?;
+            self.initializer_work += self.budget.spent_work() - before;
+            return Ok(result);
+        }
+        let key = (self.evaluation_instance.clone(), binding.to_owned());
+        self.frame.owned.evaluations.push(key.clone());
+        if let Some(prior) = self
+            .prior
+            .and_then(|stage| stage.evaluations.get(&key.0, &key.1))
+            .filter(|prior| prior.matches(expr, env, context))
+        {
+            self.budget.tick(prior.work)?;
+            self.work.expression_reuses += 1;
+            let value = prior.result.clone();
+
+            return Ok(value);
+        }
+        self.work.expression_evaluations += 1;
+        let work = self.budget.spent_work();
+        let reads = std::cell::RefCell::new(Vec::new());
         let states = &self.states;
-        let host = self.host;
-        let host_reads = &self.host_reads;
-        expr.eval_shared(
-            &|name| {
-                if name == "host" {
-                    host_reads.set(host_reads.get() + 1);
-                }
-                read_shared(env, name, states, host)
-            },
+        let result = expr.eval_observed(
+            &|name| read_shared(env, name, context),
             &mut self.budget,
-        )
+            &|name, path, value| {
+                reads.borrow_mut().push(evaluation::Read {
+                    name: name.into(),
+                    path: path.to_vec(),
+                    value: value.clone(),
+                    state_owner: env
+                        .scopes
+                        .iter()
+                        .rev()
+                        .find(|scope| {
+                            states
+                                .get(*scope)
+                                .is_some_and(|state| state.contains_key(name))
+                        })
+                        .cloned(),
+                })
+            },
+        )?;
+        let evaluation = Arc::new(evaluation::Evaluation::new(
+            expr.clone(),
+            reads.into_inner(),
+            result.clone(),
+            self.budget.spent_work() - work,
+        ));
+        if !self.evaluations.insert(key, evaluation) {
+            self.uncacheable += 1;
+        }
+        Ok(result)
     }
     fn expand(
+        &mut self,
+        e: &'a Element,
+        outer: &Environment,
+        parent: &str,
+        fills: &BTreeMap<String, Fill<'a>>,
+        extra_class: &str,
+    ) -> Result<Vec<RenderNode>> {
+        self.expand_retained(e, outer, parent, fills, extra_class)
+    }
+
+    fn expand_element(
         &mut self,
         e: &'a Element,
         outer: &Environment,
@@ -500,18 +679,18 @@ impl<'a> Builder<'a> {
             {
                 return Err(invalid("Item variable shadows scope"));
             }
-            let values = self.eval(&e.expressions["in"], outer)?;
+            let values = self.eval("in", &e.expressions["in"], outer)?;
             let items = values.as_array().ok_or_else(|| invalid("Expected list"))?;
             if items.len() > 10_000 {
                 return Err(error("limitExceeded", "List item limit"));
             }
             let mut seen = std::collections::BTreeSet::new();
             let mut nodes = vec![];
-            for item in items {
+            for (index, item) in items.iter().enumerate() {
                 let mut env = outer.clone();
                 Arc::make_mut(&mut env.iteration_values)
                     .insert(variable.clone(), Arc::new(item.clone()));
-                let key = key(&self.eval(&e.expressions["key"], &env)?)?;
+                let key = key(&self.eval(&format!("key/{index}"), &e.expressions["key"], &env)?)?;
                 if !seen.insert(key.clone()) {
                     return Err(invalid("Duplicate repetition key"));
                 }
@@ -532,24 +711,25 @@ impl<'a> Builder<'a> {
             return Err(invalid("Unexpected structural node"));
         }
         if let Some(expr) = e.expressions.get("if")
-            && !boolean(&self.eval(expr, outer)?)?
+            && !boolean(&self.eval("if", expr, outer)?)?
         {
             return Ok(vec![]);
         }
         let explicit = if let Some(expr) = e.expressions.get("bind-key") {
-            key(&self.eval(expr, outer)?)?
+            key(&self.eval("bind-key", expr, outer)?)?
         } else if let Some(value) = e.attributes.get("key") {
             key(&Value::String(value.clone()))?
         } else {
             String::new()
         };
         let id = format!("{parent}/{}:{}:{explicit}", e.site, e.tag);
+        self.frame.logical_root = Some(id.clone());
         let mut env = outer.clone();
         if let Some(initializer) = e.expressions.get("state") {
             let value = if let Some(old) = self.old.get(&id) {
                 old.clone()
             } else {
-                record(&self.eval(initializer, outer)?)?.clone()
+                StateRecord::from(record(&self.eval("state", initializer, outer)?)?.clone())
             };
             for field in value.keys() {
                 language::local_name(field)?;
@@ -563,16 +743,26 @@ impl<'a> Builder<'a> {
                     return Err(invalid("State shadows scope"));
                 }
             }
+            self.frame.owned.states.push(id.clone());
+            if self.states.get(&id) != Some(&value) {
+                self.work.metadata_writes += 1;
+            }
             self.states.insert(id.clone(), value);
             env.scopes.push(id.clone());
         }
-        self.targets.insert(
-            id.clone(),
-            Arc::new(Target {
-                site: e.site,
-                env: env.clone(),
-            }),
-        );
+        self.frame.owned.targets.push(id.clone());
+        let target = Target {
+            site: e.site,
+            env: env.clone(),
+        };
+        if !self
+            .targets
+            .get(&id)
+            .is_some_and(|prior| prior.as_ref() == &target)
+        {
+            self.targets.insert(id.clone(), Arc::new(target));
+            self.work.metadata_writes += 1;
+        }
         for (event, handler) in &e.handlers {
             if let Some(field) = &handler.busy {
                 let owner = env
@@ -590,21 +780,24 @@ impl<'a> Builder<'a> {
                 {
                     return Err(invalid("Busy must initialize false"));
                 }
-                if self
-                    .busy
-                    .insert((owner.clone(), field.clone()), format!("{id}/{event}"))
-                    .is_some()
-                {
-                    return Err(invalid("Busy field has multiple owners"));
+                let claim = instances::Claim::Busy(owner.clone(), field.clone());
+                self.claims.apply(&claim)?;
+                self.frame.claims.push(claim);
+                self.frame.owned.busy.push((owner.clone(), field.clone()));
+                let key = (owner.clone(), field.clone());
+                let target = format!("{id}/{event}");
+                if self.busy.get(&key) != Some(&target) {
+                    self.busy.insert(key, target);
+                    self.work.metadata_writes += 1;
                 }
             }
         }
         let shown = match e.expressions.get("show") {
-            Some(expr) => boolean(&self.eval(expr, &env)?)?,
+            Some(expr) => boolean(&self.eval("show", expr, &env)?)?,
             None => true,
         };
         let classes = match e.expressions.get("bind-class") {
-            Some(expr) => string(&self.eval(expr, &env)?)?.to_owned(),
+            Some(expr) => string(&self.eval("bind-class", expr, &env)?)?.to_owned(),
             None => e.attributes.get("class").cloned().unwrap_or_default(),
         };
         let classes = [classes, extra_class.into()]
@@ -635,7 +828,7 @@ impl<'a> Builder<'a> {
             let value = if literal {
                 Value::String(value.clone())
             } else {
-                self.eval(&e.expressions[attribute], &env)?
+                self.eval(attribute, &e.expressions[attribute], &env)?
             };
             props.insert(name.into(), PropValue { value, literal });
         }
@@ -643,7 +836,7 @@ impl<'a> Builder<'a> {
             props.insert(
                 "value".into(),
                 PropValue {
-                    value: self.eval(&language::expression(model)?, &env)?,
+                    value: self.eval("model", &language::expression(model)?, &env)?,
                     literal: false,
                 },
             );
@@ -660,13 +853,15 @@ impl<'a> Builder<'a> {
                 };
                 resolved.insert(name.clone(), value);
             }
-            self.boundaries.insert(
-                id.clone(),
-                Boundary {
-                    caller: Some(id.clone()),
-                    root: parent == "root",
-                },
-            );
+            self.frame.owned.boundaries.push(id.clone());
+            let boundary = Boundary {
+                caller: Some(id.clone()),
+                root: parent == "root",
+            };
+            if self.boundaries.get(&id) != Some(&boundary) {
+                self.boundaries.insert(id.clone(), boundary);
+                self.work.metadata_writes += 1;
+            }
             let child_env = Environment {
                 values: Arc::new(Map::from_iter([("props".into(), Value::Object(resolved))])),
                 boundary: id.clone(),
@@ -702,93 +897,27 @@ impl<'a> Builder<'a> {
                     },
                 );
             }
-            let prefix = format!("{id}/");
-            let cached = if supplied.is_empty() {
-                self.prior
-                    .and_then(|prior| prior.components.get(&id))
-                    .filter(|cached| {
-                        cached.env == child_env
-                            && cached.classes == classes
-                            && cached
-                                .host
-                                .as_ref()
-                                .is_none_or(|host| host.as_ref() == self.host)
-                            && cached
-                                .states
-                                .iter()
-                                .all(|(scope, state)| self.old.get(scope) == Some(state))
-                    })
-            } else {
-                None
-            };
-            let work = self.budget.spent_work();
-            let count = self.count;
-            let segments = self.icon_segments;
-            let icon_bytes = self.icon_bytes;
-            let host_reads = self.host_reads.get();
-            let mut rendered = if let Some(cached) = cached {
-                self.work.component_reuses += 1;
-                // Propagate a nested hit's dependency to any enclosing snapshot.
-                if cached.host.is_some() {
-                    self.host_reads.set(self.host_reads.get() + 1);
-                }
-                self.budget.tick(cached.work)?;
-                self.count += cached.count;
-                self.icon_segments += cached.icon_segments;
-                self.icon_bytes += cached.icon_bytes;
-                if self.count > 10_000 || self.icon_segments > 16384 || self.icon_bytes > 524288 {
-                    return Err(error("limitExceeded", "Cached expansion limit"));
-                }
-                self.states.extend(cached.states.clone());
-                self.targets.extend(cached.targets.clone());
-                self.boundaries.extend(cached.boundaries.clone());
-                self.busy.extend(cached.busy.clone());
-                self.native_inputs.extend(cached.native_inputs.clone());
-                self.native_sources.extend(cached.native_sources.clone());
-                for (name, target) in &cached.refs {
-                    if self.refs.insert(name.clone(), target.clone()).is_some() {
-                        return Err(invalid("Duplicate ref"));
-                    }
-                }
-                if let Some(prior) = self.prior {
-                    for (key, value) in prior.components.descendants(&prefix) {
-                        self.components.insert(key.clone(), value.clone());
-                    }
-                    for (key, value) in prior.cache.descendants(&prefix) {
-                        self.cache.insert(key.clone(), value.clone());
-                    }
-                }
-                self.components.insert(id.clone(), cached.clone());
-                cached.rendered.clone()
-            } else {
-                let rendered = self.expand(
-                    &definition.root,
-                    &child_env,
-                    &format!("{id}/component"),
-                    &supplied,
-                    &classes,
-                )?;
-                if supplied.is_empty() && self.count - count >= 8 {
-                    let snapshot = cache::Expansion::capture(
-                        self,
-                        &prefix,
-                        child_env,
-                        classes.clone(),
-                        rendered.clone(),
-                        cache::ExpansionWork {
-                            work: self.budget.spent_work() - work,
-                            count: self.count - count,
-                            icon_segments: self.icon_segments - segments,
-                            icon_bytes: self.icon_bytes - icon_bytes,
-                            reads_host: self.host_reads.get() != host_reads,
-                        },
-                    );
-                    self.components.insert(id.clone(), Arc::new(snapshot));
-                }
-                rendered
-            };
+            let mut rendered = self.expand(
+                &definition.root,
+                &child_env,
+                &format!("{id}/component"),
+                &supplied,
+                &classes,
+            )?;
             for node in &mut rendered {
-                node.shown = shown && node.shown;
+                let visible = shown && node.shown;
+                if node.shown != visible {
+                    let node_data = Arc::make_mut(node);
+                    node_data.shown = visible;
+                    node_data.refresh_cost();
+                }
+                if !self
+                    .nodes
+                    .get(&node.id)
+                    .is_some_and(|prior| Arc::ptr_eq(prior, node))
+                {
+                    self.register_node(node);
+                }
             }
             if let Some(name) = e.attributes.get("ref") {
                 if rendered.len() != 1 {
@@ -800,9 +929,9 @@ impl<'a> Builder<'a> {
         }
         let native = self.registrations.components.get(&e.tag);
         if native.is_some() {
-            self.native_inputs.insert(id.clone(), props.clone());
-            self.native_sources.insert(
-                id.clone(),
+            self.set_native(
+                &id,
+                &props,
                 NativeSource {
                     location: e.location.clone(),
                     attributes: e.attribute_spans.clone(),
@@ -914,11 +1043,15 @@ impl<'a> Builder<'a> {
                 }
             } else {
                 let mut seen = std::collections::BTreeSet::new();
-                for value in entries {
+                for (index, value) in entries.iter().enumerate() {
                     let mut item_env = env.clone();
                     Arc::make_mut(&mut item_env.iteration_values)
                         .insert(variable.clone(), Arc::new(value.clone()));
-                    let key = key(&self.eval(&item.expressions["key"], &item_env)?)?;
+                    let key = key(&self.eval(
+                        &format!("item-key/{index}"),
+                        &item.expressions["key"],
+                        &item_env,
+                    )?)?;
                     if !seen.insert(key.clone()) {
                         return Err(invalid("Duplicate list key"));
                     }
@@ -1004,8 +1137,29 @@ impl<'a> Builder<'a> {
             value.bytes = value.cost();
             Arc::new(value)
         };
+        self.frame.owned.primitives.push(id.clone());
         self.cache.insert(id.clone(), prepared);
-        Ok(vec![RenderNode {
+        let theme_bytes = if let Some((_, bytes)) = self
+            .theme_bytes
+            .iter()
+            .find(|(theme, _)| theme == &env.theme)
+        {
+            *bytes
+        } else {
+            let bytes = serialized_bytes(&env.theme);
+            if self.theme_bytes.len() < 64 {
+                self.theme_bytes.push((env.theme.clone(), bytes));
+            }
+            bytes
+        };
+        let needs_anchors = children.iter().any(|child| child.needs_anchors)
+            || e.tag == "Popup" && values.get("mode").and_then(Value::as_str) == Some("anchored")
+            || e.tag == "Text"
+                && values
+                    .get("target")
+                    .and_then(Value::as_str)
+                    .is_some_and(|name| !name.is_empty());
+        let mut node = RenderNodeData {
             id,
             tag: e.tag.clone(),
             props: values,
@@ -1018,21 +1172,72 @@ impl<'a> Builder<'a> {
             label_target: None,
             geometry,
             observed_events: e.handlers.keys().cloned().collect(),
-        }])
+            payload_bytes: 0,
+            theme_bytes,
+            needs_anchors,
+        };
+        let previous = self.prior.and_then(|stage| stage.nodes.get(&node.id));
+        let reusable = previous.filter(|previous| {
+            previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
+                && equality::record(&previous.props, &node.props)
+                && previous.children.len() == node.children.len()
+                && previous
+                    .children
+                    .iter()
+                    .zip(node.children.iter())
+                    .all(|(a, b)| Arc::ptr_eq(a, b))
+        });
+        let mut node = if let Some(previous) = reusable {
+            previous.clone()
+        } else {
+            node.refresh_cost();
+            Arc::new(node)
+        };
+        self.frame.owned.graph.push(node.id.clone());
+        self.register_node(&mut node);
+        Ok(vec![node])
+    }
+    fn register_node(&mut self, node: &mut RenderNode) {
+        if let Some(previous) = self.prior.and_then(|stage| stage.nodes.get(&node.id))
+            && !Arc::ptr_eq(previous, node)
+            && previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
+            && equality::record(&previous.props, &node.props)
+            && previous.children.len() == node.children.len()
+            && previous
+                .children
+                .iter()
+                .zip(node.children.iter())
+                .all(|(a, b)| Arc::ptr_eq(a, b))
+        {
+            *node = previous.clone();
+        }
+        if !self
+            .nodes
+            .get(&node.id)
+            .is_some_and(|old| Arc::ptr_eq(old, node))
+        {
+            self.nodes.insert(node.id.clone(), node.clone());
+            self.work.graph_writes += 1;
+        }
     }
     fn add_ref(&mut self, scope: &str, name: &str, id: &str) -> Result<()> {
-        if self
-            .refs
-            .insert(format!("{scope}/{name}"), id.into())
-            .is_some()
-        {
-            return Err(invalid("Duplicate ref"));
+        let key = format!("{scope}/{name}");
+        let claim = instances::Claim::Ref(key.clone());
+        self.claims.apply(&claim)?;
+        self.frame.claims.push(claim);
+        self.frame.owned.refs.push(key.clone());
+        if self.refs.get(&key).map(String::as_str) != Some(id) {
+            self.refs.insert(key, id.into());
+            self.work.metadata_writes += 1;
         }
         Ok(())
     }
     /// Resolve late refs by copying only paths whose anchors actually change.
     /// Reused immutable branches must not be deep-cloned on every preparation.
-    fn anchors(&self, node: &RenderNode) -> Result<Option<RenderNode>> {
+    fn anchors(&mut self, node: &RenderNode) -> Result<Option<RenderNode>> {
+        if !node.needs_anchors {
+            return Ok(None);
+        }
         let mut result = None;
         let target = &self.targets[&node.id];
         let resolve = |name: &str| {
@@ -1058,9 +1263,8 @@ impl<'a> Builder<'a> {
                 return Err(error("missingRef", "Popup anchor unavailable"));
             }
             if anchor != node.presentation_anchor {
-                result
-                    .get_or_insert_with(|| node.clone())
-                    .presentation_anchor = anchor;
+                Arc::make_mut(result.get_or_insert_with(|| node.clone())).presentation_anchor =
+                    anchor;
             }
         }
         if node.tag == "Text"
@@ -1075,7 +1279,7 @@ impl<'a> Builder<'a> {
                 return Err(error("missingRef", "Label target unavailable"));
             }
             if label != node.label_target {
-                result.get_or_insert_with(|| node.clone()).label_target = label;
+                Arc::make_mut(result.get_or_insert_with(|| node.clone())).label_target = label;
             }
         }
         let mut children = None;
@@ -1085,7 +1289,11 @@ impl<'a> Builder<'a> {
             }
         }
         if let Some(children) = children {
-            result.get_or_insert_with(|| node.clone()).children = children.into();
+            Arc::make_mut(result.get_or_insert_with(|| node.clone())).children = children.into();
+        }
+        if let Some(node) = &mut result {
+            Arc::make_mut(node).refresh_cost();
+            self.register_node(node);
         }
         Ok(result)
     }
@@ -1109,13 +1317,13 @@ pub fn key(value: &Value) -> Result<String> {
     }
 }
 
-type PendingPreparation = (u64, Arc<CompiledDocument>, Map<String, Value>, Stage);
+type PendingPreparation = (u64, Arc<CompiledDocument>, Stage);
 /// No host code is invoked while preparing or committing a Rust candidate.
 pub struct PreparedSession {
     pub document: Arc<CompiledDocument>,
     pub registrations: Registrations,
-    pub host: Map<String, Value>,
-    pub data: Map<String, Value>,
+    host: Arc<Value>,
+    host_bytes: usize,
     pub stage: Stage,
     pub revision: u64,
     /// Opt-in host transport; the canonical public graph remains stable.
@@ -1125,62 +1333,125 @@ pub struct PreparedSession {
 impl PreparedSession {
     pub(crate) fn clear_caches(&mut self) {
         self.stage.cache = cache::Cache::default();
-        self.stage.components = cache::Components::default();
+        self.stage.instances = instances::Instances::default();
+        self.stage.evaluations = evaluation::Evaluations::default();
+        self.stage.nodes.clear();
+        self.stage.native_dirty.clear();
     }
     pub fn new(
-        document: CompiledDocument,
+        mut document: CompiledDocument,
         registrations: Registrations,
         host: Map<String, Value>,
     ) -> Result<Self> {
         document.validate(Some(&registrations))?;
-        let data = document.data.clone();
-        let stage = prepare(&document, &data, &States::new(), &registrations, &host)?;
+        let data = Arc::new(Value::Object(std::mem::take(&mut document.data)));
+        let host = Arc::new(Value::Object(host));
+        let stage = prepare_cached(
+            &document,
+            data,
+            &States::new(),
+            &registrations,
+            host.clone(),
+            None,
+        )?;
+        let host_bytes = serialized_bytes(&host);
         Ok(Self {
             document: Arc::new(document),
             registrations,
             host,
-            data,
+            host_bytes,
             stage,
             revision: 0,
             compact_transport: false,
             pending: None,
         })
     }
-    pub fn prepare_update(&mut self, data: Map<String, Value>, reset: bool) -> Result<Value> {
-        self.prepare_document(self.document.clone(), data, reset)
+    pub fn data(&self) -> &Map<String, Value> {
+        self.stage
+            .data_snapshot
+            .as_object()
+            .expect("Document data is an object")
     }
-    pub fn prepare_replace(&mut self, document: CompiledDocument) -> Result<Value> {
+    pub fn host(&self) -> &Map<String, Value> {
+        self.host.as_object().expect("Host bindings are an object")
+    }
+    pub fn set_host(&mut self, host: Map<String, Value>) -> bool {
+        if self.host() == &host {
+            return false;
+        }
+        self.replace_host(host);
+        true
+    }
+    fn replace_host(&mut self, host: Map<String, Value>) {
+        self.host_bytes = serialized_bytes(&host);
+        self.host = Arc::new(Value::Object(host));
+    }
+    pub(crate) fn set_host_binding(&mut self, name: String, value: Value) -> bool {
+        if self.host().get(&name) == Some(&value) {
+            return false;
+        }
+        let mut host: Map<_, _> = self
+            .host()
+            .iter()
+            .filter(|(key, _)| *key != &name)
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        host.insert(name, value);
+        self.replace_host(host);
+        true
+    }
+    pub(crate) fn host_bytes(&self) -> usize {
+        self.host_bytes
+    }
+    pub(crate) fn read_context(&self) -> ReadContext<'_> {
+        ReadContext {
+            states: &self.stage.states,
+            host: &self.host,
+            data: &self.stage.data_snapshot,
+        }
+    }
+    pub fn prepare_update(&mut self, data: Map<String, Value>, reset: bool) -> Result<Value> {
+        self.prepare_document(self.document.clone(), Some(data), reset)
+    }
+    pub fn prepare_replace(&mut self, mut document: CompiledDocument) -> Result<Value> {
         self.abort();
         document.validate(Some(&self.registrations))?;
-        let data = document.data.clone();
-        self.prepare_document(Arc::new(document), data, true)
+        let data = std::mem::take(&mut document.data);
+        self.prepare_document(Arc::new(document), Some(data), true)
+    }
+    pub(crate) fn prepare_current(&mut self) -> Result<Value> {
+        self.prepare_document(self.document.clone(), None, false)
     }
     fn prepare_document(
         &mut self,
         document: Arc<CompiledDocument>,
-        data: Map<String, Value>,
+        data: Option<Map<String, Value>>,
         reset: bool,
     ) -> Result<Value> {
         // Failed/superseding attempts invalidate previous preparation tokens.
         self.pending = None;
         self.revision += 1;
         let empty_states = States::new();
+        let snapshot = data.map_or_else(
+            || self.stage.data_snapshot.clone(),
+            |data| Arc::new(Value::Object(data)),
+        );
         let stage = prepare_cached(
             &document,
-            &data,
+            snapshot,
             if reset {
                 &empty_states
             } else {
                 &self.stage.states
             },
             &self.registrations,
-            &self.host,
+            self.host.clone(),
             if reset { None } else { Some(&self.stage) },
         )?;
         if stage.retained_bytes()
             + self.stage.retained_bytes()
-            + serialized_bytes(&data)
-            + serialized_bytes(&self.data)
+            + stage.data_bytes
+            + self.stage.data_bytes
             > 8 * 1024 * 1024
         {
             return Err(error("limitExceeded", "Replacement retained value limit"));
@@ -1194,7 +1465,7 @@ impl PreparedSession {
             .as_object_mut()
             .unwrap()
             .insert("token".into(), json!(self.revision));
-        self.pending = Some((self.revision, document, data, stage));
+        self.pending = Some((self.revision, document, stage));
         Ok(value)
     }
     pub fn commit(&mut self, token: u64) -> Result<()> {
@@ -1205,9 +1476,8 @@ impl PreparedSession {
         {
             return Err(invalid("Stale preparation"));
         }
-        let (_, document, data, stage) = self.pending.take().unwrap();
+        let (_, document, stage) = self.pending.take().unwrap();
         self.document = document;
-        self.data = data;
         self.stage = stage;
         Ok(())
     }
@@ -1215,17 +1485,6 @@ impl PreparedSession {
         self.pending = None;
     }
     pub fn find_element(&self, site: u32) -> Option<&Element> {
-        fn find(e: &Element, site: u32) -> Option<&Element> {
-            if e.site == site {
-                return Some(e);
-            }
-            e.children.iter().find_map(|child| find(child, site))
-        }
-        find(&self.document.root, site).or_else(|| {
-            self.document
-                .definitions
-                .values()
-                .find_map(|definition| find(&definition.root, site))
-        })
+        self.document.element(site)
     }
 }
