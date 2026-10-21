@@ -180,25 +180,25 @@ private struct TextLayoutCapture {
         enabled = allow && !plan.disabled
         let requested = host.node.shown && (host.node.type != "Popup" || host.node.props["value"]?.bool == true)
         let first = !initialized, changedVisibility = initialized && shown != requested
-        if first && !requested || changedVisibility { heightReveal = true }
+        let transition = MotionTransition.resolve(plan, initialized: initialized, shown: shown, phaseActive: phaseActive,
+                                                  requested: requested, enabled: enabled, running: running, visible: host.effectivelyVisible)
+        if transition.heightReveal { heightReveal = true }
         if enabled && requested && (first || changedVisibility && host.bounds.width == 0) && plan.enter_target.full.contains(true) {phaseSizePending=true}
         self.plan = plan; targets = target;foregroundDirty=true;lastPaint = [Double](repeating:.nan,count:34)
-        let lifecycle = !plan.enter.isEmpty || !plan.exit.isEmpty
-        if first && requested && !plan.enter.isEmpty || changedVisibility && lifecycle {phaseActive=true}
+        phaseActive = transition.phaseActive
         var initial = target
-        if first && requested && enabled && !plan.enter.isEmpty { initial = endpoint(plan.enter_target, base: target) }
+        if first && transition.seedEnter { initial = endpoint(plan.enter_target, base: target) }
         if first { values = initial; initialized = true }
-        if changedVisibility && requested && enabled && !running && !plan.enter.isEmpty {values=endpoint(plan.enter_target,base:target);pendingVelocities=[Double](repeating:0,count:34)}
-        let final = !requested && !plan.exit.isEmpty ? endpoint(plan.exit_target, base: target) : target
-        let settings = !requested ? plan.exit_settings : first || changedVisibility || phaseActive ? plan.enter_settings : plan.settings
+        if transition.resetVelocity {values=endpoint(plan.enter_target,base:target);pendingVelocities=[Double](repeating:0,count:34)}
+        let final = transition.useExit ? endpoint(plan.exit_target, base: target) : target
+        let settings = transition.settings(plan)
         for i in 0..<30 {
-            let bit: UInt32 = i == 0 ? 2 : i <= 5 ? 4 : i == 6 ? 8 : i == 7 ? 16 : i == 8 ? 32 : i <= 20 ? (i >= 13 && i <= 16 ? 17 : 1) : i <= 26 ? 128 : i <= 28 ? 64 : 256
-            let eligible = plan.mask & bit != 0 || lifecycle && i <= 20 || lifecycle && (i == 27 && (plan.enter_target.width != nil || plan.exit_target.width != nil) || i == 28 && (plan.enter_target.height != nil || plan.exit_target.height != nil))
+            let eligible = transition.selects(i)
             if eligible && slots[i] < 0 {
                 if [9,13,17].contains(i), let slot = coordinator.buffer.allocate(Array(values[i..<i+4]), normalized: true, color: true) { for j in 0..<4 { slots[i+j] = slot+j } }
                 else if ![10,11,12,14,15,16,18,19,20].contains(i) { slots[i] = coordinator.buffer.allocate([values[i]], normalized: i == 0 || i == 8) ?? -1 }
             }
-            let shouldAnimate = enabled && eligible && (plan.mask & bit != 0 || phaseActive) && (!first || lifecycle) && (host.effectivelyVisible || changedVisibility || phaseActive && !requested)
+            let shouldAnimate = transition.animates(i)
             if slots[i] >= 0 {
                 if let pendingVelocities { coordinator.buffer.seed(slots[i],value:values[i],velocity:pendingVelocities[i]) }
                 coordinator.buffer.set(slots[i], target: final[i], settings: settings, now: now, animated: shouldAnimate, lower: i == 6 || i == 7 || i >= 21 && i <= 28 ? 0 : nil)

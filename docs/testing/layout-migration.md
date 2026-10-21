@@ -13,7 +13,7 @@ transaction, identity and frame-delivery results.
 | 2. Retained presentation | Journaled identity/diff core, reference renderer and layout deltas implemented. |
 | 3. Shared layout/platform application | Retained Rust frames drive DOM, UIKit and Android under temporary host/test selectors. Target and presented layout caches are separate; platform batch reconciliation and the final default switch remain open. |
 | 4. Incremental evaluation | Retained source subscriptions, instances, metadata and immutable value contexts implemented; full-preparation and resource-cost oracles agree. See [report](incremental-evaluation.md). |
-| 5. Shared animation lifecycle | Pending. |
+| 5. Shared animation lifecycle | Shared presence/channel policy and allocation/content boxes implemented across adapters. See [report](shared-animation-lifecycle.md); final native gates are running. |
 | 6. Flattening/list indexing | Pending. |
 | 7. Removal/release | Pending acceptance of the replacement path. |
 

@@ -96,3 +96,30 @@ public final class MotionBuffer {
     public func loop(_ i:Int, mode:UInt32, start:Double) {let r=rows.advanced(by:i*Self.stride);r[9]=mode==0 ? 0:Double(mode+1);r[5]=start;r[17]=mode==0 ? 0:1}
     @discardableResult public func sample(_ now: Double) -> Int { Int(relo_motion_sample(rows, UInt32(count), now)) }
 }
+
+/// Presence decisions use the same Rust policy as DOM and Android. Native code
+/// supplies appearance/measurement; the policy preserves interruption velocity.
+public struct MotionTransition {
+    public let state, actions, eligible, animated: UInt32
+    public var phaseActive: Bool { state & 4 != 0 }
+    public var seedEnter: Bool { actions & 1 != 0 }
+    public var resetVelocity: Bool { actions & 2 != 0 }
+    public var useExit: Bool { actions & 4 != 0 }
+    public var heightReveal: Bool { actions & 32 != 0 }
+    public func settings(_ plan: MotionPlan) -> MotionSettings {
+        actions & 16 != 0 ? plan.exit_settings : actions & 8 != 0 ? plan.enter_settings : plan.settings
+    }
+    public func selects(_ channel: Int) -> Bool { eligible & (1 << channel) != 0 }
+    public func animates(_ channel: Int) -> Bool { animated & (1 << channel) != 0 }
+    public static func resolve(_ plan: MotionPlan, initialized: Bool, shown: Bool, phaseActive: Bool,
+                               requested: Bool, enabled: Bool, running: Bool, visible: Bool) -> MotionTransition {
+        let state: UInt32 = (initialized ? 1 : 0) | (shown ? 2 : 0) | (phaseActive ? 4 : 0)
+        var features: UInt32 = (requested ? 1 : 0) | (enabled ? 2 : 0) | (running ? 4 : 0) | (visible ? 8 : 0)
+        if !plan.enter.isEmpty { features |= 16 }; if !plan.exit.isEmpty { features |= 32 }
+        if plan.enter_target.width != nil || plan.exit_target.width != nil { features |= 64 }
+        if plan.enter_target.height != nil || plan.exit_target.height != nil { features |= 128 }
+        var words = [UInt32](repeating: 0, count: 4)
+        words.withUnsafeMutableBufferPointer { relo_motion_transition(state, features, plan.mask, $0.baseAddress!) }
+        return MotionTransition(state: words[0], actions: words[1], eligible: words[2], animated: words[3])
+    }
+}

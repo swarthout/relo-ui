@@ -2,6 +2,7 @@
 //! allocation free and independent of display refresh rate and native UI types.
 use serde::Serialize;
 use std::f64::consts::TAU;
+pub mod lifecycle;
 
 pub const STRIDE: usize = 32;
 pub const CAPACITY: usize = 1024;

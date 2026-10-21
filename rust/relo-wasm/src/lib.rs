@@ -124,6 +124,12 @@ pub fn motion_compile(classes: &str, states: u32, reduced: bool) -> Result<Strin
         .map_err(|error| failure(&error))
 }
 #[wasm_bindgen]
+pub fn motion_transition(state: u32, features: u32, mask: u32) -> Vec<u32> {
+    relo_core::motion::lifecycle::transition(state, features, mask)
+        .words()
+        .to_vec()
+}
+#[wasm_bindgen]
 pub fn motion_sample(rows: &mut [f64], now: f64) -> Result<usize, JsValue> {
     if rows.len() > relo_core::motion::CAPACITY * relo_core::motion::STRIDE
         || !rows.len().is_multiple_of(relo_core::motion::STRIDE)

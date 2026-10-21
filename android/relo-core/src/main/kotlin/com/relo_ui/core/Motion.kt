@@ -18,6 +18,7 @@ object MotionNative {
             }
         }
     }
+    external fun transition(state: Int, features: Int, mask: Int): IntArray
     external fun compile(source: String, states: Int, reduced: Int): String
     external fun retarget(rows:ByteBuffer,index:Int,target:Double,now:Double,animated:Int)
     external fun rebase(rows:ByteBuffer,index:Int,delta:Double,now:Double,animated:Int)
@@ -115,4 +116,27 @@ class MotionBuffer {
     fun rebase(i:Int,delta:Double,settings:MotionSettings,now:Double,animated:Boolean){configure(i*STRIDE,settings);MotionNative.rebase(bytes,i,delta,now,if(animated)1 else 0)}
     fun loop(i:Int,mode:Int,start:Double){val r=i*STRIDE;rows.put(r+9,if(mode==0)0.0 else (mode+1).toDouble());rows.put(r+5,start);rows.put(r+17,if(mode==0)0.0 else 1.0)}
     fun sample(now:Double)=MotionNative.sample(bytes,count,now)
+}
+
+/** Shared presence policy; no platform-specific enter/exit eligibility rules. */
+class MotionTransition private constructor(private val words:IntArray) {
+    val phaseActive get()=words[0] and 4!=0
+    val seedEnter get()=words[1] and 1!=0
+    val resetVelocity get()=words[1] and 2!=0
+    val useExit get()=words[1] and 4!=0
+    val heightReveal get()=words[1] and 32!=0
+    fun settings(plan:MotionPlan)=if(words[1] and 16!=0)plan.exitSettings else if(words[1] and 8!=0)plan.enterSettings else plan.settings
+    fun selects(channel:Int)=words[2] and (1 shl channel)!=0
+    fun animates(channel:Int)=words[3] and (1 shl channel)!=0
+    companion object {
+        fun resolve(plan:MotionPlan,initialized:Boolean,shown:Boolean,phaseActive:Boolean,requested:Boolean,enabled:Boolean,running:Boolean,visible:Boolean):MotionTransition {
+            val state=(if(initialized)1 else 0) or (if(shown)2 else 0) or (if(phaseActive)4 else 0)
+            var features=(if(requested)1 else 0) or (if(enabled)2 else 0) or (if(running)4 else 0) or (if(visible)8 else 0)
+            if(plan.enter.isNotEmpty())features=features or 16
+            if(plan.exit.isNotEmpty())features=features or 32
+            if(plan.enterTarget.width!=null||plan.exitTarget.width!=null)features=features or 64
+            if(plan.enterTarget.height!=null||plan.exitTarget.height!=null)features=features or 128
+            return MotionTransition(MotionNative.transition(state,features,plan.mask))
+        }
+    }
 }

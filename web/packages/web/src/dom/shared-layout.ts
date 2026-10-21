@@ -342,11 +342,19 @@ export class DomLayout {
       scroll = parent?.node.type === 'Scroll';
     const insets = parent && this.styles.get(parent);
     Object.assign(value.element.style, {
-      left: `${frame.x - (scroll && insets ? insets.padding[3] + insets.border[3] : 0)}px`,
-      top: `${frame.y - (scroll && insets ? insets.padding[0] + insets.border[0] : 0)}px`,
+      left: `${frame.x - (insets ? insets.border[3] + (scroll ? insets.padding[3] : 0) : 0)}px`,
+      top: `${frame.y - (insets ? insets.border[0] + (scroll ? insets.padding[0] : 0) : 0)}px`,
       width: `${frame.width}px`,
       height: `${frame.height}px`,
     });
+    // CSS border boxes cannot shrink below their insets. Rust's allocation
+    // still reaches zero; clip native paint to that allocation during collapse.
+    // Children retain their identity, padding and editing buffers.
+    const allocation = this.motion.layoutOverrides(value.node.id);
+    value.element.style.clipPath =
+      allocation?.width !== undefined || allocation?.height !== undefined
+        ? `polygon(0 0,${frame.width}px 0,${frame.width}px ${frame.height}px,0 ${frame.height}px)`
+        : '';
     if (value.node.type === 'Scroll' || value.node.type === 'List')
       Object.assign(value.content!.style, {
         position: 'absolute',
