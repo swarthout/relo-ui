@@ -327,6 +327,7 @@ export class MotionCoordinator {
         }
     }
     for (const node of nodes) {
+      if (node.extra.materialized === false) continue;
       ids.add(node.node.id);
       const existing = this.entries.get(node.node.id);
       const geometryUnchanged =
@@ -370,6 +371,7 @@ export class MotionCoordinator {
         target:
           shown(node) || (!existing && plan.mask & 64) ? this.targets(node, plan, dark) : undefined,
       });
+      node.extra.paintDirty = false;
     }
     // Read presentation targets together. Interleaving computed-style/geometry
     // reads with paint writes forced a browser layout for each changed node.
@@ -619,6 +621,14 @@ export class MotionCoordinator {
     if (entry) {
       this.entries.delete(id);
       this.depart(entry, dark);
+    }
+  }
+  /** Physical virtualization ends a presentation, never logical presence. */
+  forget(id: string) {
+    const entry = this.entries.get(id);
+    if (entry) {
+      this.release(entry);
+      this.entries.delete(id);
     }
   }
   private paint(entry: Presentation, values: number[]) {

@@ -69,7 +69,10 @@ resolution; work counts are the stronger evidence. Changed layout still collects
 frames across the layout tree. Cold Taffy construction remains additional work;
 no end-to-end input or scrolling speedup is claimed.
 
-## Validation and remaining integration
+## Phase-2 validation and integration checkpoint
+
+This section records the phase-2 checkpoint. Its integration work is now complete;
+current ownership, limits and performance are in the [release report](shared-renderer-release.md).
 
 - `scripts/rust test`: formatting, strict workspace Clippy and workspace tests
   passed, including 21 presentation tests.

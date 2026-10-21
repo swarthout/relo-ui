@@ -2,7 +2,7 @@ use crate::{
     check_xml,
     contracts::{builtins, validate_classes},
     error, identifier, invalid, json,
-    language::{self, Budget, Expr, Parser, RESERVED, Result, Statement},
+    language::{self, Budget, CompiledExpression, Expr, Parser, RESERVED, Result, Statement},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -19,7 +19,7 @@ pub struct Element {
     pub site: u32,
     pub location: String,
     pub attribute_spans: BTreeMap<String, SourceSpan>,
-    pub expressions: BTreeMap<String, Expr>,
+    pub expressions: BTreeMap<String, CompiledExpression>,
     pub handlers: BTreeMap<String, Handler>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -185,13 +185,15 @@ impl CompiledDocument {
             let mut handlers = BTreeMap::new();
             for (key, value) in &attributes {
                 if key.starts_with("bind-")
-                    || ["state", "if", "show", "in"].contains(&key.as_str())
+                    || ["state", "if", "show", "in", "model"].contains(&key.as_str())
                     || key == "key" && ["For", "Item"].contains(&node.tag_name().name())
                 {
                     expressions.insert(
                         key.clone(),
-                        language::expression(value)
-                            .map_err(|error| attribute_error(node, key, error))?,
+                        CompiledExpression::new(
+                            language::expression(value)
+                                .map_err(|error| attribute_error(node, key, error))?,
+                        ),
                     );
                 }
                 if key.starts_with("on-") && !key.ends_with(".busy") {
@@ -413,6 +415,9 @@ impl CompiledDocument {
             self.syntax(&definition.root, None, Some(definition))?;
         }
         self.syntax(&self.root, None, None)?;
+        // Check potential rendered depth before entering the evaluator. XML
+        // depth alone does not bound chains of named component invocations.
+        self.rendered_height(&self.root, &mut BTreeSet::new(), &mut BTreeMap::new())?;
         let mut requirements = Requirements::default();
         self.reachable(
             &self.root,
@@ -422,6 +427,39 @@ impl CompiledDocument {
             registrations,
         )?;
         Ok(requirements)
+    }
+    fn rendered_height(
+        &self,
+        node: &Element,
+        visiting: &mut BTreeSet<String>,
+        heights: &mut BTreeMap<String, usize>,
+    ) -> Result<usize> {
+        let mut children = 0;
+        for child in &node.children {
+            children = children.max(self.rendered_height(child, visiting, heights)?);
+        }
+        let own = if let Some(definition) = self.definitions.get(&node.tag) {
+            if let Some(height) = heights.get(&node.tag) {
+                *height
+            } else {
+                if !visiting.insert(node.tag.clone()) {
+                    return Err(invalid("Recursive component"));
+                }
+                let height = self.rendered_height(&definition.root, visiting, heights)?;
+                visiting.remove(&node.tag);
+                heights.insert(node.tag.clone(), height);
+                height
+            }
+        } else {
+            usize::from(!STRUCTURAL.contains(&node.tag.as_str()))
+        };
+        // Invocation fills can be inserted at the deepest slot. This conservative
+        // potential bound also covers inactive branches without expanding them.
+        let height = own + children;
+        if height > 128 {
+            return Err(error("limitExceeded", "Rendered tree nesting limit"));
+        }
+        Ok(height)
     }
     fn syntax(
         &self,
@@ -769,19 +807,41 @@ impl CompiledDocument {
                 })?;
             }
         }
-        // Match Android's registration preflight, including inactive branches.
-        static HOST: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-        let host =
-            HOST.get_or_init(|| regex::Regex::new(r"\bhost\.([A-Za-z_][A-Za-z0-9_]*)").unwrap());
-        for source in node.attributes.values() {
-            for capture in host.captures_iter(source) {
-                out.bindings.insert(capture[1].into());
-                if registrations
-                    .is_some_and(|registrations| !registrations.bindings.contains(&capture[1]))
-                {
-                    return Err(invalid("Missing host binding"));
-                }
+        // Inspect compiled expressions, including inactive branches. A label or
+        // quoted handler value containing "host.name" is ordinary text.
+        let mut bindings = BTreeSet::new();
+        let mut inspect = |expression: &Expr| {
+            if let Expr::Access(root, key) = expression
+                && matches!(root.as_ref(), Expr::Name(name) if name == "host")
+                && let Expr::Value(Value::String(name)) = key.as_ref()
+            {
+                bindings.insert(name.clone());
             }
+        };
+        for expression in node.expressions.values() {
+            expression.walk(&mut inspect);
+        }
+        if let Some(path) = node.attributes.get("model") {
+            language::expression(path)?.walk(&mut inspect);
+        }
+        for handler in node.handlers.values() {
+            for statement in &handler.statements {
+                statement.walk(&mut |statement| {
+                    if let Some(value) = &statement.value {
+                        value.walk(&mut inspect);
+                    }
+                    if matches!(statement.kind.as_str(), "set" | "toggle") {
+                        language::expression(&statement.name)?.walk(&mut inspect);
+                    }
+                    Ok(())
+                })?;
+            }
+        }
+        for name in bindings {
+            if registrations.is_some_and(|registrations| !registrations.bindings.contains(&name)) {
+                return Err(invalid("Missing host binding"));
+            }
+            out.bindings.insert(name);
         }
         for child in &node.children {
             self.reachable(child, visiting, &refs, out, registrations)?;

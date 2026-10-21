@@ -23,6 +23,44 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FlexRendererTest {
+    @Test fun singleLineMetricsRefreshAfterContentFontAndWidthChanges() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val session = ViewRuntime().session(RemoteDocument(
+                    """<Column><Text bind-text="data.label" bind-class="data.large ? 'font-title' : 'font-body'" maxLines="1"/><Text text="After" maxLines="1"/></Column>""",
+                    buildJsonObject { put("label", "Short"); put("large", false) },
+                ))
+                activity.remote.attach(session, activity)
+                measure(activity.remote, 240, 500)
+                val label = text(activity.remote, "Short")
+                val height = label.height
+                session.updateData(buildJsonObject { put("label", "ALongSingleLineLabelRemainsOneLine"); put("large", false) })
+                measure(activity.remote, 60, 500)
+                assertEquals(height, label.height)
+                session.updateData(buildJsonObject { put("label", "Larger"); put("large", true) })
+                measure(activity.remote, 60, 500)
+                assertTrue(label.height > height)
+                assertEquals(1, label.maxLines)
+                assertEquals(label.bottom, text(activity.remote, "After").top)
+                activity.remote.detach(); session.close()
+            }
+        }
+    }
+
+    @Test fun flattenedWrappersKeepAncestorOffsetsAndEditors() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val session = ViewRuntime().session(RemoteDocument("""<Column class="p-4"><Row class="p-3"><Column class="p-2"><Text text="Flattened leaf"/></Column></Row><TextField label="Editor" value="draft"/></Column>"""))
+                activity.remote.attach(session, activity)
+                measure(activity.remote, 320, 500)
+                val leaf = text(activity.remote, "Flattened leaf")
+                assertEquals(dp(leaf, 36), leaf.left)
+                assertSame((activity.remote as ViewGroup).getChildAt(0), leaf.parent)
+                assertEquals("draft", descendants(activity.remote).filterIsInstance<android.widget.EditText>().single().text.toString())
+                activity.remote.detach(); session.close()
+            }
+        }
+    }
     @Test
     fun aControlUpdatePreservesUnchangedSiblingMeasurements() {
         ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->

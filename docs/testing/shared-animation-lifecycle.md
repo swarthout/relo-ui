@@ -32,5 +32,5 @@ Validation logs are `artifacts/rust/shared-lifecycle-verified-workspace.log`,
 include padded collapse and retained-editor reversal, alongside existing text
 wrapping/centering, retargeting, reduced-motion, lifecycle, scroll preservation
 and text-snapshot tests. These are correctness checks, not physical frame-latency
-certification. Production selection and replacement of platform mount-tree
-reconciliation remain in the final migration phase.
+certification. Production mount journals, physical flattening and old-path removal
+are now complete; see the [final migration report](shared-renderer-release.md).

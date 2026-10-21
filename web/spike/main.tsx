@@ -40,38 +40,45 @@ const children = [
   host.append(element);
   return element;
 });
-const request = {
-  items: children.map((element) => ({
-    basis: element.scrollHeight,
-    grow: 0,
-    shrink: 0,
-    minMain: 0,
-    maxMain: null,
-    align: null,
-  })),
-  config: {
-    mainLimit: null,
-    exactMain: false,
-    crossLimit: 240,
-    exactCross: true,
-    wrap: false,
-    mainGap: 12,
-    crossGap: 0,
-    align: 'stretch',
-    justify: 'start',
-    content: 'start',
-    stretchLines: true,
-    reverseMain: false,
-    reverseCross: false,
-  },
-};
-wasm.flex_measure(JSON.stringify(request));
+const layout = new wasm.WasmPresentation(1);
+const prepared = JSON.parse(
+  layout.prepare(
+    JSON.stringify({
+      key: 'root',
+      kind: 'Column',
+      layout: { width: { fixed: 240 }, gapY: 12 },
+      children: children.map((_, index) => ({
+        key: `root/${index}`,
+        kind: 'Text',
+        intrinsicRevision: 1,
+        layout: { width: { percent: 1 }, shrink: 0 },
+      })),
+    }),
+    false,
+  ),
+);
+const batch = JSON.parse(layout.commit(prepared.token));
+const indexes = new Map<string, number>(
+  batch.operations
+    .filter((op: any) => op.op === 'create')
+    .map((op: any) => [`${op.node.slot}:${op.node.generation}`, Number(op.key.split('/')[1])]),
+);
 const geometry = JSON.parse(
-  wasm.flex_finish(JSON.stringify(request), new Float64Array([240, 240])),
+  layout.compute(240, undefined, (raw: string) => {
+    const request = JSON.parse(raw);
+    const element = children[indexes.get(request.node)!];
+    return JSON.stringify({ width: 240, height: element.scrollHeight });
+  }),
 );
-geometry.boxes.forEach((box: { main: number; mainSize: number }, i: number) =>
-  Object.assign(children[i].style, { top: `${box.main}px`, height: `${box.mainSize}px` }),
-);
+for (const positioned of geometry.frames) {
+  const index = indexes.get(`${positioned.node.slot}:${positioned.node.generation}`) as number;
+  if (Number.isNaN(index)) continue;
+  Object.assign(children[index].style, {
+    top: `${positioned.frame.y}px`,
+    height: `${positioned.frame.height}px`,
+  });
+}
+layout.free();
 const ratingRoot = createRoot(document.getElementById('react')!);
 function renderRating() {
   const node = JSON.parse(session.snapshot()).graph.children[2];

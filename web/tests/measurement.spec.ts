@@ -33,7 +33,7 @@ test('motion channels preserve first-fit reuse and reset after capacity exhausti
 test('repeated local edits retain a stable geometry working set', async ({ page }) => {
   await page.goto('/examples/dom/');
   await page.waitForFunction(() => 'sdk' in window);
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const { sdk, demo } = window as any;
     demo.surface.dispose();
     demo.session.close();
@@ -49,11 +49,17 @@ test('repeated local edits retain a stable geometry working set', async ({ page 
     );
     const surface = runtime.mount(document.getElementById('demo')!, { session });
     session.updateData({ label: 'Edit 1' });
-    const initialBytes = surface.measurementBytes;
+    const modulePath = '/packages/web/dist/wasm/relo_wasm.js';
+    const memory = (await (await import(modulePath)).default()).memory;
+    const initialBytes = memory.buffer.byteLength;
+    const initialNodes = session.graphIndex.size;
     for (let index = 2; index <= 100; index++) session.updateData({ label: `Edit ${index}` });
     const result = {
       initialBytes,
-      finalBytes: surface.measurementBytes,
+      finalBytes: memory.buffer.byteLength,
+      initialNodes,
+      finalNodes: session.graphIndex.size,
+      layoutNodes: surface.sharedLayout.nodes.size,
       latest: document.getElementById('demo')!.textContent!.includes('Edit 100'),
       lastRow: document.getElementById('demo')!.textContent!.includes('Static row 99'),
     };
@@ -64,6 +70,8 @@ test('repeated local edits retain a stable geometry working set', async ({ page 
   expect(result.latest && result.lastRow).toBe(true);
   expect(result.initialBytes).toBeGreaterThan(0);
   expect(result.finalBytes).toBeLessThan(result.initialBytes * 2);
+  expect(result.finalNodes).toBe(result.initialNodes);
+  expect(result.layoutNodes).toBe(result.initialNodes);
 });
 
 test('controlled scrollbar offsets update without remeasuring the tree', async ({ page }) => {
@@ -82,9 +90,15 @@ test('controlled scrollbar offsets update without remeasuring the tree', async (
       }),
     );
     const surface = runtime.mount(document.getElementById('demo')!, { session });
+    let measurements = 0;
+    const original = surface.sharedLayout.measure.bind(surface.sharedLayout);
+    surface.sharedLayout.measure = (...args: any[]) => {
+      measurements++;
+      return original(...args);
+    };
     session.updateData({ offset: 0.5 });
     const result = {
-      work: surface.measureWork,
+      work: measurements,
       value: document.querySelector<HTMLInputElement>('.relo-scrollbar')!.value,
     };
     surface.dispose();
@@ -92,7 +106,7 @@ test('controlled scrollbar offsets update without remeasuring the tree', async (
     return result;
   });
   expect(result.value).toBe('0.5');
-  expect(result.work).toBe(1);
+  expect(result.work).toBe(0);
 });
 
 test('retained descendants relayout when their scoped direction changes', async ({ page }) => {
@@ -208,9 +222,99 @@ test('adapter intrinsic changes invalidate their ancestors and retain sibling me
     .toBeCloseTo(before!.y + 40, 1);
   expect(await page.evaluate(() => (window as any).measurement.state.calls[1])).toBe(siblingCalls);
   const work = await page.evaluate(() => {
-    const { surface } = (window as any).measurement;
+    const { surface, state } = (window as any).measurement;
+    const before = [...state.calls];
     surface.layout();
-    return surface.measureWork;
+    return { before, after: state.calls };
   });
-  expect(work).toBe(1);
+  expect(work.after).toEqual(work.before);
+});
+
+test('scroll-driven graph updates preserve browser offsets without redundant assignments', async ({
+  page,
+}) => {
+  await page.goto('/examples/dom/');
+  await page.waitForFunction(() => 'sdk' in window);
+  await page.evaluate(() => {
+    const { sdk, demo } = window as any;
+    demo.surface.dispose();
+    demo.session.close();
+    const runtime = new sdk.ReloUI();
+    const session = runtime.session(
+      sdk.RemoteDocument.create({
+        source: `<Column state="{offset:0}"><Text bind-text="offset == 0 ? 'Start' : 'Scrolled'"/><Scroll class="h-64" on-scroll.latest="set offset to event.offset"><View class="h-500"/></Scroll></Column>`,
+      }),
+    );
+    const host = document.getElementById('demo')!;
+    host.style.cssText = 'width:360px;height:500px';
+    const surface = runtime.mount(host, { session, sizing: 'viewport' });
+    const scroll = host.querySelector<HTMLElement>('.relo-scroll')!;
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+    let writes = 0;
+    Object.defineProperty(scroll, 'scrollTop', {
+      get() {
+        return descriptor.get!.call(this);
+      },
+      set(value) {
+        writes++;
+        descriptor.set!.call(this, value);
+      },
+    });
+    Object.assign(window, { scrollOwnership: { surface, session, writes: () => writes } });
+  });
+  const scroll = page.locator('[data-relo-type="Scroll"]>.relo-scroll');
+  await scroll.hover();
+  for (let index = 0; index < 4; index++) {
+    const previous = await scroll.evaluate((element) => element.scrollTop);
+    await page.mouse.wheel(0, 120);
+    await expect
+      .poll(() => scroll.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(previous);
+  }
+  await expect(page.getByText('Scrolled', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).scrollOwnership.writes())).toBe(0);
+});
+
+test('paint-only focus skips layout and a synchronous host resize still updates geometry', async ({
+  page,
+}) => {
+  await page.goto('/examples/dom/');
+  await page.waitForFunction(() => 'sdk' in window);
+  await page.evaluate(() => {
+    const { sdk, demo } = window as any;
+    demo.surface.dispose();
+    demo.session.close();
+    const runtime = new sdk.ReloUI();
+    const session = runtime.session(
+      sdk.RemoteDocument.create({
+        source:
+          '<Column><Pressable label="Paint" class="focused:bg-accent"><Text text="Paint"/></Pressable><Range label="Budget" bind-value="data.value"/></Column>',
+        data: { value: 50 },
+      }),
+    );
+    const host = document.getElementById('demo')!;
+    host.style.cssText = 'width:360px;height:500px';
+    const surface = runtime.mount(host, { session, sizing: 'viewport' });
+    const engine = surface.sharedLayout.engine;
+    const prepare = engine.prepare.bind(engine);
+    let layouts = 0;
+    engine.prepare = (...args: any[]) => {
+      layouts++;
+      return prepare(...args);
+    };
+    Object.assign(window, { paintOnly: { surface, session, layouts: () => layouts } });
+  });
+  await page.getByRole('button', { name: 'Paint', exact: true }).focus();
+  await expect(page.getByRole('button', { name: 'Paint', exact: true }).locator('..')).toHaveCSS(
+    'background-color',
+    'rgb(20, 108, 82)',
+  );
+  expect(await page.evaluate(() => (window as any).paintOnly.layouts())).toBe(0);
+  const resized = await page.evaluate(() => {
+    const { session } = (window as any).paintOnly;
+    document.getElementById('demo')!.style.width = '300px';
+    session.updateData({ value: 60 });
+    return document.querySelector('[data-relo-type="Pressable"]')!.getBoundingClientRect().width;
+  });
+  expect(resized).toBe(300);
 });

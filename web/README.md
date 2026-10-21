@@ -22,9 +22,13 @@ scripts/web dev
 ```
 
 The phase-0 `/spike/` page exercises actual Wasm sessions, a registered React
-control, browser text measurement and canonical Rust flex placement. It is an
+control, browser text measurement and retained Rust layout. It is an
 internal portability harness, not an application API example. Browser engines,
 dependencies, generated Wasm, screenshots and reports are ignored build output.
+
+Rust owns retained layout, reconciliation and animation policy across DOM,
+UIKit and Android. Platform adapters retain native controls, measurements,
+editing buffers and scrolling. See the [migration release report](../docs/testing/shared-renderer-release.md).
 
 ## DOM integration
 

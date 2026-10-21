@@ -69,9 +69,16 @@ test('list windowing bounds mounted editors and retains keyed logical drafts', a
   await page.getByRole('textbox', { name: 'Row 0', exact: true }).fill('Edited');
   expect(await page.getByRole('textbox').count()).toBeLessThan(60);
   const scroll = page.locator('[data-relo-type="List"]>.relo-scroll');
-  await scroll.evaluate((element) => {
-    element.scrollTop = 3000;
-  });
+  await scroll.hover();
+  // Native wheel input supersedes Firefox's pending caret reveal after editing.
+  // Firefox also caps one wheel event to roughly one viewport.
+  for (let index = 0; index < 4; index++) {
+    const previous = await scroll.evaluate((element) => element.scrollTop);
+    await page.mouse.wheel(0, 800);
+    await expect
+      .poll(() => scroll.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(previous);
+  }
   await expect(page.getByRole('textbox', { name: 'Row 0', exact: true })).toHaveCount(0);
   await scroll.evaluate((element) => {
     element.scrollTop = 0;

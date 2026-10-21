@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct NativeCosts {
-    entries: imbl::OrdMap<String, (usize, usize)>,
+    entries: imbl::HashMap<String, (usize, usize)>,
     inputs: usize,
     sources: usize,
 }

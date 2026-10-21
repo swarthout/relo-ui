@@ -4,7 +4,7 @@ use crate::{
     error,
     icon::IconCommand,
     invalid,
-    language::{self, Budget, Expr, Result, boolean, numeric, record, string},
+    language::{self, Budget, CompiledExpression, Result, boolean, numeric, record, string},
     primitives::{PropValue, Theme, validate_builtin},
 };
 use serde::{Deserialize, Serialize};
@@ -18,7 +18,7 @@ mod evaluation;
 mod instances;
 mod materialization;
 mod state;
-use imbl::OrdMap;
+use imbl::{HashMap, OrdMap};
 pub use state::{StateEdit, StateRecord};
 
 pub type States = OrdMap<String, StateRecord>;
@@ -61,6 +61,10 @@ pub struct RenderNodeData {
     #[serde(skip)]
     pub layout_only: bool,
     #[serde(skip)]
+    native_revision: u64,
+    #[serde(skip)]
+    subtree_depth: usize,
+    #[serde(skip)]
     payload_bytes: usize,
     #[serde(skip)]
     theme_bytes: usize,
@@ -93,6 +97,14 @@ impl PartialEq for RenderNodeData {
     }
 }
 impl RenderNodeData {
+    /// Exact native-input/content identity, excluding child structure. Native
+    /// decoding can observe literal-vs-bound origins even for equal JSON props.
+    pub fn same_presentation_content(&self, other: &Self) -> bool {
+        self.layout_only == other.layout_only
+            && self.native_revision == other.native_revision
+            && equality::record(&self.props, &other.props)
+            && self.fields(&self.theme, ()) == other.fields(&other.theme, ())
+    }
     fn refresh_cost(&mut self) {
         self.payload_bytes = serialized_bytes(&self.fields((), &[] as &[RenderNode]))
             .saturating_sub(4)
@@ -219,7 +231,7 @@ pub struct Stage {
     prepared_states: States,
     host_snapshot: Arc<Value>,
     states: state::StateStore,
-    pub targets: OrdMap<String, Arc<Target>>,
+    pub targets: HashMap<String, Arc<Target>>,
     pub boundaries: OrdMap<String, Boundary>,
     pub refs: OrdMap<String, String>,
     pub busy: OrdMap<(String, String), String>,
@@ -233,8 +245,10 @@ pub struct Stage {
     instances: instances::Instances,
     evaluations: evaluation::Evaluations,
     native_costs: cost::NativeCosts,
-    nodes: OrdMap<String, RenderNode>,
-    native_dirty: std::collections::BTreeSet<String>,
+    // Full routes share long prefixes; hash lookup avoids comparing each prefix
+    // at every level of an ordered tree. Journal order comes from graph traversal.
+    nodes: HashMap<String, RenderNode>,
+    native_dirty: std::collections::HashSet<String>,
 }
 pub(crate) fn serialized_bytes(value: &impl Serialize) -> usize {
     struct Counter(usize);
@@ -259,6 +273,9 @@ fn graph_bytes(graph: &RenderNode) -> usize {
 }
 
 impl Stage {
+    pub fn node(&self, id: &str) -> Option<&RenderNode> {
+        self.nodes.get(id)
+    }
     pub fn states(&self) -> &States {
         &self.states
     }
@@ -290,14 +307,14 @@ impl Stage {
     /// References only nodes from the committed stage; rejected candidates never
     /// become a transport baseline. Native prop inputs are part of reuse checks.
     fn compact_update(&self, previous: Option<&Stage>) -> Value {
-        let mut reusable = std::collections::BTreeSet::new();
+        let mut reusable = std::collections::HashSet::new();
         if let Some(previous) = previous {
             fn mark<'a>(
                 node: &'a RenderNode,
-                old: &OrdMap<String, RenderNode>,
+                old: &HashMap<String, RenderNode>,
                 stage: &Stage,
                 previous: &Stage,
-                reusable: &mut std::collections::BTreeSet<&'a str>,
+                reusable: &mut std::collections::HashSet<&'a str>,
             ) -> bool {
                 let prior = old.get(node.id.as_str());
                 if prior.is_some_and(|prior| Arc::ptr_eq(node, prior))
@@ -336,7 +353,7 @@ impl Stage {
         fn node_value(
             node: &RenderNode,
             themes: &mut Vec<Theme>,
-            reusable: &std::collections::BTreeSet<&str>,
+            reusable: &std::collections::HashSet<&str>,
         ) -> Value {
             if reusable.contains(node.id.as_str()) {
                 return json!({"reuse": node.id});
@@ -353,7 +370,12 @@ impl Stage {
                 .iter()
                 .map(|node| node_value(node, themes, reusable))
                 .collect();
-            serde_json::to_value(node.fields(index, children)).expect("validated graph values")
+            // Children are already materialized JSON. Move them into the parent
+            // instead of serializing each descendant again at every ancestor.
+            let mut value =
+                serde_json::to_value(node.fields(index, ())).expect("validated graph values");
+            value["children"] = Value::Array(children);
+            value
         }
         let mut themes = vec![];
         let graph = node_value(&self.graph, &mut themes, &reusable);
@@ -436,7 +458,7 @@ fn prepare_cached(
         data_snapshot: data,
         budget: Budget::default(),
         states: prior.map_or_else(state::StateStore::default, |stage| stage.states.clone()),
-        targets: prior.map_or_else(OrdMap::new, |stage| stage.targets.clone()),
+        targets: prior.map_or_else(HashMap::new, |stage| stage.targets.clone()),
         boundaries: prior.map_or_else(
             || {
                 OrdMap::from_iter([(
@@ -454,6 +476,7 @@ fn prepare_cached(
         native_inputs: prior.map_or_else(OrdMap::new, |stage| stage.native_inputs.clone()),
         native_sources: prior.map_or_else(OrdMap::new, |stage| stage.native_sources.clone()),
         count: 0,
+        expansion_depth: 0,
         icon_segments: 0,
         icon_bytes: 0,
         prior,
@@ -473,7 +496,7 @@ fn prepare_cached(
         native_costs: prior.map_or_else(cost::NativeCosts::default, |stage| {
             stage.native_costs.clone()
         }),
-        nodes: prior.map_or_else(OrdMap::new, |stage| stage.nodes.clone()),
+        nodes: prior.map_or_else(HashMap::new, |stage| stage.nodes.clone()),
         native_dirty: Default::default(),
         evaluation_instance: String::new(),
         work: PreparationWork {
@@ -533,13 +556,14 @@ struct Builder<'a> {
     data_snapshot: Arc<Value>,
     budget: Budget,
     states: state::StateStore,
-    targets: OrdMap<String, Arc<Target>>,
+    targets: HashMap<String, Arc<Target>>,
     boundaries: OrdMap<String, Boundary>,
     refs: OrdMap<String, String>,
     busy: OrdMap<(String, String), String>,
     native_inputs: OrdMap<String, BTreeMap<String, PropValue>>,
     native_sources: OrdMap<String, NativeSource>,
     count: usize,
+    expansion_depth: usize,
     icon_segments: usize,
     icon_bytes: usize,
     prior: Option<&'a Stage>,
@@ -547,19 +571,24 @@ struct Builder<'a> {
     instances: instances::Instances,
     evaluations: evaluation::Evaluations,
     native_costs: cost::NativeCosts,
-    nodes: OrdMap<String, RenderNode>,
-    native_dirty: std::collections::BTreeSet<String>,
+    nodes: HashMap<String, RenderNode>,
+    native_dirty: std::collections::HashSet<String>,
     work: PreparationWork,
     evaluation_instance: String,
     frame: instances::Frame,
     claims: instances::Claims,
-    dirty: std::collections::BTreeSet<String>,
+    dirty: std::collections::HashSet<String>,
     initializer_work: usize,
     uncacheable: usize,
     theme_bytes: Vec<(Theme, usize)>,
 }
 impl<'a> Builder<'a> {
-    fn eval(&mut self, binding: &str, expr: &Expr, env: &Environment) -> Result<Value> {
+    fn eval(
+        &mut self,
+        binding: &str,
+        expr: &CompiledExpression,
+        env: &Environment,
+    ) -> Result<Value> {
         let context = ReadContext {
             states: &self.states,
             host: &self.host_snapshot,
@@ -630,7 +659,13 @@ impl<'a> Builder<'a> {
         fills: &BTreeMap<String, Fill<'a>>,
         extra_class: &str,
     ) -> Result<Vec<RenderNode>> {
-        self.expand_retained(e, outer, parent, fills, extra_class)
+        if self.expansion_depth >= 512 {
+            return Err(error("limitExceeded", "Expansion nesting limit"));
+        }
+        self.expansion_depth += 1;
+        let result = self.expand_retained(e, outer, parent, fills, extra_class);
+        self.expansion_depth -= 1;
+        result
     }
 
     fn expand_element(
@@ -694,7 +729,7 @@ impl<'a> Builder<'a> {
             if items.len() > 10_000 {
                 return Err(error("limitExceeded", "List item limit"));
             }
-            let mut seen = std::collections::BTreeSet::new();
+            let mut seen = std::collections::HashSet::new();
             let mut nodes = vec![];
             for (index, item) in items.iter().enumerate() {
                 let mut env = outer.clone();
@@ -842,11 +877,11 @@ impl<'a> Builder<'a> {
             };
             props.insert(name.into(), PropValue { value, literal });
         }
-        if let Some(model) = e.attributes.get("model") {
+        if e.attributes.contains_key("model") {
             props.insert(
                 "value".into(),
                 PropValue {
-                    value: self.eval("model", &language::expression(model)?, &env)?,
+                    value: self.eval("model", &e.expressions["model"], &env)?,
                     literal: false,
                 },
             );
@@ -1062,7 +1097,7 @@ impl<'a> Builder<'a> {
                     }
                 }
             } else {
-                let mut seen = std::collections::BTreeSet::new();
+                let mut seen = std::collections::HashSet::new();
                 for (index, value) in entries.iter().enumerate() {
                     let mut item_env = env.clone();
                     Arc::make_mut(&mut item_env.iteration_values)
@@ -1179,6 +1214,15 @@ impl<'a> Builder<'a> {
                     .get("target")
                     .and_then(Value::as_str)
                     .is_some_and(|name| !name.is_empty());
+        let previous = self.prior.and_then(|stage| stage.nodes.get(&id));
+        let native_revision = previous
+            .map_or(0, |node| node.native_revision)
+            .saturating_add(u64::from(
+                native.is_some()
+                    && self.prior.is_some_and(|stage| {
+                        stage.native_inputs.get(&id) != self.native_inputs.get(&id)
+                    }),
+            ));
         let mut node = RenderNodeData {
             id,
             tag: e.tag.clone(),
@@ -1193,6 +1237,11 @@ impl<'a> Builder<'a> {
                 && materialization::layout_only(e, &classes),
             classes,
             shown,
+            subtree_depth: 1 + children
+                .iter()
+                .map(|child| child.subtree_depth)
+                .max()
+                .unwrap_or(0),
             children: children.into(),
             r#ref: e.attributes.get("ref").cloned(),
             theme: env.theme,
@@ -1200,15 +1249,17 @@ impl<'a> Builder<'a> {
             label_target: None,
             geometry,
             observed_events: e.handlers.keys().cloned().collect(),
+            native_revision,
             payload_bytes: 0,
             theme_bytes,
             needs_anchors,
         };
+        if node.subtree_depth > 128 {
+            return Err(error("limitExceeded", "Rendered tree nesting limit"));
+        }
         let previous = self.prior.and_then(|stage| stage.nodes.get(&node.id));
         let reusable = previous.filter(|previous| {
-            previous.layout_only == node.layout_only
-                && previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
-                && equality::record(&previous.props, &node.props)
+            previous.same_presentation_content(&node)
                 && previous.children.len() == node.children.len()
                 && previous
                     .children
@@ -1229,9 +1280,7 @@ impl<'a> Builder<'a> {
     fn register_node(&mut self, node: &mut RenderNode) {
         if let Some(previous) = self.prior.and_then(|stage| stage.nodes.get(&node.id))
             && !Arc::ptr_eq(previous, node)
-            && previous.layout_only == node.layout_only
-            && previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
-            && equality::record(&previous.props, &node.props)
+            && previous.same_presentation_content(node)
             && previous.children.len() == node.children.len()
             && previous
                 .children

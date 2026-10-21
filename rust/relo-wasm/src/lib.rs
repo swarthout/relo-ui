@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 use wasm_bindgen::prelude::*;
 #[cfg(feature = "presentation-probe")]
 mod layout_probe;
+mod mount;
 mod presentation;
 mod viewport;
 
@@ -61,14 +62,6 @@ pub fn compile_document(input: &str) -> Result<String, JsValue> {
     Ok(json!({"source":document.source,"data":document.data,"format":1}).to_string())
 }
 #[wasm_bindgen]
-pub fn validate(input: &str) -> String {
-    relo_core::server::validate(input, false).to_string()
-}
-#[wasm_bindgen]
-pub fn verify(input: &str) -> String {
-    relo_core::server::verify(input).to_string()
-}
-#[wasm_bindgen]
 pub fn evaluate_expression(source: &str, values: &str) -> Result<String, JsValue> {
     let values = record(values)?;
     let result = relo_core::language::expression(source)
@@ -106,17 +99,6 @@ pub fn layout_style(classes: &str) -> String {
 pub fn expand_theme(theme: &str, classes: &str, control: bool) -> Result<String, JsValue> {
     let theme: relo_core::primitives::Theme = decode(theme)?;
     theme.expand(classes, control).map_err(diagnostic)
-}
-#[wasm_bindgen]
-pub fn flex_measure(request: &str) -> Result<Vec<f64>, JsValue> {
-    relo_core::layout::measure_sizes(&decode(request)?).map_err(diagnostic)
-}
-#[wasm_bindgen]
-pub fn flex_finish(request: &str, cross_sizes: &[f64]) -> Result<String, JsValue> {
-    Ok(
-        json!(relo_core::layout::finish(&decode(request)?, cross_sizes).map_err(diagnostic)?)
-            .to_string(),
-    )
 }
 #[wasm_bindgen]
 pub fn motion_compile(classes: &str, states: u32, reduced: bool) -> Result<String, JsValue> {
@@ -194,6 +176,10 @@ impl WasmSession {
         .map_err(diagnostic)?;
         inner.core.compact_transport = true;
         Ok(Self { inner })
+    }
+    /// Internal diagnostics for the accepted preparation, outside the public graph.
+    pub fn preparation_work(&self) -> String {
+        json!(self.inner.core.stage.work).to_string()
     }
     pub fn snapshot(&self) -> String {
         self.inner.core.stage.compact_value().to_string()

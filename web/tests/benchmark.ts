@@ -1,6 +1,7 @@
 /** Browser-side diagnostics used by tools/benchmark.mjs. No instrumentation ships in the SDK. */
 import { ReloUI, RemoteDocument, HostBinding } from '@relo-ui/web';
 import { installComponents, jsonSchema } from '@relo-ui/components';
+import initWasm from '../packages/web/dist/wasm/relo_wasm.js';
 
 async function mountRelo(screen: string) {
   const runtime = await ReloUI.create();
@@ -39,7 +40,9 @@ async function mountRelo(screen: string) {
     envelope.data.wishlist = envelope.data.featured.slice(0, 2);
     envelope.data.library = envelope.data.recommended.slice(0, 2);
   }
+  const prepareStart = performance.now();
   const session = runtime.session(RemoteDocument.create(envelope));
+  const prepared = performance.now();
   const host = document.getElementById('demo')!;
   host.style.cssText = 'width:390px;height:760px';
   const surface = runtime.mount(host, {
@@ -48,7 +51,14 @@ async function mountRelo(screen: string) {
     theme: 'light',
     imageBaseUrl: location.origin + '/',
   });
-  return { session, surface };
+  return {
+    session,
+    surface,
+    startup: {
+      sessionPrepareMs: prepared - prepareStart,
+      mountToLayoutMs: performance.now() - prepared,
+    },
+  };
 }
 
 function mountReference() {
@@ -74,18 +84,21 @@ function mountReference() {
     row.textContent = `Reference row ${index}`;
     host.append(row);
   }
-  return { session: undefined, surface: undefined };
+  return { session: undefined, surface: undefined, startup: null };
 }
 
 export async function mount(screen: string) {
   const old = (window as any).demo;
   old.surface.dispose();
   old.session.close();
-  const { session, surface } =
+  const { session, surface, startup } =
     screen === 'browser-controls' ? mountReference() : await mountRelo(screen);
+  const memory = session ? (await initWasm()).memory : undefined;
+  const initialMemoryBytes = memory?.buffer.byteLength ?? null;
   const metrics = {
     work: [] as { name: string; start: number; ms: number }[],
     events: [] as any[],
+    preparations: [] as { start: number; work: unknown }[],
     errors: [] as string[],
     clicks: [] as any[],
     frames: [] as number[],
@@ -101,12 +114,26 @@ export async function mount(screen: string) {
         return original(...args);
       } finally {
         metrics.work.push({ name: label, start, ms: performance.now() - start });
+        if (label === 'engine.commit' && typeof object.preparation_work === 'function')
+          metrics.preparations.push({ start, work: JSON.parse(object.preparation_work()) });
       }
     };
   };
   if (surface && session) {
     wrap(surface, 'render');
     wrap(surface, 'layout');
+    const layout = (surface as any).sharedLayout;
+    if (layout) {
+      wrap(layout, 'measure', 'native.measure');
+      for (const name of [
+        'prepare',
+        'commit',
+        'compute_targets',
+        'compute',
+        'set_layout_overrides',
+      ])
+        wrap(layout.engine, name, 'presentation.' + name);
+    }
     for (const name of ['dispatch', 'commit', 'complete', 'update_host'])
       if (typeof (session as any).engine[name] === 'function')
         wrap((session as any).engine, name, 'engine.' + name);
@@ -166,15 +193,37 @@ export async function mount(screen: string) {
     benchmark: {
       session,
       surface,
+      // One first attachment after Wasm initialization; excludes network and
+      // images. It is a single sample, not a cold-start percentile.
+      startup,
       metrics,
       workingSet() {
         if (!surface) return null;
         const measured = surface as any;
         return {
-          geometryEntries: measured.measurements.size,
-          geometryEstimatedBytes: measured.measurementBytes,
-          intrinsicEntries: measured.intrinsic.entries.size,
-          intrinsicEstimatedBytes: measured.intrinsic.bytes,
+          logicalNodes: session
+            ? ((session as any).graphIndex?.size ??
+              (() => {
+                const count = (node: any): number =>
+                  1 + node.children.reduce((sum: number, child: any) => sum + count(child), 0);
+                return count(session.graph);
+              })())
+            : 0,
+          mountedLogicalNodes: measured.mounted.size,
+          physicalNodes: [...measured.mounted.values()].filter(
+            (node: any) => node.element.isConnected,
+          ).length,
+          retainedLayoutNodes: measured.sharedLayout?.nodes.size ?? null,
+          initialMemoryBytes,
+          linearMemoryBytes: memory?.buffer.byteLength ?? null,
+          geometryEntries: measured.measurements?.size ?? null,
+          geometryEstimatedBytes: measured.measurementBytes ?? null,
+          intrinsicEntries:
+            measured.sharedLayout?.textMetrics.entries.size ??
+            measured.intrinsic?.entries.size ??
+            null,
+          intrinsicEstimatedBytes:
+            measured.sharedLayout?.textMetrics.bytes ?? measured.intrinsic?.bytes ?? null,
         };
       },
       scroll(active: boolean) {

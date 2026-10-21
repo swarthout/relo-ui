@@ -163,6 +163,7 @@ impl ReferenceRenderer {
                 layout: view.layout.clone(),
                 properties: view.properties.clone(),
                 intrinsic_revision: None,
+                intrinsic_metrics: None,
                 children: view
                     .children
                     .iter()

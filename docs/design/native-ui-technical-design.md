@@ -1,6 +1,6 @@
 # ReloUI: technical design
 
-Status: document contract and integration design, revision 16
+Status: document contract and integration design, revision 17
 Date: 8 October 2026
 Scope: shared document contract; Android View and UIKit rendering, with Compose and SwiftUI hosting
 Product: Relo; top-level Swift package/product: `ReloUI`
@@ -491,12 +491,18 @@ A canceled write can still commit remotely. No automatic retry, detached task, t
 
 Errors contain code, safe message and optional JSON details. Codes include invalidArguments, unauthorized, unavailable, routeUnavailable, missingRef, timeout, expressionError, limitExceeded, closedSession and attachmentConflict. Parse/validation diagnostics include component path, source attribute and offset. Preserve attribute-to-source maps through XML entity decoding so errors refer to authored source rather than normalized text.
 
+Revision 17 uses a retained Rust presentation tree and Taffy for shared layout,
+with platform intrinsic text/control measurement and native views. Inert layout
+wrappers may be absent from the physical hierarchy while retaining logical
+identity. Host-controlled reset preserves control instances; source replacement
+starts a new presentation lifetime. See [release validation](../testing/shared-renderer-release.md).
+
 ## 8. Native components, layout and editing
 
 | Component | Native implementation direction | Primary interface |
 | --- | --- | --- |
 | `View` | `UIView`; at most one content child | Box styling, padding |
-| `Row`, `Column` | Stack-oriented native layout | Gap, alignment, children |
+| `Row`, `Column` | Native containers with Rust-resolved frames | Gap, alignment, children |
 | `Overlay` | Container with coincident children | Alignment; children paint in source order |
 | `Scroll` | `UIScrollView` with one content subtree | Axis, scroll command |
 | `Text` | `UILabel` | Text, semantic typography, wrapping |
@@ -1339,7 +1345,7 @@ The default path deliberately avoids capabilities endpoints, authored manifests 
 
 The parser must reject DTDs and external entities and must not resolve external XML resources. Initial configurable limits: 1 MiB decoded document bytes, nesting depth 64, 10,000 parsed template nodes, 100,000 interpreter steps per event chain, 1,000 queued events per chain, and 10,000 items per List. These are starting bounds to benchmark, not measured performance promises. A host can tighten them; a document cannot raise them. Bound string/list allocations and native action timeouts as well as instruction counts.
 
-Apply additional SDK-owned defaults across initial mount, updates, reset/replacement and scripts: at most 10,000 live logical instances per session (including offscreen items); value depth 64; 8 MiB of retained logical JSON values and queued payloads; 1 MiB per individual string or incoming action result; 64 pending invocations per session; and 100,000 expression/expansion work units per render preparation. Charge copies, collection traversal and structural equality by elements/bytes visited rather than as one instruction. Count event/locals and queued snapshots in the retained-value budget, even when storage shares memory. Native image decoding/cache has a separate bounded host-resolver policy.
+Apply additional SDK-owned defaults across initial mount, updates, reset/replacement and scripts: at most 10,000 live logical instances per session (including offscreen items); value depth 64; potential rendered tree depth 128 (including component expansion and deepest-slot fills); 8 MiB of retained logical JSON values and queued payloads; 1 MiB per individual string or incoming action result; 64 pending invocations per session; and 100,000 expression/expansion work units per render preparation. Charge copies, collection traversal and structural equality by elements/bytes visited rather than as one instruction. Count event/locals and queued snapshots in the retained-value budget, even when storage shares memory. Native image decoding/cache has a separate bounded host-resolver policy.
 
 Use a 100 ms active interpreter/preparation deadline per chain/update, excluding await time, checked between small bounded work units. Native graph-commit callbacks are outside this interpreter deadline; UIKit tracks their elapsed time separately so synchronous view patching cannot consume a later script statement's budget. Core preparation retains its own deadline and work limit. A native await has a default 30-second deadline; a host may tighten limits/timeouts and cannot raise them through a document. On expiry, invalidate the generation and return timeout/limitExceeded without waiting indefinitely for noncooperative work. Discard late results and promptly release runtime-owned captures; an independently running host service remains responsible for its own resource cleanup. Replacement preparation counts both old and candidate resources toward session budgets. These conservative starting defaults require device benchmarking; no extra user configuration is needed to start.
 

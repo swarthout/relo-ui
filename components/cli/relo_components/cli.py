@@ -131,13 +131,19 @@ def initialize(args):
         raise ValueError(f"{CONFIG} already exists")
     if not IDENTIFIER.fullmatch(args.prefix):
         raise ValueError("Invalid prefix")
+    _, index = registry()
+    # A new app starts at the SDK requirements of this shipped registry.
+    # Keep defaults aligned when components begin using a newer contract.
+    def minimum(kind):
+        return max((item.get("minimum" + kind, "0.0.0")
+                    for item in index["items"].values()), key=version_tuple)
     config = {"schema": 1, "path": str(root.relative_to(cwd)), "prefix": args.prefix,
-              "registry": "0.1.0", "backend": args.backend, "platforms": ["ios", "android"],
-              "coreVersion": "0.2.0", "nativeVersion": "0.1.0"}
+              "registry": index["version"], "backend": args.backend, "platforms": ["ios", "android", "web"],
+              "coreVersion": minimum("Core"), "nativeVersion": minimum("Native")}
     atomic_write(cwd / CONFIG, json.dumps(config, indent=2) + "\n")
     atomic_write(cwd / LOCK, json.dumps({"schema": 1, "items": {}, "files": {}}, indent=2) + "\n")
     add_items(argparse.Namespace(items=["theme"], force=False, dry_run=False))
-    print("Install the ReloUIComponents native package once: Swift install(into: runtime) or Android install(runtime). See the package README for setup.")
+    print("Install component support once: Swift install(into: runtime), Android install(runtime), or Web installComponents(runtime). See the package README for setup.")
 
 
 def renamed(source: str, prefix: str) -> str:

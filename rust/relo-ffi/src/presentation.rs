@@ -1,10 +1,7 @@
 //! Retained presentation bridge. Taking exclusive ownership releases the mutex
 //! before any native measurement, and rejects reentrant access without blocking.
-use crate::{CoreError, LayoutProbeMeasurer};
-use relo_presentation::{
-    layout::{AvailableSpace, IntrinsicMetrics},
-    session::PresentationSession,
-};
+use crate::{CoreError, LayoutMeasurer};
+use relo_presentation::{layout::AvailableSpace, session::PresentationSession};
 use std::sync::{Arc, Mutex};
 
 fn failure(detail: impl ToString) -> CoreError {
@@ -33,13 +30,20 @@ mod tests {
         owner: Arc<RustPresentation>,
         fail: bool,
     }
-    impl LayoutProbeMeasurer for Reentrant {
-        fn measure(&self, _: String) -> Result<String, CoreError> {
+    impl LayoutMeasurer for Reentrant {
+        fn measure(
+            &self,
+            _: crate::LayoutMeasureRequest,
+        ) -> Result<crate::LayoutMetrics, CoreError> {
             assert!(self.owner.require_full_frames().is_err());
             if self.fail {
                 Err(failure("Unavailable font"))
             } else {
-                Ok(r#"{"width":40,"height":20,"firstBaseline":15}"#.into())
+                Ok(crate::LayoutMetrics {
+                    width: 40.0,
+                    height: 20.0,
+                    first_baseline: Some(15.0),
+                })
             }
         }
     }
@@ -84,6 +88,43 @@ mod tests {
         )
         .unwrap();
         assert_eq!(frames["frames"][0]["frame"]["height"], 20.0);
+        let handle = || crate::NativeLayoutHandle {
+            slot: frames["frames"][0]["node"]["slot"].as_u64().unwrap() as u32,
+            generation: frames["frames"][0]["node"]["generation"].as_u64().unwrap() as u32,
+        };
+        for fail in [false, true] {
+            let sizes = owner
+                .compute_target_sizes(
+                    200.0,
+                    None,
+                    vec![handle()],
+                    Box::new(Reentrant {
+                        owner: owner.clone(),
+                        fail,
+                    }),
+                )
+                .unwrap();
+            assert_eq!(sizes.len(), 1);
+            assert_eq!(sizes[0].height, 20.0);
+        }
+        // A settled natural layout still returns explicitly requested sizes;
+        // the second callback above would fail if the warm cache were ignored.
+        assert!(
+            owner
+                .compute_target_sizes(
+                    200.0,
+                    None,
+                    vec![crate::NativeLayoutHandle {
+                        slot: u32::MAX,
+                        generation: 1
+                    }],
+                    Box::new(Reentrant {
+                        owner: owner.clone(),
+                        fail: true
+                    })
+                )
+                .is_err()
+        );
         owner.require_full_frames().unwrap();
     }
 }
@@ -104,20 +145,15 @@ impl RustPresentation {
         &self,
         width: f32,
         height: Option<f32>,
-        measurer: Box<dyn LayoutProbeMeasurer>,
+        measurer: Box<dyn LayoutMeasurer>,
         targets: bool,
     ) -> Result<String, CoreError> {
         self.with_owner(|owner| {
-            let mut measure = |request| {
-                let request = serde_json::to_string(&request)
-                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))?;
+            let mut measure = |request: relo_presentation::layout::MeasureRequest| {
                 let response = measurer
-                    .measure(request)
+                    .measure(request.into())
                     .map_err(|error| relo_presentation::PresentationError(error.to_string()))?;
-                let value = relo_core::decode_value(&response)
-                    .map_err(|error| relo_presentation::PresentationError(error.message))?;
-                serde_json::from_value::<IntrinsicMetrics>(value)
-                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))
+                Ok(response.into())
             };
             let width = AvailableSpace::Definite(width);
             let height = height.map_or(AvailableSpace::MaxContent, AvailableSpace::Definite);
@@ -158,16 +194,27 @@ impl RustPresentation {
     pub fn prepare(&self, description: String, replace: bool) -> Result<String, CoreError> {
         self.with_owner(|owner| {
             owner.abort();
-            let value = relo_core::decode_value(&description)?;
+            let value = relo_core::decode_engine_value(&description)?;
             owner
-                .prepare(value, replace)
-                .map(|value| value.to_string())
+                .prepare_token(value, replace)
+                .map(|token| serde_json::json!({"token":token}).to_string())
                 .map_err(failure)
+        })
+    }
+    pub fn prepare_native(
+        &self,
+        description: crate::NativeLayoutInput,
+        replace: bool,
+    ) -> Result<u32, CoreError> {
+        self.with_owner(|owner| {
+            owner.abort();
+            let input = description.into_input()?;
+            owner.prepare_input(Some(input), replace).map_err(failure)
         })
     }
     pub fn commit(&self, token: u32) -> Result<String, CoreError> {
         self.with_owner(|owner| {
-            serde_json::to_string(&owner.commit(token).map_err(failure)?).map_err(failure)
+            serde_json::to_string(&owner.commit_layout(token).map_err(failure)?).map_err(failure)
         })
     }
     pub fn abort(&self) -> Result<(), CoreError> {
@@ -196,15 +243,75 @@ impl RustPresentation {
         &self,
         width: f32,
         height: Option<f32>,
-        measurer: Box<dyn LayoutProbeMeasurer>,
+        measurer: Box<dyn LayoutMeasurer>,
     ) -> Result<String, CoreError> {
         self.compute_pass(width, height, measurer, true)
+    }
+    /// Native motion needs sizes only for geometry-animated widgets, not a JSON
+    /// frame delta for every changed descendant. Cached targets remain queryable
+    /// when a widget enables an animation after its layout has already settled.
+    pub fn compute_target_sizes(
+        &self,
+        width: f32,
+        height: Option<f32>,
+        nodes: Vec<crate::NativeLayoutHandle>,
+        measurer: Box<dyn LayoutMeasurer>,
+    ) -> Result<Vec<crate::NativeLayoutTarget>, CoreError> {
+        self.with_owner(|owner| {
+            if nodes.len() > 10_000 {
+                return Err(failure("Target query limit"));
+            }
+            let handles: Vec<_> = nodes
+                .into_iter()
+                .map(|node| relo_presentation::tree::NodeHandle {
+                    slot: node.slot,
+                    generation: node.generation,
+                })
+                .collect();
+            if handles
+                .iter()
+                .any(|node| owner.engine.tree().description(*node).is_none())
+            {
+                return Err(failure("Retired target-size node"));
+            }
+            let mut measure = |request: relo_presentation::layout::MeasureRequest| {
+                measurer
+                    .measure(request.into())
+                    .map(Into::into)
+                    .map_err(|error| relo_presentation::PresentationError(error.to_string()))
+            };
+            owner
+                .engine
+                .compute_targets(
+                    AvailableSpace::Definite(width),
+                    height.map_or(AvailableSpace::MaxContent, AvailableSpace::Definite),
+                    &mut measure,
+                )
+                .map_err(failure)?;
+            handles
+                .into_iter()
+                .map(|node| {
+                    let (width, height) = owner
+                        .engine
+                        .target_size(node)
+                        .ok_or_else(|| failure("Unavailable natural target"))?;
+                    Ok(crate::NativeLayoutTarget {
+                        node: crate::NativeLayoutHandle {
+                            slot: node.slot,
+                            generation: node.generation,
+                        },
+                        width,
+                        height,
+                    })
+                })
+                .collect()
+        })
     }
     pub fn compute(
         &self,
         width: f32,
         height: Option<f32>,
-        measurer: Box<dyn LayoutProbeMeasurer>,
+        measurer: Box<dyn LayoutMeasurer>,
     ) -> Result<String, CoreError> {
         self.compute_pass(width, height, measurer, false)
     }

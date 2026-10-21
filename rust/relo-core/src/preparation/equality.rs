@@ -4,6 +4,9 @@
 use serde_json::{Map, Value};
 
 pub(crate) fn value(a: &Value, b: &Value) -> bool {
+    if std::ptr::eq(a, b) {
+        return true;
+    }
     match (a, b) {
         (Value::Number(a), Value::Number(b)) if a.is_f64() && b.is_f64() => {
             a.as_f64().unwrap().to_bits() == b.as_f64().unwrap().to_bits()
@@ -16,5 +19,8 @@ pub(crate) fn value(a: &Value, b: &Value) -> bool {
     }
 }
 pub(crate) fn record(a: &Map<String, Value>, b: &Map<String, Value>) -> bool {
-    a.len() == b.len() && a.iter().all(|(k, a)| b.get(k).is_some_and(|b| value(a, b)))
+    // Shared immutable themes and scope values frequently compare to themselves.
+    // Preserve representation-sensitive equality when their owners differ.
+    std::ptr::eq(a, b)
+        || a.len() == b.len() && a.iter().all(|(k, a)| b.get(k).is_some_and(|b| value(a, b)))
 }
