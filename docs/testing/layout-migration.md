@@ -12,7 +12,7 @@ transaction, identity and frame-delivery results.
 | 1. Taffy/measurement comparison | Rust, DOM, UIKit and Android text probes implemented; geometry and payload cost measured. Full-screen and physical-device gates remain open. |
 | 2. Retained presentation | Journaled identity/diff core, reference renderer and layout deltas implemented. |
 | 3. Shared layout/platform application | Retained Rust frames drive DOM, UIKit and Android under temporary host/test selectors. Target and presented layout caches are separate; platform batch reconciliation and the final default switch remain open. |
-| 4. Incremental evaluation | Pending. |
+| 4. Incremental evaluation | Retained source subscriptions, instances, metadata and immutable value contexts implemented; full-preparation and resource-cost oracles agree. See [report](incremental-evaluation.md). |
 | 5. Shared animation lifecycle | Pending. |
 | 6. Flattening/list indexing | Pending. |
 | 7. Removal/release | Pending acceptance of the replacement path. |

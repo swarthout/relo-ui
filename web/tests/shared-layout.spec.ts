@@ -135,3 +135,54 @@ test('viewport pages reallocate after keyed insertion and host resize', async ({
   });
   await expect.poll(() => scroll.evaluate((element) => element.scrollWidth)).toBe(1260);
 });
+
+test('disposing during native measurement releases the owner after the active call', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.evaluate(() => {
+    const { sdk, demo } = window as any;
+    demo.surface.dispose();
+    demo.session.close();
+    const state = { armed: false, disposals: 0, context: null as any, surface: null as any };
+    const runtime = new sdk.ReloUI();
+    runtime.component('Measured', {
+      props: sdk.nativeProps({}),
+      create(context: any) {
+        state.context = context;
+        return {
+          element: document.createElement('div'),
+          update() {},
+          dispose() {
+            state.disposals++;
+          },
+          measure() {
+            if (state.armed) {
+              state.armed = false;
+              state.surface.dispose();
+            }
+            return { width: 100, height: 40 };
+          },
+        };
+      },
+    });
+    const session = runtime.session(
+      sdk.RemoteDocument.create({ source: '<Column><Measured/></Column>' }),
+    );
+    state.surface = runtime.mount(document.getElementById('demo'), { session });
+    state.armed = true;
+    state.context.requestLayout();
+    Object.assign(window, { measurementTeardown: { state, session } });
+  });
+  await expect
+    .poll(() => page.evaluate(() => (window as any).measurementTeardown.state.disposals))
+    .toBe(1);
+  await page.evaluate(() => {
+    const { state, session } = (window as any).measurementTeardown;
+    state.surface.dispose();
+    state.context.requestLayout();
+    session.close();
+  });
+  expect(errors).toEqual([]);
+});

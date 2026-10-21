@@ -10,12 +10,12 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PropValue {
     pub value: Value,
     pub literal: bool,
 }
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Theme {
     pub colors: Arc<Map<String, Value>>,
     pub radii: Arc<Map<String, Value>>,
@@ -23,6 +23,22 @@ pub struct Theme {
     pub recipes: Arc<Map<String, Value>>,
     #[serde(default)]
     pub motion: crate::motion::Policy,
+}
+impl PartialEq for PropValue {
+    fn eq(&self, other: &Self) -> bool {
+        self.literal == other.literal
+            && crate::preparation::equality::value(&self.value, &other.value)
+    }
+}
+impl PartialEq for Theme {
+    fn eq(&self, other: &Self) -> bool {
+        use crate::preparation::equality::record;
+        self.motion == other.motion
+            && record(&self.colors, &other.colors)
+            && record(&self.radii, &other.radii)
+            && record(&self.fonts, &other.fonts)
+            && record(&self.recipes, &other.recipes)
+    }
 }
 fn token_name(name: &str) -> bool {
     static PATTERN: OnceLock<regex::Regex> = OnceLock::new();

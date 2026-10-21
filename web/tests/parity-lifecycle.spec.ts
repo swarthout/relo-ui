@@ -239,15 +239,13 @@ test('resizing crossfades stable text layouts and retains one live editor', asyn
   expect(
     await effect.evaluate((element) => element !== (window as any).oldTextEffect),
     JSON.stringify(
-      await page
-        .locator('#demo [data-relo-type]')
-        .evaluateAll((elements) =>
-          elements.map((element) => ({
-            type: element.getAttribute('data-relo-type'),
-            frame: (element as HTMLElement).style.cssText,
-            content: (element.firstElementChild as HTMLElement)?.style.cssText,
-          })),
-        ),
+      await page.locator('#demo [data-relo-type]').evaluateAll((elements) =>
+        elements.map((element) => ({
+          type: element.getAttribute('data-relo-type'),
+          frame: (element as HTMLElement).style.cssText,
+          content: (element.firstElementChild as HTMLElement)?.style.cssText,
+        })),
+      ),
     ),
   ).toBe(true);
   expect(await input.evaluate((element) => element === (window as any).crossfadeEditor)).toBe(true);

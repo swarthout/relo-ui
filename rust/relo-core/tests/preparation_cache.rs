@@ -104,9 +104,9 @@ fn warm_primitive_preparation_matches_cold_and_revalidates_changed_inputs() {
         let cold = prepare(
             &document,
             &data,
-            &session.stage.states,
+            session.stage.states(),
             &registrations,
-            &session.host,
+            session.host(),
         )
         .unwrap();
         let mut candidate = session.prepare_update(data, false).unwrap();
