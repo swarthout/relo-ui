@@ -55,9 +55,24 @@ class ScreenPerformanceTest {
         val mainThreadCPU = mutableListOf<Double>()
         val nextCallback = mutableListOf<Double>()
         val finished = CountDownLatch(1)
+        var offsetChanges = 0
+        var surfaces = JsonArray(emptyList())
+        val beforeMemory = android.os.Debug.MemoryInfo().also(android.os.Debug::getMemoryInfo)
         scenario.onActivity {
             val scrolls = views(root).filter { it is ScrollView || it is HorizontalScrollView }
             assertTrue("No native scroll surfaces", scrolls.isNotEmpty())
+            surfaces = JsonArray(scrolls.filter { it.isShown && it.width > 0 && it.height > 0 }.map { view ->
+                val child = (view as ViewGroup).getChildAt(0)
+                buildJsonObject {
+                    put("width", view.width); put("height", view.height)
+                    put("contentWidth", child?.width ?: 0); put("contentHeight", child?.height ?: 0)
+                }
+            })
+            assertTrue("No overflowing native scroll surfaces", surfaces.any { surface ->
+                val box = surface.jsonObject
+                box.getValue("contentHeight").jsonPrimitive.int > box.getValue("height").jsonPrimitive.int ||
+                    box.getValue("contentWidth").jsonPrimitive.int > box.getValue("width").jsonPrimitive.int
+            })
             var requested = 0L
             val workload = object : Choreographer.FrameCallback {
                 var first = 0L
@@ -86,6 +101,7 @@ class ScreenPerformanceTest {
                         if (x != view.scrollX || y != view.scrollY) {
                             if (requested == 0L) requested = began
                             view.scrollTo(x, y)
+                            offsetChanges++
                         }
                     }
                     scrollWork.add((System.nanoTime() - began) / 1e6)
@@ -95,7 +111,13 @@ class ScreenPerformanceTest {
             Choreographer.getInstance().postFrameCallback(workload)
         }
         assertTrue("Scroll workload stalled", finished.await(40, TimeUnit.SECONDS))
+        assertTrue("Scroll workload did not move native offsets", offsetChanges > 100)
+        val afterMemory = android.os.Debug.MemoryInfo().also(android.os.Debug::getMemoryInfo)
         return buildJsonObject {
+            put("scroll_surfaces", surfaces)
+            put("scroll_offset_changes", offsetChanges)
+            put("process_pss_before_scroll_kib", beforeMemory.totalPss)
+            put("process_pss_after_scroll_kib", afterMemory.totalPss)
             put("frame_interval", summary(intervals))
             put("intervals_over_25ms", intervals.count { it > 25 })
             put("scroll_callback_work", summary(scrollWork))
@@ -133,7 +155,10 @@ class ScreenPerformanceTest {
         val screens = listOf("components-controls", "airbnb-explore", "steam-home", "native-reference")
         require(selected == null || selected in screens) { "Unknown performance screen: $selected" }
         val reports = mutableListOf<JsonObject>()
-        val repository = DemoRepository()
+        val repository = DemoRepository(
+            InstrumentationRegistry.getArguments().getString("reloBackendURL")
+                ?: "http://127.0.0.1:8080"
+        )
         ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
             scenario.onActivity { it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             for (screen in screens.filter { selected == null || selected == it }) {
@@ -212,7 +237,9 @@ class ScreenPerformanceTest {
                             "revision ${session.graph.revision} (was $revision), errors $errors"
                         }
                         val started = System.nanoTime()
-                        session.dispatch(node.id, event, payload)
+                        android.os.Trace.beginSection("ReloBenchmark.dispatch.$label")
+                        try { session.dispatch(node.id, event, payload) }
+                        finally { android.os.Trace.endSection() }
                         val dispatched = System.nanoTime()
                         // Stay on the UI thread while awaiting host continuation;
                         // instrumentation-thread coordination is outside the timer.
@@ -224,11 +251,14 @@ class ScreenPerformanceTest {
                                     return
                                 }
                                 val graphReady = System.nanoTime()
-                                root.measure(
-                                    View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
-                                    View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY)
-                                )
-                                root.layout(root.left, root.top, root.right, root.bottom)
+                                android.os.Trace.beginSection("ReloBenchmark.layout.$label")
+                                try {
+                                    root.measure(
+                                        View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+                                        View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY)
+                                    )
+                                    root.layout(root.left, root.top, root.right, root.bottom)
+                                } finally { android.os.Trace.endSection() }
                                 val finished = System.nanoTime()
                                 samples.getOrPut(label) { mutableListOf() }.add((finished - started) / 1e6)
                                 phases.getOrPut(label) { mutableListOf() }.add(buildJsonObject {
@@ -292,12 +322,16 @@ class ScreenPerformanceTest {
             }
         }
         val report = buildJsonObject {
+            val debuggable = instrumentation.targetContext.applicationInfo.flags and
+                android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+            val hostBuild = if (debuggable) "debug" else "release"
+            put("host_build", hostBuild)
             put("device", Build.MODEL)
             put("android_api", Build.VERSION.SDK_INT)
             put("fingerprint", Build.FINGERPRINT)
             put("graphics", device.executeShellCommand("dumpsys SurfaceFlinger").lineSequence()
                 .firstOrNull { it.trimStart().startsWith("GLES:") }?.trim() ?: "unavailable")
-            put("method", "20 logical interactions per control on real Android Views, dispatch through changed graph and explicit activity-root measure/layout. Targets are revealed before timing. Timer starts on the UI thread, excluding test-thread handoff, OS input and compositor presentation. 30s Choreographer scroll/reverse with native scroll listeners; request-to-next-callback and frame intervals are main-thread proxies. Emulator, debug host with release Rust.")
+            put("method", "20 logical interactions per control on real Android Views, dispatch through changed graph and explicit activity-root measure/layout. Targets are revealed before timing. Timer starts on the UI thread, excluding test-thread handoff, OS input and compositor presentation. 30s Choreographer scroll/reverse with native scroll listeners; request-to-next-callback and frame intervals are main-thread proxies. Emulator, $hostBuild host with release Rust.")
             put("reports", JsonArray(reports))
         }
         val output = File(instrumentation.targetContext.getExternalFilesDir(null), "screen-performance.json")

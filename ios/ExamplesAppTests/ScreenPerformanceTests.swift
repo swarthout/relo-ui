@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import Darwin
 @testable import ExamplesApp
 import ReloUI
 
@@ -8,6 +9,7 @@ import ReloUI
     var onTick: (([UIScrollView]) -> Void)?
     private var link: CADisplayLink?, previous: CFTimeInterval?, first: CFTimeInterval?
     private var requestedAt: CFTimeInterval?
+    var changedOffsets = 0
     var intervals: [Double] = [], work: [Double] = [], nextCallback: [Double] = []
     init(scrolls: [UIScrollView]) { self.scrolls = scrolls }
     func start() {
@@ -18,22 +20,47 @@ import ReloUI
     @objc private func tick(_ link: CADisplayLink) {
         let began = ProcessInfo.processInfo.systemUptime
         if let requestedAt { nextCallback.append((began - requestedAt) * 1_000) }
+        requestedAt = nil
         if let previous { intervals.append((link.timestamp - previous) * 1_000) }
         previous = link.timestamp; if first == nil { first = link.timestamp }
         let fraction = (1 - cos((link.timestamp - first!) * .pi / 3)) / 2
         for scroll in scrolls where !scroll.isHidden && scroll.bounds.width > 0 {
             let x = max(0, scroll.contentSize.width - scroll.bounds.width)
             let y = max(0, scroll.contentSize.height - scroll.bounds.height)
-            scroll.setContentOffset(CGPoint(x: x * fraction, y: y * fraction), animated: false)
+            let destination = CGPoint(x: x * fraction, y: y * fraction)
+            if destination != scroll.contentOffset {
+                scroll.setContentOffset(destination, animated: false)
+                changedOffsets += 1
+                requestedAt = began
+            }
         }
         onTick?(scrolls)
         work.append((ProcessInfo.processInfo.systemUptime - began) * 1_000)
-        requestedAt = began
     }
     func stop() { link?.invalidate(); link = nil }
 }
 
 final class ScreenPerformanceTests: XCTestCase {
+    private func footprintBytes() -> Int? {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: info) / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? Int(info.phys_footprint) : nil
+    }
+    @MainActor private func scrollSurfaces(_ scrolls: [UIScrollView]) -> [[String: Double]] {
+        scrolls.filter { !$0.isHidden && $0.bounds.width > 0 && $0.bounds.height > 0 }.map {
+            ["width": Double($0.bounds.width), "height": Double($0.bounds.height),
+             "contentWidth": Double($0.contentSize.width), "contentHeight": Double($0.contentSize.height)]
+        }
+    }
+    private func performanceRepository(sessionID: String, recordTimings: Bool = false) -> DemoRepository {
+        let address = ProcessInfo.processInfo.environment["RELO_PERFORMANCE_BASE_URL"] ?? "http://127.0.0.1:8080"
+        return DemoRepository(baseURL: URL(string: address)!, sessionID: sessionID, recordTimings: recordTimings)
+    }
     private func views(_ root: UIView) -> [UIView] { [root] + root.subviews.flatMap(views) }
     private func summary(_ values: [Double]) -> [String: Double] {
         let sorted = values.sorted()
@@ -47,7 +74,9 @@ final class ScreenPerformanceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["RELO_PERFORMANCE_TESTS"] == "1" else {
             throw XCTSkip("Run the opt-in performance suite")
         }
-        let repository = DemoRepository(sessionID: "interaction-perf-\(UUID().uuidString)")
+        ReloPerformance.enabled = true
+        defer { ReloPerformance.enabled = false }
+        let repository = performanceRepository(sessionID: "interaction-perf-\(UUID().uuidString)")
         var reports: [[String: Any]] = []
         for screen in ["components-controls", "airbnb-explore", "steam-home"] {
             let owner = FeatureViewController(screen: screen, title: screen, repository: repository)
@@ -62,9 +91,11 @@ final class ScreenPerformanceTests: XCTestCase {
             session.onError = { failures.append($0.message) }
             func nodes(_ node: RenderNode) -> [RenderNode] { [node] + node.children.flatMap(nodes) }
             var samples: [String: [Double]] = [:]
+            var phases: [String: [String: [Double]]] = [:]
             func interaction(_ label: String, find: (RenderNode) -> Bool, event: String = "press", payload: JSONValue = .object([:])) async throws {
                 let target = try XCTUnwrap(nodes(session.graph).first(where: find), label)
                 let revision = session.graph.revision
+                ReloPerformance.reset()
                 let start = ProcessInfo.processInfo.systemUptime
                 session.dispatch(id: target.id, event: event, payload: payload)
                 // Include asynchronous host actions and model forwarding. A timeout
@@ -76,6 +107,9 @@ final class ScreenPerformanceTests: XCTestCase {
                 XCTAssertNotEqual(session.graph.revision, revision, label)
                 remote.view.layoutIfNeeded()
                 samples[label, default: []].append((ProcessInfo.processInfo.systemUptime - start) * 1_000)
+                for (name, values) in ReloPerformance.milliseconds {
+                    phases[label, default: [:]][name, default: []].append(contentsOf: values)
+                }
                 try await Task.sleep(for: .milliseconds(80))
             }
             for index in 0..<20 {
@@ -98,7 +132,7 @@ final class ScreenPerformanceTests: XCTestCase {
                     try await interaction("search.close", find: { $0.type == "Pressable" && $0.props["label"] == .string("Close") })
                 }
             }
-            reports.append(["screen": screen, "dispatch_to_layout": samples.mapValues(summary), "samples_ms": samples, "errors": failures])
+            reports.append(["screen": screen, "dispatch_to_layout": samples.mapValues(summary), "samples_ms": samples, "cpu_phases": phases.mapValues { $0.mapValues(summary) }, "errors": failures])
             XCTAssertEqual(failures, [], screen)
             remote.detach()
             model.close()
@@ -118,7 +152,7 @@ final class ScreenPerformanceTests: XCTestCase {
     }
     @MainActor func testDownloadedScreenPreparation() async throws {
         guard ProcessInfo.processInfo.environment["RELO_PERFORMANCE_TESTS"] == "1" else { throw XCTSkip("Run the focused performance test") }
-        let repository = DemoRepository(sessionID: "load-perf-\(UUID().uuidString)", recordTimings: true)
+        let repository = performanceRepository(sessionID: "load-perf-\(UUID().uuidString)", recordTimings: true)
         var reports: [[String: Any]] = []
         for screen in ["components-controls", "airbnb-explore", "steam-home"] {
             var values: [Double] = []
@@ -159,7 +193,7 @@ final class ScreenPerformanceTests: XCTestCase {
     @MainActor func testComponentsDialogFocusLatency() async throws {
         guard ProcessInfo.processInfo.environment["RELO_PERFORMANCE_TESTS"] == "1" else { throw XCTSkip("Run the focused performance test") }
         ReloPerformance.enabled = true; ReloPerformance.reset()
-        let repository = DemoRepository(sessionID: "dialog-perf-\(UUID().uuidString)")
+        let repository = performanceRepository(sessionID: "dialog-perf-\(UUID().uuidString)")
         let model = FeatureModel(screen: "components-controls", repository: repository), owner = FeatureViewController(screen: "components-controls", title: "Components", repository: repository)
         let session = try await model.load(owner: owner), remote = RemoteViewController(session: session)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844)); window.rootViewController = remote; window.makeKeyAndVisible(); remote.view.layoutIfNeeded()
@@ -190,7 +224,7 @@ final class ScreenPerformanceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["RELO_PERFORMANCE_TESTS"] == "1" else { throw XCTSkip("Run scripts/ios performance-test") }
         ReloPerformance.enabled = true
         defer { ReloPerformance.enabled = false }
-        let repository = DemoRepository(sessionID: "ios-performance-\(UUID().uuidString)", recordTimings: true)
+        let repository = performanceRepository(sessionID: "ios-performance-\(UUID().uuidString)", recordTimings: true)
         var reports: [[String: Any]] = []
         for screen in ["components-controls", "airbnb-explore", "steam-home"] {
             let owner = FeatureViewController(screen: screen, title: screen, repository: repository)
@@ -217,7 +251,12 @@ final class ScreenPerformanceTests: XCTestCase {
                     session.dispatch(id: String(identifier.dropFirst(5)), event: "scroll", payload: .object(["offset": .number(offset), "content": .number(max(1, content)), "viewport": .number(viewport), "atEnd": .bool(offset >= content - viewport - 2)]))
                 }
             }
+            let surfaces = scrollSurfaces(workload.scrolls)
+            XCTAssertTrue(surfaces.contains { $0["contentHeight"]! > $0["height"]! || $0["contentWidth"]! > $0["width"]! }, screen)
+            let beforeScrollBytes = footprintBytes()
             workload.start(); try await Task.sleep(for: .seconds(30)); workload.stop()
+            XCTAssertGreaterThan(workload.changedOffsets, 100, screen)
+            let afterScrollBytes = footprintBytes()
             let pressLabel = screen == "components-controls" ? "Continue" : screen == "airbnb-explore" ? "Start your search" : "Search games"
             let press = try XCTUnwrap(nodes(session.graph).first { ["Pressable", "Button"].contains($0.type) && $0.props["label"]?.string == pressLabel })
             let revision = session.graph.revision, pressed = ProcessInfo.processInfo.systemUptime
@@ -235,7 +274,7 @@ final class ScreenPerformanceTests: XCTestCase {
                     await Task.yield()
                 }
             }
-            reports.append(["screen": screen, "session_ready_to_layout_ms": mountMS, "response_complete_to_layout_ms": responseToLayoutMS ?? -1, "local_press_to_layout_ms": localPressMS, "model_edit_to_layout": summary(edits), "display_link_interval": summary(workload.intervals), "scroll_request_to_next_callback": summary(workload.nextCallback), "intervals_over_25ms": workload.intervals.filter { $0 > 25 }.count, "ticks": workload.intervals.count, "scroll_callback_work": summary(workload.work), "counters": ReloPerformance.counters, "cpu_phases": ReloPerformance.milliseconds.mapValues(summary), "errors": failures])
+            reports.append(["screen": screen, "scroll_surfaces": surfaces, "scroll_offset_changes": workload.changedOffsets, "footprint_before_scroll_bytes": beforeScrollBytes ?? -1, "footprint_after_scroll_bytes": afterScrollBytes ?? -1, "session_ready_to_layout_ms": mountMS, "response_complete_to_layout_ms": responseToLayoutMS ?? -1, "local_press_to_layout_ms": localPressMS, "model_edit_to_layout": summary(edits), "display_link_interval": summary(workload.intervals), "scroll_request_to_next_callback": summary(workload.nextCallback), "intervals_over_25ms": workload.intervals.filter { $0 > 25 }.count, "ticks": workload.intervals.count, "scroll_callback_work": summary(workload.work), "counters": ReloPerformance.counters, "cpu_phases": ReloPerformance.milliseconds.mapValues(summary), "errors": failures])
             XCTAssertEqual(failures, [], screen)
             remote.detach(); model.close(); window.isHidden = true; window.rootViewController = nil
         }
@@ -250,7 +289,7 @@ final class ScreenPerformanceTests: XCTestCase {
         }
         scroll.contentSize = CGSize(width: 390, height: 60 * 180); window.rootViewController = native; window.makeKeyAndVisible()
         let workload = ScrollWorkload(scrolls: [scroll]); workload.start(); try await Task.sleep(for: .seconds(30)); workload.stop()
-        reports.append(["screen": "native-reference", "display_link_interval": summary(workload.intervals), "intervals_over_25ms": workload.intervals.filter { $0 > 25 }.count, "ticks": workload.intervals.count, "scroll_callback_work": summary(workload.work)])
+        reports.append(["screen": "native-reference", "scroll_surfaces": scrollSurfaces([scroll]), "scroll_offset_changes": workload.changedOffsets, "footprint_bytes": footprintBytes() ?? -1, "display_link_interval": summary(workload.intervals), "intervals_over_25ms": workload.intervals.filter { $0 > 25 }.count, "ticks": workload.intervals.count, "scroll_callback_work": summary(workload.work)])
         window.isHidden = true; window.rootViewController = nil
         let payload: [String: Any] = ["method": "30s 60Hz CADisplayLink scroll/reverse on simulator. Interval gaps are app run-loop pacing proxies, not render-server hitch measurements or presented fps. Cold network images use the default loader; native reference uses local placeholders.", "reports": reports]
         let attachment = XCTAttachment(data: try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys]), uniformTypeIdentifier: "public.json")

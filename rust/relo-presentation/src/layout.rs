@@ -51,7 +51,7 @@ pub struct MeasureRequest {
     pub available_width: AvailableSpace,
     pub available_height: AvailableSpace,
 }
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntrinsicMetrics {
     pub width: f32,
@@ -68,6 +68,7 @@ pub struct Frame {
 #[derive(Debug, Clone, Copy, Default, Serialize)]
 pub struct LayoutWork {
     pub measurements: usize,
+    pub measurement_cache_hits: usize,
     pub frames_visited: usize,
     pub frames_changed: usize,
 }
@@ -147,18 +148,36 @@ fn intrinsic_metrics(
         available_width: available.width.into(),
         available_height: available.height.into(),
     })?;
-    // A clipped text box may have a baseline beyond its allocated height.
-    if [metrics.width, metrics.height]
-        .iter()
-        .any(|n| !n.is_finite() || *n < 0.0)
-        || metrics
-            .first_baseline
-            .is_some_and(|n| !n.is_finite() || n < 0.0)
-    {
-        return Err(PresentationError("Invalid intrinsic measurement".into()));
-    }
+    metrics.validate()?;
     Ok(metrics)
 }
+impl IntrinsicMetrics {
+    /// Natural metrics for an unwrapped leaf: constrain its width without
+    /// inventing wrapping or changing its native line height/baseline.
+    pub(crate) fn constrained(mut self, request: &MeasureRequest) -> Self {
+        self.width = request
+            .known_width
+            .unwrap_or(match request.available_width {
+                AvailableSpace::Definite(limit) => self.width.min(limit),
+                AvailableSpace::MinContent | AvailableSpace::MaxContent => self.width,
+            });
+        self
+    }
+    pub(crate) fn validate(self) -> Result<()> {
+        // A clipped text box may have a baseline beyond its allocated height.
+        if [self.width, self.height]
+            .iter()
+            .any(|n| !n.is_finite() || *n < 0.0)
+            || self
+                .first_baseline
+                .is_some_and(|n| !n.is_finite() || n < 0.0)
+        {
+            return Err(PresentationError("Invalid intrinsic measurement".into()));
+        }
+        Ok(())
+    }
+}
+
 impl LayoutTree {
     pub fn new(root: &LayoutNode) -> Result<Self> {
         let mut tree = TaffyTree::new();
@@ -459,6 +478,40 @@ impl LayoutTree {
     pub fn require_full_frames(&mut self) {
         self.frames.clear();
         self.dirty = true;
+    }
+    /// Reuse natural geometry when presented styles have no overrides. Keep
+    /// Taffy's own dirty flags intact: a later animated override still solves
+    /// against every intervening style/content invalidation and constraint.
+    pub(crate) fn adopt_targets(
+        &mut self,
+        targets: &Self,
+        width: AvailableSpace,
+        height: AvailableSpace,
+    ) -> Option<LayoutDelta> {
+        if targets.dirty || targets.constraints != Some((width, height)) {
+            return None;
+        }
+        if !self.dirty && self.constraints == Some((width, height)) {
+            return Some(LayoutDelta {
+                frames: BTreeMap::new(),
+                work: LayoutWork::default(),
+            });
+        }
+        let frames: BTreeMap<_, _> = targets
+            .frames
+            .iter()
+            .filter(|(key, frame)| self.frames.get(*key) != Some(*frame))
+            .map(|(key, frame)| (key.clone(), *frame))
+            .collect();
+        let work = LayoutWork {
+            frames_visited: targets.frames.len(),
+            frames_changed: frames.len(),
+            ..Default::default()
+        };
+        self.frames = targets.frames.clone();
+        self.constraints = Some((width, height));
+        self.dirty = false;
+        Some(LayoutDelta { frames, work })
     }
     pub fn compute(
         &mut self,

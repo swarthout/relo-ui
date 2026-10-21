@@ -130,3 +130,23 @@ test('light surface owns control color scheme and compact scrollbars', async ({ 
       .evaluate((element) => (element as HTMLElement).style.scrollbarWidth),
   ).toBe('none');
 });
+
+test('gallery bounds the outer viewport and keeps the observed scroll area scrollable', async ({
+  page,
+}) => {
+  await mountGallery(page);
+  const geometry = await page.evaluate(() => {
+    const surface = (window as any).gallery.surface;
+    return [...surface.mounted.values()]
+      .filter((value: any) => value.node.type === 'Scroll')
+      .map((value: any) => ({
+        observed: value.node.observed_events.includes('scroll'),
+        viewport: value.content.clientHeight,
+        content: value.content.scrollHeight,
+      }));
+  });
+  expect(geometry[0].viewport).toBeLessThanOrEqual(760);
+  const observed = geometry.find((value) => value.observed)!;
+  expect(observed.viewport).toBe(160);
+  expect(observed.content).toBeGreaterThan(observed.viewport + 100);
+});

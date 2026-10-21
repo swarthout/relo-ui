@@ -16,6 +16,52 @@ final class UIKitContractTests: XCTestCase {
     }
 
 #if canImport(UIKit)
+    @MainActor func testSingleLineMetricsRefreshAfterContentFontAndWidthChanges() throws {
+        let wasEnabled = ReloPerformance.enabled
+        ReloPerformance.enabled = true; ReloPerformance.reset()
+        defer { ReloPerformance.enabled = wasEnabled }
+        let source = #"<Column><Text bind-text="data.label" bind-class="data.large ? 'font-title' : 'font-body'" maxLines="1"/><Text text="After" maxLines="1"/></Column>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source, data: ["label": .string("Short"), "large": .bool(false)]))
+        let controller = RemoteViewController(session: session, sizing: .content)
+        controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 240, height: 500)
+        controller.view.layoutIfNeeded()
+        defer { controller.detach(); session.close() }
+        let label = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UILabel }.first { $0.text == "Short" })
+        let height = label.bounds.height
+        try session.updateData(["label": .string("ALongSingleLineLabelRemainsOneLine"), "large": .bool(false)])
+        controller.view.frame.size.width = 60; controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
+        XCTAssertEqual(label.bounds.height, height, accuracy: 0.5)
+        try session.updateData(["label": .string("Larger"), "large": .bool(true)]); controller.view.layoutIfNeeded()
+        XCTAssertGreaterThan(label.bounds.height, height)
+        XCTAssertEqual(label.numberOfLines, 1)
+        XCTAssertEqual(ReloPerformance.counters["layout.measure", default: 0], 0)
+    }
+
+    @MainActor func testMinContentMeasuresLineBreakSegmentsInsteadOfAParagraph() {
+        let label = UILabel(); label.font = .systemFont(ofSize: 17); label.numberOfLines = 0
+        label.text = "Short longestword tail"
+        let word = ("longestword" as NSString).size(withAttributes: [.font: label.font!]).width
+        XCTAssertEqual(minContentWidth(label), word, accuracy: 0.01)
+        label.text = "word\u{00a0}"
+        XCTAssertEqual(minContentWidth(label), (label.text! as NSString).size(withAttributes: [.font: label.font!]).width, accuracy: 0.01)
+        label.text = "東京旅行"
+        XCTAssertGreaterThan(minContentWidth(label), 0)
+        XCTAssertLessThan(minContentWidth(label), label.intrinsicContentSize.width)
+    }
+
+    @MainActor func testFlattenedWrappersKeepAncestorOffsetsAndEditors() throws {
+        let source = #"<Column class="p-4"><Row class="p-3"><Column class="p-2"><Text text="Flattened leaf"/></Column></Row><TextField label="Editor" value="draft"/></Column>"#
+        let session = try ReloRuntime().session(document: RemoteDocument(source: source))
+        let controller = RemoteViewController(session: session, sizing: .content)
+        controller.loadViewIfNeeded(); controller.view.frame = CGRect(x: 0, y: 0, width: 320, height: 500)
+        controller.view.layoutIfNeeded()
+        defer { controller.detach(); session.close() }
+        let label = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UILabel }.first { $0.text == "Flattened leaf" })
+        XCTAssertEqual(label.convert(label.bounds, to: controller.view).minX, 36, accuracy: 0.5)
+        XCTAssertTrue(label.superview?.superview === controller.view.subviews.first)
+        XCTAssertEqual(descendants(controller.view).compactMap { $0 as? UITextField }.first?.text, "draft")
+    }
+
     @MainActor func testCenteredActionLabelsWrapAtTheirPixelAlignedWidth() throws {
         let source = #"<Theme bind-tokens="{fonts:{'rc-small':14}}"><Column class="p-4"><Row class="gap-3 items-center"><View class="w-24 h-24"/><Column class="flex-1"><Pressable label="Details" class="h-8 px-2.5"><Row class="items-center justify-center"><Text text="Details: Juniper Kitchen" class="font-rc-small font-medium"/></Row></Pressable></Column></Row></Column></Theme>"#
         let session = try ReloRuntime().session(document: RemoteDocument(source: source))

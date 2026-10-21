@@ -136,6 +136,7 @@ PY
     ;;
   performance-build|performance-test|performance-run)
     export RELO_PERFORMANCE_TESTS=1
+    export RELO_PERFORMANCE_BASE_URL="${RELO_PERFORMANCE_BASE_URL:-http://127.0.0.1:8080}"
     action=test
     if [[ "$command" == performance-build ]]; then action=build-for-testing; fi
     if [[ "$command" == performance-run ]]; then action=test-without-building; else generate; fi

@@ -7,6 +7,7 @@ use crate::{
         AvailableSpace, Frame, IntrinsicMetrics, LayoutDelta, LayoutTree, LayoutWork,
         MeasureRequest,
     },
+    measurement::Measurements,
     style::{LayoutStyle, Length},
     tree::{Description, NodeHandle, PreparedTree, RenderBatch, RenderOp, RetainedTree, revision},
 };
@@ -22,6 +23,21 @@ fn address(node: NodeHandle) -> String {
 pub struct PositionedFrame {
     pub node: NodeHandle,
     pub frame: Frame,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub native: Option<NativeFrame>,
+}
+
+/// Geometry relative to the nearest materialized logical ancestor. Absolute
+/// origins let adapters round physical edges once, independently of flattening.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeFrame {
+    pub frame: Frame,
+    pub parent: Option<NodeHandle>,
+    pub absolute_x: f32,
+    pub absolute_y: f32,
+    pub parent_absolute_x: f32,
+    pub parent_absolute_y: f32,
 }
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -81,6 +97,7 @@ pub struct PresentedOverride {
 }
 
 pub struct Presentation {
+    measurements: Measurements,
     tree: RetainedTree,
     layout: LayoutTree,
     targets: LayoutTree,
@@ -90,6 +107,7 @@ pub struct Presentation {
 impl Presentation {
     pub fn new(attachment_generation: u32) -> Self {
         Self {
+            measurements: Measurements::default(),
             tree: RetainedTree::new(attachment_generation),
             layout: LayoutTree::empty(),
             targets: LayoutTree::empty(),
@@ -99,6 +117,12 @@ impl Presentation {
     }
     pub fn tree(&self) -> &RetainedTree {
         &self.tree
+    }
+    pub fn target_size(&self, node: NodeHandle) -> Option<(f32, f32)> {
+        self.tree.description(node)?;
+        self.targets
+            .frame(&address(node))
+            .map(|frame| (frame.width, frame.height))
     }
     pub fn prepare(
         &mut self,
@@ -129,8 +153,14 @@ impl Presentation {
                     node,
                     layout,
                     impact,
+                    properties,
                     ..
                 } => {
+                    if properties.set.contains_key("materialized")
+                        || properties.remove.iter().any(|key| key == "materialized")
+                    {
+                        self.layout.require_full_frames();
+                    }
                     let key = address(*node);
                     if let Some(style) = layout {
                         let presented = self
@@ -151,6 +181,7 @@ impl Presentation {
                         self.targets.set_style(&key, style)?;
                     }
                     if impact.measurement {
+                        self.measurements.invalidate(*node);
                         self.layout
                             .set_measurement(&key, self.measurement_key(*node))?;
                         self.targets
@@ -158,6 +189,7 @@ impl Presentation {
                     }
                 }
                 RenderOp::SetChildren { parent, children } => {
+                    self.measurements.invalidate(*parent);
                     let key = address(*parent);
                     self.layout.set_children(
                         &key,
@@ -180,6 +212,7 @@ impl Presentation {
                     structure_changed = true;
                 }
                 RenderOp::Retire { node } => {
+                    self.measurements.invalidate(*node);
                     let key = address(*node);
                     self.layout.retire(&key)?;
                     self.targets.retire(&key)?;
@@ -200,13 +233,15 @@ impl Presentation {
             .filter(|description| {
                 description.children.is_empty() && description.intrinsic_revision.is_some()
             })
-            .map(|description| description.key.clone())
+            .map(|_| address(node))
     }
     pub fn invalidate_intrinsic(&mut self, node: NodeHandle) -> Result<()> {
+        self.measurements.invalidate(node);
         self.layout.invalidate_intrinsic(&address(node))?;
         self.targets.invalidate_intrinsic(&address(node))
     }
     pub fn invalidate_all_intrinsics(&mut self) -> Result<()> {
+        self.measurements.clear();
         self.layout.invalidate_all_intrinsics()?;
         self.targets.invalidate_all_intrinsics()
     }
@@ -256,8 +291,30 @@ impl Presentation {
         height: AvailableSpace,
         measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
-        let delta = self.targets.compute_delta(width, height, measure)?;
-        Ok(self.frame_batch(delta))
+        let tree = &self.tree;
+        let addresses = &self.addresses;
+        let store = &mut self.measurements;
+        let mut native_calls = 0;
+        let result = self.targets.compute_delta(width, height, &mut |request| {
+            let node = addresses
+                .get(&request.node)
+                .copied()
+                .ok_or_else(|| PresentationError("Retired measurement target".into()))?;
+            if let Some(metrics) = tree
+                .description(node)
+                .and_then(|value| value.intrinsic_metrics)
+            {
+                return Ok(metrics.constrained(&request));
+            }
+            store.measure(node, request, &mut |request| {
+                native_calls += 1;
+                measure(request)
+            })
+        });
+        let mut delta = self.finish_measurement(result)?;
+        delta.work.measurement_cache_hits = delta.work.measurements.saturating_sub(native_calls);
+        delta.work.measurements = native_calls;
+        Ok(self.frame_batch(delta, false))
     }
     pub fn compute(
         &mut self,
@@ -265,19 +322,127 @@ impl Presentation {
         height: AvailableSpace,
         measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
-        let delta = self.layout.compute_delta(width, height, measure)?;
-        Ok(self.frame_batch(delta))
+        if self.overrides.is_empty()
+            && let Some(delta) = self.layout.adopt_targets(&self.targets, width, height)
+        {
+            return Ok(self.frame_batch(delta, true));
+        }
+        let tree = &self.tree;
+        let addresses = &self.addresses;
+        let store = &mut self.measurements;
+        let mut native_calls = 0;
+        let result = self.layout.compute_delta(width, height, &mut |request| {
+            let node = addresses
+                .get(&request.node)
+                .copied()
+                .ok_or_else(|| PresentationError("Retired measurement target".into()))?;
+            if let Some(metrics) = tree
+                .description(node)
+                .and_then(|value| value.intrinsic_metrics)
+            {
+                return Ok(metrics.constrained(&request));
+            }
+            store.measure(node, request, &mut |request| {
+                native_calls += 1;
+                measure(request)
+            })
+        });
+        let mut delta = self.finish_measurement(result)?;
+        delta.work.measurement_cache_hits = delta.work.measurements.saturating_sub(native_calls);
+        delta.work.measurements = native_calls;
+        Ok(self.frame_batch(delta, true))
     }
-    fn frame_batch(&self, delta: LayoutDelta) -> FrameBatch {
+    fn finish_measurement(&mut self, result: Result<LayoutDelta>) -> Result<LayoutDelta> {
+        if result.is_err() {
+            // A failed native probe must not leave partial results as a retry baseline.
+            self.measurements.clear();
+            self.layout.invalidate_all_intrinsics()?;
+            self.targets.invalidate_all_intrinsics()?;
+        }
+        result
+    }
+    fn materialized(&self, node: NodeHandle) -> bool {
+        self.tree.description(node).is_none_or(|description| {
+            description
+                .properties
+                .get("materialized")
+                .and_then(serde_json::Value::as_bool)
+                != Some(false)
+        })
+    }
+    fn native_frame(&self, node: NodeHandle, frame: Frame) -> NativeFrame {
+        let mut absolute_x = frame.x;
+        let mut absolute_y = frame.y;
+        let mut relative_x = frame.x;
+        let mut relative_y = frame.y;
+        let mut physical_parent = None;
+        let mut parent = self.tree.parent(node);
+        while let Some(at) = parent {
+            let ancestor = self
+                .layout
+                .frame(&address(at))
+                .expect("Committed layout ancestor");
+            if physical_parent.is_none() {
+                if self.materialized(at) {
+                    physical_parent = Some(at);
+                } else {
+                    relative_x += ancestor.x;
+                    relative_y += ancestor.y;
+                }
+            }
+            absolute_x += ancestor.x;
+            absolute_y += ancestor.y;
+            parent = self.tree.parent(at);
+        }
+        NativeFrame {
+            frame: Frame {
+                x: relative_x,
+                y: relative_y,
+                ..frame
+            },
+            parent: physical_parent,
+            absolute_x,
+            absolute_y,
+            parent_absolute_x: absolute_x - relative_x,
+            parent_absolute_y: absolute_y - relative_y,
+        }
+    }
+    fn frame_batch(&self, delta: LayoutDelta, include_native: bool) -> FrameBatch {
+        let mut affected: std::collections::BTreeSet<_> =
+            delta.frames.keys().map(|key| self.addresses[key]).collect();
+        if include_native {
+            let mut flattened: Vec<_> = affected
+                .iter()
+                .copied()
+                .filter(|node| !self.materialized(*node))
+                .collect();
+            while let Some(parent) = flattened.pop() {
+                for child in self.tree.children(parent) {
+                    affected.insert(*child);
+                    if !self.materialized(*child) {
+                        flattened.push(*child);
+                    }
+                }
+            }
+        }
         FrameBatch {
             attachment_generation: self.tree.attachment_generation(),
             revision: self.tree.revision(),
-            frames: delta
-                .frames
+            frames: affected
                 .into_iter()
-                .map(|(key, frame)| PositionedFrame {
-                    node: self.addresses[&key],
-                    frame,
+                .map(|node| {
+                    let frame = if include_native {
+                        self.layout.frame(&address(node))
+                    } else {
+                        self.targets.frame(&address(node))
+                    }
+                    .expect("Committed layout frame");
+                    PositionedFrame {
+                        node,
+                        frame,
+                        native: (include_native && self.materialized(node))
+                            .then(|| self.native_frame(node, frame)),
+                    }
                 })
                 .collect(),
             work: delta.work,

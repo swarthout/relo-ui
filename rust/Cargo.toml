@@ -10,14 +10,14 @@ publish = false
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["unbounded_depth"] }
 roxmltree = "=0.21.1"
 uniffi = "=0.32.2"
 
 # Browser distribution only; keep native release/debug profiles unchanged.
 [profile.web-release]
 inherits = "release"
-opt-level = 3
+opt-level = "s"
 lto = true
 codegen-units = 1
 panic = "abort"

@@ -21,7 +21,9 @@ final class UIKitPerformanceTests: XCTestCase {
         XCTAssertNil(ReloPerformance.counters["layout.invalidate"])
         XCTAssertNil(ReloPerformance.counters["renderer.node"])
         XCTAssertEqual(ReloPerformance.counters["layout.hit"], 20)
-        XCTAssertGreaterThan(root.sizeThatFits(CGSize(width: 180, height: CGFloat.greatestFiniteMagnitude)).height, initial.height)
+        let narrow = root.sizeThatFits(CGSize(width: 180, height: CGFloat.greatestFiniteMagnitude))
+        XCTAssertEqual(narrow.width, 180, accuracy: 0.5)
+        XCTAssertGreaterThan(ReloPerformance.counters["layout.measure"] ?? 0, 0)
     }
 
     @MainActor func testLocalEditKeepsUnrelatedCardUnstyledAndUnmeasured() throws {

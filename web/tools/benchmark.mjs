@@ -30,19 +30,35 @@ const environment = {
     .update(readFileSync('packages/web/dist/wasm/relo_wasm_bg.wasm'))
     .digest('hex'),
 };
+async function bounded(operation, milliseconds, message) {
+  let timer;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), milliseconds);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 for (const [name, engine] of [
   ['chrome', chromium],
   ['firefox', firefox],
 ]) {
   if (process.env.RELO_BENCH_BROWSER && process.env.RELO_BENCH_BROWSER !== name) continue;
   const browser = await engine.launch({
+    timeout: 60_000,
     headless: process.env.RELO_BENCH_HEADLESS === '1',
     ...(name === 'chrome'
       ? { channel: 'chrome' }
       : {
           env: {
             ...process.env,
-            CFFIXED_USER_HOME: resolve('../artifacts/web/firefox-home'),
+            CFFIXED_USER_HOME: resolve(
+              process.env.RELO_BENCH_FIREFOX_HOME ?? '../artifacts/web/firefox-home',
+            ),
           },
         }),
   });
@@ -58,13 +74,34 @@ for (const [name, engine] of [
         `Starting ${name}/${screen}: ${repeats} repetitions, ${scrollSeconds}s scrolling`,
       );
       const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+      page.setDefaultTimeout(15_000);
+      page.setDefaultNavigationTimeout(30_000);
+      const pageErrors = [];
+      page.on('pageerror', (error) => pageErrors.push(error.message));
       await page.bringToFront();
-      await page.goto((process.env.RELO_BENCH_URL ?? 'http://127.0.0.1:4176') + '/examples/dom/');
-      await page.waitForFunction(() => !!window.sdk);
-      await page.evaluate(
-        async (screen) => (await import('/tests/benchmark.ts')).mount(screen),
-        screen,
-      );
+      try {
+        await page.goto((process.env.RELO_BENCH_URL ?? 'http://127.0.0.1:4176') + '/examples/dom/');
+        await page.waitForFunction(() => !!window.sdk);
+        await bounded(
+          page.evaluate(
+            async (screen) => (await import('/tests/benchmark.ts')).mount(screen),
+            screen,
+          ),
+          30_000,
+          `Startup timed out: ${name}/${screen}`,
+        );
+      } catch (error) {
+        await bounded(
+          page.screenshot({ path: resolve(output, `${name}-${screen}-startup.png`) }),
+          5_000,
+          'Screenshot timed out',
+        ).catch(() => {});
+        writeFileSync(
+          resolve(output, `${name}-${screen}-startup.json`),
+          JSON.stringify({ error: String(error), pageErrors }, null, 2),
+        );
+        throw error;
+      }
       await page.waitForTimeout(500);
       const samples = [];
       async function action(label, operation) {
@@ -207,6 +244,11 @@ for (const [name, engine] of [
             target: target.nth(index),
           });
       }
+      if (
+        screen === 'components-controls' &&
+        !surfaces.some((surface) => surface.name === 'vertical-observed')
+      )
+        throw new Error('Gallery observed scroll area has no scrollable viewport');
       const scrollAxes = {};
       for (const { axis, name, target } of surfaces) {
         console.log(`Scrolling ${screen}/${name}`);
@@ -355,8 +397,16 @@ for (const [name, engine] of [
         })),
         method:
           'Trusted clicks/keys and wheel input. Event Timing duration is next-paint latency (16ms reporting threshold; absent entries stay null). Renderer includes nested layout. Wheel-to-scroll is main-thread observation, RAF intervals are pacing, neither certifies compositor presentation. Bundled local host actions and shared local images; network latency excluded.',
+        startup: await page.evaluate(() => window.benchmark.startup),
         workingSet: await page.evaluate(() => window.benchmark.workingSet()),
         interactions,
+        pageErrors,
+        phases: Object.fromEntries(
+          [...new Set(metrics.work.map((entry) => entry.name))].map((name) => [
+            name,
+            summary(metrics.work.filter((entry) => entry.name === name).map((entry) => entry.ms)),
+          ]),
+        ),
         scrolling: {
           axes: scrollAxes,
           frames: summary(metrics.frames),

@@ -262,8 +262,19 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
             else shape
         view.elevation = view.dp(elevation).toFloat()
         view.clipToOutline = radius > 0
+        // Native control chrome stays part of its intrinsic metrics. Authored
+        // borders on boxes participate in CSS border-box layout.
+        var authoredBorder = 0f
+        for (token in active) when {
+            token == "border" -> authoredBorder = 1f
+            token == "border-0" -> authoredBorder = 0f
+            token == "border-2" -> authoredBorder = 2f
+            token == "border-4" -> authoredBorder = 4f
+            token.startsWith("border-") -> authoredBorder = maxOf(authoredBorder, 1f)
+        }
+        view.setTag(R.id.relo_layout_border, view.dp(authoredBorder))
         view.setTag(R.id.relo_target_padding, padding.copyOf())
-        view.setPadding(padding[0], padding[1], padding[2], padding[3])
+        view.setContentPadding(padding[0], padding[1], padding[2], padding[3])
     }
     if (button) {
         view.minimumWidth = view.dp(48f)
@@ -279,4 +290,11 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
     }
     view.tag = node.id
     view.setTag(R.id.relo_motion_appearance,MotionAppearance(motionShape,background,border,foreground,radius,borderWidth,elevation))
+}
+
+/** Authored border space is separate from animated CSS padding. */
+internal val View.layoutBorder: Int get() = getTag(R.id.relo_layout_border) as? Int ?: 0
+internal fun View.setContentPadding(left: Int, top: Int, right: Int, bottom: Int) {
+    val border = layoutBorder
+    setPadding(left + border, top + border, right + border, bottom + border)
 }

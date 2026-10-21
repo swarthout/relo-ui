@@ -196,9 +196,19 @@ extension JSONDecoder {
 
 public enum StrictJSON {
     public static func decode(_ data: Data, limit: Int = 8 * 1024 * 1024) throws -> JSONValue {
+        try decodeNodes(data, limit: limit, engineTransport: false)
+    }
+
+    @_spi(ReloRenderer) public static func decodeEngine(_ data: Data, limit: Int = 8 * 1024 * 1024) throws -> JSONValue {
+        try decodeNodes(data, limit: limit, engineTransport: true)
+    }
+    @_spi(ReloRenderer) public static func decodeEngine(_ source: String, limit: Int = 8 * 1024 * 1024) throws -> JSONValue {
+        try decodeEngine(Data(source.utf8), limit: limit)
+    }
+    private static func decodeNodes(_ data: Data, limit: Int, engineTransport: Bool) throws -> JSONValue {
         guard data.count <= limit else { try fail("JSON size limit", "limitExceeded") }
         guard let source = String(data: data, encoding: .utf8) else { try fail("Invalid UTF-8 JSON") }
-        let nodes = try rustCall { try decodeJsonNodes(valueJson: source) }
+        let nodes = try rustCall { try engineTransport ? decodeEngineJsonNodes(valueJson: source) : decodeJsonNodes(valueJson: source) }
         var index = 0
         func value() -> JSONValue {
             let node = nodes[index]; index += 1

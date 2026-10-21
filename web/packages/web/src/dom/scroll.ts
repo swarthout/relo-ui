@@ -53,15 +53,18 @@ export function captureScroll(value: Mounted) {
     if (first)
       value.extra.anchor = {
         id: first.node.id,
-        offset: first.element.getBoundingClientRect().top - viewport.top,
+        // Content coordinates exclude native scrolling while layout runs.
+        offset: first.element.getBoundingClientRect().top - viewport.top + m.element.scrollTop,
       };
   }
 }
 function setOffset(value: Mounted, offset: number) {
   const m = metrics(value),
     clamped = Math.max(0, Math.min(m.max, offset));
-  if (m.horizontal) m.element.scrollLeft = m.rtl ? clamped - m.max : clamped;
-  else m.element.scrollTop = clamped;
+  if (m.horizontal) {
+    const left = m.rtl ? clamped - m.max : clamped;
+    if (m.element.scrollLeft !== left) m.element.scrollLeft = left;
+  } else if (m.element.scrollTop !== clamped) m.element.scrollTop = clamped;
 }
 function report(value: Mounted, host: PrimitiveHost) {
   const m = metrics(value),
@@ -157,7 +160,8 @@ export function finishScroll(value: Mounted, host: PrimitiveHost) {
       if (anchor) {
         const delta =
           anchor.element.getBoundingClientRect().top -
-          m.element.getBoundingClientRect().top -
+          m.element.getBoundingClientRect().top +
+          m.element.scrollTop -
           value.extra.anchor.offset;
         if (Math.abs(delta) > 0.5) m.element.scrollTop += delta;
       }

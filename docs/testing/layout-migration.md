@@ -9,13 +9,13 @@ transaction, identity and frame-delivery results.
 | Phase | Status |
 | --- | --- |
 | 0. Characterization | Counters and behavior ledger implemented; current performance misses retained. |
-| 1. Taffy/measurement comparison | Rust, DOM, UIKit and Android text probes implemented; geometry and payload cost measured. Full-screen and physical-device gates remain open. |
+| 1. Taffy/measurement comparison | Rust, DOM, UIKit and Android text probes implemented; geometry and payload cost measured. Final full-screen measurements are in the release report; physical-device acceptance remains open. |
 | 2. Retained presentation | Journaled identity/diff core, reference renderer and layout deltas implemented. |
-| 3. Shared layout/platform application | Retained Rust frames drive DOM, UIKit and Android under temporary host/test selectors. Target and presented layout caches are separate; platform batch reconciliation and the final default switch remain open. |
+| 3. Shared layout/platform application | Retained Rust frames are the production path on DOM, UIKit and Android. Target and presented caches remain separate; temporary selectors and recursive geometry paths are removed. |
 | 4. Incremental evaluation | Retained source subscriptions, instances, metadata and immutable value contexts implemented; full-preparation and resource-cost oracles agree. See [report](incremental-evaluation.md). |
 | 5. Shared animation lifecycle | Shared presence/channel policy and allocation/content boxes implemented across adapters. See [report](shared-animation-lifecycle.md); 17 UIKit, 12 Android and 39 browser lifecycle/layout checks passed. |
-| 6. Flattening/list indexing | Shared indexed web-list geometry and static materialization proof implemented. Physical flattening joins the final mount-journal applicators. See [report](viewport-indexing.md). |
-| 7. Removal/release | Pending acceptance of the replacement path. |
+| 6. Flattening/list indexing | Shared web-list indexing, static materialization proof and physical hierarchy flattening implemented across all adapters. See [report](viewport-indexing.md). |
+| 7. Removal/release | Production migration, flattening, old-path removal and local package/conformance validation complete. Final interaction, scrolling, startup, memory and bundle measurements retain known misses. See [release validation](shared-renderer-release.md); hosted CI and physical-device acceptance remain open. |
 
 The [architecture audit](../design/rendering-architecture-audit.md) defines the
 target. The project is pre-release: update shared templates, fixtures, and all
@@ -62,9 +62,13 @@ tracing support; save traces under `artifacts/android/performance/`. Native
 simulator dispatch-to-layout and callback pacing are proxies, not physical input
 presentation certification.
 
-## Shared layout adapter checkpoint
+## Historical shared layout adapter checkpoint
 
-The temporary selectors are `RELO_SHARED_LAYOUT=1` for web builds and UIKit test
+This section records phase 3. The selectors and recursive production paths it
+mentions have since been removed; current behavior and measurements are recorded
+in the [release validation](shared-renderer-release.md).
+
+At this checkpoint the temporary selectors were `RELO_SHARED_LAYOUT=1` for web builds and UIKit test
 build settings, and Android instrumentation argument `reloSharedLayout=1`. These
 are migration tools, not document or supported application settings.
 

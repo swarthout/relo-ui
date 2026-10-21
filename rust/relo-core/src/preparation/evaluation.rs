@@ -2,7 +2,7 @@
 //! environment, including slot fills and keyed repetition instances. Only a
 //! committed Stage can supply a reuse baseline; failed candidates retain none.
 use super::{Environment, ReadContext, States, read_shared, serialized_bytes};
-use crate::language::{self, Expr};
+use crate::language::{self, CompiledExpression};
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -101,15 +101,20 @@ impl Read {
 }
 #[derive(Debug)]
 pub(super) struct Evaluation {
-    pub expression: Expr,
+    pub expression: CompiledExpression,
     pub reads: Vec<Read>,
     pub result: Value,
     pub work: usize,
     bytes: usize,
 }
 impl Evaluation {
-    pub fn new(expression: Expr, reads: Vec<Read>, result: Value, work: usize) -> Self {
-        let bytes = serialized_bytes(&expression)
+    pub fn new(
+        expression: CompiledExpression,
+        reads: Vec<Read>,
+        result: Value,
+        work: usize,
+    ) -> Self {
+        let bytes = expression.bytes
             + serialized_bytes(&result)
             + reads
                 .iter()
@@ -128,13 +133,19 @@ impl Evaluation {
             bytes,
         }
     }
-    pub fn matches(&self, expression: &Expr, env: &Environment, context: ReadContext<'_>) -> bool {
-        self.expression == *expression && self.reads.iter().all(|read| read.matches(env, context))
+    pub fn matches(
+        &self,
+        expression: &CompiledExpression,
+        env: &Environment,
+        context: ReadContext<'_>,
+    ) -> bool {
+        self.expression.same_ast(expression)
+            && self.reads.iter().all(|read| read.matches(env, context))
     }
 }
 #[derive(Debug, Clone, Default)]
 pub(super) struct Evaluations {
-    sites: imbl::OrdMap<(String, String), Arc<Evaluation>>,
+    sites: imbl::HashMap<(String, String), Arc<Evaluation>>,
     bytes: usize,
 }
 impl Evaluations {

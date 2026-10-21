@@ -61,7 +61,8 @@ case "$command" in
     "$0" rust-build --release
     "$0" examples-test \
       -Pandroid.testInstrumentationRunnerArguments.class=com.relo_ui.examples.ScreenPerformanceTest \
-      -Pandroid.testInstrumentationRunnerArguments.reloPerformance=1 "$@"
+      -Pandroid.testInstrumentationRunnerArguments.reloPerformance=1 \
+      -Pandroid.testInstrumentationRunnerArguments.reloBackendURL="${RELO_PERFORMANCE_BASE_URL:-http://127.0.0.1:8080}" "$@"
     mkdir -p "$RELO_ROOT/artifacts/android/performance"
     adb_device pull /sdcard/Download/relo-performance/screen-performance.json \
       "$RELO_ROOT/artifacts/android/performance/screen-performance.json"
@@ -73,7 +74,7 @@ case "$command" in
     adb_device pull /sdcard/Download/relo-screenshots/. "$output"
     python3 scripts/screenshot-gallery.py "$output"
     ;;
-  package) gradle :relo-rust:publishAllPublicationsToLocalRepository :relo-rust-android:publishAllPublicationsToLocalRepository :relo-core:publishAllPublicationsToLocalRepository :relo-views:publishAllPublicationsToLocalRepository :relo-ui:publishAllPublicationsToLocalRepository ;;
+  package) "$RELO_ROOT/scripts/package-rust-android"; gradle :relo-rust:publishAllPublicationsToLocalRepository :relo-rust-android:publishAllPublicationsToLocalRepository :relo-core:publishAllPublicationsToLocalRepository :relo-views:publishAllPublicationsToLocalRepository :relo-ui:publishAllPublicationsToLocalRepository ;;
   start)
     avd="${1:-relo-api36}"
     if (( $# )); then shift; fi

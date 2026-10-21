@@ -6,13 +6,6 @@ use relo_presentation::{
 };
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen]
-pub fn presentation_style(input: &str) -> Result<String, JsValue> {
-    let style = relo_presentation::resolve::resolve(&decode(input)?)
-        .map_err(|error| failure(&error.to_string()))?;
-    serde_json::to_string(&style).map_err(|error| failure(&error.to_string()))
-}
-
 pub(crate) fn intrinsic(
     measure: &js_sys::Function,
     request: MeasureRequest,
@@ -43,14 +36,17 @@ impl WasmPresentation {
     pub fn prepare(&mut self, description: &str, replace: bool) -> Result<String, JsValue> {
         self.inner.abort();
         self.inner
-            .prepare(decode(description)?, replace)
-            .map(|value| value.to_string())
+            .prepare_token(
+                relo_core::decode_engine_value(description).map_err(super::diagnostic)?,
+                replace,
+            )
+            .map(|token| serde_json::json!({"token":token}).to_string())
             .map_err(|error| failure(&error.to_string()))
     }
     pub fn commit(&mut self, token: u32) -> Result<String, JsValue> {
         let batch = self
             .inner
-            .commit(token)
+            .commit_layout(token)
             .map_err(|error| failure(&error.to_string()))?;
         serde_json::to_string(&batch).map_err(|error| failure(&error.to_string()))
     }

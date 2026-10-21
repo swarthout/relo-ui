@@ -225,6 +225,17 @@ impl LayoutStyle {
                 left: t::length(values[3]),
             }
         }
+        let overlay_tracks = [Track::Fraction(1.0)];
+        let columns = if self.display == Display::Overlay {
+            &overlay_tracks[..]
+        } else {
+            &self.columns
+        };
+        let rows = if self.display == Display::Overlay {
+            &overlay_tracks[..]
+        } else {
+            &self.rows
+        };
         Ok(t::Style {
             display: match if self.hidden {
                 Display::None
@@ -278,9 +289,19 @@ impl LayoutStyle {
             align_items: self.align.lower(),
             align_self: self.align_self.map(Align::lower),
             justify_content: self.justify.lower(),
+            justify_items: if self.display == Display::Overlay {
+                match self.justify {
+                    Justify::Center => t::AlignItems::CENTER,
+                    Justify::End => t::AlignItems::END,
+                    Justify::Stretch => t::AlignItems::STRETCH,
+                    _ => t::AlignItems::START,
+                }
+            } else {
+                Default::default()
+            },
             align_content: self.content.lower(),
-            grid_template_columns: self.columns.iter().map(|n| n.lower()).collect(),
-            grid_template_rows: self.rows.iter().map(|n| n.lower()).collect(),
+            grid_template_columns: columns.iter().map(|n| n.lower()).collect(),
+            grid_template_rows: rows.iter().map(|n| n.lower()).collect(),
             grid_column: if self.stacked {
                 taffy::geometry::Line {
                     start: t::line(1),

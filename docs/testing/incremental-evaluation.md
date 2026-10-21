@@ -100,3 +100,7 @@ both zero signs equally. This protects exact wire costs and resource charges.
 The phase-4 size gate remains failing: raw Wasm 2,328,538 bytes, gzip 801,686,
 Brotli 552,218 (before the signed-zero fix). Removal of superseded paths and
 release build tuning remain required; the existing budgets have not been raised.
+
+The phase-4 size numbers above are a historical checkpoint. The final production
+renderer, parser/export reductions and current transfer sizes are recorded in the
+[release validation](shared-renderer-release.md).
