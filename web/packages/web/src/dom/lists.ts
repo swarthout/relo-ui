@@ -1,64 +1,58 @@
+import { getEngine } from '../core/engine.js';
 import type { Mounted } from './renderer.js';
-export function captureList(value: Mounted) {
-  const scroll = value.content as HTMLElement,
-    heights = value.extra.rowSizes as Map<string, number> | undefined;
-  if (!heights) return;
-  let offset = 0;
-  for (const node of value.node.children) {
-    const height = heights.get(node.id) ?? 64;
-    if (offset + height > scroll.scrollTop || node === value.node.children.at(-1)) {
-      value.extra.listAnchor = { id: node.id, offset: offset - scroll.scrollTop };
-      break;
-    }
-    offset += height;
+import type { RenderNode } from '../core/session.js';
+
+type Index = InstanceType<ReturnType<typeof getEngine>['WasmHeightIndex']>;
+interface Rows {
+  index: Index;
+  children: readonly RenderNode[];
+  width?: number;
+}
+const indexes = new WeakMap<Mounted, Rows>();
+function rows(value: Mounted, width?: number): Rows {
+  let rows = indexes.get(value);
+  if (!rows) {
+    rows = { index: new (getEngine().WasmHeightIndex)(), children: [] };
+    indexes.set(value, rows);
+    const index = rows.index;
+    value.controller.signal.addEventListener('abort', () => index.free(), { once: true });
   }
+  const resized = width !== undefined && width !== rows.width;
+  if (rows.children !== value.node.children || resized) {
+    rows.index.reset(JSON.stringify(value.node.children.map((child) => child.id)), 64, resized);
+    rows.children = value.node.children;
+    if (width !== undefined) rows.width = width;
+  }
+  return rows;
+}
+export function captureList(value: Mounted) {
+  const scroll = value.content as HTMLElement;
+  value.extra.listAnchor = JSON.parse(rows(value).index.anchor(Math.max(0, scroll.scrollTop)));
 }
 export function listWindow(value: Mounted) {
-  const scroll = value.content as HTMLElement,
-    heights = value.extra.rowSizes as Map<string, number>,
-    children = value.node.children,
-    ids = new Set(children.map((child) => child.id));
-  for (const key of heights.keys()) if (!ids.has(key)) heights.delete(key);
-  let offset = 0,
-    start = 0,
-    end = children.length;
-  const top = Math.max(0, scroll.scrollTop - 300),
-    bottom = scroll.scrollTop + (scroll.clientHeight || 300) + 300;
-  for (let i = 0; i < children.length; i++) {
-    const previous = offset;
-    offset += heights.get(children[i].id) ?? 64;
-    if (offset < top) start = i + 1;
-    if (previous < bottom) end = i + 1;
-  }
-  value.extra.totalHeight = offset;
-  return children.slice(start, Math.min(end, start + 128));
+  const scroll = value.content as HTMLElement;
+  const window = JSON.parse(
+    rows(value).index.window(Math.max(0, scroll.scrollTop), scroll.clientHeight || 300, 300, 128),
+  );
+  value.extra.totalHeight = window.total;
+  return value.node.children.slice(window.start, window.end);
 }
 export function measureList(
   value: Mounted,
   width: number,
   measure: (child: Mounted) => { height: number },
 ) {
-  const scroll = value.content as HTMLElement,
-    heights = value.extra.rowSizes as Map<string, number>;
-  if (value.extra.rowWidth !== width) {
-    heights.clear();
-    value.extra.rowWidth = width;
-  }
-  for (const child of value.children) heights.set(child.node.id, measure(child).height);
-  let offset = 0;
-  const offsets = new Map<string, number>();
-  for (const child of value.node.children) {
-    offsets.set(child.id, offset);
-    offset += heights.get(child.id) ?? 64;
-  }
-  value.childHost.style.height = `${offset}px`;
+  const { index } = rows(value, width);
+  for (const child of value.children) index.set_height(child.node.id, measure(child).height);
+  const total = index.total();
+  value.childHost.style.height = `${total}px`;
   value.childHost.style.width = `${width}px`;
   for (const child of value.children) {
     child.element.style.left = '0px';
-    child.element.style.top = `${offsets.get(child.node.id) ?? 0}px`;
+    child.element.style.top = `${index.offset(child.node.id) ?? 0}px`;
   }
   const anchor = value.extra.listAnchor;
-  if (anchor && offsets.has(anchor.id))
-    value.extra.listPendingOffset = Math.max(0, offsets.get(anchor.id)! - anchor.offset);
-  value.extra.totalHeight = offset;
+  const offset = anchor ? index.offset(anchor.id) : undefined;
+  if (offset !== undefined) value.extra.listPendingOffset = Math.max(0, offset - anchor.offset);
+  value.extra.totalHeight = total;
 }

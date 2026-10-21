@@ -16,6 +16,7 @@ mod dependencies;
 pub(crate) mod equality;
 mod evaluation;
 mod instances;
+mod materialization;
 mod state;
 use imbl::OrdMap;
 pub use state::{StateEdit, StateRecord};
@@ -55,6 +56,10 @@ pub struct RenderNodeData {
     pub geometry: Option<Vec<IconCommand>>,
     #[serde(default)]
     pub observed_events: Vec<String>,
+    /// Internal compiled materialization proof; never authored or sent through
+    /// the public graph. The retained mount planner consumes it directly.
+    #[serde(skip)]
+    pub layout_only: bool,
     #[serde(skip)]
     payload_bytes: usize,
     #[serde(skip)]
@@ -82,7 +87,9 @@ struct NodeFields<'a, T, C> {
 }
 impl PartialEq for RenderNodeData {
     fn eq(&self, other: &Self) -> bool {
-        self.fields(&self.theme, &self.children) == other.fields(&other.theme, &other.children)
+        self.layout_only == other.layout_only
+            && self.fields(&self.theme, &self.children)
+                == other.fields(&other.theme, &other.children)
     }
 }
 impl RenderNodeData {
@@ -123,6 +130,8 @@ impl Serialize for RenderNodeData {
 pub struct Environment {
     /// Root and caller-fill scopes read data from the selected stage.
     pub has_data: bool,
+    /// Dynamic recipe dictionaries can change a layout utility into paint.
+    pub materialization_blocked: bool,
     pub values: Arc<Map<String, Value>>,
     /// Loop bindings share the base props/data and any enclosing item values.
     /// Adding an item must not copy an entire calendar page or feed per row.
@@ -137,6 +146,7 @@ pub struct Environment {
 impl PartialEq for Environment {
     fn eq(&self, other: &Self) -> bool {
         self.has_data == other.has_data
+            && self.materialization_blocked == other.materialization_blocked
             && equality::record(&self.values, &other.values)
             && self.iteration_values.len() == other.iteration_values.len()
             && self.iteration_values.iter().all(|(key, value)| {
@@ -868,6 +878,7 @@ impl<'a> Builder<'a> {
                 ref_scope: id.clone(),
                 parent_ref_scope: Some(env.ref_scope.clone()),
                 theme: env.theme.clone(),
+                materialization_blocked: env.materialization_blocked,
                 grid_columns: env.grid_columns.clone(),
                 ..Default::default()
             };
@@ -966,6 +977,15 @@ impl<'a> Builder<'a> {
             env.grid_columns = Some(values.get("columns").cloned().unwrap_or(json!(3)));
         }
         let inherited_theme = env.theme.clone();
+        if e.tag == "Theme"
+            && e.expressions.get("bind-tokens").is_some_and(|expr| {
+                let mut names = Vec::new();
+                expr.names(&mut names);
+                !names.is_empty()
+            })
+        {
+            env.materialization_blocked = true;
+        }
         if e.tag == "Theme"
             && same_inputs
             && cached
@@ -1163,6 +1183,14 @@ impl<'a> Builder<'a> {
             id,
             tag: e.tag.clone(),
             props: values,
+            layout_only: extra_class.is_empty()
+                && !env.materialization_blocked
+                && !self
+                    .document
+                    .definitions
+                    .values()
+                    .any(|definition| definition.root.site == e.site)
+                && materialization::layout_only(e, &classes),
             classes,
             shown,
             children: children.into(),
@@ -1178,7 +1206,8 @@ impl<'a> Builder<'a> {
         };
         let previous = self.prior.and_then(|stage| stage.nodes.get(&node.id));
         let reusable = previous.filter(|previous| {
-            previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
+            previous.layout_only == node.layout_only
+                && previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
                 && equality::record(&previous.props, &node.props)
                 && previous.children.len() == node.children.len()
                 && previous
@@ -1200,6 +1229,7 @@ impl<'a> Builder<'a> {
     fn register_node(&mut self, node: &mut RenderNode) {
         if let Some(previous) = self.prior.and_then(|stage| stage.nodes.get(&node.id))
             && !Arc::ptr_eq(previous, node)
+            && previous.layout_only == node.layout_only
             && previous.fields(&previous.theme, ()) == node.fields(&node.theme, ())
             && equality::record(&previous.props, &node.props)
             && previous.children.len() == node.children.len()
