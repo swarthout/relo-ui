@@ -210,6 +210,36 @@ test('fixed lifecycle size endpoints animate without a transition selector', asy
   await expect.poll(async () => (await panel.boundingBox())!.height).toBeCloseTo(112, 0);
 });
 
+test('padded collapse moves siblings below the inset minimum and reverses the live editor', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    `<Column><Column show="data.shown" class="h-40 p-6 border overflow-hidden transition-size enter:h-0 exit:h-0 tween duration-600"><TextField label="Padded draft" value="draft"/></Column><Text text="After padded panel"/></Column>`,
+    { shown: true },
+  );
+  const panel = page.locator('#demo [data-relo-type="Column"]').nth(1);
+  const following = page.getByText('After padded panel', { exact: true });
+  const input = page.getByRole('textbox', { name: 'Padded draft' });
+  await expect
+    .poll(async () => (await following.boundingBox())!.y - (await panel.boundingBox())!.y)
+    .toBeCloseTo(160, 0);
+  await input.evaluate((element) => {
+    (window as any).paddedEditor = element;
+  });
+  await page.evaluate(() => (window as any).parity.session.updateData({ shown: false }));
+  // The flow allocation must pass below 2*padding+2*border before hiding.
+  await expect
+    .poll(async () => (await following.boundingBox())!.y - (await panel.boundingBox())!.y)
+    .toBeLessThan(40);
+  await page.evaluate(() => (window as any).parity.session.updateData({ shown: true }));
+  await expect
+    .poll(async () => (await following.boundingBox())!.y - (await panel.boundingBox())!.y)
+    .toBeCloseTo(160, 0);
+  expect(await input.evaluate((element) => element === (window as any).paddedEditor)).toBe(true);
+  await expect(input).toHaveValue('draft');
+});
+
 test('resizing crossfades stable text layouts and retains one live editor', async ({ page }) => {
   await mount(
     page,

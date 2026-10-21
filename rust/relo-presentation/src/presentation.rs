@@ -137,7 +137,17 @@ impl Presentation {
                             .overrides
                             .get(node)
                             .map_or_else(|| style.clone(), |values| values.apply(style));
-                        self.layout.set_style(&key, &presented)?;
+                        self.layout.set_presented_style(
+                            &key,
+                            &presented,
+                            self.overrides
+                                .get(node)
+                                .is_some_and(|values| values.width.is_some()),
+                            self.overrides
+                                .get(node)
+                                .is_some_and(|values| values.height.is_some()),
+                            self.targets.frame(&key),
+                        )?;
                         self.targets.set_style(&key, style)?;
                     }
                     if impact.measurement {
@@ -224,14 +234,18 @@ impl Presentation {
             .copied()
             .collect::<std::collections::BTreeSet<_>>()
         {
-            if self.overrides.get(&node) == next.get(&node) {
-                continue;
-            }
             let target = &self.tree.description(node).unwrap().layout;
             let style = next
                 .get(&node)
                 .map_or_else(|| target.clone(), |values| values.apply(target));
-            self.layout.set_style(&address(node), &style)?;
+            self.layout.set_presented_style(
+                &address(node),
+                &style,
+                next.get(&node).is_some_and(|values| values.width.is_some()),
+                next.get(&node)
+                    .is_some_and(|values| values.height.is_some()),
+                self.targets.frame(&address(node)),
+            )?;
         }
         self.overrides = next;
         Ok(())
@@ -240,7 +254,7 @@ impl Presentation {
         &mut self,
         width: AvailableSpace,
         height: AvailableSpace,
-        measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+        measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
         let delta = self.targets.compute_delta(width, height, measure)?;
         Ok(self.frame_batch(delta))
@@ -249,7 +263,7 @@ impl Presentation {
         &mut self,
         width: AvailableSpace,
         height: AvailableSpace,
-        measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+        measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<FrameBatch> {
         let delta = self.layout.compute_delta(width, height, measure)?;
         Ok(self.frame_batch(delta))

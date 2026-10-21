@@ -87,6 +87,9 @@ pub struct LayoutTree {
     tree: TaffyTree<LeafContext>,
     root: Option<t::NodeId>,
     nodes: BTreeMap<String, t::NodeId>,
+    /// Temporary flow-allocation boxes. The logical node remains the content
+    /// box, retaining its native insets and children while allocation collapses.
+    allocations: BTreeMap<String, t::NodeId>,
     frames: BTreeMap<String, Frame>,
     dirty: bool,
     constraints: Option<(AvailableSpace, AvailableSpace)>,
@@ -133,7 +136,7 @@ fn intrinsic_metrics(
     context: &LeafContext,
     known: t::Size<Option<f32>>,
     available: t::Size<t::AvailableSpace>,
-    measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+    measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     work: &mut LayoutWork,
 ) -> Result<IntrinsicMetrics> {
     work.measurements += 1;
@@ -203,6 +206,7 @@ impl LayoutTree {
             tree,
             root: Some(root),
             nodes,
+            allocations: BTreeMap::new(),
             frames: BTreeMap::new(),
             dirty: true,
             constraints: None,
@@ -213,6 +217,119 @@ impl LayoutTree {
             .get(key)
             .copied()
             .ok_or_else(|| PresentationError(format!("Unknown layout node: {key}")))
+    }
+    fn allocation(&self, key: &str) -> Result<t::NodeId> {
+        self.allocations
+            .get(key)
+            .copied()
+            .map_or_else(|| self.node(key), Ok)
+    }
+    pub(crate) fn frame(&self, key: &str) -> Option<Frame> {
+        self.frames.get(key).copied()
+    }
+    /// Layout animation changes the space a box occupies, independently of
+    /// CSS's minimum padding/border size. A single in-flow content box retains
+    /// native insets and baselines; adapters clip to the allocation rectangle.
+    pub(crate) fn set_presented_style(
+        &mut self,
+        key: &str,
+        presented: &LayoutStyle,
+        animate_width: bool,
+        animate_height: bool,
+        target_frame: Option<Frame>,
+    ) -> Result<()> {
+        let content = self.node(key)?;
+        if !animate_width && !animate_height {
+            if let Some(allocation) = self.allocations.remove(key) {
+                let parent = self.tree.parent(allocation);
+                self.tree.set_children(allocation, &[])?;
+                if let Some(parent) = parent {
+                    let index = self
+                        .tree
+                        .children(parent)?
+                        .iter()
+                        .position(|id| *id == allocation)
+                        .unwrap();
+                    self.tree.replace_child_at_index(parent, index, content)?;
+                }
+                if self.root == Some(allocation) {
+                    self.root = Some(content);
+                }
+                self.tree.remove(allocation)?;
+                self.dirty = true;
+            }
+            return self.set_style(key, presented);
+        }
+        let style = presented.lower()?;
+        let mut allocation_style = t::Style {
+            position: t::Position::Relative,
+            flex_direction: t::FlexDirection::Column,
+            display: if presented.hidden {
+                t::Display::None
+            } else {
+                t::Display::Flex
+            },
+            size: style.size,
+            min_size: style.min_size,
+            max_size: style.max_size,
+            aspect_ratio: style.aspect_ratio,
+            flex_basis: style.flex_basis,
+            flex_grow: style.flex_grow,
+            flex_shrink: style.flex_shrink,
+            align_self: style.align_self,
+            grid_column: style.grid_column,
+            grid_row: style.grid_row,
+            margin: style.margin,
+            ..Default::default()
+        };
+        if animate_height
+            && !animate_width
+            && presented.width == super::style::Length::Auto
+            && let Some(frame) = target_frame
+                .filter(|frame| frame.width > 0.0)
+                .or_else(|| self.frames.get(key).copied())
+        {
+            allocation_style.size.width = t::length(frame.width);
+        }
+        let allocation = if let Some(id) = self.allocations.get(key) {
+            *id
+        } else {
+            let parent = self.tree.parent(content);
+            let index = parent
+                .map(|parent| {
+                    self.tree
+                        .children(parent)
+                        .map(|children| children.iter().position(|id| *id == content).unwrap())
+                })
+                .transpose()?;
+            let allocation = self.tree.new_leaf(allocation_style.clone())?;
+            if let Some(parent) = parent {
+                self.tree
+                    .replace_child_at_index(parent, index.unwrap(), allocation)?;
+            }
+            self.tree.set_children(allocation, &[content])?;
+            if self.root == Some(content) {
+                self.root = Some(allocation);
+            }
+            self.allocations.insert(key.into(), allocation);
+            allocation
+        };
+        let mut inner = presented.clone();
+        // Width follows the animated allocation for continuous text reflow.
+        // The inner box follows allocation constraints, retaining its own
+        // padding/border minimum. The outer box can continue below that minimum.
+        inner.width = super::style::Length::Percent(1.0);
+        inner.min_width = super::style::Length::Fixed(0.0);
+        inner.max_width = super::style::Length::Auto;
+        let mut inner = inner.lower()?;
+        inner.flex_shrink = 0.0;
+        if self.tree.style(content)? != &inner || self.tree.style(allocation)? != &allocation_style
+        {
+            self.tree.set_style(content, inner)?;
+            self.tree.set_style(allocation, allocation_style)?;
+            self.dirty = true;
+        }
+        Ok(())
     }
     pub fn set_style(&mut self, key: &str, style: &LayoutStyle) -> Result<()> {
         let id = self.node(key)?;
@@ -241,6 +358,7 @@ impl LayoutTree {
             tree,
             root: None,
             nodes: BTreeMap::new(),
+            allocations: BTreeMap::new(),
             frames: BTreeMap::new(),
             dirty: true,
             constraints: None,
@@ -276,7 +394,7 @@ impl LayoutTree {
         let parent = self.node(key)?;
         let children = children
             .iter()
-            .map(|key| self.node(key))
+            .map(|key| self.allocation(key))
             .collect::<Result<Vec<_>>>()?;
         self.tree.set_children(parent, &children)?;
         self.dirty = true;
@@ -305,13 +423,16 @@ impl LayoutTree {
     pub(crate) fn retire(&mut self, key: &str) -> Result<()> {
         let id = self.node(key)?;
         self.tree.remove(id)?;
+        if let Some(allocation) = self.allocations.remove(key) {
+            self.tree.remove(allocation)?;
+        }
         self.nodes.remove(key);
         self.frames.remove(key);
         self.dirty = true;
         Ok(())
     }
     pub(crate) fn set_root(&mut self, key: Option<&str>, refresh_baselines: bool) -> Result<()> {
-        let root = key.map(|key| self.node(key)).transpose()?;
+        let root = key.map(|key| self.allocation(key)).transpose()?;
         if self.root != root {
             self.root = root;
             self.dirty = true;
@@ -343,7 +464,7 @@ impl LayoutTree {
         &mut self,
         width: AvailableSpace,
         height: AvailableSpace,
-        measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+        measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<LayoutSnapshot> {
         self.compute_frames(width, height, false, measure)
     }
@@ -351,7 +472,7 @@ impl LayoutTree {
         &mut self,
         width: AvailableSpace,
         height: AvailableSpace,
-        measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+        measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<LayoutDelta> {
         let result = self.compute_frames(width, height, true, measure)?;
         Ok(LayoutDelta {
@@ -364,7 +485,7 @@ impl LayoutTree {
         width: AvailableSpace,
         height: AvailableSpace,
         changed_only: bool,
-        measure: &mut impl FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
+        measure: &mut dyn FnMut(MeasureRequest) -> Result<IntrinsicMetrics>,
     ) -> Result<LayoutSnapshot> {
         let mut work = LayoutWork::default();
         let available = t::Size {
@@ -457,7 +578,9 @@ impl LayoutTree {
         }
         let mut frames = BTreeMap::new();
         for (key, id) in &self.nodes {
-            let layout = self.tree.unrounded_layout(*id);
+            let layout = self
+                .tree
+                .unrounded_layout(self.allocations.get(key).copied().unwrap_or(*id));
             let frame = Frame {
                 x: layout.location.x,
                 y: layout.location.y,
