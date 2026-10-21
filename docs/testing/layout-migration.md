@@ -11,7 +11,7 @@ transaction, identity and frame-delivery results.
 | 0. Characterization | Counters and behavior ledger implemented; current performance misses retained. |
 | 1. Taffy/measurement comparison | Rust, DOM, UIKit and Android text probes implemented; geometry and payload cost measured. Full-screen and physical-device gates remain open. |
 | 2. Retained presentation | Journaled identity/diff core, reference renderer and layout deltas implemented. |
-| 3. Shared layout/platform application | Pending; live platform renderers still use the established path. |
+| 3. Shared layout/platform application | Retained Rust frames drive DOM, UIKit and Android under temporary host/test selectors. Target and presented layout caches are separate; platform batch reconciliation and the final default switch remain open. |
 | 4. Incremental evaluation | Pending. |
 | 5. Shared animation lifecycle | Pending. |
 | 6. Flattening/list indexing | Pending. |
@@ -61,3 +61,36 @@ Run `scripts/android adb shell perfetto --help` on the target to inspect availab
 tracing support; save traces under `artifacts/android/performance/`. Native
 simulator dispatch-to-layout and callback pacing are proxies, not physical input
 presentation certification.
+
+## Shared layout adapter checkpoint
+
+The temporary selectors are `RELO_SHARED_LAYOUT=1` for web builds and UIKit test
+build settings, and Android instrumentation argument `reloSharedLayout=1`. These
+are migration tools, not document or supported application settings.
+
+Native leaf widgets supply intrinsic metrics synchronously on the UI executor.
+Rust resolves container flow, equal grids, overlay, split allocation, scroll
+content and viewport pages. Popups and virtualized rows own independent retained
+layout scopes. Stable editors and native scrolling remain platform-owned.
+Authored targets and active size/spacing overrides have independent layout caches;
+an animation sample does not change the document revision. Geometry-only ticks
+no longer clear all browser intrinsic measurements.
+
+Local evidence at this checkpoint:
+
+- Rust workspace formatting, strict Clippy and tests, including target/presented
+  separation, hidden flow restoration, atomic invalid overrides and stale handles.
+- UIKit: 36 contract/motion tests under the shared selector, including actual
+  constrained expansion, scroll preservation, lifecycle reversal and stable editors.
+- Android: 11 flex tests and 14 component/motion tests under the shared selector;
+  RTL context changes and CSS text minimum sizes have explicit coverage.
+- Browser: target/lifecycle and dedicated shared-layout cases run on Chromium,
+  Firefox and WebKit. Reversal coverage retains one live editor and replaces the
+  visible blended text snapshot when its destination changes.
+
+Logs live under ignored `artifacts/{rust,ios,android,web}/shared-layout-*` paths.
+These checks are correctness evidence, not new interaction or physical scrolling
+latency measurements. Production defaults still use the established path until
+migration acceptance. Padded zero-height allocation, shared lifecycle ownership,
+incremental evaluation, list indexing, flattening and old-path removal remain
+subsequent migration work.

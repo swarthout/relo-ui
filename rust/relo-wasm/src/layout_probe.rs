@@ -1,25 +1,7 @@
+use super::presentation::intrinsic;
 use super::{decode, failure};
-use relo_presentation::{
-    PresentationError,
-    layout::{AvailableSpace, IntrinsicMetrics, LayoutNode, LayoutTree, MeasureRequest},
-};
+use relo_presentation::layout::{AvailableSpace, LayoutNode, LayoutTree};
 use wasm_bindgen::prelude::*;
-
-fn intrinsic(
-    measure: &js_sys::Function,
-    request: MeasureRequest,
-) -> Result<IntrinsicMetrics, PresentationError> {
-    let request =
-        serde_json::to_string(&request).map_err(|error| PresentationError(error.to_string()))?;
-    let result = measure
-        .call1(&JsValue::NULL, &JsValue::from_str(&request))
-        .map_err(|_| PresentationError("Host measurement failed".into()))?;
-    let text = result
-        .as_string()
-        .ok_or_else(|| PresentationError("Measurer must return a metrics record".into()))?;
-    let value = relo_core::decode_value(&text).map_err(|error| PresentationError(error.message))?;
-    serde_json::from_value(value).map_err(|error| PresentationError(error.to_string()))
-}
 
 /// Test/benchmark bridge: a separate build keeps the production SDK unchanged
 /// until comparison gates justify adopting the new backend.

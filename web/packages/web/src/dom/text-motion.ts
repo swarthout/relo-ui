@@ -128,8 +128,10 @@ export class TextMotion {
       const old = captures.get(node.node.id);
       if (!old) continue;
       const next = this.capture(node, false);
-      if (!next || old.signature === next.signature) continue;
       const previous = this.effects.get(node.node.id);
+      // During a reversal the live layout can already match the destination,
+      // while the visible blended layer still contains the previous target.
+      if (!next || (!previous && old.signature === next.signature)) continue;
       if (previous?.signature === next.signature) continue;
       if (previous) {
         pixels -= previous.pixels;

@@ -20,4 +20,8 @@ export async function mountGallery(page: Page, direction: 'ltr' | 'rtl' = 'ltr')
     const surface = runtime.mount(host, { session, sizing: 'viewport', theme: 'light', direction });
     Object.assign(window, { gallery: { surface, session } });
   }, direction);
+  if (process.env.RELO_SHARED_LAYOUT === '1') {
+    const enabled = await page.evaluate(() => !!(window as any).gallery.surface.sharedLayout);
+    if (!enabled) throw new Error('Shared layout comparison backend is not active');
+  }
 }

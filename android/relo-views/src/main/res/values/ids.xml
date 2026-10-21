@@ -1,5 +1,8 @@
 <resources>
     <item name="relo_layout_part" type="id" />
+    <item name="relo_shared_frame" type="id" />
+    <item name="relo_resolved_classes" type="id" />
+    <item name="relo_target_padding" type="id" />
     <item name="relo_motion_appearance" type="id" />
     <item name="relo_motion_presentation" type="id" />
     <item name="relo_text_crossfade" type="id" />
