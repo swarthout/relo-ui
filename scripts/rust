@@ -11,6 +11,7 @@ case "$command" in
     ;;
   build) cargo build --locked --workspace "$@" ;;
   motion-bench) cargo run --locked --release -p relo-motion --bin motion-bench "$@" ;;
+  layout-bench) cargo run --locked --release -p relo-presentation --example layout-comparison -- "$@" ;;
   test)
     cargo fmt --all --check
     cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
@@ -46,7 +47,7 @@ PY
     "${RELO_PYTHON:-python3}" "$repo_root/rust/tests/python_bindings.py"
     ;;
   help)
-    echo 'Usage: scripts/rust {doctor|build|test|bindings|python-test}'
+    echo 'Usage: scripts/rust {doctor|build|test|bindings|python-test|layout-bench|motion-bench}'
     echo 'Mobile checks: scripts/ios rust-test | rust-build; scripts/android rust-test | rust-build'
     ;;
   *) echo "Unknown command: $command" >&2; exit 2 ;;

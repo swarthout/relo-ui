@@ -1,0 +1,38 @@
+[
+  {
+    "name": "flex allocation includes padding and gaps",
+    "availableWidth": 300,
+    "root": {"key": "root", "style": {"display": "row", "width": {"fixed": 300}, "padding": [10,10,10,10], "gapX": 10, "align": "start"}, "children": [
+      {"key": "fixed", "style": {"width": {"fixed": 60}, "height": {"fixed": 20}, "shrink": 0}},
+      {"key": "flex", "style": {"basis": {"percent": 0}, "grow": 1, "height": {"fixed": 30}}}
+    ]},
+    "expected": {"root": {"x":0,"y":0,"width":300,"height":50}, "fixed": {"x":10,"y":10,"width":60,"height":20}, "flex": {"x":80,"y":10,"width":210,"height":30}}
+  },
+  {
+    "name": "equal grid tracks with column span",
+    "availableWidth": 300,
+    "root": {"key":"root", "style":{"display":"grid","width":{"fixed":300},"columns":[{"fraction":1},{"fraction":1},{"fraction":1}],"gapX":12,"gapY":8}, "children":[
+      {"key":"wide","style":{"columnSpan":2,"height":{"fixed":20}}},
+      {"key":"side","style":{"height":{"fixed":20}}},
+      {"key":"next","style":{"height":{"fixed":30}}}
+    ]},
+    "expected":{"root":{"x":0,"y":0,"width":300,"height":58},"wide":{"x":0,"y":0,"width":196,"height":20},"side":{"x":208,"y":0,"width":92,"height":20},"next":{"x":0,"y":28,"width":92,"height":30}}
+  },
+  {
+    "name": "fractional width uses definite containing block",
+    "availableWidth": 300,
+    "root":{"key":"root","style":{"width":{"fixed":300}},"children":[
+      {"key":"half","style":{"width":{"percent":0.5},"height":{"fixed":20}}}
+    ]},
+    "expected":{"root":{"x":0,"y":0,"width":300,"height":20},"half":{"x":0,"y":0,"width":150,"height":20}}
+  },
+  {
+    "name":"rtl flex start preserves logical order",
+    "availableWidth":300,
+    "root":{"key":"root","style":{"display":"row","rtl":true,"width":{"fixed":300},"gapX":10},"children":[
+      {"key":"first","style":{"width":{"fixed":50},"height":{"fixed":20}}},
+      {"key":"second","style":{"width":{"fixed":30},"height":{"fixed":20}}}
+    ]},
+    "expected":{"root":{"x":0,"y":0,"width":300,"height":20},"first":{"x":250,"y":0,"width":50,"height":20},"second":{"x":210,"y":0,"width":30,"height":20}}
+  }
+]
