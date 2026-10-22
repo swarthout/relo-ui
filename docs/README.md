@@ -5,6 +5,7 @@ Paths in commands are relative to the repository root unless a guide says otherw
 
 | Topic | Guide |
 | --- | --- |
+| Public Docusaurus website and editable demos | [Website development](../website/README.md) |
 | Document contract and native integration design | [Technical design](design/native-ui-technical-design.md) |
 | Shared engine ownership and migration decisions | [Rust sharing](design/rust-sharing-plan.md) |
 | Browser SDK, React integration and playground | [Web platform plan](design/web-platform-plan.md) |

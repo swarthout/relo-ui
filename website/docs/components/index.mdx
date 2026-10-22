@@ -1,0 +1,32 @@
+---
+title: Relo UI Components
+slug: /components
+description: Editable Relo UI Components, styles, and themes for beautiful native interfaces.
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+import Link from '@docusaurus/Link';
+
+Relo UI Components is a library of **editable XML components over native primitives**. It includes forms, cards, dialogs, menus, and loading states with shared themes and styles. Copy the source into your app to customize both the appearance and the layout.
+
+<ReloDemo example="beautiful-form" title="Form components in light and dark themes" height={450} />
+
+## Add components to your project
+
+```bash
+python3 -m pip install ./components
+relo-components init --path server/ui
+relo-components add button card input field dialog switch
+```
+
+Run the CLI from your backend application directory after installing it from the checkout. It copies requested definitions and dependencies. Install the native support package once per host, then assemble a complete document for delivery.
+
+The library adapts the pinned shadcn/ui `base-nova` neutral reference to Relo's native primitives, explicit state, and slots. It is not a React or browser styling runtime.
+
+<div className="doc-cards"><Link className="doc-card" to="/docs/components/catalog/buttons"><strong>Actions & variants</strong><span>Buttons, groups, badges, and toggles.</span></Link><Link className="doc-card" to="/docs/components/catalog/forms"><strong>Forms & selection</strong><span>Editing, controlled values, and choice.</span></Link><Link className="doc-card" to="/docs/components/catalog/overlays"><strong>Overlays & surfaces</strong><span>Dialogs, sheets, menus, and popovers.</span></Link><Link className="doc-card" to="/docs/components/catalog/collections"><strong>Content & navigation</strong><span>Cards, tabs, carousels, and scrolling.</span></Link><Link className="doc-card" to="/docs/components/catalog/feedback"><strong>Feedback & response UI</strong><span>Notifications, progress, and agent composition.</span></Link><Link className="doc-card" to="/docs/components/reference"><strong>Full catalog reference</strong><span>Current exports, props, slots, and emitted events.</span></Link></div>
+
+## A design system you can edit
+
+Themes supply semantic colors, radii, and typography, including light/dark variants. Components include variants, sizes, named slots, and default transitions. You can edit their internal parts directly. Icons are individually imported from pinned Lucide geometry.
+
+See [customization and updates](/docs/components/customization) for themes, prefixes, edit-preserving upgrades, and complete assembly.

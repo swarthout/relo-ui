@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+export PATH="$repo_root/artifacts/web/toolchain/node-v24.10.0-darwin-arm64/bin:$PATH"
+export npm_config_cache="$repo_root/artifacts/web/npm-cache"
+export TMPDIR="$repo_root/artifacts/web/tmp"
+mkdir -p "$TMPDIR"
+command="${1:-help}"; if (( $# )); then shift; fi
+case "$command" in
+  install) cd "$repo_root/website"; npm ci "$@" ;;
+  prepare) "$repo_root/scripts/web" playground; python3 "$repo_root/website/tools/prepare.py" ;;
+  build) "$repo_root/scripts/docs" prepare; cd "$repo_root/website"; npm run build ;;
+  start) cd "$repo_root/website"; npm run start -- "$@" ;;
+  preview) cd "$repo_root/website"; npm run serve ;;
+  typecheck) cd "$repo_root/website"; npm run typecheck ;;
+  *) echo 'Usage: scripts/docs {install|prepare|build|start|preview|typecheck}' ;;
+esac

@@ -1,0 +1,32 @@
+---
+title: Springs and interruption
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+A spring retains its current value and velocity when its target changes. Tap repeatedly while a shape is moving: it changes direction from its current position and speed.
+
+<ReloDemo example="spring-lab" title="Try a reversal before it settles" height={400} />
+
+| Utility | Response | Damping ratio | Character |
+| --- | --- | --- | --- |
+| `spring` | 280 ms | 1 | Responsive, critically damped |
+| `spring-fast` | 200 ms | 1 | Quick feedback |
+| `spring-soft` | 400 ms | 1 | A more gradual response |
+| `spring-bouncy` | 320 ms | 0.75 | Deliberate visible overshoot |
+
+## Set response and damping
+
+`spring-response-N` is the undamped period in milliseconds, not a completion deadline. Smaller values respond faster. `spring-damping-ratio-N` adjusts oscillation; advanced settings expose stiffness, damping coefficient, and mass.
+
+```xml
+<View class="transition-transform spring-response-240 spring-damping-ratio-1" />
+```
+
+A spring's duration follows the physical system and current momentum. Use `tween duration-300` when you deliberately need a fixed-duration transition. A duration utility on an effective spring is a validation error, not an implicit mode switch.
+
+## Choose whether the spring overshoots
+
+Critical springs are the default, including appearance channels such as opacity and colors. Bouncy motion is opt-in. Values with constrained domains remain bounded while supported movement can overshoot.
+
+See [policy](/docs/motion/policy) for system preferences and lifecycle behavior.

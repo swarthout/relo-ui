@@ -1,0 +1,34 @@
+---
+title: Customize components
+---
+
+The CLI copies component XML, themes, assets, and licenses into your project. Edit the layout and styles in those files. Template components and icons use the existing renderer, so they do not need individual native registrations.
+
+## Add only what you need
+
+```bash
+relo-components add button card input dialog
+relo-components icon add heart arrow-right
+relo-components check --entry screens/home.xml
+relo-components build --entry screens/home.xml --out build/home.xml
+```
+
+The CLI copies dependencies and assembles a complete document. The runtime still validates expressions, registrations, and dynamic values.
+
+## Change the theme
+
+Edit `themes/neutral.json` in your copied library, or use scoped `Theme` overrides. Styles can change colors, radii, fonts, and component classes. Use paired foreground/background tokens and test both appearances.
+
+Fieldtrip and Sidequest use different palettes and layouts built from the same components. Their shared sources live in the backend, not in platform-specific copies.
+
+## Upgrade with a reviewable diff
+
+```bash
+relo-components diff button
+relo-components update button --dry-run
+relo-components update button
+```
+
+Updates preserve edited and unmanaged files. Review differences and merge local edits deliberately. Custom prefixes rename definitions and references while fixed native support registrations retain their names.
+
+Prune unused definitions with all application entry points included. Use `--dry-run` to inspect candidates first. See the [Components guide](https://github.com/swarthout/relo-ui/blob/main/components/README.md) for installed paths, pruning, icons, licensing, and packaging.

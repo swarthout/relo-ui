@@ -1,0 +1,23 @@
+---
+title: Content, collections, and navigation
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Use cards to group related content, tabs to switch sections, and lists to show repeated items. These components share typography, spacing, and theme tokens.
+
+<ReloDemo example="components-sidequest" title="Cards and navigation in a game store" height={530} />
+
+## Customize a card
+
+Cards provide components for header, title, description, content, and footer. Slots let caller-owned content retain its scope. Classes override the root; copied XML gives you direct access to every part.
+
+Tabs and accordion parts use explicit active/expanded values when composed individually. Triggers emit events that your handler uses to update selection or navigation state.
+
+## Choose the right behavior
+
+Use `RcCarousel` for viewport paging, `RcScrollArea` for composed scroll chrome, and the native `List` primitive for large keyed collections. Basic Table provides equal shared tracks and native header/cell relationships; arbitrary advanced data-grid behavior is not included.
+
+`RcResizablePanelGroup` exposes controlled split percentage through `model` with `first`, `handle`, and `second` slots. Sidebar values are `expanded`, `icon`, or `hidden`; the host/application owns navigation.
+
+Explore the [original app examples](/examples), or inspect exact parts in the [catalog reference](/docs/components/reference).

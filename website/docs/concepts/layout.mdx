@@ -1,0 +1,33 @@
+---
+title: Layout and scrolling
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Compose layouts with `Row`, `Column`, `Grid`, and `Overlay`. The shared Rust engine resolves portable layout; platform adapters measure native content and apply the resulting geometry.
+
+```xml
+<Column class="p-5 gap-4">
+  <Row class="items-center justify-between gap-3">
+    <Text text="Your next adventure" class="font-title" />
+    <Button title="Explore" />
+  </Row>
+  <Text text="Choose a destination to view available stays." />
+</Column>
+```
+
+## Space and size
+
+Numeric spacing uses a four-unit scale: `p-4` is 16 logical units and `gap-3` is 12. Use `flex-1` for a child that fills remaining bounded space, and `min-w-0` when content must be allowed to shrink.
+
+Sizing depends on the parent's constraints. A scrolling axis is unbounded for its content, so percentage sizing and flexible growth cannot create a viewport there.
+
+## Choose the right container
+
+Use `Scroll` for a single scrollable subtree. Use `List` for large keyed data sets that need native windowing. Give either a finite viewport, such as `flex-1` inside a bounded root.
+
+<ReloDemo example="components-fieldtrip" title="A travel screen with a bounded scroll area" height={510} />
+
+The travel example uses a fixed header above scrolling content and retained detail panels. Start with its root and change the padding or card arrangement.
+
+See the [style reference](/docs/reference/styles) for utility families and [layout motion](/docs/motion/layout) for animated size, spacing, and position changes.

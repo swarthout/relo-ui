@@ -21,9 +21,10 @@ def export():
                         ("bindings", "Host binding"), ("custom", "Custom DOM component"),
                         ("components", "Shared XML components"), ("components-controls", "Components gallery"),
                         ("motion-transforms", "Motion · transforms"), ("motion-presence", "Motion · presence"),
-                        ("motion-layout", "Motion · layout"), ("airbnb-explore", "Airbnb reference"), ("steam-home", "Steam reference")]:
+                        ("motion-layout", "Motion · layout"), ("airbnb-explore", "Airbnb reference"), ("steam-home", "Steam reference"),
+                        ("components-fieldtrip", "Fieldtrip · slow travel"), ("components-sidequest", "Sidequest · independent games")]:
         origins = {}
-        if name in {"settings", "components-controls", "airbnb-explore", "steam-home"}:
+        if name in {"settings", "components-controls", "airbnb-explore", "steam-home", "components-fieldtrip", "components-sidequest"}:
             item = next(item for item in CATALOG if item["id"] == name)
             source = assemble_screen(item)
             data = json.loads((UI_ROOT / f"screens/{name}/data.json").read_text())

@@ -75,7 +75,7 @@ class GalleryFragment : Fragment() {
         list.addView(heading("Small details.\nBetter experiences.", 34f, "foreground", true))
         list.addView(
             heading(
-                "Explore eight working experiences, from everyday essentials to your next escape.",
+                "Explore working experiences, from everyday essentials to your next escape.",
                 16f,
                 "muted-foreground",
             )
