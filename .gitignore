@@ -35,3 +35,13 @@ web/**/dist/
 web/**/build/
 web/test-results/
 web/playwright-report/
+
+# Documentation dependencies, generated examples, and production output.
+/.cache/
+website/node_modules/
+website/.docusaurus/
+website/build/
+website/static/demo-runtime/
+website/static/demos/
+website/static/media/
+website/.sites-runtime/

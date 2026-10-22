@@ -16,7 +16,7 @@ class DocumentTests(unittest.TestCase):
             copied_ui = Path(directory) / "ui"
             shutil.copytree(UI_ROOT, copied_ui)
             documents = load_documents(copied_ui)
-            self.assertEqual(15, len(documents))
+            self.assertEqual(17, len(documents))
             for document in documents.values():
                 root = ET.fromstring(document["source"])
                 self.assertEqual("UI", root.tag)

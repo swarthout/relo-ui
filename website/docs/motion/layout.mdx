@@ -1,0 +1,23 @@
+---
+title: Layout, size, and spacing
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Use `transition-size` for supported dimensions, `transition-spacing` for padding and gaps, and `layout-position` for keyed layout movement. Keep identity stable so the runtime can relate a node's previous and current presentation.
+
+<ReloDemo example="motion-layout" title="Animate size, spacing, and position" height={500} />
+
+## Size changes are real layout changes
+
+Expanding retained content can move surrounding content rather than only scaling its painted pixels. Width and height changes keep real layout active. Bounded text crossfades smooth supported reflow while preserving one live editor and accessibility tree.
+
+## Animate position changes
+
+`layout-position` animates eligible position changes after the new layout is resolved. Use `layout-none` where a node should move directly. Keys help preserve identity across reordering; they don't create shared elements across unrelated navigation destinations.
+
+## Unsupported transitions
+
+The runtime doesn't introduce shared-element IDs, reparent matching, list-wide staggering, or animated host navigation. Scroll, keyboard, and viewport changes should not accidentally become authored layout transitions.
+
+Test content changes during expansion, including focus and scroll position. Reduced/off policy snaps to the target layout.

@@ -15,7 +15,7 @@ class BackendTests(unittest.TestCase):
         self.store = DemoStore()
 
     def test_all_documents(self):
-        self.assertEqual(15, len(self.store.documents))
+        self.assertEqual(17, len(self.store.documents))
         for slug, _, _ in EXAMPLES:
             doc = self.store.document(slug, "a")
             self.assertIsInstance(doc["source"], str)
@@ -140,6 +140,10 @@ class HttpTests(unittest.TestCase):
             ("airbnb/tahoe-pool.png", "image/png", b"\x89PNG\r\n\x1a\n"),
             ("airbnb/nyc-1.jpg", "image/jpeg", b"\xff\xd8"),
             ("steam/racer.jpg", "image/jpeg", b"\xff\xd8"),
+            ("documentation/fieldtrip-coast.jpg", "image/jpeg", b"\xff\xd8"),
+            ("documentation/fieldtrip-country.jpg", "image/jpeg", b"\xff\xd8"),
+            ("documentation/fieldtrip-harbor.jpg", "image/jpeg", b"\xff\xd8"),
+            ("documentation/orbitfall.png", "image/png", b"\x89PNG\r\n\x1a\n"),
         ):
             with urlopen(self.base + f"/images/{name}") as response:
                 self.assertEqual(content_type, response.headers["Content-Type"])
@@ -191,7 +195,7 @@ class HttpTests(unittest.TestCase):
 
     def test_index_and_missing_route(self):
         with urlopen(self.base + "/examples") as response:
-            self.assertEqual(15, len(json.load(response)["examples"]))
+            self.assertEqual(17, len(json.load(response)["examples"]))
         with self.assertRaises(HTTPError) as error:
             urlopen(self.base + "/ui/nope")
         self.assertEqual(404, error.exception.code)

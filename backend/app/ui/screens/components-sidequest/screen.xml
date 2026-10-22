@@ -1,0 +1,111 @@
+<SidequestTheme class="fill">
+  <Column state="{category:'all',cart:{orbit:false,echo:false,garden:false},wishlist:{orbit:false,echo:false,garden:false},selected:data.games[0],details:false,cartOpen:false,complete:false,tab:'store'}" class="fill bg-rc-background text-rc-foreground">
+    <Row class="px-5 py-4 items-center justify-between border border-rc-border">
+      <Row class="gap-2 items-center">
+        <Icon bind-paths="[&quot;M6 11L10 11&quot;,&quot;M8 9L8 13&quot;,&quot;M15 12L15.01 12&quot;,&quot;M18 10L18.01 10&quot;,&quot;M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z&quot;]" bind-viewBox="[0,0,24,24]" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6 text-rc-primary" />
+        <Text text="sidequest" class="font-title font-semibold" />
+      </Row>
+      <RcButton label="Your bag" variant="outline" on-press="set cartOpen to true; set complete to false" />
+    </Row>
+    <Scroll class="flex-1" indicators="false">
+      <Column class="p-5 gap-5">
+        <Column class="gap-5" show="not details and not cartOpen">
+          <Row class="items-center justify-between">
+            <RcBadge label="GREAT LITTLE WORLDS" variant="secondary" />
+            <Text text="Vol. 024" class="font-caption text-rc-muted-foreground" />
+          </Row>
+          <Text text="Your next obsession starts small." class="font-title font-semibold" />
+          <Text text="Independent games. Unexpected worlds. One more reason to stay curious." class="text-rc-muted-foreground" />
+          <Column class="bg-rc-card rounded-2xl border border-rc-border gap-3 pb-4">
+            <Image bind-source="data.heroImage" label="Original fictional game artwork showing an explorer beneath a luminous ringed planet" fit="cover" class="h-48 rounded-xl" />
+            <Column class="px-4 gap-3">
+              <RcBadge label="THE EDITOR'S PICK" variant="outline" />
+              <Text text="Orbitfall" class="font-title font-semibold" />
+              <Text text="Find your way home. Take the long way round." class="text-rc-muted-foreground" />
+              <Row class="items-center justify-between">
+                <Text text="$24 · A whole universe of possibility" class="font-caption" />
+                <RcButton label="Enter this world" on-press="set selected to data.games[0]; set details to true" />
+              </Row>
+            </Column>
+          </Column>
+          <Row class="gap-2">
+            <RcButton label="Discover" bind-variant="tab == 'store' ? 'default' : 'outline'" on-press="set tab to 'store'" />
+            <RcButton label="Wishlist" bind-variant="tab == 'wishlist' ? 'default' : 'outline'" on-press="set tab to 'wishlist'" />
+          </Row>
+          <RcSelect model="category" bind-items="data.categories" label="Find your next game" />
+          <Row class="items-center justify-between">
+            <Text bind-text="tab == 'wishlist' ? 'For a rainy afternoon.' : 'Worth getting lost in.'" class="font-headline font-semibold" />
+            <Icon bind-paths="[&quot;M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z&quot;,&quot;M20 2v4&quot;,&quot;M22 4h-4&quot;,&quot;M6 20A2 2 0 1 0 2 20A2 2 0 1 0 6 20Z&quot;]" bind-viewBox="[0,0,24,24]" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-5 h-5 text-rc-primary" />
+          </Row>
+          <For each="game" in="data.games" key="game.id">
+            <Column show="(category == 'all' or game.category == category) and (tab != 'wishlist' or wishlist[game.id])" class="p-4 bg-rc-card rounded-xl border border-rc-border gap-3 layout-position spring-soft enter:opacity-0 exit:opacity-0">
+              <Row class="gap-3">
+                <Column bind-class="'w-20 h-24 rounded-xl p-3 justify-between ' + game.coverClass">
+                  <Icon bind-paths="[&quot;M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z&quot;,&quot;M20 2v4&quot;,&quot;M22 4h-4&quot;,&quot;M6 20A2 2 0 1 0 2 20A2 2 0 1 0 6 20Z&quot;]" bind-viewBox="[0,0,24,24]" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6" />
+                  <Text bind-text="game.coverMark" class="font-title font-semibold" />
+                </Column>
+                <Column class="flex-1 min-w-0 gap-2">
+                  <Text bind-text="game.studio" class="font-caption text-rc-muted-foreground" />
+                  <Text bind-text="game.name" class="font-headline font-semibold" />
+                  <Text bind-text="game.description" class="font-caption text-rc-muted-foreground" />
+                  <Text bind-text="game.rating" class="font-caption text-rc-primary" />
+                </Column>
+              </Row>
+              <Row class="items-center justify-between gap-2">
+                <Text bind-text="game.priceLabel" class="font-headline font-semibold" />
+                <Row class="gap-2">
+                  <RcButton bind-label="wishlist[game.id] ? 'Wishlisted' : 'Wishlist'" variant="ghost" on-press="if game.id == 'orbit' then set wishlist.orbit to not wishlist.orbit else if game.id == 'echo' then set wishlist.echo to not wishlist.echo else set wishlist.garden to not wishlist.garden end end" />
+                  <RcButton label="Explore" variant="outline" on-press="set selected to game; set details to true" />
+                </Row>
+              </Row>
+            </Column>
+          </For>
+          <Text if="tab == 'wishlist' and not wishlist.orbit and not wishlist.echo and not wishlist.garden" text="Something will catch your eye. Add a game to your wishlist to keep it here." class="p-4 text-rc-muted-foreground" />
+          <Column class="p-4 bg-rc-muted rounded-xl gap-3">
+            <Text text="Made by small teams. Full of big ideas." class="font-headline font-semibold" />
+            <Text text="Our fictional collection celebrates the worlds that surprise you. Change the data to curate your own." />
+            <RcButton label="Browse everything" variant="outline" on-press="set tab to 'store'; set category to 'all'" />
+          </Column>
+          <Text text="Sidequest is a fictional game-store demo. Games, studios, prices, and reviews are illustrative. Checkout is simulated; no payment or download occurs." class="font-caption text-rc-muted-foreground" />
+        </Column>
+        <Column show="details and not cartOpen" class="gap-4 enter:opacity-0 enter:translate-y-2 exit:opacity-0 spring-fast">
+          <RcButton label="Back to the store" variant="ghost" on-press="set details to false" />
+          <Text class="font-title font-semibold" bind-text="selected.name" />
+          <Image bind-source="data.heroImage" label="Illustrative original game-world artwork" fit="cover" class="h-36 rounded-xl" />
+          <Text bind-text="selected.longDescription" />
+          <Row class="gap-2">
+            <RcBadge bind-label="selected.genre" variant="secondary" />
+            <RcBadge label="Controller friendly" variant="outline" />
+          </Row>
+          <Text text="A little more about this world" class="font-headline font-semibold" />
+          <Text bind-text="selected.features" class="text-rc-muted-foreground" />
+          <Text bind-text="selected.priceLabel" class="font-title font-semibold" />
+          <Column class="gap-3">
+            <Row class="gap-2">
+              <RcButton bind-label="cart[selected.id] ? 'Remove from bag' : 'Add to bag'" on-press="if selected.id == 'orbit' then set cart.orbit to not cart.orbit else if selected.id == 'echo' then set cart.echo to not cart.echo else set cart.garden to not cart.garden end end" />
+              <RcButton label="View bag" variant="outline" on-press="set details to false; set cartOpen to true; set complete to false" />
+            </Row>
+          </Column>
+        </Column>
+        <Column show="cartOpen" class="gap-4 enter:opacity-0 enter:translate-y-2 exit:opacity-0 spring-fast">
+          <RcButton label="Back to the store" variant="ghost" on-press="set cartOpen to false" />
+          <Text class="font-title font-semibold" text="A few new worlds await." />
+          <For each="game" in="data.games" key="game.id">
+            <Row show="cart[game.id]" class="items-center justify-between gap-3 py-2 border border-rc-border">
+              <Text bind-text="game.name" />
+              <Text bind-text="game.priceLabel" />
+            </Row>
+          </For>
+          <Text if="not cart.orbit and not cart.echo and not cart.garden" text="Your bag is empty. Find a world that speaks to you." />
+          <Text show="complete" text="You're all set. This was a demo checkout; nothing was charged." class="text-rc-primary enter:opacity-0 exit:opacity-0 spring-fast" />
+          <Column class="gap-3">
+            <Column class="gap-2">
+              <RcButton label="Complete demo checkout" bind-enabled="(cart.orbit or cart.echo or cart.garden) and not complete" on-press="set complete to true; emit demoCheckout with {orbit:cart.orbit,echo:cart.echo,garden:cart.garden}" />
+              <RcButton label="Keep exploring" variant="outline" on-press="set cartOpen to false" />
+            </Column>
+          </Column>
+        </Column>
+      </Column>
+    </Scroll>
+  </Column>
+</SidequestTheme>

@@ -21,7 +21,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if CommandLine.arguments.contains("--swiftui") { root = SwiftUIEmbeddingViewController(repository: DemoRepository.shared) }
         else if let index = CommandLine.arguments.firstIndex(of: "--screen"), CommandLine.arguments.indices.contains(index + 1) {
             let screen = CommandLine.arguments[index + 1]
-            let titles = ["airbnb-explore": "Explore", "airbnb-stay": "Stay", "airbnb-activity": "New York · Landmarks", "airbnb-saved": "Wishlists", "steam-home": "Store", "steam-game": "Game"]
+            let titles = ["components-fieldtrip": "Fieldtrip", "components-sidequest": "Sidequest", "airbnb-explore": "Explore", "airbnb-stay": "Stay", "airbnb-activity": "New York · Landmarks", "airbnb-saved": "Wishlists", "steam-home": "Store", "steam-game": "Game"]
             if screen == "animations" { root = MotionDemoGalleryViewController() }
             else if screen.hasPrefix("animation-"), let page = MotionDemoPage.all.first(where: { "animation-" + $0.id == screen }) { root = MotionDemoViewController(page: page) }
             else if screen == "ai-chat" {

@@ -1,0 +1,30 @@
+---
+title: Deploy UI changes
+---
+
+A Relo screen is delivered as a document. Change the document on your backend and compatible clients can render the update without installing a new app binary.
+
+## Deploy a change
+
+1. Change an application-owned template or its data.
+2. Assemble the complete document and validate its dependencies and interactions.
+3. Preview on the relevant browser and native surfaces.
+4. Deploy through your backend's normal release process.
+5. Serve a version the client supports and measure the result.
+6. Retain a known-good version for rollback.
+
+New native components, permissions, or capabilities still require a client release. Build compatibility into representation selection and provide a fallback for clients that cannot prepare a response.
+
+## Cache the representation
+
+Use HTTP ETags or hashes for the complete response. Data changes affect the representation even when source is unchanged. Partition personalized caches by account, locale, capability selection, and any cohort inputs that affect the response. Configure `Vary` where applicable.
+
+Document IDs and revisions are diagnostic metadata. They do not implicitly determine component identity or reset state.
+
+## Monitor the rollout
+
+Capture preparation errors, failed host actions, loading outcomes, and the selected representation. Keep analytics policy and sensitive data handling in the host. Your backend owns staged rollout, audience selection, and experiment measurement.
+
+## App distribution
+
+Use document delivery within the platform rules that apply to your application. It does not guarantee that every feature change avoids review. Apple's [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) include requirements about downloaded functionality and documented features. Keep new native capability releases and applicable review requirements in your delivery process.

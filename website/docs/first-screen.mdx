@@ -1,0 +1,36 @@
+---
+title: Your first screen
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+This example has a button, a message, and one state value. Press the button, then edit the source to see how they fit together.
+
+<ReloDemo example="counter" title="Your first interaction" height={290} />
+
+## Start with the structure
+
+`Column` arranges its children vertically. `Text` displays content. `Button` is an interactive control. The `p-4` and `gap-3` classes supply padding and spacing; these are Relo utilities, interpreted by the shared engine.
+
+## Add state
+
+The `state` attribute declares `clicked`. The button's `on-press` handler changes it locally. The text's `bind-text` expression selects the message to show. Pressing the button doesn't need a request to your server.
+
+Try changing the initial state, the messages, and the spacing. An invalid edit leaves the last valid preview visible with a diagnostic. A successful XML edit replaces the document and resets its local state.
+
+## Use prebuilt components
+
+Replace individual primitives with [Relo UI Components](/docs/components) as your design grows. Component definitions are ordinary editable XML. Your backend assembles the definitions and screen into a complete document before sending it.
+
+## Deliver it
+
+The transport envelope contains `source` and optional `data`:
+
+```json
+{
+  "source": "<Text bind-text=\"data.message\" />",
+  "data": {"message": "Hello from your server"}
+}
+```
+
+Read [documents and delivery](/docs/concepts/documents) for the contract, or [serve a document](/docs/integration/backend) to use the shared backend.

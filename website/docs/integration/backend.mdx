@@ -1,0 +1,34 @@
+---
+title: Serve a document
+---
+
+Your server needs to return XML source and optional data in the document envelope. It can use your existing routing, authentication, and deployment tools. Relo UI doesn't require a particular server framework.
+
+## Try the shared Python backend
+
+```bash
+scripts/backend start
+```
+
+The examples backend serves documents at `/ui/{screen}` and its catalog at `/examples`. Fieldtrip is `/ui/components-fieldtrip`; Sidequest is `/ui/components-sidequest`.
+
+Source and initial data live together in `backend/app/ui/screens/`. The catalog explicitly lists each screen's component definitions. The assembler includes them once, then adds a single rendered root.
+
+```python
+from app.documents import load_documents
+
+document = load_documents()['components-fieldtrip']
+# Return document using your framework's ordinary JSON response.
+```
+
+## Share the source across platforms
+
+The backend is shared by Android and iOS. Web demos export the same assembled documents with local assets and bundled service mocks. Don't fork platform-specific copies of templates or business behavior.
+
+Use the [Components CLI](/docs/components/customization) to assemble application-owned definitions. Other languages can use their usual module, embedding, or partial composition mechanisms to produce the same response contract.
+
+## Keep transport app-owned
+
+Use the app's existing credentials and HTTP policy. Decode network envelopes through the SDK's document decoder before mounting. Handle incompatible documents with a host-owned fallback.
+
+See [the backend guide](https://github.com/swarthout/relo-ui/blob/main/backend/README.md) for setup and [delivery](/docs/integration/delivery) for caching and rollout.

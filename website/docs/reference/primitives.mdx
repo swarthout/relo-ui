@@ -1,0 +1,29 @@
+---
+title: Native primitives
+---
+
+Primitives are the installed renderer's vocabulary. Template components compose them; your host can register additional native adapters. The current shared registry includes these 28 built-ins.
+
+| Area | Primitives | Use |
+| --- | --- | --- |
+| Layout | `View`, `Row`, `Column`, `Overlay`, `Grid` | Boxes, flex layout, layered content, tracks |
+| Scrolling | `Scroll`, `List`, `Scrollbar` | Scroll surfaces, keyed windowed items, controlled scroll chrome |
+| Content | `Text`, `RichText`, `Image`, `Icon`, `Divider` | Labels, styled runs, imagery, geometry, separators |
+| Interaction | `Button`, `Pressable`, `Gesture` | Native actions, composed press targets, gesture intent |
+| Editing | `TextField`, `TextArea`, `Toggle` | Controlled text, multiline editing, boolean input |
+| Selection | `Checkable`, `SelectionGroup`, `Range` | Checkable state, grouped choice, one/two-thumb ranges |
+| Feedback | `Progress`, `Meter` | Activity and determinate values |
+| Presentation | `Popup`, `Split` | Attachment-owned surfaces and controlled split layout |
+| Environment | `Theme`, `Direction` | Scoped design tokens, motion policy, and direction |
+
+## Common authoring attributes
+
+`class` supplies utilities; `bind-class` evaluates a class expression. `state` introduces local state. `show` retains and hides an instance; `if` conditionally creates/removes it. `key` controls identity. `ref` exposes a documented local command target.
+
+Use literal attributes for strings and `bind-*` for evaluated values. Controls use `model` for controlled value/change forwarding. Give interactive controls an accessible `label`; decorative unlabeled icons are excluded from accessibility.
+
+## Find the exact contract
+
+The [technical contract](https://github.com/swarthout/relo-ui/blob/main/docs/design/native-ui-technical-design.md) and [shared registry](https://github.com/swarthout/relo-ui/blob/main/components/registry/index.json) define names and semantics. The design document also contains historical API sketches; copy platform setup from current package guides and source.
+
+For prebuilt designs, use [Components](/docs/components). For utilities, see [styles](/docs/reference/styles).

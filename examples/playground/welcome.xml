@@ -1,0 +1,14 @@
+<RcTheme class="fill">
+  <Column state="{saved:false}" class="p-6 gap-5">
+    <RcBadge label="TRAVEL PLANNER" variant="secondary" />
+    <Text text="Plan a weekend away" class="font-title font-semibold" />
+    <Text text="Browse a suggested trip and save it to your plans." class="text-rc-muted-foreground" />
+    <RcCard>
+      <RcCardTitle text="Two days on the coast" />
+      <Text text="A coastal walk, a night in town, and a morning by the water." />
+      <RcButton bind-label="saved ? 'Saved to your plans' : 'Save this trip'"
+                on-press="set saved to not saved" />
+    </RcCard>
+    <Text text="Select Save this trip to update the button. Edit the XML to change this screen." class="font-rc-small text-rc-muted-foreground" />
+  </Column>
+</RcTheme>
