@@ -21,5 +21,8 @@ or [iOS setup](ios/README.md). The [technical design](docs/design/native-ui-tech
 defines the document contract; the [Rust migration decisions](docs/design/rust-sharing-plan.md)
 explain engine ownership. Native facades retain rendering, custom decoding and host scheduling.
 
+The [documentation website](website/README.md) uses Docusaurus with editable,
+previewable examples. Run `scripts/docs build` and `scripts/docs preview` to view it.
+
 Generated projects, binaries, screenshots and logs are ignored. See
 [artifact ownership and cleanup](docs/development/artifacts.md) before removing local output.

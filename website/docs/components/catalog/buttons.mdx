@@ -1,0 +1,32 @@
+---
+title: Actions and variants
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+`RcButton` composes a pressable native target, a label, and optional slot content. Use its variants to distinguish primary, secondary, and destructive actions.
+
+```xml
+<RcButton label="Continue" on-press="set open to true" />
+<RcButton label="Maybe later" variant="outline" />
+<RcButton label="Remove" variant="destructive" />
+```
+
+<ReloDemo example="beautiful-form" title="Button variants in a form" height={450} />
+
+Try `secondary`, `ghost`, or `link` in the source. Variants share controlled enabled state and the `press` event.
+
+| Prop | Values / meaning |
+| --- | --- |
+| `label` | Visible default text and accessible name |
+| `variant` | `default`, `outline`, `secondary`, `ghost`, `destructive`, `link` |
+| `size` | `default`, `xs`, `sm`, `lg`, `icon`, `iconXs`, `iconSm`, `iconLg` |
+| `enabled` | Boolean; use `bind-enabled` for an expression |
+
+## Add icons and group controls
+
+Use slot content for an icon plus text. Keep the `label` meaningful for accessibility. `RcButtonGroup` composes related actions; `RcBadge` labels a status or category. `RcToggle` and `RcToggleGroup` express controlled selection rather than a one-shot action.
+
+Style the root with utility classes or edit the copied XML directly. Default motion uses restrained appearance feedback. Respect minimum target sizes and larger text when choosing compact sizes.
+
+The [catalog reference](/docs/components/reference?component=button) lists the current exported parts, exact prop declarations, slots, and emitted events.

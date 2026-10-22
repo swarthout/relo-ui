@@ -1,0 +1,23 @@
+<RcTheme class="fill">
+  <Column state="{name:'', updates:true, open:false}" class="p-6 gap-4">
+    <RcBadge label="WORKSPACE SETUP" variant="outline" />
+    <Text text="Create a workspace" class="font-title font-semibold" />
+    <Text text="Choose a name and set your notification preference." class="text-rc-muted-foreground" />
+    <RcCard>
+      <RcCardTitle text="Create your workspace" />
+      <RcInput label="Workspace name" model="name" placeholder="Design team" />
+      <Row class="items-center justify-between gap-3">
+        <Text text="Send me product updates" />
+        <RcSwitch label="Product updates" model="updates" />
+      </Row>
+      <Row class="gap-2">
+        <RcButton label="Create workspace" on-press="set open to true" />
+        <RcButton label="Clear name" variant="outline" on-press="set name to ''" />
+      </Row>
+    </RcCard>
+    <RcDialog model="open" title="Workspace preview" description="This demo shows a confirmation dialog. No workspace is created.">
+      <Text bind-text="name == '' ? 'Unnamed workspace' : name" />
+      <Fill slot="footer"><RcButton label="Close" on-press="set open to false" /></Fill>
+    </RcDialog>
+  </Column>
+</RcTheme>

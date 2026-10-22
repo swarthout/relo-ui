@@ -1,0 +1,28 @@
+---
+title: Project status and contributing
+---
+
+Relo UI is experimental and actively developed. The repository contains the shared contract, Rust engine, native renderers, web SDK, component library, shared backend, examples, and cross-platform fixtures.
+
+## Work from the checkout
+
+Public packages are not yet published. Use the package READMEs and supported `scripts/android`, `scripts/ios`, `scripts/web`, and `scripts/docs` commands. Keep generated artifacts in ignored build directories or `artifacts/`.
+
+Android's implemented behavior and tests are the parity baseline. UIKit has one renderer; SwiftUI is hosting only. Android Views has one renderer; Compose supplies hosting.
+
+## Platform coverage and testing
+
+- [Repository map](https://github.com/swarthout/relo-ui)
+- [Shared document contract](https://github.com/swarthout/relo-ui/blob/main/docs/design/native-ui-technical-design.md)
+- [Components coverage](https://github.com/swarthout/relo-ui/blob/main/components/COVERAGE.md)
+- [UIKit parity](https://github.com/swarthout/relo-ui/blob/main/docs/testing/ios-parity-matrix.md)
+- [Web coverage](https://github.com/swarthout/relo-ui/blob/main/docs/testing/web-parity-matrix.md)
+- [Performance methodology](https://github.com/swarthout/relo-ui/blob/main/docs/testing/performance.md)
+
+Automated simulator/browser results are not physical-device or screen-reader certification. Measurements apply to their recorded environments and revisions.
+
+## Improve the documentation
+
+The Docusaurus site is in `website/`. Examples come from shared source, not separate documentation implementations. Edit a guide through its page link, or change a shared example and rebuild the exported previews.
+
+Use the repository's [AGENTS.md](https://github.com/swarthout/relo-ui/blob/main/AGENTS.md) and current package instructions when making changes.

@@ -1,0 +1,32 @@
+---
+title: Actions and application services
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+A document can ask your app to save data, fetch results, or navigate. The host—the application embedding Relo—registers the actions it supports and handles authentication, networking, and storage.
+
+```xml
+<Column state="{draft:{name:''}, saved:null, failure:null}" class="p-4 gap-3">
+  <TextField label="Name" model="draft.name" />
+  <Button title="Save"
+    on-press="try call account.save with draft into saved catch error set failure to error.message end" />
+  <Text show="failure != null" bind-text="failure ?? ''" />
+</Column>
+```
+
+The host registers `account.save` before session creation. Reachable component, action, command, and route dependencies are checked during preparation. A missing registration fails validation rather than silently doing nothing.
+
+<ReloDemo example="settings" title="A settings screen connected to a bundled service" height={420} />
+
+Open Environment & events after saving to inspect the mock action call. The documentation preview uses bundled services; a real application supplies its own implementation.
+
+## Asynchronous work
+
+Use `try … catch` to show an error when a service call fails. Event policy suffixes such as `.latest` allow a new event to supersede pending work. Hosts must honor cancellation so abandoned requests don't update a screen that has closed.
+
+## Navigation and output
+
+`navigate` and `present` ask the host to open a route. `emit` forwards an event from a component or document root. The app decides what those intentions mean and checks current authorization at execution time.
+
+See [script commands](/docs/reference/scripts) and the platform integration guides for registration APIs.

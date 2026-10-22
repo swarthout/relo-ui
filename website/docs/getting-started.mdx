@@ -1,0 +1,60 @@
+---
+title: Get started
+description: Run the browser playground or the iOS and Android example applications from the repository.
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Link from '@docusaurus/Link';
+
+Start in the [playground](/playground) to edit a real document immediately. To try it on iOS or Android, clone the repository and run the example app. All commands below run from the repository root.
+
+```bash
+git clone https://github.com/swarthout/relo-ui.git
+cd relo-ui
+```
+
+<Tabs groupId="platform">
+<TabItem value="ios" label="iOS">
+
+You need macOS, full Xcode, XcodeGen, and Python 3.12. iOS 16 is the minimum deployment target. Follow the [iOS setup guide](https://github.com/swarthout/relo-ui/blob/main/ios/README.md) for toolchain and simulator selection.
+
+```bash
+scripts/ios doctor
+scripts/ios examples --screen components-fieldtrip
+```
+
+The helper builds the app, starts the shared backend, and launches the simulator. Open the gallery to explore other examples, including Sidequest and the animation studio.
+
+</TabItem>
+<TabItem value="android" label="Android">
+
+Follow the [Android setup guide](https://github.com/swarthout/relo-ui/blob/main/docs/development/android.md) for the local SDK and emulator. The project uses JDK 17, minSdk 24, compileSdk 36, and JVM target 11.
+
+```bash
+scripts/android doctor
+scripts/android examples
+```
+
+Choose **Fieldtrip · slow travel** or **Sidequest · independent games** from the gallery. The shared Python backend supplies their documents.
+
+</TabItem>
+<TabItem value="web" label="Web">
+
+The web workspace uses Node 24.10.0 and npm 11.6.1. Maintainers also need the pinned Rust/Wasm toolchain described in the [web guide](https://github.com/swarthout/relo-ui/blob/main/web/README.md).
+
+```bash
+scripts/web doctor
+scripts/web install
+scripts/web playground
+scripts/web preview
+```
+
+Open `http://127.0.0.1:4174/`. Use this preview server so the sandbox receives the necessary CSP/CORS headers. No backend or account is required for the static playground.
+
+</TabItem>
+</Tabs>
+
+## Build your first screen
+
+Read [your first screen](/docs/first-screen), then choose an integration path: [iOS](/docs/integration/ios), [Android](/docs/integration/android), or [Web](/docs/integration/web). The example apps show how to connect documents to services and manage sessions as users navigate.

@@ -1,0 +1,29 @@
+---
+title: Data, state, and bindings
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Use **data** for values received from the server, **local state** for inputs and selections within a screen, and **host bindings** for values shared with the rest of your app.
+
+```xml
+<Column state="{name:'', subscribed:false}" class="p-4 gap-3">
+  <TextField label="Your name" model="name" />
+  <Toggle label="Product updates" model="subscribed" />
+  <Text bind-text="name == '' ? 'Welcome' : name" />
+</Column>
+```
+
+## Literal or expression?
+
+`text="Welcome"` is literal text. `bind-text="data.title"` evaluates an expression. Template literal props are strings: use `bind-enabled="false"` for a boolean and `bind-value="42"` for a number.
+
+`model` connects a controlled value to its change event. The application or component scope owns the value; the control reports intent and reflects the updated value.
+
+<ReloDemo example="dynamic-offer" title="Update data without resetting the billing choice" height={430} />
+
+Turn on annual billing, open Data.json, and change the headline. Compatible data updates preserve local state. XML edits explicitly replace the document and start fresh.
+
+## Keep durable state in the app
+
+Local component state belongs to its session and identity. Closing the session discards it. A reusable component definition creates independent instances, not a shared store. Persist important choices through your app's services and use host bindings for values that must stay synchronized across surfaces.

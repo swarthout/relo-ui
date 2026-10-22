@@ -7,6 +7,7 @@ import com.relo_ui.examples.MainActivity
 import com.relo_ui.examples.R
 import com.relo_ui.examples.screens.chat.ChatFragment
 import com.relo_ui.examples.screens.details.HotelDetailsFragment
+import com.relo_ui.examples.screens.documentation.DocumentationFragment
 import com.relo_ui.examples.screens.explore.ExploreFragment
 import com.relo_ui.examples.screens.feed.FeedFragment
 import com.relo_ui.examples.screens.gallery.GalleryFragment
@@ -42,6 +43,7 @@ class ExampleNavigator(private val activity: MainActivity) {
                 "ai-chat" -> ChatFragment()
                 "shared-explore" -> ExploreFragment()
                 "shared-hotel-details" -> HotelDetailsFragment()
+                "components-fieldtrip", "components-sidequest" -> DocumentationFragment.create(id)
                 else -> error("Unknown example: $id")
             }
         if (resourceId != null) {
