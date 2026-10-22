@@ -304,5 +304,37 @@
       "relo-components/RcResizable",
       "relo-components/RcResizablePanelGroup"
     ]
+  },
+  {
+    "id": "components-fieldtrip",
+    "title": "Fieldtrip \u00b7 slow travel",
+    "description": "Original travel discovery, collections, stay details and itinerary planning",
+    "components": [
+      "documentation/FieldtripTheme",
+      "relo-components/RcButton",
+      "relo-components/RcBadge",
+      "relo-components/RcIconChevronsUpDown",
+      "relo-components/RcIconCheck",
+      "relo-components/RcCommand",
+      "relo-components/RcCombobox",
+      "relo-components/RcSlider",
+      "relo-components/RcIconChevronDown",
+      "relo-components/RcSelect",
+      "relo-components/RcInput"
+    ]
+  },
+  {
+    "id": "components-sidequest",
+    "title": "Sidequest \u00b7 independent games",
+    "description": "Original game discovery, wishlists, details and a simulated checkout",
+    "components": [
+      "documentation/SidequestTheme",
+      "relo-components/RcButton",
+      "relo-components/RcBadge",
+      "relo-components/RcIconChevronDown",
+      "relo-components/RcIconCheck",
+      "relo-components/RcCommand",
+      "relo-components/RcSelect"
+    ]
   }
 ]

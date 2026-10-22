@@ -1,0 +1,31 @@
+---
+title: Appearance and transforms
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Animate changes to colors, opacity, shape, and transforms. Appearance channels and transforms use the shared motion engine, with platform adapters applying native paint and geometry.
+
+| Utility | Coverage |
+| --- | --- |
+| `transition-colors` | Supported foreground, background, and border colors |
+| `transition-opacity` | Alpha |
+| `transition-radius` | Corner radius |
+| `transition-border` | Border width |
+| `transition-shadow` | Supported shadow strength |
+| `transition-transform` | Translation, scale, and rotation |
+| `transition-none` | Clear selected transitions |
+
+<ReloDemo example="motion-transforms" title="Translate, scale, and rotate elements" height={500} />
+
+## A portable transform vocabulary
+
+Use X/Y translation for physical axes and inline translation for logical direction. `*-full` translations use the measured node size. Scale can be uniform or per axis; rotation supports positive and negative values. Transform origins control the pivot.
+
+Change the direction to RTL in Environment & events to inspect logical translation. Changing theme or direction updates the same host environment without replacing the editor's document.
+
+## State updates before animation finishes
+
+Control state, accessibility, and logical values update immediately. Animation should support the change without delaying it. Direct dragging remains directly responsive rather than acquiring spring lag.
+
+The [full motion contract](https://github.com/swarthout/relo-ui/blob/main/docs/design/relo-ui-motion-design.md) defines numeric bounds and supported channels.

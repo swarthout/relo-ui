@@ -1,0 +1,39 @@
+---
+title: Introduction
+description: Build native screens with XML and data, then deliver updates from your server.
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+import Link from '@docusaurus/Link';
+
+Relo UI is a **server-driven UI library** for iOS, Android, and the web. You describe a screen in XML, send it with JSON data, and Relo renders it using the platform's UI controls.
+
+A document can contain layout, local state, and event handlers. Your backend can update that document independently of the app binary, so you can fix a screen or try a new flow as soon as it's ready.
+
+<ReloDemo title="Edit a screen" height={400} />
+
+Try changing a label or the spacing, then press the button. The interaction updates local state without a request to a server.
+
+## How it works
+
+The shared Rust engine parses the document and handles state, layout, and behavior. The renderer creates UIKit views on iOS, Android Views on Android, or DOM elements in the browser.
+
+Your app hosts the screen and supplies navigation and services. A document can call a registered action to save a form, for example, while your app handles the request using its existing authentication and networking code.
+
+## Start with prebuilt components
+
+[Relo UI Components](/docs/components) includes forms, cards, dialogs, menus, and other common UI. The components share styles for color, spacing, and typography, including light and dark themes. Copy their XML into your project and edit the parts you need to change.
+
+[Transitions and animation](/docs/motion) use the same class syntax as layout and styles. You can animate an expanding section, add a spring to a control, or define how a dialog enters and exits.
+
+## Deploy changes from your backend
+
+Serve a new document to change a screen, select an experiment variant, or personalize a flow. Clients need the components and actions used by that document. Adding a new native capability still requires an app release; rearranging existing capabilities can follow your backend deployment process.
+
+This also supports two uses of AI. You can [use a coding agent to write Relo](/docs/ai/development), or [build an app that generates interactive UI for users](/docs/ai/responses).
+
+<div className="doc-cards"><Link className="doc-card" to="/docs/getting-started"><strong>Get started →</strong><span>Run the browser or native examples.</span></Link><Link className="doc-card" to="/docs/first-screen"><strong>Your first screen →</strong><span>Learn the document format by editing a working example.</span></Link></div>
+
+:::note Project status
+Relo UI is experimental and actively developed. Run it from the repository checkout; public SDK packages are not yet published. See [project status](/docs/project) for platform coverage and contributing instructions.
+:::

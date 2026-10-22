@@ -1,0 +1,28 @@
+---
+title: Enter, exit, and native surfaces
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Lifecycle prefixes describe where a node arrives from and leaves to. Use `enter:` and `exit:` with supported opacity, transforms, appearance, dimensions, and phase-specific settings.
+
+<ReloDemo example="motion-presence" title="Enter, exit, and interrupted transitions" height={510} />
+
+## Retained or recreated?
+
+`show` retains the logical instance and its local state. Hiding and revealing it can reverse the same live subtree. `if` removes the logical instance; its exit uses inert presentation where supported, and reinsertion starts with fresh local state.
+
+```xml
+<Column show="open"
+  class="enter:opacity-0 enter:scale-95 exit:opacity-0 exit:scale-95 spring-fast">
+  <TextField label="Draft" model="draft" />
+</Column>
+```
+
+## Native presentation
+
+Dialogs pair a restrained fade and scale. Sheets can travel by their own measured size, avoiding hard-coded screen-width assumptions. Try closing and reopening a surface quickly, then inspect its retained draft.
+
+Motion doesn't delay logical dismissal or keep outgoing controls interactive. Focus, accessibility, and input lifetimes follow the presentation contract rather than animation completion.
+
+See [Components overlays](/docs/components/catalog/overlays) for composition and [motion policy](/docs/motion/policy) for system preferences.

@@ -1,0 +1,40 @@
+---
+title: Integrate with iOS
+---
+
+The `ios/` Swift package provides `ReloCore`, `ReloUIKit`, `ReloUI`, and `ReloSwiftUI`. Add it as a local package from the checkout. The deployment target remains iOS 16.
+
+`ReloCore` is UIKit-free. `ReloUIKit` is the sole renderer. `ReloUI` provides convenience exports; `ReloSwiftUI` hosts the UIKit surface.
+
+## Mount a screen
+
+```swift
+import ReloUI
+
+let runtime = ReloUI()
+let document = try RemoteDocument(
+    source: "<Text text=\"Hello, native UI\" />"
+)
+let session = try runtime.session(document: document)
+let controller = RemoteViewController(session: session, sizing: .viewport)
+// Present or embed controller using your application's containment.
+```
+
+Register your actions, bindings, native adapters, and Components support before creating sessions. Sessions snapshot registrations.
+
+```swift
+import ReloUIComponents
+ReloUIComponents.install(into: runtime)
+```
+
+The Components package is at `components/` and currently references the sibling `ios/` package locally. Preserve the checkout layout.
+
+## Manage session lifetime
+
+Retain the session for the logical destination lifetime. Removing a native attachment doesn't necessarily discard the session. Explicitly close it on permanent removal so pending work and retained state are released.
+
+The host owns navigation, credentials, permissions, fallback presentation, and business services. Register an ordinary native view adapter when the document needs an app-specific UIKit capability.
+
+## Explore a complete host
+
+The [iOS guide](https://github.com/swarthout/relo-ui/blob/main/ios/README.md) and [ExamplesApp](https://github.com/swarthout/relo-ui/tree/main/ios/ExamplesApp) show transport, navigation, custom adapters, and session handling. SwiftUI integration embeds this renderer; native SwiftUI component registration is outside current scope.

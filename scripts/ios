@@ -153,8 +153,12 @@ PY
     id="$(device_id)"; output="${1:-$repo_root/artifacts/ios/screenshot.png}"; mkdir -p "$(dirname "$output")"; xcrun simctl io "$id" screenshot "$output"; echo "$output"
     ;;
   test-attachments)
+    # UI test recordings and screenshots are exported together.
     [[ $# -eq 2 ]] || { echo "Usage: scripts/ios test-attachments RESULT.xcresult OUTPUT_DIRECTORY" >&2; exit 2; }
     xcrun xcresulttool export attachments --path "$1" --output-path "$2"
+    ;;
+  record)
+    id="$(device_id)"; output="${1:-$repo_root/artifacts/ios/recording.mp4}"; mkdir -p "$(dirname "$output")"; xcrun simctl io "$id" recordVideo --codec=h264 "$output"
     ;;
   backend-start|backend-status|backend-stop) exec "$repo_root/scripts/backend" "${command#backend-}" "$@" ;;
   examples-test) backend_start; build_scheme ExamplesApp test -parallel-testing-enabled NO "$@" ;;

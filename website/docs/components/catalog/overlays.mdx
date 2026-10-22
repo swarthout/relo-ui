@@ -1,0 +1,29 @@
+---
+title: Dialogs, sheets, and menus
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Present focused tasks with `RcDialog`, `RcAlertDialog`, `RcSheet`, and `RcDrawer`. Anchored menus, select content, and popovers use attachment-owned presentation through `Popup`.
+
+```xml
+<Column state="{open:false}">
+  <RcButton label="Edit your plan" on-press="set open to true" />
+  <RcDialog model="open" title="Edit your plan">
+    <Text text="Your content goes here." />
+    <Fill slot="footer">
+      <RcButton label="Done" on-press="set open to false" />
+    </Fill>
+  </RcDialog>
+</Column>
+```
+
+<ReloDemo example="motion-presence" title="Open and close dialogs and sheets" height={480} />
+
+## Retained presentation
+
+Dialog and sheet transitions animate native presentation without moving ownership into your template. Content can remain retained during supported visibility transitions, including rapid reversal. Dismissal updates focus and accessibility immediately, even while the exit animation finishes.
+
+Use explicit `anchor` and controlled values when composing menu parts. Handle trigger events to update the open or selected value. Keep titles and descriptions meaningful, supply a clear way to dismiss, and verify focus restoration and keyboard avoidance.
+
+See [enter and exit](/docs/motion/presence) for the distinction between retained `show` and destructive `if`, and [the catalog reference](/docs/components/reference?component=dialog) for exported anatomy.

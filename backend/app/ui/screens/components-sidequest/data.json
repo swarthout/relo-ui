@@ -1,0 +1,65 @@
+{
+  "heroImage": "http://127.0.0.1:8080/images/documentation/orbitfall.png",
+  "categories": [
+    {
+      "id": "all",
+      "label": "Every kind of adventure"
+    },
+    {
+      "id": "exploration",
+      "label": "Explore somewhere new"
+    },
+    {
+      "id": "puzzle",
+      "label": "A little brain food"
+    },
+    {
+      "id": "cozy",
+      "label": "Keep it cozy"
+    }
+  ],
+  "games": [
+    {
+      "id": "orbit",
+      "name": "Orbitfall",
+      "studio": "Morrowlight Studio",
+      "category": "exploration",
+      "genre": "Exploration",
+      "description": "A quiet explorer at the edge of the extraordinary.",
+      "longDescription": "A quiet explorer at the edge of the extraordinary. An original fictional game with a handcrafted world, surprising discoveries, and a soundtrack for getting happily lost.",
+      "features": "Single player \u00b7 Save at any time \u00b7 Adjustable difficulty \u00b7 Subtitles",
+      "priceLabel": "$24",
+      "rating": "Thoughtfully imagined \u00b7 Fictional release",
+      "coverMark": "O",
+      "coverClass": "bg-rc-primary text-rc-primary-foreground"
+    },
+    {
+      "id": "echo",
+      "name": "Echo Assembly",
+      "studio": "Paper Circuit",
+      "category": "puzzle",
+      "genre": "Puzzle",
+      "description": "Rebuild a city, one impossible little machine at a time.",
+      "longDescription": "Rebuild a city, one impossible little machine at a time. An original fictional game with a handcrafted world, surprising discoveries, and a soundtrack for getting happily lost.",
+      "features": "Single player \u00b7 Save at any time \u00b7 Adjustable difficulty \u00b7 Subtitles",
+      "priceLabel": "$18",
+      "rating": "Thoughtfully imagined \u00b7 Fictional release",
+      "coverMark": "E",
+      "coverClass": "bg-rc-muted text-rc-foreground"
+    },
+    {
+      "id": "garden",
+      "name": "Little Wild Garden",
+      "studio": "Soft Weather Games",
+      "category": "cozy",
+      "genre": "Cozy",
+      "description": "Grow a garden that has a few ideas of its own.",
+      "longDescription": "Grow a garden that has a few ideas of its own. An original fictional game with a handcrafted world, surprising discoveries, and a soundtrack for getting happily lost.",
+      "features": "Single player \u00b7 Save at any time \u00b7 Adjustable difficulty \u00b7 Subtitles",
+      "priceLabel": "$12",
+      "rating": "Thoughtfully imagined \u00b7 Fictional release",
+      "coverMark": "G",
+      "coverClass": "bg-success text-on-success"
+    }
+  ]
+}

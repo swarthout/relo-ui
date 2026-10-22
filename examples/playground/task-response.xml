@@ -1,0 +1,13 @@
+<RcTheme class="fill">
+  <Column state="{tickets:false, bag:false, plants:false}" class="p-6 gap-4">
+    <RcBadge label="WEEKEND CHECKLIST" variant="secondary" />
+    <Text text="Before you leave" class="font-title font-semibold" />
+    <Text text="Check off each task as you finish it." class="text-rc-muted-foreground" />
+    <RcCard>
+      <Row class="items-center gap-3"><RcCheckbox label="Book tickets" model="tickets" /><Text text="Book tickets" /></Row>
+      <Row class="items-center gap-3"><RcCheckbox label="Pack your bag" model="bag" /><Text text="Pack your bag" /></Row>
+      <Row class="items-center gap-3"><RcCheckbox label="Water the plants" model="plants" /><Text text="Water the plants" /></Row>
+    </RcCard>
+    <Text bind-text="tickets and bag and plants ? 'All three tasks are complete.' : 'Progress is kept while this preview is open.'" class="font-rc-small text-rc-muted-foreground" />
+  </Column>
+</RcTheme>

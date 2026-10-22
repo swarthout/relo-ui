@@ -1,0 +1,28 @@
+---
+title: Forms and selection
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Use `RcInput`, `RcTextarea`, `RcCheckbox`, `RcSwitch`, `RcRadioGroup`, `RcSelect`, and `RcCombobox` for controlled form values. Compose visible labels, descriptions, and validation with `RcField` parts.
+
+```xml
+<Column state="{name:'', updates:true}" class="gap-4">
+  <RcInput label="Name" model="name" placeholder="Your name" />
+  <RcSwitch label="Product updates" model="updates" />
+</Column>
+```
+
+<ReloDemo example="beautiful-form" title="Inputs and selection controls" height={450} />
+
+## Bind controls to state
+
+`model` forwards changes to the owning state. Template literal props are strings, so use `bind-enabled="false"` for a boolean. Supply an accessible label and visible field context; a placeholder disappears when someone types.
+
+Select and Combobox use `items=[{id,label,enabled?}]`. Combobox adds bounded local search. Use `valueLabel` when an externally selected value is absent from the current item set. Remote search remains a host service.
+
+## Specialized controls
+
+`RcSlider` composes the controlled native `Range` primitive. Calendar and DatePicker require an explicit initial month projection, locale, week start, today, and optional bounds. They don't choose a hidden device timezone. OTP uses one native editing buffer beneath editable XML slot chrome.
+
+For exact current props, inspect [the catalog reference](/docs/components/reference). Test keyboard, IME, autofill, focus, and validation on the target native surface.

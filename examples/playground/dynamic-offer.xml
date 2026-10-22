@@ -1,0 +1,14 @@
+<RcTheme class="fill">
+  <Column state="{annual:false}" class="p-6 gap-4">
+    <RcBadge label="PLAN OPTIONS" variant="outline" />
+    <Text bind-text="data.headline" class="font-title font-semibold" />
+    <Text text="Change the headline in Data. Compose a different offer in XML." class="text-rc-muted-foreground" />
+    <RcCard>
+      <RcCardTitle text="Team plan" />
+      <Text bind-text="annual ? '$8 / month, billed annually' : '$10 / month, billed monthly'" class="font-title" />
+      <Row class="items-center justify-between"><Text text="Annual billing" /><RcSwitch label="Annual billing" model="annual" /></Row>
+      <RcButton label="Choose plan" on-press="emit planSelected with {annual:annual}" />
+    </RcCard>
+    <Text text="Illustrative offer. No payment is collected." class="font-rc-small text-rc-muted-foreground" />
+  </Column>
+</RcTheme>

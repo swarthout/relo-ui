@@ -12,6 +12,8 @@ There are no separate documentation-only implementations to synchronize.
 | Chat with simulated streaming and fixed cards | Yes | Backend endpoints retained | `ai-chat` template and demo chat service |
 | Interactive AI chat | — | Yes | [Setup, persistence and verification](../docs/examples/ai-chat.md) |
 | Component controls | Yes | Yes | `components-controls`; [component library](../components/README.md) |
+| Fieldtrip · original travel planner | Yes | Yes | `components-fieldtrip`; [website examples](../website/README.md) |
+| Sidequest · original game store | Yes | Yes | `components-sidequest`; [website examples](../website/README.md) |
 | Airbnb and Steam flows | — | Yes | [Reference application guide](../docs/examples/components-reference-apps.md) |
 | Animation studio | — | Yes, offline | [Shared motion XML and bundler](motion/README.md) |
 | Compose / SwiftUI hosting | Compose smoke app | SwiftUI gallery entry and smoke app | Platform guides below |

@@ -1,0 +1,31 @@
+---
+title: Expressions and script commands
+---
+
+The document language supports bounded expressions and a small behavior grammar. It doesn't execute downloaded JavaScript or expose arbitrary native reflection.
+
+| Form | Purpose | Example |
+| --- | --- | --- |
+| `set … to …` | Assign writable local state/binding | `set saved to not saved` |
+| `call … with … into …` | Invoke a registered host action | `call account.save with draft into result` |
+| `emit … with …` | Forward a component/root event | `emit selected with {id:item.id}` |
+| `navigate …` | Ask the host to open a route | `navigate 'details'` |
+| `present …` | Ask the host for presentation | `present 'filters'` |
+| `if … then … else … end` | Branch behavior | `if ready then set open to true end` |
+| `try … catch … end` | Handle a recoverable error | `try call account.save with draft catch error set failure to error.message end` |
+
+Ordinary commands in XML-normalized handler strings use semicolons as separators. Attribute expressions use the language's `and`, `or`, and `not` operators rather than JavaScript's boolean operators.
+
+## Values and scope
+
+Expressions can read records, arrays, strings, numbers, booleans, nulls, member paths, comparisons, arithmetic, and conditionals. Root `data` is read-only. Components receive `props`. Event handlers receive `event`.
+
+```xml
+<Text bind-text="saved ? 'Saved' : 'Save this place'" />
+```
+
+## Concurrency and commands
+
+Use documented event policies, such as `on-pageChange.latest`, for interactions where a newer request supersedes an older pending one. Native commands are explicitly registered/documented; a ref is not a general object access mechanism.
+
+Reachable missing dependencies fail preparation. Runtime payload and dynamic-value errors still require host fallback and handled action errors. See the [full grammar](https://github.com/swarthout/relo-ui/blob/main/docs/design/native-ui-technical-design.md) for complete command forms and bounds.

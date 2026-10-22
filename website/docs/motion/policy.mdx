@@ -1,0 +1,29 @@
+---
+title: Timing, policy, and lifecycle
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Use `tween` for a fixed-duration transition. The default tween duration is 150 ms; `duration-N`, `delay-N`, and supported easing utilities make the timing explicit.
+
+```xml
+<View class="transition-opacity tween duration-300 ease-out" />
+```
+
+Use spring settings for an effective spring and duration/easing settings for an effective tween. Invalid combinations fail validation rather than silently changing mode.
+
+## Honor the user's preference
+
+Policies are `system`, `reduced`, and `off`. System honors platform reduced-motion settings. **Reduced and off both snap channels in the current implementation.** A document cannot force full motion against a reduced host policy.
+
+<ReloDemo example="spring-lab" title="The same interaction, with less motion" height={400} />
+
+Open Environment & events and choose Reduced or Off. The state change still works; the element moves directly to its target. `motion-safe:` and `motion-reduce:` selectors provide supported environment-sensitive styling.
+
+## Repeating effects
+
+`animate-spin`, `animate-pulse`, and `animate-none` cover common loading effects. Loops stop when hidden/offscreen, backgrounded, detached, reduced, or off. Keep an accessible static loading state when decorative animation stops.
+
+## Test on each platform
+
+Check rapid reversal, changing content, focus, cancellation, and teardown. Shared sampling tests establish portable physics behavior; simulator demonstrations are not a physical-device frame-rate benchmark.
