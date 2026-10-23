@@ -7,13 +7,14 @@ final class DocumentationDemoUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Your itinerary"].waitForExistence(timeout: 10), app.debugDescription)
         capture(app, "Fieldtrip native discovery")
-        let save = app.buttons["Save"].firstMatch
+        let save = app.buttons["Save The Cove House"]
         reveal(save, in: app)
         save.tap()
-        XCTAssertTrue(app.buttons["Saved"].firstMatch.waitForExistence(timeout: 3))
-        let details = app.buttons["Take a look"].firstMatch
+        XCTAssertTrue(app.buttons["Unsave The Cove House"].waitForExistence(timeout: 3))
+        let details = app.buttons["View The Cove House"].firstMatch
         details.tap()
         XCTAssertTrue(app.buttons["Add to itinerary"].waitForExistence(timeout: 3), app.debugDescription)
+        reveal(app.buttons["Add to itinerary"], in: app)
         capture(app, "Fieldtrip native stay details")
         app.buttons["Add to itinerary"].tap()
         if app.alerts.firstMatch.waitForExistence(timeout: 2) {
@@ -37,6 +38,7 @@ final class DocumentationDemoUITests: XCTestCase {
         capture(app, "Sidequest native discovery")
         app.buttons["Enter this world"].tap()
         XCTAssertTrue(app.buttons["Add to bag"].waitForExistence(timeout: 3), app.debugDescription)
+        reveal(app.buttons["Add to bag"], in: app)
         app.buttons["Add to bag"].tap()
         XCTAssertTrue(app.buttons["Remove from bag"].waitForExistence(timeout: 3))
         app.buttons["View bag"].tap()

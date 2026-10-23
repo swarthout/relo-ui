@@ -32,38 +32,139 @@
     {
       "id": "cove",
       "name": "The Cove House",
-      "location": "Porto Lume \u00b7 Coast",
+      "location": "Porto Lume · Coast",
       "region": "coast",
       "description": "Salt air. Stone steps. A view worth waking up for.",
       "longDescription": "Salt air. Stone steps. A view worth waking up for. Settle into an independently imagined stay with thoughtful details, a local walking guide, and room to make the days your own.",
       "priceLabel": "$145 / night",
-      "rating": "4.9 \u00b7 Guest favorite",
+      "rating": "4.9 · Guest favorite",
       "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-village.jpg",
-      "imageDescription": "Stock photo of a historic village and coastal cove in Tossa de Mar"
+      "imageDescription": "Stock photo of a historic village and coastal cove in Tossa de Mar",
+      "score": "4.98",
+      "dates": "Nov 8–11 · 3 nights",
+      "host": "Sofia",
+      "beds": "2 guests · 1 bedroom · 1 bed",
+      "reviews": "128 reviews",
+      "photos": [
+        {
+          "id": "stay",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-village.jpg",
+          "description": "Stock photo of a historic village and coastal cove in Tossa de Mar"
+        },
+        {
+          "id": "surroundings",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-coast.jpg",
+          "description": "Stock photograph of a coastal destination"
+        },
+        {
+          "id": "nearby",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-harbor.jpg",
+          "description": "Stock photograph of a nearby harbor"
+        }
+      ],
+      "photoDots": [
+        "● ○ ○",
+        "○ ● ○",
+        "○ ○ ●"
+      ]
     },
     {
       "id": "olive",
       "name": "An Olive Grove Hideaway",
-      "location": "Valle Verde \u00b7 Countryside",
+      "location": "Valle Verde · Countryside",
       "region": "country",
       "description": "A quiet terrace, old trees, and nothing on the agenda.",
       "longDescription": "A quiet terrace, old trees, and nothing on the agenda. Settle into an independently imagined stay with thoughtful details, a local walking guide, and room to make the days your own.",
       "priceLabel": "$120 / night",
-      "rating": "4.9 \u00b7 Guest favorite",
+      "rating": "4.9 · Guest favorite",
       "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-country.jpg",
-      "imageDescription": "Stock photo of a Tuscan villa among vineyards and cypress trees"
+      "imageDescription": "Stock photo of a Tuscan villa among vineyards and cypress trees",
+      "score": "4.94",
+      "dates": "Nov 14–17 · 3 nights",
+      "host": "Luca",
+      "beds": "4 guests · 2 bedrooms · 2 beds",
+      "reviews": "128 reviews",
+      "photos": [
+        {
+          "id": "stay",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-country.jpg",
+          "description": "Stock photo of a Tuscan villa among vineyards and cypress trees"
+        },
+        {
+          "id": "surroundings",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-coast.jpg",
+          "description": "Stock photograph of a coastal destination"
+        },
+        {
+          "id": "nearby",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-harbor.jpg",
+          "description": "Stock photograph of a nearby harbor"
+        }
+      ],
+      "photoDots": [
+        "● ○ ○",
+        "○ ● ○",
+        "○ ○ ●"
+      ]
     },
     {
       "id": "ridge",
       "name": "The Headland Studio",
-      "location": "Punta Serena \u00b7 Coast",
+      "location": "Punta Serena · Coast",
       "region": "coast",
       "description": "A tiny retreat above a very big blue sea.",
       "longDescription": "A tiny retreat above a very big blue sea. Settle into an independently imagined stay with thoughtful details, a local walking guide, and room to make the days your own.",
       "priceLabel": "$98 / night",
-      "rating": "4.9 \u00b7 Guest favorite",
+      "rating": "4.9 · Guest favorite",
       "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-harbor.jpg",
-      "imageDescription": "Stock photo of a boat in clear water by a colorful coastal village in Milos"
+      "imageDescription": "Stock photo of a boat in clear water by a colorful coastal village in Milos",
+      "score": "4.96",
+      "dates": "Nov 21–24 · 3 nights",
+      "host": "Mara",
+      "beds": "2 guests · Studio · 1 bed",
+      "reviews": "128 reviews",
+      "photos": [
+        {
+          "id": "stay",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-harbor.jpg",
+          "description": "Stock photo of a boat in clear water by a colorful coastal village in Milos"
+        },
+        {
+          "id": "surroundings",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-coast.jpg",
+          "description": "Stock photograph of a coastal destination"
+        },
+        {
+          "id": "nearby",
+          "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-harbor.jpg",
+          "description": "Stock photograph of a nearby harbor"
+        }
+      ],
+      "photoDots": [
+        "● ○ ○",
+        "○ ● ○",
+        "○ ○ ●"
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "id": "coast",
+      "name": "The coast",
+      "note": "Sea views & little coves",
+      "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-coast.jpg"
+    },
+    {
+      "id": "country",
+      "name": "The countryside",
+      "note": "Villas & slower mornings",
+      "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-country.jpg"
+    },
+    {
+      "id": "coast",
+      "name": "Island time",
+      "note": "Harbors & hidden beaches",
+      "image": "http://127.0.0.1:8080/images/documentation/fieldtrip-harbor.jpg"
     }
   ]
 }

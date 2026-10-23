@@ -27,11 +27,20 @@
       "genre": "Exploration",
       "description": "A quiet explorer at the edge of the extraordinary.",
       "longDescription": "A quiet explorer at the edge of the extraordinary. An original fictional game with a handcrafted world, surprising discoveries, and a soundtrack for getting happily lost.",
-      "features": "Single player \u00b7 Save at any time \u00b7 Adjustable difficulty \u00b7 Subtitles",
+      "features": "Single player · Save at any time · Adjustable difficulty · Subtitles",
       "priceLabel": "$24",
-      "rating": "Thoughtfully imagined \u00b7 Fictional release",
+      "rating": "Overwhelmingly Positive",
       "coverMark": "O",
-      "coverClass": "bg-rc-primary text-rc-primary-foreground"
+      "coverClass": "bg-rc-primary text-rc-primary-foreground",
+      "image": "http://127.0.0.1:8080/images/documentation/orbitfall.png",
+      "imageDescription": "Original Orbitfall space-exploration artwork",
+      "oldPrice": "$29.99",
+      "discount": "−20%",
+      "reviewCount": "2,841",
+      "tags": [
+        "Exploration",
+        "Atmospheric"
+      ]
     },
     {
       "id": "echo",
@@ -41,11 +50,20 @@
       "genre": "Puzzle",
       "description": "Rebuild a city, one impossible little machine at a time.",
       "longDescription": "Rebuild a city, one impossible little machine at a time. An original fictional game with a handcrafted world, surprising discoveries, and a soundtrack for getting happily lost.",
-      "features": "Single player \u00b7 Save at any time \u00b7 Adjustable difficulty \u00b7 Subtitles",
+      "features": "Single player · Save at any time · Adjustable difficulty · Subtitles",
       "priceLabel": "$18",
-      "rating": "Thoughtfully imagined \u00b7 Fictional release",
+      "rating": "Very Positive",
       "coverMark": "E",
-      "coverClass": "bg-rc-muted text-rc-foreground"
+      "coverClass": "bg-rc-muted text-rc-foreground",
+      "image": "http://127.0.0.1:8080/images/documentation/sidequest-city.jpg",
+      "imageDescription": "Stock photograph of a neon-lit city street",
+      "oldPrice": "$24.00",
+      "discount": "−25%",
+      "reviewCount": "1,206",
+      "tags": [
+        "Puzzle",
+        "Story Rich"
+      ]
     },
     {
       "id": "garden",
@@ -55,11 +73,72 @@
       "genre": "Cozy",
       "description": "Grow a garden that has a few ideas of its own.",
       "longDescription": "Grow a garden that has a few ideas of its own. An original fictional game with a handcrafted world, surprising discoveries, and a soundtrack for getting happily lost.",
-      "features": "Single player \u00b7 Save at any time \u00b7 Adjustable difficulty \u00b7 Subtitles",
+      "features": "Single player · Save at any time · Adjustable difficulty · Subtitles",
       "priceLabel": "$12",
-      "rating": "Thoughtfully imagined \u00b7 Fictional release",
+      "rating": "Overwhelmingly Positive",
       "coverMark": "G",
-      "coverClass": "bg-success text-on-success"
+      "coverClass": "bg-success text-on-success",
+      "image": "http://127.0.0.1:8080/images/documentation/sidequest-forest.jpg",
+      "imageDescription": "Stock photograph of sunlight in a green forest",
+      "oldPrice": "$20.00",
+      "discount": "−40%",
+      "reviewCount": "3,418",
+      "tags": [
+        "Cozy",
+        "Crafting"
+      ]
+    }
+  ],
+  "saleImage": "http://127.0.0.1:8080/images/documentation/sidequest-space.jpg",
+  "cartTotals": [
+    "$0.00",
+    "$24.00",
+    "$18.00",
+    "$42.00",
+    "$12.00",
+    "$36.00",
+    "$30.00",
+    "$54.00"
+  ],
+  "featurePositions": [
+    "01 / 03",
+    "02 / 03",
+    "03 / 03"
+  ],
+  "searchItems": [
+    {
+      "id": "orbit",
+      "label": "Orbitfall Exploration"
+    },
+    {
+      "id": "echo",
+      "label": "Echo Assembly Puzzle"
+    },
+    {
+      "id": "garden",
+      "label": "Little Wild Garden Cozy"
+    }
+  ],
+  "gameIndex": {
+    "orbit": 0,
+    "echo": 1,
+    "garden": 2
+  },
+  "genreTiles": [
+    {
+      "id": "exploration",
+      "label": "Exploration",
+      "image": "http://127.0.0.1:8080/images/documentation/sidequest-mountains.jpg"
+    },
+    {
+      "id": "puzzle",
+      "label": "Puzzle",
+      "image": "http://127.0.0.1:8080/images/documentation/sidequest-city.jpg"
+    },
+    {
+      "id": "cozy",
+      "label": "Cozy",
+      "image": "http://127.0.0.1:8080/images/documentation/sidequest-forest.jpg"
     }
   ]
 }

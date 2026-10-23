@@ -60,6 +60,8 @@ def handler(store):
                     is_documentation_photo = name in {
                         "documentation/fieldtrip-coast.jpg", "documentation/fieldtrip-country.jpg",
                         "documentation/fieldtrip-harbor.jpg", "documentation/fieldtrip-village.jpg", "documentation/orbitfall.png",
+                        "documentation/sidequest-city.jpg", "documentation/sidequest-forest.jpg",
+                        "documentation/sidequest-space.jpg", "documentation/sidequest-mountains.jpg",
                     }
                     if name not in {"coast.png", "hotel.png", "mug.png", "bag.png"} and not (is_demo_photo or is_steam_photo or is_documentation_photo):
                         raise ServiceError("Not found", "unavailable", 404)

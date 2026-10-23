@@ -144,6 +144,10 @@ class HttpTests(unittest.TestCase):
             ("documentation/fieldtrip-country.jpg", "image/jpeg", b"\xff\xd8"),
             ("documentation/fieldtrip-harbor.jpg", "image/jpeg", b"\xff\xd8"),
             ("documentation/orbitfall.png", "image/png", b"\x89PNG\r\n\x1a\n"),
+            ("documentation/sidequest-city.jpg", "image/jpeg", b"\xff\xd8"),
+            ("documentation/sidequest-forest.jpg", "image/jpeg", b"\xff\xd8"),
+            ("documentation/sidequest-space.jpg", "image/jpeg", b"\xff\xd8"),
+            ("documentation/sidequest-mountains.jpg", "image/jpeg", b"\xff\xd8"),
         ):
             with urlopen(self.base + f"/images/{name}") as response:
                 self.assertEqual(content_type, response.headers["Content-Type"])
