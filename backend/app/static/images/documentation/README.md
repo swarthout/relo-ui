@@ -22,3 +22,14 @@ orange cape on a dark violet ridge, looking toward a luminous peach ringed plane
 above a turquoise alien ocean, a tiny exploratory ship and mysterious ruins.
 Painterly science fiction, grain and atmospheric depth, violet/coral/teal,
 landscape composition; no recognizable games, characters, logos, UI, or watermark.
+
+Sidequest also uses stock photography as fictional game imagery. These are the
+same licensed local Unsplash photographs documented by the earlier store example,
+kept in this directory so the public demos do not depend on branded examples.
+
+| File | Unsplash image ID |
+| --- | --- |
+| `sidequest-city.jpg` | `photo-1519608487953-e999c86e7455` |
+| `sidequest-forest.jpg` | `photo-1448375240586-882707db888b` |
+| `sidequest-space.jpg` | `photo-1446776811953-b23d57bd21aa` |
+| `sidequest-mountains.jpg` | `photo-1464822759023-fed622ff2c3b` |

@@ -1,103 +1,220 @@
 <FieldtripTheme class="fill">
-  <Column state="{tab:'discover',region:'all',saved:{cove:false,olive:false,ridge:false},selected:data.stays[0],details:false,planning:false,nights:3,guests:'2',confirmed:false}" class="fill bg-rc-background text-rc-foreground">
-    <Row class="px-5 py-4 items-center justify-between border border-rc-border">
-      <Row class="items-center gap-2">
-        <Icon bind-paths="[&quot;M22 12A10 10 0 1 0 2 12A10 10 0 1 0 22 12Z&quot;,&quot;m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z&quot;]" bind-viewBox="[0,0,24,24]" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6 text-rc-primary" />
-        <Text text="fieldtrip" class="font-title font-semibold" />
+  <Column state="{tab:'discover',region:'all',saved:{cove:false,olive:false,ridge:false},selected:data.stays[0],details:false,planning:false,searchOpen:false,nights:3,guests:'2',confirmed:false,tripNote:''}" class="fill bg-rc-background text-rc-foreground">
+    <Row class="px-5 py-3 items-center justify-between bg-rc-background">
+      <Row class="gap-2 items-center">
+        <DemoIcon kind="compass" class="w-6 h-6 text-rc-primary" />
+        <Text text="fieldtrip" class="font-rc-h3 font-bold text-rc-primary" />
       </Row>
-      <RcButton label="Your itinerary" variant="ghost" on-press="set planning to true" />
+      <Row class="items-center gap-2">
+        <RcButton label="Your itinerary" variant="outline" size="iconLg" class="rounded-full" on-press="set planning to true; set details to false; set searchOpen to false">
+          <DemoIcon kind="bag" />
+        </RcButton>
+      </Row>
     </Row>
     <Scroll class="flex-1" indicators="false">
-      <Column class="p-5 gap-5">
-        <Column class="gap-5" show="not details and not planning">
-          <Row class="items-center justify-between">
-            <Text text="LESS RUSH. MORE WONDER." class="font-caption font-semibold text-rc-primary" />
-            <RcBadge label="The slow travel issue" variant="outline" />
-          </Row>
-          <Text text="Somewhere you'd rather be." class="font-title font-semibold" />
-          <Text text="Small stays, big skies, and a few days that feel like your own." class="text-rc-muted-foreground" />
-          <Image bind-source="data.heroImage" label="Stock photograph of a historic Sicilian coastal village and sea stacks" fit="cover" class="h-48 rounded-2xl" />
-          <Row class="items-center justify-between">
-            <Column class="gap-1">
-              <Text text="Follow the quieter road" class="font-headline font-semibold" />
-              <Text text="A collection for the unhurried." class="font-caption text-rc-muted-foreground" />
-            </Column>
-            <Icon bind-paths="[&quot;M7 7h10v10&quot;,&quot;M7 17 17 7&quot;]" bind-viewBox="[0,0,24,24]" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6 text-rc-primary" />
-          </Row>
-          <RcCombobox model="region" bind-items="data.regions" label="Find your kind of place" placeholder="Search a region" />
-          <Row class="gap-2">
-            <RcButton label="Discover" bind-variant="tab == 'discover' ? 'default' : 'outline'" on-press="set tab to 'discover'" />
-            <RcButton label="Your collection" bind-variant="tab == 'saved' ? 'default' : 'outline'" on-press="set tab to 'saved'" />
-          </Row>
-          <Text bind-text="tab == 'saved' ? 'Good places, kept close.' : 'Stay a little differently.'" class="font-headline font-semibold" />
-          <For each="stay" in="data.stays" key="stay.id">
-            <Column show="(region == 'all' or stay.region == region) and (tab != 'saved' or saved[stay.id])" class="bg-rc-card rounded-xl border border-rc-border p-3 gap-3 enter:opacity-0 exit:opacity-0 layout-position spring-soft">
-              <Row class="gap-3">
-                <Image bind-source="stay.image" bind-label="stay.imageDescription" fit="cover" class="w-24 h-28 rounded-lg" />
-                <Column class="flex-1 min-w-0 gap-2">
-                  <Text bind-text="stay.location" class="font-caption text-rc-muted-foreground" />
-                  <Text bind-text="stay.name" class="font-headline font-semibold" />
-                  <Text bind-text="stay.description" class="font-caption text-rc-muted-foreground" />
-                  <Row class="items-center gap-1">
-                    <Icon bind-paths="[&quot;M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z&quot;]" bind-viewBox="[0,0,24,24]" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-3 h-3 text-rc-primary" />
-                    <Text bind-text="stay.rating" class="font-caption" />
-                  </Row>
+      <Column class="pb-6 gap-5">
+        <Column show="not details and not planning and not searchOpen and tab == 'discover'" class="gap-5">
+          <Column class="px-5 gap-4">
+            <Pressable label="Search destinations" class="bg-rc-card rounded-full border border-rc-border shadow-sm px-5 py-3" on-press="set searchOpen to true">
+              <Row class="items-center gap-3">
+                <DemoIcon kind="search" class="w-6 h-6" />
+                <Column class="flex-1 gap-0.5">
+                  <Text text="Where to?" class="font-rc-body font-semibold" />
+                  <Text text="Anywhere · Any week · Add guests" class="font-rc-tiny text-rc-muted-foreground" />
                 </Column>
+                <View class="w-8 h-8 rounded-full bg-rc-muted p-2">
+                  <DemoIcon kind="sliders" class="w-4 h-4" />
+                </View>
               </Row>
-              <Row class="items-center justify-between gap-2">
-                <Text bind-text="stay.priceLabel" class="font-callout font-semibold" />
-                <Row class="gap-2">
-                  <RcButton bind-label="saved[stay.id] ? 'Saved' : 'Save'" variant="ghost" on-press="if stay.id == 'cove' then set saved.cove to not saved.cove else if stay.id == 'olive' then set saved.olive to not saved.olive else set saved.ridge to not saved.ridge end end" />
-                  <RcButton label="Take a look" variant="outline" on-press="set selected to stay; set confirmed to false; set details to true" />
-                </Row>
-              </Row>
-            </Column>
-          </For>
-          <Text if="tab == 'saved' and not saved.cove and not saved.olive and not saved.ridge" text="Your collection starts with a place you love. Save a stay from Discover." class="p-4 text-rc-muted-foreground" />
-          <Column class="p-4 gap-3 bg-rc-muted rounded-xl">
-            <Text text="A weekend with a little more room." class="font-headline font-semibold" />
-            <Text text="One good stay. A walk with no destination. Dinner when the sun goes down." />
-            <RcButton label="Sketch out a trip" variant="outline" on-press="set planning to true" />
-          </Column>
-          <Text text="Fieldtrip is a fictional travel demo. Places, prices, availability, and reservations are illustrative. Nothing is booked or charged." class="font-caption text-rc-muted-foreground" />
-        </Column>
-        <Column show="details and not planning" class="gap-4 enter:opacity-0 enter:translate-y-2 exit:opacity-0 spring-fast">
-          <RcButton label="Back to stays" variant="ghost" on-press="set details to false" />
-          <Text class="font-title font-semibold" bind-text="selected.name" />
-          <Image bind-source="selected.image" bind-label="selected.imageDescription" fit="cover" class="h-40 rounded-xl" />
-          <Text bind-text="selected.longDescription" />
-          <Row class="gap-2">
-            <RcBadge label="A thoughtfully small stay" variant="secondary" />
-            <RcBadge label="Flexible plans" variant="outline" />
-          </Row>
-          <Text text="How many nights?" class="font-callout font-semibold" />
-          <RcSlider model="nights" label="Number of nights" bind-min="1" bind-max="7" bind-step="1" />
-          <Text bind-text="nights == 1 ? 'One night away' : 'A few nights to slow down'" class="font-caption text-rc-muted-foreground" />
-          <RcSelect model="guests" label="Guests" bind-items="data.guestOptions" />
-          <Text bind-text="selected.priceLabel" class="font-headline" />
-          <Text show="confirmed" text="Added to your itinerary. This is a demo reservation." class="text-rc-primary enter:opacity-0 exit:opacity-0 spring-fast" />
-          <Column class="gap-3">
-            <Row class="gap-2">
-              <RcButton bind-label="confirmed ? 'Added to itinerary' : 'Add to itinerary'" on-press="set confirmed to true; emit tripPlanned with {stay:selected.id,nights:nights,guests:guests}" />
-              <RcButton label="Keep exploring" variant="outline" on-press="set details to false" />
+            </Pressable>
+            <Row class="justify-between gap-2">
+              <RcButton label="All stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'all'">
+                <Column class="items-center gap-1">
+                  <DemoIcon kind="house" bind-class="region == 'all' ? 'w-6 h-6 text-rc-primary' : 'w-6 h-6 text-rc-muted-foreground'" />
+                  <Text text="Stays" class="font-rc-tiny font-semibold" />
+                  <View show="region == 'all'" class="h-0.5 w-10 bg-rc-primary rounded-full" />
+                </Column>
+              </RcButton>
+              <RcButton label="Coastal stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'coast'">
+                <Column class="items-center gap-1">
+                  <DemoIcon kind="sun" class="w-6 h-6" />
+                  <Text text="By the sea" class="font-rc-tiny font-semibold" />
+                  <View show="region == 'coast'" class="h-0.5 w-10 bg-rc-primary rounded-full" />
+                </Column>
+              </RcButton>
+              <RcButton label="Country stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'country'">
+                <Column class="items-center gap-1">
+                  <DemoIcon kind="leaf" class="w-6 h-6" />
+                  <Text text="Countryside" class="font-rc-tiny font-semibold" />
+                  <View show="region == 'country'" class="h-0.5 w-10 bg-rc-primary rounded-full" />
+                </Column>
+              </RcButton>
             </Row>
           </Column>
+          <Column class="gap-3" show="true">
+            <Row class="px-5 gap-2 items-center">
+              <Text text="Stays for your next getaway" class="flex-1 min-w-0 font-rc-h4 font-semibold" />
+              <DemoIcon kind="arrow" class="w-5 h-5" />
+            </Row>
+            <Scroll axis="horizontal" class="h-80" indicators="false">
+              <Row class="px-5 gap-4">
+                <For each="stay" in="data.stays" key="stay.id">
+                  <FieldtripStayCard show="region == 'all' or stay.region == region" bind-stay="stay" bind-saved="saved[stay.id]" on-selected="set selected to event; set confirmed to false; set details to true; set searchOpen to false" on-favorite="if event.id == 'cove' then set saved.cove to not saved.cove else if event.id == 'olive' then set saved.olive to not saved.olive else set saved.ridge to not saved.ridge end end" />
+                </For>
+              </Row>
+            </Scroll>
+          </Column>
+          <Column class="px-5 gap-3">
+            <Text text="A few days somewhere else" class="font-rc-h4 font-semibold" />
+            <Text text="Find a place that feels like a proper break." class="font-rc-small text-rc-muted-foreground" />
+          </Column>
+          <Scroll axis="horizontal" class="h-44" indicators="false">
+            <Row class="px-5 gap-3">
+              <For each="destination" in="data.destinations" key="destination.name">
+                <Pressable bind-label="'Explore ' + destination.name" class="w-44 h-40" on-press="set region to destination.id">
+                  <Column class="w-44 gap-1">
+                    <Image bind-source="destination.image" bind-label="destination.name" fit="cover" class="w-44 h-28 rounded-xl" />
+                    <Text bind-text="destination.name" class="font-rc-small font-semibold" />
+                    <Text bind-text="destination.note" class="font-rc-tiny text-rc-muted-foreground" />
+                  </Column>
+                </Pressable>
+              </For>
+            </Row>
+          </Scroll>
+          <Column class="bg-rc-banner rounded-2xl p-5 gap-3">
+            <Text text="A weekend, well spent." class="font-rc-h3 font-semibold text-rc-banner-ink" />
+            <Text text="Small places to stay. More time to explore." class="font-rc-small text-rc-banner-ink" />
+            <RcButton label="Build your itinerary" variant="outline" class="self-start rounded-full bg-rc-photo text-rc-photo-ink" on-press="set planning to true" />
+          </Column>
+          <Text text="Fictional stays and prices. No reservation or payment is made." class="px-5 font-rc-tiny text-rc-muted-foreground" />
         </Column>
-        <Column show="planning" class="gap-4 enter:opacity-0 enter:translate-y-2 exit:opacity-0 spring-fast">
-          <RcButton label="Back to exploring" variant="ghost" on-press="set planning to false" />
-          <Text class="font-title font-semibold" text="A little space in your calendar" />
-          <Column class="gap-3">
-            <Text bind-text="confirmed ? selected.name : 'Choose a stay to begin your itinerary.'" class="font-headline" />
-            <Text text="Day 1 · Arrive with no particular rush" />
-            <Text text="Day 2 · Take the scenic way" />
-            <Text text="Day 3 · One more coffee before you go" />
-            <RcInput label="A note for your trip" placeholder="What would make this a great escape?" />
+        <Column show="tab == 'saved' and not details and not planning and not searchOpen" class="px-5 gap-5">
+          <Text text="Your collection" class="font-rc-h2 font-semibold" />
+          <Text text="Good places, kept close." class="font-rc-body text-rc-muted-foreground" />
+          <For each="stay" in="data.stays" key="stay.id">
+            <FieldtripStayCard show="saved[stay.id]" bind-stay="stay" bind-saved="saved[stay.id]" on-selected="set selected to event; set confirmed to false; set details to true; set searchOpen to false" on-favorite="if event.id == 'cove' then set saved.cove to not saved.cove else if event.id == 'olive' then set saved.olive to not saved.olive else set saved.ridge to not saved.ridge end end" />
+          </For>
+          <Column show="not saved.cove and not saved.olive and not saved.ridge" class="p-5 bg-rc-muted rounded-2xl gap-3">
+            <DemoIcon kind="heart" class="w-8 h-8" />
+            <Text text="Save a stay for later" class="font-rc-title font-semibold" />
+            <Text text="Tap a heart while you explore. Your saved places will be here." class="font-rc-small" />
+            <RcButton label="Find a stay" on-press="set tab to 'discover'" />
           </Column>
-          <Column class="gap-3">
-            <RcButton label="Back to exploring" on-press="set planning to false" />
+        </Column>
+        <Column show="searchOpen" class="px-5 gap-5 enter:opacity-0 enter:translate-y-2 spring-fast">
+          <RcButton label="Close search" variant="ghost" class="self-start" on-press="set searchOpen to false">
+            <DemoIcon kind="back" />
+            <Text text="Back to exploring" class="font-rc-small" />
+          </RcButton>
+          <Text text="Where are you heading?" class="font-rc-h2 font-semibold" />
+          <Column class="p-5 bg-rc-card rounded-2xl border border-rc-border gap-4">
+            <Text text="Where" class="font-rc-title font-semibold" />
+            <RcCombobox model="region" bind-items="data.regions" label="Find your kind of place" placeholder="Search a region" />
+            <Text text="When" class="font-rc-title font-semibold" />
+            <Text text="Flexible dates · November" class="font-rc-small text-rc-muted-foreground" />
+            <RcSlider model="nights" label="Number of nights" bind-min="1" bind-max="7" bind-step="1" />
+            <Text text="Who" class="font-rc-title font-semibold" />
+            <RcSelect model="guests" label="Guests" bind-items="data.guestOptions" />
           </Column>
+          <RcButton label="Show stays" class="h-12 rounded-xl" on-press="set searchOpen to false; set tab to 'discover'" />
+        </Column>
+        <Column show="details and not planning" class="gap-5 enter:opacity-0 spring-fast">
+          <Row class="px-5 items-center justify-between">
+            <RcButton label="Back to stays" variant="ghost" on-press="set details to false">
+              <DemoIcon kind="back" />
+              <Text text="Back" class="font-rc-small" />
+            </RcButton>
+            <Text text="A Fieldtrip favorite" class="font-rc-small text-rc-muted-foreground" />
+          </Row>
+          <Image bind-source="selected.image" bind-label="selected.imageDescription" fit="cover" class="h-64 w-full" />
+          <Column class="px-5 gap-4">
+            <Text bind-text="selected.name" class="font-rc-h2 font-semibold" />
+            <Row class="gap-2 items-center">
+              <DemoIcon kind="star" class="w-4 h-4" />
+              <Text bind-text="selected.score" class="font-rc-small font-semibold" />
+              <Text bind-text="selected.reviews" class="font-rc-small" />
+            </Row>
+            <Text bind-text="selected.location" class="font-rc-body text-rc-muted-foreground" />
+            <Row class="py-4 gap-3 items-center border border-rc-border rounded-xl px-4">
+              <Column class="flex-1 gap-1">
+                <Text bind-text="'Hosted by ' + selected.host" class="font-rc-title font-semibold" />
+                <Text bind-text="selected.beds" class="font-rc-small text-rc-muted-foreground" />
+              </Column>
+              <View class="w-12 h-12 rounded-full bg-rc-muted p-3">
+                <DemoIcon kind="person" class="w-6 h-6" />
+              </View>
+            </Row>
+            <Row class="gap-3">
+              <DemoIcon kind="check" />
+              <Column class="flex-1 gap-1">
+                <Text text="Self check-in" class="font-rc-small font-semibold" />
+                <Text text="Arrive when it suits you with a private entry code." class="font-rc-small text-rc-muted-foreground" />
+              </Column>
+            </Row>
+            <Row class="gap-3">
+              <DemoIcon kind="pin" />
+              <Column class="flex-1 gap-1">
+                <Text text="A place worth the detour" class="font-rc-small font-semibold" />
+                <Text text="Guests love the setting and the local walking routes." class="font-rc-small text-rc-muted-foreground" />
+              </Column>
+            </Row>
+            <Text bind-text="selected.longDescription" class="font-rc-body" />
+            <Text text="What this place offers" class="font-rc-h4 font-semibold" />
+            <Row class="gap-3 items-center">
+              <DemoIcon kind="wifi" />
+              <Text text="Wifi · Kitchen · Outdoor space" class="font-rc-small" />
+            </Row>
+            <Column class="p-4 gap-4 bg-rc-card border border-rc-border rounded-2xl shadow-sm">
+              <Text bind-text="selected.priceLabel" class="font-rc-h4 font-semibold" />
+              <Text text="Choose your stay" class="font-rc-small text-rc-muted-foreground" />
+              <RcSlider model="nights" label="Number of nights" bind-min="1" bind-max="7" bind-step="1" />
+              <RcSelect model="guests" label="Guests" bind-items="data.guestOptions" />
+              <RcButton bind-label="confirmed ? 'Added to itinerary' : 'Add to itinerary'" class="h-12 rounded-xl" on-press="set confirmed to true; emit tripPlanned with {stay:selected.id,nights:nights,guests:guests}" />
+              <Text text="You won't be charged. This is a demo." class="font-rc-tiny text-center text-rc-muted-foreground" />
+              <Text show="confirmed" text="Added to your itinerary." class="font-rc-small text-rc-primary" />
+            </Column>
+            <RcButton label="Keep exploring" variant="outline" class="h-11" on-press="set details to false" />
+          </Column>
+        </Column>
+        <Column show="planning" class="px-5 gap-5 enter:opacity-0 spring-fast">
+          <RcButton label="Back to exploring" variant="ghost" class="self-start" on-press="set planning to false">
+            <DemoIcon kind="back" />
+            <Text text="Back" class="font-rc-small" />
+          </RcButton>
+          <Text text="Your next trip" class="font-rc-h2 font-semibold" />
+          <Image bind-source="selected.image" bind-label="selected.imageDescription" fit="cover" class="h-48 rounded-2xl" />
+          <Text bind-text="confirmed ? selected.name : 'A weekend is waiting'" class="font-rc-h4 font-semibold" />
+          <Text bind-text="confirmed ? selected.dates : 'Save a stay to start planning.'" class="font-rc-small text-rc-muted-foreground" />
+          <Column class="p-5 bg-rc-card rounded-2xl gap-4">
+            <Text text="Your itinerary" class="font-rc-title font-semibold" />
+            <Text text="01  Arrive and settle in" class="font-rc-body" />
+            <Text text="02  Explore the neighborhood" class="font-rc-body" />
+            <Text text="03  Take the long way home" class="font-rc-body" />
+            <RcInput label="A note for your trip" model="tripNote" placeholder="Add a restaurant, walk, or reminder" />
+          </Column>
+          <RcButton label="Find more places" class="h-12" on-press="set planning to false; set tab to 'discover'" />
         </Column>
       </Column>
     </Scroll>
+    <Row class="px-5 py-2 gap-4 bg-rc-card border border-rc-border justify-around">
+      <RcButton label="Discover" variant="ghost" class="h-12 flex-1 p-1" on-press="set tab to 'discover'; set details to false; set planning to false; set searchOpen to false">
+        <Column bind-class="'items-center gap-1 ' + (tab == 'discover' and not planning and not details ? 'text-rc-primary' : 'text-rc-muted-foreground')">
+          <DemoIcon kind="search" />
+          <Text text="Explore" class="font-rc-tiny font-semibold" />
+        </Column>
+      </RcButton>
+      <RcButton label="Your collection" variant="ghost" class="h-12 flex-1 p-1" on-press="set tab to 'saved'; set details to false; set planning to false; set searchOpen to false">
+        <Column bind-class="'items-center gap-1 ' + (tab == 'saved' and not planning and not details ? 'text-rc-primary' : 'text-rc-muted-foreground')">
+          <DemoIcon kind="heart" />
+          <Text text="Saved" class="font-rc-tiny" />
+        </Column>
+      </RcButton>
+      <RcButton label="Open trips" variant="ghost" class="h-12 flex-1 p-1" on-press="set planning to true; set details to false; set searchOpen to false">
+        <Column bind-class="'items-center gap-1 ' + (planning ? 'text-rc-primary' : 'text-rc-muted-foreground')">
+          <DemoIcon kind="bag" />
+          <Text text="Trips" class="font-rc-tiny" />
+        </Column>
+      </RcButton>
+    </Row>
   </Column>
 </FieldtripTheme>
