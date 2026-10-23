@@ -68,7 +68,7 @@ def labelpart(item,name,classes='font-rc-small font-medium',props="text=''"):
 def button(item,name='RcButton',role='button'):
     variants="{default: 'rc-button-default', secondary: 'rc-button-secondary', outline: 'rc-button-outline', ghost: 'rc-button-ghost', destructive: 'rc-button-destructive', link: 'rc-button-link'}[props.variant]"
     sizes="{default: 'h-8 px-2.5', xs: 'h-6 px-2', sm: 'h-7 px-2.5', lg: 'h-9 px-2.5', icon: 'w-8 h-8 p-2', iconXs: 'w-6 h-6 p-1', iconSm: 'w-7 h-7 p-1.5', iconLg: 'w-9 h-9 p-2'}[props.size]"
-    component(item,name,"label='', variant='default', size='default', enabled=true",node('Pressable',{'bind-label':'props.label','bind-enabled':'props.enabled','role':role,'bind-class':variants+" + ' ' + "+sizes,'on-press':'emit press with event'},node('Row',{'class':'items-center justify-center gap-2'},slot(None,text(bind='props.label',classes='font-rc-small font-medium')))))
+    component(item,name,"label='', variant='default', size='default', enabled=true",node('Pressable',{'bind-label':'props.label','bind-enabled':'props.enabled','role':role,'bind-class':variants+" + ' ' + "+sizes,'on-press':'emit press with event'},node('Row',{'class':'h-full items-center justify-center gap-2'},slot(None,text(bind='props.label',classes='font-rc-small font-medium')))))
 
 def popup(item,name,mode='modal',side='bottom',dismissible=True):
     props="value=false, title='', description='', side='"+side+"', dismissible="+str(dismissible).lower()

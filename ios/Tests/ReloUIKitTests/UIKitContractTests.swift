@@ -62,6 +62,36 @@ final class UIKitContractTests: XCTestCase {
         XCTAssertEqual(descendants(controller.view).compactMap { $0 as? UITextField }.first?.text, "draft")
     }
 
+    #if canImport(ReloUIComponents)
+    @MainActor func testComponentButtonsCenterContentAcrossSizesAndHeightOverrides() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let button = try String(contentsOf: root.appendingPathComponent("components/xml/button/RcButton.xml"), encoding: .utf8)
+        let theme = try String(contentsOf: root.appendingPathComponent("components/xml/theme/RcTheme.xml"), encoding: .utf8)
+        let sizes = ["xs", "sm", "default", "lg"]
+        let buttons = sizes.map { "<RcButton label=\"Size \($0)\" size=\"\($0)\"/>" }.joined()
+        let content = buttons + #"<RcButton label="Tall" class="h-14"/><RcButton label="A label that wraps onto multiple lines" class="h-auto min-h-12 py-2 w-36"/><RcButton label="With icon" size="lg"><Icon name="heart" class="w-4 h-4"/><Text text="Icon label" class="font-rc-small"/></RcButton>"#
+        let runtime = ReloRuntime(); ReloUIComponents.install(into: runtime)
+        let session = try runtime.session(document: RemoteDocument(source: "<UI>" + theme + button + "<RcTheme><Column class=\"gap-3\">" + content + "</Column></RcTheme></UI>"))
+        let controller = RemoteViewController(session: session, sizing: .content)
+        controller.loadViewIfNeeded()
+        defer { controller.detach(); session.close() }
+        for width in [240.0, 402.0] {
+            controller.view.frame = CGRect(x: 0, y: 0, width: width, height: 600)
+            controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
+            for (name, text) in sizes.map({ ("Size \($0)", "Size \($0)") }) + [("Tall", "Tall"), ("A label that wraps onto multiple lines", "A label that wraps onto multiple lines"), ("With icon", "Icon label")] {
+                let target = try XCTUnwrap(descendants(controller.view).first { $0.isAccessibilityElement && $0.accessibilityLabel == name && !($0 is UILabel) })
+                let label = try XCTUnwrap(descendants(target).compactMap { $0 as? UILabel }.first { $0.text == text })
+                let frame = label.convert(label.bounds, to: target)
+                XCTAssertEqual(frame.midY, target.bounds.midY, accuracy: 1, "\(name) at \(width)pt")
+                XCTAssertGreaterThan(frame.height, 0)
+                XCTAssertGreaterThanOrEqual(frame.minY, -1)
+                XCTAssertLessThanOrEqual(frame.maxY, target.bounds.height + 1)
+            }
+        }
+    }
+    #endif
+
     @MainActor func testCenteredActionLabelsWrapAtTheirPixelAlignedWidth() throws {
         let source = #"<Theme bind-tokens="{fonts:{'rc-small':14}}"><Column class="p-4"><Row class="gap-3 items-center"><View class="w-24 h-24"/><Column class="flex-1"><Pressable label="Details" class="h-8 px-2.5"><Row class="items-center justify-center"><Text text="Details: Juniper Kitchen" class="font-rc-small font-medium"/></Row></Pressable></Column></Row></Column></Theme>"#
         let session = try ReloRuntime().session(document: RemoteDocument(source: source))
