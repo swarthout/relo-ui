@@ -18,7 +18,8 @@ export default function Sidequest() {
         <h1>Sidequest</h1>
         <p className="page-lead">
           A game store with genre filters, a wishlist, and a shopping bag.
-          It uses a purple theme and custom artwork with Relo UI Components.
+          It uses a dark purple theme, an interactive featured shelf, and custom
+          artwork with Relo UI Components.
         </p>
         <ReloDemo
           example="components-sidequest"
@@ -52,7 +53,7 @@ export default function Sidequest() {
         <NativeRecording example="sidequest" />
         <p className="small-note">
           All games, studios, pricing, and reviews are fictional. No payment or
-          game download occurs. Original AI-generated artwork; shared XML/data
+          game download occurs. Original Orbitfall artwork and Unsplash stock photography; shared XML/data
           live in backend/app/ui/screens/components-sidequest/.
         </p>
       </main>

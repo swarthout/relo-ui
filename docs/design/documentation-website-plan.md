@@ -356,3 +356,19 @@ The development guidance draws on the source-context approach in
 [Foldkit's AI guide](https://foldkit.dev/ai/overview) and
 [Effect's coding-agent article](https://effect.website/blog/the-one-weird-git-trick-that-makes-coding-agents-more-effect-ive).
 Claims about Relo tools and behavior are checked against this repository's code.
+
+
+## Demo art direction — October 22, 2026
+
+Bring the original apps closer to the Airbnb and Steam references while retaining
+Fieldtrip and Sidequest names, palettes, and fictional content. Fieldtrip uses a
+search-first header, category navigation, horizontal listing and destination shelves,
+photo overlays, swipeable galleries, saved collections, and detailed stay planning.
+Sidequest uses its dark purple palette for a sale-led storefront, interactive
+featured games, artwork cards, discount prices, genre tiles, compact catalog rows,
+product details, wishlists, and a bag with an item-derived total.
+
+The shared backend remains the source for browser and native demos. No platform
+forks or custom native per-screen renderers are introduced. New stock-photo uses
+are documented with the existing image provenance. Local native recordings are
+recaptured from the updated walkthroughs.

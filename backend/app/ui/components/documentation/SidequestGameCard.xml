@@ -1,0 +1,17 @@
+<Component name="SidequestGameCard" props="game">
+  <Pressable bind-label="'Explore ' + props.game.name" class="w-60 h-56 bg-rc-card rounded-sm" on-press="emit selected with props.game">
+    <Column class="w-60 h-56 gap-0">
+      <Overlay class="w-60 h-34">
+        <Image bind-source="props.game.image" bind-label="props.game.imageDescription" fit="cover" class="w-60 h-34 rounded-sm" />
+        <Column class="w-60 h-34 justify-end p-3 bg-rc-scrim"><Text bind-text="props.game.name" class="font-rc-title font-bold text-rc-on-photo" /></Column>
+      </Overlay>
+      <Column class="px-3 py-2 gap-1">
+        <Text bind-text="props.game.genre" class="font-rc-tiny text-rc-muted-foreground" />
+        <Row class="items-center justify-between gap-2">
+          <Column class="bg-rc-deal px-2 py-1"><Text bind-text="props.game.discount" class="font-rc-title font-bold text-rc-deal-ink" /></Column>
+          <Column class="items-end gap-0"><Text bind-text="props.game.oldPrice" class="font-rc-tiny line-through text-rc-muted-foreground" /><Text bind-text="props.game.priceLabel" class="font-rc-small font-semibold text-rc-primary" /></Column>
+        </Row>
+      </Column>
+    </Column>
+  </Pressable>
+</Component>

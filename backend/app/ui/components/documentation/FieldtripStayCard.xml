@@ -1,0 +1,41 @@
+<Component name="FieldtripStayCard" props="stay,saved=false">
+  <Column state="{page:0}" class="w-56 gap-1.5">
+    <Overlay class="w-56 h-52 rounded-2xl overflow-hidden">
+      <Scroll axis="horizontal" paging="true" bind-page="page" on-pageChange="set page to event.index" class="w-56 h-52" indicators="false">
+        <Row>
+          <For each="photo" in="props.stay.photos" key="photo.id">
+            <Pressable bind-label="'View ' + props.stay.name" class="w-56 h-52" on-press="emit selected with props.stay">
+              <Overlay class="w-56 h-52">
+                <Image bind-source="photo.image" bind-label="photo.description" fit="cover" class="w-56 h-52" />
+                <Column class="w-56 h-52 justify-end items-center pb-3">
+                  <Text bind-text="props.stay.photoDots[page]" class="font-rc-tiny text-rc-photo-ink bg-rc-photo rounded-full px-2 py-0.5" />
+                </Column>
+              </Overlay>
+            </Pressable>
+          </For>
+        </Row>
+      </Scroll>
+      <Row class="w-56 h-16 p-3 items-start justify-between">
+        <Column class="bg-rc-photo rounded-full px-2.5 py-1">
+          <Text text="Guest favorite" class="font-rc-tiny font-semibold text-rc-photo-ink" />
+        </Column>
+        <RcButton bind-label="props.saved ? 'Unsave ' + props.stay.name : 'Save ' + props.stay.name" variant="ghost" size="iconLg" class="w-8 h-8 p-1 bg-rc-photo rounded-full text-rc-photo-ink" on-press="emit favorite with {id:props.stay.id}">
+          <DemoIcon kind="heart" bind-class="props.saved ? 'w-5 h-5 text-rc-primary' : 'w-5 h-5'" />
+        </RcButton>
+      </Row>
+    </Overlay>
+    <Row class="items-center gap-2">
+      <Text bind-text="props.stay.name" class="flex-1 min-w-0 font-rc-small font-semibold" maxLines="1" />
+      <Row class="gap-1 items-center">
+        <DemoIcon kind="star" class="w-3 h-3" />
+        <Text bind-text="props.stay.score" class="font-rc-tiny" />
+      </Row>
+    </Row>
+    <Text bind-text="props.stay.location" class="font-rc-small text-rc-muted-foreground" maxLines="1" />
+    <Text bind-text="props.stay.dates" class="font-rc-small text-rc-muted-foreground" />
+    <Row class="gap-1 items-center">
+      <Text bind-text="props.stay.priceLabel" class="font-rc-small font-semibold" />
+      <Text text="· incl. fees" class="font-rc-tiny text-rc-muted-foreground" />
+    </Row>
+  </Column>
+</Component>
