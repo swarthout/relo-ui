@@ -17,7 +17,8 @@ export default function Fieldtrip() {
         <span className="eyebrow">01 / TRAVEL</span>
         <h1>Fieldtrip</h1>
         <p className="page-lead">
-          A travel planner with search, saved stays, and itinerary controls.
+          A travel planner with search, swipeable listing photos, saved stays,
+          and itinerary controls.
           It uses a custom green theme over the shared Relo UI Components.
         </p>
         <ReloDemo

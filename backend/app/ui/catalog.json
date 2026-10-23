@@ -311,8 +311,9 @@
     "description": "Original travel discovery, collections, stay details and itinerary planning",
     "components": [
       "documentation/FieldtripTheme",
+      "documentation/DemoIcon",
       "relo-components/RcButton",
-      "relo-components/RcBadge",
+      "documentation/FieldtripStayCard",
       "relo-components/RcIconChevronsUpDown",
       "relo-components/RcIconCheck",
       "relo-components/RcCommand",
@@ -329,12 +330,14 @@
     "description": "Original game discovery, wishlists, details and a simulated checkout",
     "components": [
       "documentation/SidequestTheme",
+      "documentation/DemoIcon",
       "relo-components/RcButton",
-      "relo-components/RcBadge",
+      "relo-components/RcInput",
       "relo-components/RcIconChevronDown",
       "relo-components/RcIconCheck",
       "relo-components/RcCommand",
-      "relo-components/RcSelect"
+      "relo-components/RcSelect",
+      "documentation/SidequestGameCard"
     ]
   }
 ]
