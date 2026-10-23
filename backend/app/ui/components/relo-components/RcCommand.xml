@@ -4,7 +4,7 @@
     <SelectionGroup bind-value="props.value" mode="single" orientation="vertical" bind-label="props.label" class="gap-0" on-change="emit change with event">
       <For each="option" in="matches" key="option.id">
         <Pressable bind-label="option.label" bind-itemValue="option.id" bind-selected="props.value == option.id" bind-enabled="option.enabled ?? true" class="transition spring-fast rc-item px-2 py-1.5" on-press="emit selected with {value:option.id,label:option.label}">
-          <Row class="gap-2 items-center">
+          <Row class="h-full flex-1 items-center gap-2">
             <Text bind-text="option.label" class="font-rc-small" />
             <RcIconCheck show="props.value == option.id" class="w-4 h-4" />
           </Row>

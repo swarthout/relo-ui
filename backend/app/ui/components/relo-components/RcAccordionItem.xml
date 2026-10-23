@@ -1,7 +1,7 @@
 <Component name="RcAccordionItem" props="value=null, expanded=false, label='', enabled=true">
   <Column class="border border-rc-border gap-0">
     <Pressable bind-label="props.label" bind-expanded="props.expanded" bind-enabled="props.enabled" class="rc-item py-2.5" on-press="emit change with {value:props.value,expanded:not props.expanded}">
-      <Row class="justify-between items-center gap-2">
+      <Row class="h-full flex-1 items-center justify-between gap-2">
         <Slot name="trigger">
           <Text bind-text="props.label" class="font-rc-small font-medium" />
         </Slot>
