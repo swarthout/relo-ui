@@ -1,6 +1,6 @@
 <Component name="RcCollapsibleTrigger" props="value=false, label='', enabled=true">
   <Pressable bind-label="props.label" bind-expanded="props.value" bind-enabled="props.enabled" class="transition spring-fast rc-item py-2.5" on-press="emit change with {value: not props.value}">
-    <Row class="justify-between gap-2">
+    <Row class="h-full flex-1 items-center justify-between gap-2">
       <Slot>
         <Text bind-text="props.label" />
       </Slot>

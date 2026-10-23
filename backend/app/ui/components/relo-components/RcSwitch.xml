@@ -1,7 +1,9 @@
 <Component name="RcSwitch" props="value=false, label='', enabled=true, validationMessage=null">
   <Checkable bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" bind-validationMessage="props.validationMessage" role="switch" class="transition spring-fast disabled:opacity-50" on-change="emit change with event">
-    <Row bind-class="'rounded-full w-8 h-5 p-0.5 transition-colors spring-fast ' + (props.value ? 'bg-rc-primary' : 'bg-rc-input')">
-      <View bind-class="'w-4 h-4 rounded-full bg-rc-background transition-transform spring-fast ' + (props.value ? 'translate-inline-3' : 'translate-inline-0')" />
+    <Row class="h-full flex-1 items-center">
+      <Row bind-class="'rounded-full w-8 h-5 p-0.5 transition-colors spring-fast ' + (props.value ? 'bg-rc-primary' : 'bg-rc-input')">
+        <View bind-class="'w-4 h-4 rounded-full bg-rc-background transition-transform spring-fast ' + (props.value ? 'translate-inline-3' : 'translate-inline-0')" />
+      </Row>
     </Row>
   </Checkable>
 </Component>
