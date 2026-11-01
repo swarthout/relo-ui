@@ -1,3 +1,5 @@
+<img src="website/static/img/relo.svg" width="80" height="80" alt="Relo UI logo" />
+
 # ReloUI
 
 ReloUI is an experimental server-driven native UI runtime. Android Views and iOS
