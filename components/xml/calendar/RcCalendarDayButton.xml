@@ -1,5 +1,7 @@
 <Component name="RcCalendarDayButton" props="value='', label='', selected=false, enabled=true">
   <Pressable bind-label="props.label" bind-selected="props.selected" bind-enabled="props.enabled" class="transition spring-fast rc-item h-8 w-8" on-press="emit selected with {value:props.value}">
-    <Text bind-text="props.label" class="font-rc-small text-center" maxLines="1" />
+    <Row class="h-full flex-1 items-center justify-center">
+      <Text bind-text="props.label" class="font-rc-small text-center" maxLines="1" />
+    </Row>
   </Pressable>
 </Component>

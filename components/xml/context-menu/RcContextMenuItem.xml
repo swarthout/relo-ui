@@ -1,6 +1,6 @@
 <Component name="RcContextMenuItem" props="label='', value=null, selected=false, enabled=true, variant='default'">
   <Pressable bind-label="props.label" bind-itemValue="props.value" bind-selected="props.selected" bind-enabled="props.enabled" role="menuitem" bind-class="'transition spring-fast ' + ('rc-item px-2 py-1.5 ' + {destructive:'text-rc-destructive',default:'text-rc-foreground'}[props.variant])" on-press="emit press with event">
-    <Row class="gap-2 items-center">
+    <Row class="h-full flex-1 items-center gap-2">
       <Slot>
         <Text bind-text="props.label" />
       </Slot>

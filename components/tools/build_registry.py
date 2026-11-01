@@ -20,6 +20,21 @@ def icon(name, classes='w-4 h-4'):
 def write_xml(path,e):
     E.indent(e,space='  '); path.parent.mkdir(parents=True,exist_ok=True);path.write_text(E.tostring(e,encoding='unicode')+'\n')
 def component(item,name,props,root,sample=None):
+    # Control hosts lay out children from the top. Center the content inside the
+    # full available height, including when callers override the control height.
+    # Growth also fills native minimum touch heights when h-full is intrinsic.
+    # Keep fixed-size choice marks/tracks intact inside a separate content row.
+    for control in list(root.iter()):
+        if control.tag not in ('Pressable', 'Checkable'): continue
+        children = list(control)
+        if len(children) == 1 and children[0].tag == 'Row' and 'bind-class' not in children[0].attrib:
+            row = children[0]
+            utilities = ('h-full', 'flex-1', 'items-center')
+            classes = list(utilities) + [c for c in row.get('class', '').split() if c not in utilities]
+            row.set('class', ' '.join(classes))
+        else:
+            for child in children: control.remove(child)
+            control.append(node('Row', {'class': 'h-full flex-1 items-center' + (' justify-center' if name == 'RcCalendarDayButton' else '')}, *children))
     # Native motion uses shared Rust defaults; these utilities are authored defaults
     # and invocation classes remain free to override them.
     for element in root.iter():
