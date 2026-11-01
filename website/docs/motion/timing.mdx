@@ -1,0 +1,24 @@
+---
+title: "Use fixed timing"
+description: "Use fixed timing in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Choose a fixed-duration response for an opacity transition.
+
+**Before you start:** [Choose what transitions](/docs/motion/properties).
+
+Add `tween` to select duration/easing timing. The default tween is 150 ms with `ease-in-out`. `duration-300` makes it 300 ms. `ease-out` changes its curve; `delay-100` waits 100 ms before starting.
+
+## Fixed transition timing
+
+Duration and easing require an effective tween. They are validation errors on an effective spring.
+
+{/* example-source:tween-opacity */}
+
+<ReloDemo example="tween-opacity" title="Fixed transition timing" height={300} />
+
+**Try it:** Try durations 150 and 600, then add `delay-100`. Change one setting at a time.
+
+For motion that preserves momentum, learn [springs](/docs/motion/springs). Reference: [tween](/docs/reference/motion/tween), [duration](/docs/reference/motion/duration), [easing](/docs/reference/motion/easing), [delay](/docs/reference/motion/delay).

@@ -1,0 +1,8 @@
+<RcTheme>
+  <Column state="{selected:'None'}" class="p-4 gap-3">
+    <For each="item" in="['Sketch','Build','Ship']" key="item">
+      <RcCard><RcButton bind-label="item" on-press="set selected to item" /></RcCard>
+    </For>
+    <Text bind-text="'Selected: ' + selected" />
+  </Column>
+</RcTheme>

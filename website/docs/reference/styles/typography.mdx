@@ -1,0 +1,30 @@
+---
+title: "Typography"
+description: "Typography syntax, values, and behavior in Relo UI."
+---
+
+Supported typography utilities.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `font-large-title / title / headline / body / callout / caption / button` | Semantic platform text styles; each uses font-. |
+| `font-normal / medium / semibold / bold` | Weight; each uses font-. |
+| `text-left / text-center / text-right` | Text alignment. |
+| `underline / line-through` | Text decorations; line-through requires Text. |
+| `font-rc-small` | Scoped Components font token, under RcTheme. |
+
+## Example
+
+```xml
+<Text text="A heading" class="font-title font-semibold text-center" />
+```
+
+## Rules and validation
+
+Semantic text uses platform fonts and scaling. Relo does not expose the full CSS typography vocabulary. Font/text changes are discrete, not interpolated; resulting geometry can animate with explicit size/layout opt-in.
+
+## Related
+
+[Style lesson](/docs/learn/styles) · [Style index](/docs/reference/styles) · [Themes](/docs/reference/themes)

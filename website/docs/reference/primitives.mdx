@@ -1,29 +1,38 @@
 ---
-title: Native primitives
+title: "Native primitives"
 ---
 
-Primitives are the installed renderer's vocabulary. Template components compose them; your host can register additional native adapters. The current shared registry includes these 28 built-ins.
+Native primitives are the installed renderer vocabulary. XML components compose these primitives; the host may register additional native adapters.
 
-| Area | Primitives | Use |
-| --- | --- | --- |
-| Layout | `View`, `Row`, `Column`, `Overlay`, `Grid` | Boxes, flex layout, layered content, tracks |
-| Scrolling | `Scroll`, `List`, `Scrollbar` | Scroll surfaces, keyed windowed items, controlled scroll chrome |
-| Content | `Text`, `RichText`, `Image`, `Icon`, `Divider` | Labels, styled runs, imagery, geometry, separators |
-| Interaction | `Button`, `Pressable`, `Gesture` | Native actions, composed press targets, gesture intent |
-| Editing | `TextField`, `TextArea`, `Toggle` | Controlled text, multiline editing, boolean input |
-| Selection | `Checkable`, `SelectionGroup`, `Range` | Checkable state, grouped choice, one/two-thumb ranges |
-| Feedback | `Progress`, `Meter` | Activity and determinate values |
-| Presentation | `Popup`, `Split` | Attachment-owned surfaces and controlled split layout |
-| Environment | `Theme`, `Direction` | Scoped design tokens, motion policy, and direction |
+| Primitive | Reference |
+| --- | --- |
+| `View` | [View](/docs/reference/native/view) |
+| `Row` | [Row](/docs/reference/native/row) |
+| `Column` | [Column](/docs/reference/native/column) |
+| `Overlay` | [Overlay](/docs/reference/native/overlay) |
+| `Pressable` | [Pressable](/docs/reference/native/pressable) |
+| `Scroll` | [Scroll](/docs/reference/native/scroll) |
+| `List` | [List](/docs/reference/native/list) |
+| `Text` | [Text](/docs/reference/native/text) |
+| `Button` | [Button](/docs/reference/native/button) |
+| `TextField` | [TextField](/docs/reference/native/textfield) |
+| `TextArea` | [TextArea](/docs/reference/native/textarea) |
+| `Toggle` | [Toggle](/docs/reference/native/toggle) |
+| `Progress` | [Progress](/docs/reference/native/progress) |
+| `Divider` | [Divider](/docs/reference/native/divider) |
+| `Image` | [Image](/docs/reference/native/image) |
+| `Icon` | [Icon](/docs/reference/native/icon) |
+| `Theme` | [Theme](/docs/reference/native/theme) |
+| `Direction` | [Direction](/docs/reference/native/direction) |
+| `Grid` | [Grid](/docs/reference/native/grid) |
+| `Popup` | [Popup](/docs/reference/native/popup) |
+| `Checkable` | [Checkable](/docs/reference/native/checkable) |
+| `SelectionGroup` | [SelectionGroup](/docs/reference/native/selectiongroup) |
+| `Range` | [Range](/docs/reference/native/range) |
+| `Meter` | [Meter](/docs/reference/native/meter) |
+| `Gesture` | [Gesture](/docs/reference/native/gesture) |
+| `Split` | [Split](/docs/reference/native/split) |
+| `Scrollbar` | [Scrollbar](/docs/reference/native/scrollbar) |
+| `RichText` | [RichText](/docs/reference/native/richtext) |
 
-## Common authoring attributes
-
-`class` supplies utilities; `bind-class` evaluates a class expression. `state` introduces local state. `show` retains and hides an instance; `if` conditionally creates/removes it. `key` controls identity. `ref` exposes a documented local command target.
-
-Use literal attributes for strings and `bind-*` for evaluated values. Controls use `model` for controlled value/change forwarding. Give interactive controls an accessible `label`; decorative unlabeled icons are excluded from accessibility.
-
-## Find the exact contract
-
-The [technical contract](https://github.com/swarthout/relo-ui/blob/main/docs/design/native-ui-technical-design.md) and [shared registry](https://github.com/swarthout/relo-ui/blob/main/components/registry/index.json) define names and semantics. The design document also contains historical API sketches; copy platform setup from current package guides and source.
-
-For prebuilt designs, use [Components](/docs/components). For utilities, see [styles](/docs/reference/styles).
+[Common attributes](/docs/reference/attributes/bind) · [Component library](/docs/components/reference) · [Register host capabilities](/docs/reference/host)

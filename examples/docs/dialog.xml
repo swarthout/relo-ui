@@ -1,0 +1,9 @@
+<RcTheme>
+  <Column state="{open:false, draft:''}" class="p-4 gap-3">
+    <RcButton label="Open dialog" on-press="set open to true" />
+    <RcDialog model="open" title="Your draft">
+      <RcInput label="Draft" model="draft" />
+      <Fill slot="footer"><RcButton label="Close" on-press="set open to false" /></Fill>
+    </RcDialog>
+  </Column>
+</RcTheme>

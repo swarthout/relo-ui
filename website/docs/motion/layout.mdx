@@ -1,23 +1,44 @@
 ---
-title: Layout, size, and spacing
+title: "Animate size and spacing"
+description: "Animate size and spacing in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Use `transition-size` for supported dimensions, `transition-spacing` for padding and gaps, and `layout-position` for keyed layout movement. Keep identity stable so the runtime can relate a node's previous and current presentation.
+Animate real layout changes explicitly.
 
-<ReloDemo example="motion-layout" title="Animate size, spacing, and position" height={500} />
+**Before you start:** [Transforms](/docs/motion/transforms) and [conditional content](/docs/learn/conditional).
 
-## Size changes are real layout changes
+`transition-size` changes allocated dimensions. Unlike scaling painted pixels, it can move following content. `transition-spacing` changes resolved padding and gaps. These are explicit choices because they require layout work.
 
-Expanding retained content can move surrounding content rather than only scaling its painted pixels. Width and height changes keep real layout active. Bounded text crossfades smooth supported reflow while preserving one live editor and accessibility tree.
+## Animate explicit width
 
-## Animate position changes
+The width changes while height stays fixed.
 
-`layout-position` animates eligible position changes after the new layout is resolved. Use `layout-none` where a node should move directly. Keys help preserve identity across reordering; they don't create shared elements across unrelated navigation destinations.
+{/* example-source:motion-size */}
 
-## Unsupported transitions
+<ReloDemo example="motion-size" title="Animate explicit width" height={300} />
 
-The runtime doesn't introduce shared-element IDs, reparent matching, list-wide staggering, or animated host navigation. Scroll, keyboard, and viewport changes should not accidentally become authored layout transitions.
+**Try it:** Change the expanded width from `w-48` to `w-32`.
 
-Test content changes during expansion, including focus and scroll position. Reduced/off policy snaps to the target layout.
+## Expand retained content
+
+A retained `show` panel can expand to its measured content height.
+
+{/* example-source:motion-expand */}
+
+<ReloDemo example="motion-expand" title="Expand retained content" height={300} />
+
+**Try it:** Add another text line and reverse expansion before it finishes.
+
+## Animate a gap
+
+Only the gap changes here; both labels remain in real layout.
+
+{/* example-source:motion-spacing */}
+
+<ReloDemo example="motion-spacing" title="Animate a gap" height={300} />
+
+**Try it:** Replace the gap change with `p-2` / `p-6` to explore padding.
+
+Check focus, scrolling, and changing text while expanding. Reduced/off policy snaps to target layout. Next: [keyed layout movement](/docs/motion/reorder).

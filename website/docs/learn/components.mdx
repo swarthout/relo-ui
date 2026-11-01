@@ -1,0 +1,24 @@
+---
+title: "Reuse a component"
+description: "Reuse a component in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Define a small component and invoke it with two different props.
+
+**Before you start:** [Render a collection](/docs/learn/collections).
+
+`Component` declares a name, prop signature, and one rendered root. `UI` groups definitions and exactly one rendered root invocation. Definitions do not render by themselves. A definition reads explicit `props`; it does not capture root `data`.
+
+## Pass different props
+
+The two greetings share a definition while receiving separate values. Literal props are strings; use `bind-*` for evaluated or typed values.
+
+{/* example-source:component-props */}
+
+<ReloDemo example="component-props" title="Reuse a definition" height={300} />
+
+**Try it:** Add a third greeting. Open Definitions.xml and change the shared prefix in the definition and watch all instances update.
+
+Next: [compose components](/docs/learn/composition). You can also use the [prebuilt component library](/docs/components).

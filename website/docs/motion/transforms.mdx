@@ -1,0 +1,74 @@
+---
+title: "Animate transforms"
+description: "Animate transforms in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Move, scale, or rotate painted content without changing its layout allocation.
+
+**Before you start:** [Springs](/docs/motion/springs).
+
+`transition-transform` selects translation, scale, and rotation. The presented transform affects hit testing; it does not shrink the required accessible touch target.
+
+## Translate on one axis
+
+Physical X translation uses the four-unit spacing scale.
+
+{/* example-source:motion-translate */}
+
+<ReloDemo example="motion-translate" title="Translate on one axis" height={300} />
+
+**Try it:** Change `translate-x-24` to `translate-x-12`.
+
+## Scale a box
+
+Scale is a percentage: 100 is unchanged.
+
+{/* example-source:motion-scale */}
+
+<ReloDemo example="motion-scale" title="Scale a box" height={300} />
+
+**Try it:** Change 75 to 125.
+
+## Rotate a box
+
+Rotation is in degrees along the authored numeric path.
+
+{/* example-source:motion-rotate */}
+
+<ReloDemo example="motion-rotate" title="Rotate a box" height={300} />
+
+**Try it:** Change 90 to 180.
+
+## Change the pivot
+
+An origin changes the pivot, not the layout position.
+
+{/* example-source:motion-origin */}
+
+<ReloDemo example="motion-origin" title="Change the pivot" height={300} />
+
+**Try it:** Compare `origin-left` with `origin-center`.
+
+## Logical translation
+
+Inline translation follows the logical direction.
+
+{/* example-source:motion-logical */}
+
+<ReloDemo example="motion-logical" title="Logical translation" height={300} />
+
+**Try it:** Switch Environment & events to RTL.
+
+## Translate by measured width
+
+`translate-x-full` uses this node’s measured width.
+
+{/* example-source:motion-measured */}
+
+<ReloDemo example="motion-measured" title="Translate by measured width" height={300} />
+
+**Try it:** Change the box width; the translation distance changes with it.
+
+Next: [size and spacing](/docs/motion/layout). Reference: [translate, scale, rotate, and origin](/docs/reference/motion/transforms).

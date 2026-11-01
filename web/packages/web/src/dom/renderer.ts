@@ -741,12 +741,7 @@ export class RemoteSurface implements Attachment {
       this.tableStructure = tableStructure;
     }
     this.motion.finishText(textCaptures, this.mounted.values(), this.options.session.motionPolicy);
-    this.motion.commit(
-      this.mounted.values(),
-      this.options.session.motionPolicy,
-      this.dark,
-      viewportOnly,
-    );
+    this.motion.commit(this.mounted.values(), this.options.session.motionPolicy, this.dark);
     this.rendering = false;
     if (this.motion.layoutActive) {
       this.layout();

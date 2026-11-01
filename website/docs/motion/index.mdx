@@ -1,32 +1,32 @@
 ---
-title: Transitions and animation
+title: "Your first transition"
+description: "Learn transitions one property at a time, starting with opacity."
 slug: /motion
-description: Interruptible springs, appearance transitions, layout movement, and native surfaces in Relo UI.
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Add motion when a value, layout, or visibility changes. Relo can animate a switch, resize a panel around its content, or reverse a closing sheet when the user opens it again.
+Animate one target value when local state changes.
 
-Relo UI supports springs, tweens, appearance and transform transitions, size and spacing changes, keyed layout movement, enter/exit phases, and repeating loading effects. Shared Rust owns motion policy and sampling; native adapters apply the visual result.
+**Before you start:** [Local state](/docs/learn/interaction) and [`bind-class`](/docs/reference/attributes/class).
 
-<ReloDemo example="spring-lab" title="Change a spring target while it is moving" height={400} />
+Classes describe the target appearance. `transition-opacity` tells Relo to animate opacity changes. It uses a spring by default, including for opacity and colors. No spring tuning is needed to begin.
 
-## Select properties, then describe the response
+## Animate opacity
 
-```xml
-<View bind-class="'w-12 h-12 bg-accent rounded-xl transition-transform spring-bouncy ' +
-                  (expanded ? 'translate-x-36 rotate-90' : 'translate-x-0 rotate-0')" />
-```
+Press Change target to fade between 100% and 25% opacity. State updates immediately; motion follows the target.
 
-Use a transition utility to select what animates and a spring or tween setting to define how. Logical state updates immediately; motion follows the new target.
+{/* example-source:opacity */}
 
-## Motion guides
+<ReloDemo example="opacity" title="Your first transition" height={300} />
 
-- [Springs and interruption](/docs/motion/springs)
-- [Appearance and transforms](/docs/motion/appearance)
-- [Layout, size, and spacing](/docs/motion/layout)
-- [Enter, exit, and surfaces](/docs/motion/presence)
-- [Timing and reduced-motion policy](/docs/motion/policy)
+**Try it:** Remove `transition-opacity` and compare. Add it back to restore the transition.
 
-Components already include restrained default motion. Customize it with the same utilities. Shared-element navigation, authored timelines, and new gesture physics are outside the current motion scope.
+## Respect reduced motion
+
+Open Environment & events and select Reduced or Off. Both currently snap to the
+target. The interaction still works. System follows the platform preference.
+A document cannot force full motion against a reduced host policy.
+
+Next: [choose what transitions](/docs/motion/properties). Find exact selectors in
+[transition reference](/docs/reference/motion/transition).

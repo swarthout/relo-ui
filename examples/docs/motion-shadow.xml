@@ -1,0 +1,4 @@
+<Column state="{changed:false}" class="p-4 gap-3">
+  <View bind-class="'w-16 h-16 bg-card transition-shadow ' + (changed ? 'shadow-sm' : 'shadow-none')" />
+  <Button title="Change target" on-press="toggle changed" />
+</Column>

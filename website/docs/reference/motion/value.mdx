@@ -1,0 +1,26 @@
+---
+title: "transition-value"
+description: "transition-value syntax, values, and behavior in Relo UI."
+---
+
+Animate numeric control presentation.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `transition-value` | Supported by Meter, Range, and Scrollbar. |
+
+## Example
+
+```xml
+<Meter bind-value="data.progress" label="Upload" class="transition-value spring-soft" />
+```
+
+## Rules and validation
+
+Logical values, accessibility, and intent update immediately. Direct dragging remains responsive. Range/Scrollbar value bounds and model validation still apply. Unsupported numeric props do not become animatable merely by adding this selector.
+
+## Related
+
+[Control values](/docs/motion/values) · [All reference](/docs/reference)

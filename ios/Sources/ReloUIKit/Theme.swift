@@ -35,15 +35,35 @@ public struct RemoteTheme: @unchecked Sendable, Equatable {
     public func color(_ name: String, traits: UITraitCollection) -> UIColor {
         if let color = colors[name] { return color.resolvedColor(with: traits) }
         let dark = traits.userInterfaceStyle == .dark
-        let foreground = dark ? UIColor(white: 0.98, alpha: 1) : UIColor(red: 0.094, green: 0.094, blue: 0.106, alpha: 1)
-        let background = dark ? UIColor(red: 0.035, green: 0.035, blue: 0.043, alpha: 1) : UIColor(white: 0.98, alpha: 1)
-        let card = dark ? UIColor(red: 0.094, green: 0.094, blue: 0.106, alpha: 1) : .white
-        let muted = dark ? UIColor(red: 0.153, green: 0.153, blue: 0.165, alpha: 1) : UIColor(red: 0.957, green: 0.957, blue: 0.961, alpha: 1)
-        let secondary = dark ? UIColor(red: 0.631, green: 0.631, blue: 0.667, alpha: 1) : UIColor(red: 0.443, green: 0.443, blue: 0.478, alpha: 1)
-        let border = dark ? UIColor(red: 0.247, green: 0.247, blue: 0.275, alpha: 1) : UIColor(red: 0.894, green: 0.894, blue: 0.906, alpha: 1)
-        let accent = dark ? UIColor(red: 0.655, green: 0.953, blue: 0.816, alpha: 1) : UIColor(red: 0.078, green: 0.424, blue: 0.322, alpha: 1)
-        let danger = dark ? UIColor(red: 0.988, green: 0.647, blue: 0.647, alpha: 1) : UIColor(red: 0.725, green: 0.11, blue: 0.11, alpha: 1)
-        return ["foreground": foreground, "primary": foreground, "background": background, "surface": card, "card": card, "card-foreground": foreground, "muted": muted, "secondary": secondary, "muted-foreground": secondary, "secondary-foreground": foreground, "border": border, "separator": border, "input": border, "ring": accent, "accent": accent, "accent-foreground": dark ? UIColor(red: 0.02, green: 0.18, blue: 0.13, alpha: 1) : .white, "on-accent": dark ? UIColor(red: 0.02, green: 0.18, blue: 0.13, alpha: 1) : .white, "primary-foreground": background, "danger": danger, "destructive": danger, "on-danger": .white, "destructive-foreground": .white, "surface-disabled": muted, "disabled": secondary, "success": dark ? UIColor(red: 0.64, green: 0.83, blue: 0.23, alpha: 1) : UIColor(red: 0.30, green: 0.48, blue: 0.07, alpha: 1), "on-success": UIColor(red: 0.06, green: 0.13, blue: 0, alpha: 1), "warning": dark ? UIColor(red: 1, green: 0.60, blue: 0.35, alpha: 1) : UIColor(red: 0.76, green: 0.30, blue: 0.10, alpha: 1)][name] ?? .clear
+        // Exact sRGB equivalents from Tailwind's default palette, shared with web/Android.
+        func rgb(_ hex: UInt32) -> UIColor {
+            UIColor(red: CGFloat((hex >> 16) & 255) / 255,
+                    green: CGFloat((hex >> 8) & 255) / 255,
+                    blue: CGFloat(hex & 255) / 255, alpha: 1)
+        }
+        let foreground = rgb(dark ? 0xfafafa : 0x18181b)
+        let background = rgb(dark ? 0x09090b : 0xfafafa)
+        let card = rgb(dark ? 0x18181b : 0xffffff)
+        let muted = rgb(dark ? 0x27272a : 0xf4f4f5)
+        let secondary = rgb(dark ? 0xa1a1aa : 0x71717a)
+        let border = rgb(dark ? 0x3f3f46 : 0xe4e4e7)
+        let accent = rgb(dark ? 0x51a2ff : 0x155dfb)
+        let onAccent = rgb(dark ? 0x162456 : 0xffffff)
+        let danger = rgb(dark ? 0xff6467 : 0xe7000b)
+        let onDanger = rgb(dark ? 0x460809 : 0xffffff)
+        return [
+            "foreground": foreground, "primary": foreground,
+            "background": background, "surface": card, "card": card, "card-foreground": foreground,
+            "muted": muted, "secondary": secondary, "muted-foreground": secondary,
+            "secondary-foreground": foreground, "border": border, "separator": border, "input": border,
+            "ring": accent, "accent": accent, "accent-foreground": onAccent, "on-accent": onAccent,
+            "primary-foreground": background, "danger": danger, "destructive": danger,
+            "on-danger": onDanger, "destructive-foreground": onDanger,
+            "surface-disabled": muted, "disabled": secondary,
+            "success": rgb(dark ? 0x7bf1a8 : 0x008236),
+            "on-success": rgb(dark ? 0x032e15 : 0xffffff),
+            "warning": rgb(dark ? 0xffd230 : 0xa65f00),
+        ][name] ?? .clear
     }
     public func font(_ role: String, traits: UITraitCollection, weight: UIFont.Weight? = nil) -> UIFont {
         let defaults: [String: CGFloat] = ["large-title": 34, "title": 28, "headline": 18, "body": 15, "callout": 14, "caption": 12, "button": 14]

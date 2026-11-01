@@ -11,6 +11,7 @@ export interface Settings {
 export interface Endpoint {
   transform: (number | null)[];
   full: boolean[];
+  logical_x: boolean;
   opacity: number | null;
   background: string | null;
   foreground: string | null;
@@ -38,6 +39,14 @@ export interface Plan {
   enter: string[];
   exit: string[];
   style: string;
+}
+/** Animated stroke width is paint, not a CSS border-box inset. */
+export function usesPaintedBorder(plan: Plan): boolean {
+  return (
+    !!(plan.mask & 16) ||
+    plan.enter_target.border_width !== null ||
+    plan.exit_target.border_width !== null
+  );
 }
 const cache = new Map<string, { plan: Plan; bytes: number }>();
 const maxBytes = 1024 * 1024;

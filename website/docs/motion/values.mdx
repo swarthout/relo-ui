@@ -1,0 +1,24 @@
+---
+title: "Animate control values"
+description: "Animate control values in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Animate the presentation of a numeric control without delaying its logical value.
+
+**Before you start:** [Springs](/docs/motion/springs).
+
+`transition-value` supports Meter, Range, and Scrollbar. Committed values and accessibility update immediately. Direct dragging remains responsive rather than acquiring spring lag.
+
+## Animate a numeric value
+
+A single meter changes from 20 to 100.
+
+{/* example-source:motion-value */}
+
+<ReloDemo example="motion-value" title="Animate a numeric value" height={300} />
+
+**Try it:** Change the upper target to 60, then reverse before it settles.
+
+Next: [loading effects](/docs/motion/loading). Reference: [transition-value](/docs/reference/motion/value).

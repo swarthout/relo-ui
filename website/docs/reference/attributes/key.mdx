@@ -1,0 +1,30 @@
+---
+title: "key and bind-key"
+description: "key and bind-key syntax, values, and behavior in Relo UI."
+---
+
+Name a stable logical instance across updates.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `key="details"` | Literal key on a fixed node. |
+| `bind-key="data.id"` | Evaluated key on a fixed node. |
+| `For key="item.id"` | Expression in item scope. |
+
+## Example
+
+```xml
+<For each="item" in="data.rows" key="item.id">
+  <Text bind-text="item.title" />
+</For>
+```
+
+## Rules and validation
+
+Keys are unique strings or numbers. Duplicate keys fail. Repetition keys evaluate before child state initializes and cannot read that state. Changing a key starts a fresh instance. A revision/ETag is not a UI reset key. Keys do not connect unrelated navigation destinations.
+
+## Related
+
+[Collections](/docs/learn/collections) · [Layout movement](/docs/reference/motion/layout)

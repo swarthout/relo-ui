@@ -1,0 +1,34 @@
+---
+title: "Motion policy and opt-outs"
+description: "Motion policy and opt-outs syntax, values, and behavior in Relo UI."
+---
+
+Combine host preferences, scoped policy, and per-node choices.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `system` | Host/platform preference. |
+| `reduced / off` | Both currently snap channels. |
+| `motion-safe: / motion-reduce:` | Effective-policy selectors. |
+| `motion-none` | Disable transitions, presence, layout movement, and loops on this node. |
+| `transition-none` | Disable ordinary target transitions only. |
+| `layout-none` | Disable layout movement only. |
+| `animate-none` | Disable repeating effects only. |
+
+## Example
+
+```xml
+<Theme bind-tokens="{}" motion="reduced">
+  <View class="w-12 h-12 bg-accent transition-opacity" />
+</Theme>
+```
+
+## Rules and validation
+
+A document can reduce host motion, but cannot force full motion against a reduced host policy. Control semantics and logical state remain immediate. Session/attachment lifecycle owns cancellation and loop teardown; animations do not extend logical lifetime.
+
+## Related
+
+[Policy lesson](/docs/motion/policy) · [All reference](/docs/reference)

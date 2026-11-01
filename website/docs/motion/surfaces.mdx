@@ -1,0 +1,34 @@
+---
+title: "Animate a surface"
+description: "Animate a surface in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Use the component library’s presentation defaults for one surface at a time.
+
+**Before you start:** [Entering and leaving](/docs/motion/presence), [Components](/docs/components).
+
+`RcDialog` fades/scales; `RcSheet` moves from its edge by its measured size. Each uses `model` for controlled open state. Definitions are assembled from the shared component library.
+
+## Open a dialog
+
+Open, type a draft, close, and reopen. The surrounding state owns the draft.
+
+{/* example-source:dialog */}
+
+<ReloDemo example="dialog" title="Open a dialog" height={300} />
+
+**Try it:** Reopen while closing; verify the same draft appears.
+
+## Open a sheet
+
+The sheet uses the same controlled-state pattern with its own presentation.
+
+{/* example-source:sheet */}
+
+<ReloDemo example="sheet" title="Open a sheet" height={300} />
+
+**Try it:** Change `side` to `left`, then compare at a narrow viewport.
+
+Next: [numeric values](/docs/motion/values). API: [RcDialog](/docs/reference/components/dialog), [RcSheet](/docs/reference/components/sheet), [Popup](/docs/reference/native/popup).

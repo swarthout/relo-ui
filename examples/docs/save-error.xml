@@ -1,0 +1,4 @@
+<Column state="{status:'Ready'}" class="p-4 gap-3">
+  <Button title="Save name" on-press="try call account.save with {name:'Sam'} into result; set status to 'Saved ' + result.name catch failure set status to failure.message end" />
+  <Text bind-text="status" />
+</Column>

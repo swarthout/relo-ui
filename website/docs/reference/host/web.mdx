@@ -1,0 +1,44 @@
+---
+title: "Web host API"
+---
+
+## Quick reference
+
+| API | Behavior |
+| --- | --- |
+| `await ReloUI.create({wasmUrl})` | Initialize the shared Wasm engine. |
+| `RemoteDocument.create({source, data})` | Create source + optional data. |
+| `RemoteDocument.decode(json)` | Decode an envelope. |
+| `runtime.session(document)` | Validate and create RemoteSession. |
+| `runtime.action(name, {input, output}, operation)` | Register typed/validated host behavior. |
+| `runtime.binding(name, binding)` | Register a HostBinding. |
+| `runtime.mount(element, {session})` | Attach a DOM surface. |
+| `session.updateData(data)` | Replace root data and retain compatible state. |
+| `session.replace(document)` | Replace source and reset document lifetime. |
+| `session.onEvent / session.onError` | Subscribe to root output / diagnostics. |
+| `surface.detach()` | Release DOM presentation. |
+| `session.close()` | Close logical state and cancel owned work. |
+
+## Minimal host
+
+```typescript
+import {ReloUI, RemoteDocument} from '@relo-ui/web';
+import wasmUrl from '@relo-ui/web/wasm?url';
+
+const runtime = await ReloUI.create({wasmUrl});
+const session = runtime.session(RemoteDocument.create({
+  source: '<Text text="Hello" />',
+}));
+const surface = runtime.mount(document.getElementById('screen')!, {session});
+// On final disposal:
+surface.detach();
+session.close();
+```
+
+## Ownership and platform requirements
+
+Initialize and mount on the client. Serve Wasm with application/wasm and the required CSP/CORS. React hosting is optional through @relo-ui/react. Imports can be server-safe while live surfaces remain client-rendered.
+
+Register actions, bindings, navigation, and native adapters before creating sessions. Session registrations are snapshotted. The app owns authentication, persistence, transport, and fallback UI. XML component definitions still need assembly even when Components host services are installed.
+
+[Web integration guide](/docs/integration/web) · [Current source](https://github.com/swarthout/relo-ui/blob/main/web/packages/web/src/index.ts) · [Document contract](/docs/reference/document)

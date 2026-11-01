@@ -1,28 +1,29 @@
 ---
-title: Forms and selection
+title: "Inputs and validation"
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Use `RcInput`, `RcTextarea`, `RcCheckbox`, `RcSwitch`, `RcRadioGroup`, `RcSelect`, and `RcCombobox` for controlled form values. Compose visible labels, descriptions, and validation with `RcField` parts.
+Start with one controlled input, then add one validation rule. Model keeps the current value and change intent connected.
 
-```xml
-<Column state="{name:'', updates:true}" class="gap-4">
-  <RcInput label="Name" model="name" placeholder="Your name" />
-  <RcSwitch label="Product updates" model="updates" />
-</Column>
-```
+**Before you start:** [controlled inputs](/docs/learn/input) and [component composition](/docs/learn/composition).
 
-<ReloDemo example="beautiful-form" title="Inputs and selection controls" height={450} />
+## Component Input
 
-## Bind controls to state
+{/* example-source:component-input */}
 
-`model` forwards changes to the owning state. Template literal props are strings, so use `bind-enabled="false"` for a boolean. Supply an accessible label and visible field context; a placeholder disappears when someone types.
+<ReloDemo example="component-input" title="Component Input" height={320} />
 
-Select and Combobox use `items=[{id,label,enabled?}]`. Combobox adds bounded local search. Use `valueLabel` when an externally selected value is absent from the current item set. Remote search remains a host service.
+**Try it:** change one value or variant, then reset and compare the result.
 
-## Specialized controls
+## Input Validation
 
-`RcSlider` composes the controlled native `Range` primitive. Calendar and DatePicker require an explicit initial month projection, locale, week start, today, and optional bounds. They don't choose a hidden device timezone. OTP uses one native editing buffer beneath editable XML slot chrome.
+{/* example-source:input-validation */}
 
-For exact current props, inspect [the catalog reference](/docs/components/reference). Test keyboard, IME, autofill, focus, and validation on the target native surface.
+<ReloDemo example="input-validation" title="Input Validation" height={320} />
+
+**Try it:** change one value or variant, then reset and compare the result.
+
+## API
+
+[input](/docs/reference/components/input) · [field](/docs/reference/components/field)

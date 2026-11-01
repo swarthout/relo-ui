@@ -1,0 +1,24 @@
+---
+title: "Arrange a screen"
+description: "Arrange a screen in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Arrange two boxes side by side below a label.
+
+**Before you start:** [Your first screen](/docs/first-screen).
+
+`Column` stacks children vertically. `Row` places them horizontally. `View` is a box. A literal `class` lists utilities separated by spaces. Here `w-12` and `h-12` give each box a size; `gap-2` separates them.
+
+## Two boxes in a row
+
+The inner row is one child of the outer column. Numeric spacing uses four logical units per step: `gap-2` is 8 units.
+
+{/* example-source:arrange */}
+
+<ReloDemo example="arrange" title="Rows and columns" height={300} />
+
+**Try it:** Change the row to `Column`, then change `gap-2` to `gap-4`. Observe direction and spacing separately.
+
+Next: [style a screen](/docs/learn/styles). For scrolling and finite bounds, use the later [layout guide](/docs/concepts/layout).

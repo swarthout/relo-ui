@@ -1,0 +1,29 @@
+---
+title: "show"
+description: "show syntax, values, and behavior in Relo UI."
+---
+
+Retain an instance while excluding hidden content from layout and accessibility.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `show="open"` | Boolean expression; false hides but retains state. |
+
+## Example
+
+```xml
+<Column state="{open:true}">
+  <Button title="Toggle" on-press="toggle open" />
+  <Text show="open" text="Retained content" />
+</Column>
+```
+
+## Rules and validation
+
+The condition must be boolean. Hidden content retains its logical instance and local state. Static dependency checks still include the subtree. Use `enter:` / `exit:` endpoints for presence motion. Use `if` when the instance should be destroyed.
+
+## Related
+
+[Conditional content](/docs/learn/conditional) · [if](/docs/reference/attributes/if) · [Presence](/docs/reference/motion/presence)

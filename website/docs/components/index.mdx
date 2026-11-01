@@ -1,32 +1,35 @@
 ---
-title: Relo UI Components
+title: "Relo UI Components"
 slug: /components
-description: Editable Relo UI Components, styles, and themes for beautiful native interfaces.
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
-import Link from '@docusaurus/Link';
 
-Relo UI Components is a library of **editable XML components over native primitives**. It includes forms, cards, dialogs, menus, and loading states with shared themes and styles. Copy the source into your app to customize both the appearance and the layout.
+Relo UI Components supplies editable XML recipes over the native primitives.
+Start with one component; combine them after understanding its inputs and outputs.
 
-<ReloDemo example="beautiful-form" title="Form components in light and dark themes" height={450} />
+**Before you start:** [display data](/docs/learn/data) and [edit a value](/docs/learn/input).
 
-## Add components to your project
+## One button family
 
-```bash
-python3 -m pip install ./components
-relo-components init --path server/ui
-relo-components add button card input field dialog switch
-```
+{/* example-source:button-variants */}
 
-Run the CLI from your backend application directory after installing it from the checkout. It copies requested definitions and dependencies. Install the native support package once per host, then assemble a complete document for delivery.
+<ReloDemo example="button-variants" title="Button variants" height={280} />
 
-The library adapts the pinned shadcn/ui `base-nova` neutral reference to Relo's native primitives, explicit state, and slots. It is not a React or browser styling runtime.
+**Try it:** change only the second button’s variant from `outline` to `secondary`.
 
-<div className="doc-cards"><Link className="doc-card" to="/docs/components/catalog/buttons"><strong>Actions & variants</strong><span>Buttons, groups, badges, and toggles.</span></Link><Link className="doc-card" to="/docs/components/catalog/forms"><strong>Forms & selection</strong><span>Editing, controlled values, and choice.</span></Link><Link className="doc-card" to="/docs/components/catalog/overlays"><strong>Overlays & surfaces</strong><span>Dialogs, sheets, menus, and popovers.</span></Link><Link className="doc-card" to="/docs/components/catalog/collections"><strong>Content & navigation</strong><span>Cards, tabs, carousels, and scrolling.</span></Link><Link className="doc-card" to="/docs/components/catalog/feedback"><strong>Feedback & response UI</strong><span>Notifications, progress, and agent composition.</span></Link><Link className="doc-card" to="/docs/components/reference"><strong>Full catalog reference</strong><span>Current exports, props, slots, and emitted events.</span></Link></div>
+## Find a component
 
-## A design system you can edit
+[Browse every component API](/docs/components/reference), including props, defaults,
+slots, and events. Focused guides cover [buttons](/docs/components/catalog/buttons),
+[forms](/docs/components/catalog/forms), [collections](/docs/components/catalog/collections),
+[overlays](/docs/components/catalog/overlays), and [feedback](/docs/components/catalog/feedback).
 
-Themes supply semantic colors, radii, and typography, including light/dark variants. Components include variants, sizes, named slots, and default transitions. You can edit their internal parts directly. Icons are individually imported from pinned Lucide geometry.
+## Use the shared definitions
 
-See [customization and updates](/docs/components/customization) for themes, prefixes, edit-preserving upgrades, and complete assembly.
+Assemble the XML definitions with your screen, then install the library’s host support
+before session creation. See [customization and assembly](/docs/components/customization).
+The client does not download XML packages at runtime.
+
+[Fieldtrip and Sidequest](/examples) show complete compositions after you have learned
+the individual APIs.

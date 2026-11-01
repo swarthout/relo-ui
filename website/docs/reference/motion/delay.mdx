@@ -1,0 +1,26 @@
+---
+title: "delay-N"
+description: "delay-N syntax, values, and behavior in Relo UI."
+---
+
+Delay the start of a transition.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `delay-N` | Integer 0–1,000 ms; default 0. |
+
+## Example
+
+```xml
+<View class="w-12 h-12 bg-accent transition-opacity tween delay-100 duration-300" />
+```
+
+## Rules and validation
+
+Delay is bounded and can apply with supported spring/tween settings. It delays presentation, not logical state or accessibility. Invalid numeric suffixes fail. Test retargeting before the delayed start.
+
+## Related
+
+[Fixed timing](/docs/motion/timing) · [All reference](/docs/reference)

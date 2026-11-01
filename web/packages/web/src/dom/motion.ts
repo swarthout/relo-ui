@@ -1,9 +1,15 @@
 import { getEngine } from '../core/engine.js';
 import type { Mounted } from './renderer.js';
-import { color } from './style.js';
-import { motionPlan, type Settings, type Endpoint, type Plan } from './motion-plan.js';
+import { chromeShadow, color } from './style.js';
+import {
+  motionPlan,
+  usesPaintedBorder,
+  type Settings,
+  type Endpoint,
+  type Plan,
+} from './motion-plan.js';
 import { TextMotion } from './text-motion.js';
-import { paintRange } from './range.js';
+import { paintRange, paintScrollbar } from './range.js';
 import { transition } from './motion-lifecycle.js';
 interface Presentation {
   id: string;
@@ -38,6 +44,9 @@ const STRIDE = 32,
   CAPACITY = 1024;
 function shown(node: Mounted) {
   return node.node.shown && (node.node.type !== 'Popup' || node.node.props.value === true);
+}
+function resolvedRadius(radius: number, width: number, height: number): number {
+  return Math.max(0, Math.min(radius, width / 2, height / 2));
 }
 function presentation(node: Mounted) {
   return node.node.type === 'Popup' ? (node.content as HTMLElement) : node.element;
@@ -211,6 +220,12 @@ export class MotionCoordinator {
   isCollapsing(id: string) {
     return !!(this.entries.get(id)?.collapsing && this.isRetaining(id));
   }
+  /** Retained visual exits keep their last frames after logical layout removes them. */
+  preservesLayout(node: Mounted): boolean {
+    for (let current: Mounted | undefined = node; current; current = current.parent)
+      if (this.isRetaining(current.node.id) && !this.isCollapsing(current.node.id)) return true;
+    return false;
+  }
   private finishHidden(entry: Presentation) {
     if (!entry.exiting || entry.settledHidden || this.isRetaining(entry.id)) return;
     entry.settledHidden = true;
@@ -237,7 +252,9 @@ export class MotionCoordinator {
   private targets(node: Mounted, plan: Plan, dark: boolean): number[] {
     const element = presentation(node),
       css = getComputedStyle(element),
-      transform = [...plan.transform];
+      transform = [...plan.transform],
+      width = node.extra.targetGeometry?.width ?? element.offsetWidth,
+      height = node.extra.targetGeometry?.height ?? element.offsetHeight;
     for (let index = 0; index < 2; index++)
       if (plan.full[index])
         transform[index] *= index === 0 ? element.offsetWidth : element.offsetHeight;
@@ -250,11 +267,18 @@ export class MotionCoordinator {
       ...linear(css.backgroundColor),
       ...linear(css.color),
       ...linear(css.borderColor),
-      parseFloat(css.borderRadius) || 0,
-      parseFloat(css.borderWidth) || 0,
-      css.boxShadow === 'none' ? 0 : 1,
-      node.extra.targetGeometry?.width ?? element.offsetWidth,
-      node.extra.targetGeometry?.height ?? element.offsetHeight,
+      resolvedRadius(
+        parseFloat(element.style.getPropertyValue('--relo-radius-target') || css.borderRadius) || 0,
+        width,
+        height,
+      ),
+      parseFloat(element.style.getPropertyValue('--relo-border-target') || css.borderWidth) || 0,
+      Number(
+        element.style.getPropertyValue('--relo-shadow-target') ||
+          (css.boxShadow === 'none' ? 0 : 1),
+      ),
+      width,
+      height,
       parseFloat(css.paddingTop),
       parseFloat(css.paddingRight),
       parseFloat(css.paddingBottom),
@@ -280,6 +304,12 @@ export class MotionCoordinator {
               : element.offsetHeight
             : 1);
     });
+    if (
+      endpoint.logical_x &&
+      endpoint.transform[0] !== null &&
+      entry.node.extra.direction === 'rtl'
+    )
+      result[1] *= -1;
     if (endpoint.opacity !== null) result[0] = endpoint.opacity;
     for (const [field, start] of [
       ['background', 6],
@@ -307,14 +337,10 @@ export class MotionCoordinator {
     if (endpoint.shadow !== null) result[20] = endpoint.shadow;
     if (endpoint.width !== null) result[21] = endpoint.width;
     if (endpoint.height !== null) result[22] = endpoint.height;
+    result[18] = resolvedRadius(result[18], result[21], result[22]);
     return result;
   }
-  commit(
-    nodes: Iterable<Mounted>,
-    policy: 'system' | 'reduced' | 'off',
-    dark: boolean,
-    viewportOnly = false,
-  ) {
+  commit(nodes: Iterable<Mounted>, policy: 'system' | 'reduced' | 'off', dark: boolean) {
     const ids = new Set<string>();
     const updates: { node: Mounted; plan: Plan; target?: number[] }[] = [];
     let loops = 0;
@@ -330,13 +356,16 @@ export class MotionCoordinator {
       if (node.extra.materialized === false) continue;
       ids.add(node.node.id);
       const existing = this.entries.get(node.node.id);
+      // Style resolution may have overwritten sampled chrome even if the new
+      // numeric targets are unchanged (for example, inherited visibility).
+      if (existing && node.extra.paintDirty) existing.painted = undefined;
       const geometryUnchanged =
         existing &&
         existing.geometry === node.extra.layoutGeometry &&
         (parseFloat(node.element.style.left) || 0) === existing.left &&
         (parseFloat(node.element.style.top) || 0) === existing.top;
       if (
-        (viewportOnly || !node.extra.paintDirty) &&
+        !node.extra.paintDirty &&
         existing?.node === node &&
         !existing.exiting &&
         geometryUnchanged &&
@@ -501,7 +530,9 @@ export class MotionCoordinator {
         entry.left = left;
         entry.top = top;
         targets.forEach((target, index) => {
-          const selected = decision.animates(index);
+          const selected =
+            decision.animates(index) &&
+            !(index >= 31 && index <= 32 && node.extra.directManipulation);
           if (entry!.rows[index] < 0 && selected && target !== entry!.target[index])
             entry!.rows[index] = this.allocate(entry!.target[index], index);
           const row = entry!.rows[index];
@@ -650,9 +681,14 @@ export class MotionCoordinator {
     s.backgroundColor = cssColor(values.slice(6, 10));
     s.color = cssColor(values.slice(10, 14));
     s.borderColor = cssColor(values.slice(14, 18));
-    s.borderRadius = `${Math.max(0, values[18])}px`;
-    s.borderWidth = `${Math.max(0, values[19])}px`;
-    s.boxShadow = values[20] > 0 ? `0 1px 3px rgba(0,0,0,${0.14 * values[20]})` : 'none';
+    s.borderRadius = `${resolvedRadius(values[18], values[21], values[22])}px`;
+    const paintedBorder = usesPaintedBorder(entry.plan);
+    s.borderWidth = `${paintedBorder ? 0 : Math.max(0, values[19])}px`;
+    s.boxShadow = chromeShadow(
+      paintedBorder ? Math.max(0, values[19]) : 0,
+      s.borderColor,
+      values[20],
+    );
     if (sized(entry)) {
       s.width = `${Math.max(0, values[21])}px`;
       s.height = `${Math.max(0, values[22])}px`;
@@ -673,6 +709,8 @@ export class MotionCoordinator {
             String(Array.isArray(props.value) ? props.value[index] : props.value),
           );
         });
+      } else if (entry.node.node.type === 'Scrollbar') {
+        paintScrollbar(entry.node, values[31]);
       } else if (
         entry.node.node.type === 'Meter' &&
         props.value !== null &&
@@ -697,7 +735,36 @@ export class MotionCoordinator {
   /** A layout pass may change an intrinsic target without a document update. */
   layoutTarget(id: string, size: { width: number; height: number }) {
     const entry = this.entries.get(id);
-    if (!entry || entry.exiting || !sized(entry)) return;
+    if (!entry || entry.exiting) return;
+    if (!sized(entry)) {
+      if (entry.target[21] === size.width && entry.target[22] === size.height) return;
+      entry.target[21] = size.width;
+      entry.target[22] = size.height;
+      // Host resize is geometry, not a fresh authored transition. Update
+      // measured targets immediately so subsequent reversals start in bounds.
+      for (let axis = 0; axis < 2; axis++) {
+        if (!entry.plan.full[axis]) continue;
+        const value =
+          entry.plan.transform[axis] *
+          (axis ? size.height : size.width) *
+          (!axis && entry.plan.logical_x && entry.node.extra.direction === 'rtl' ? -1 : 1);
+        entry.target[axis + 1] = value;
+        const row = entry.rows[axis + 1];
+        if (row >= 0) this.configure(row, value, entry.plan.settings, false);
+      }
+      const rawRadius = parseFloat(entry.element.style.getPropertyValue('--relo-radius-target'));
+      if (Number.isFinite(rawRadius)) {
+        const radius = resolvedRadius(rawRadius, size.width, size.height);
+        if (radius !== entry.target[18]) {
+          entry.target[18] = radius;
+          if (entry.rows[18] >= 0)
+            this.configure(entry.rows[18], radius, entry.plan.settings, false);
+        }
+      }
+      entry.painted = undefined;
+      this.paint(entry, this.values(entry));
+      return;
+    }
     for (const [index, target] of [
       [21, size.width],
       [22, size.height],

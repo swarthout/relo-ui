@@ -1,0 +1,28 @@
+---
+title: "navigate, present, and dismiss"
+description: "navigate, present, and dismiss syntax, values, and behavior in Relo UI."
+---
+
+Request host-owned routing and presentation.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `navigate 'details' with payload` | Open a route. |
+| `present 'filters' with payload` | Present a route. |
+| `dismiss` | Request dismissal. |
+
+## Example
+
+```xml
+<Button title="Details" on-press="navigate 'details' with {id:'a'}" />
+```
+
+## Rules and validation
+
+Routes are nonempty static strings. A reachable routing command requires a navigation adapter. Supported-route checks may reject during preparation; the host still decides authorization and availability at execution. Navigation does not create shared-element motion.
+
+## Related
+
+[Host integration](/docs/reference/host) · [Actions guide](/docs/concepts/actions)

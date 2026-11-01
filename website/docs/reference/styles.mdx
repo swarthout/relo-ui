@@ -1,31 +1,22 @@
 ---
-title: Style utilities
+title: "Style utilities"
+description: "Style utilities syntax, values, and behavior in Relo UI."
 ---
 
-Classes set layout, appearance, and motion on each platform. The engine validates supported utilities. Names may resemble Tailwind, but Relo has its own set of classes and does not run CSS.
+Relo validates a finite utility grammar; class names do not execute CSS.
 
-| Family | Examples | Meaning |
-| --- | --- | --- |
-| Padding | `p-4`, `px-5`, `py-3`, `ps-2` | Four-unit numeric spacing, including logical edges |
-| Gaps | `gap-3`, `gap-x-4`, `gap-y-2` | Space between layout children |
-| Sizing | `w-24`, `h-48`, `min-w-0`, `max-h-80`, `fill` | Explicit dimensions and constraints |
-| Flex | `flex-1`, `flex-none`, `grow`, `shrink-0`, `basis-1/2` | Growth, shrinking, and initial basis |
-| Alignment | `items-center`, `self-start`, `justify-between` | Cross/main-axis placement |
-| Flow | `flex-wrap`, `flex-row-reverse`, `flex-col` | Direction and wrapping |
-| Type | `font-title`, `font-body`, `font-semibold`, `text-center` | Semantic typography, weight, and alignment |
-| Color | `bg-card`, `text-muted-foreground`, `border-border` | Theme token references |
-| Shape | `rounded-xl`, `rounded-full`, `border-2`, `shadow-sm` | Corners, borders, and supported shadow |
-| State | `pressed:opacity-80`, `disabled:opacity-50` | Supported control-state appearance |
-| Motion | `transition-transform`, `spring-soft`, `enter:opacity-0` | Animated property selection and lifecycle endpoints |
+| Family | Reference |
+| --- | --- |
+| Flex and alignment | [flex](/docs/reference/styles/flex) |
+| Padding and gaps | [spacing](/docs/reference/styles/spacing) |
+| Width, height, and constraints | [sizing](/docs/reference/styles/sizing) |
+| Typography | [typography](/docs/reference/styles/typography) |
+| Colors and opacity | [colors](/docs/reference/styles/colors) |
+| Borders, radius, and shadow | [borders](/docs/reference/styles/borders) |
+| Control-state and environment variants | [variants](/docs/reference/styles/variants) |
+| Transforms | [translate, scale, rotate, origin](/docs/reference/motion/transforms) |
+| Motion | [Transitions and animation](/docs/reference/motion/transition) |
+| Tokens | [Themes and environment](/docs/reference/themes) |
 
-## Native tokens and Components tokens
-
-Native semantic actions use `accent` / `on-accent`. Native `primary` retains its text-color meaning. Components introduces its own `rc-*` roles through `RcTheme`; use `rc-primary` / `rc-primary-foreground` for its filled action style.
-
-Tokens have equivalent defaults where documented; aliases are not automatically linked when you override only one. Supply both foreground and background roles deliberately.
-
-## Resolution and environment
-
-Class order resolves assignments within the supported grammar. Control-state and environment selectors have their own defined precedence. RTL uses logical layout/direction rules; text scaling and reduced motion must be checked on the target platform.
-
-Read [styles and themes](/docs/concepts/styles), [motion](/docs/motion), and the [renderer guide](https://github.com/swarthout/relo-ui/blob/main/android/relo-views/README.md) for detailed boundaries. Older renderer notes may describe a historical layout subset; the shared contract and current tests are the final authority.
+Start with [style a screen](/docs/learn/styles). Numeric spacing uses four logical
+units per step; supported values and applicability are listed on each reference page.

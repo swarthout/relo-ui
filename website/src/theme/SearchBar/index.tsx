@@ -2,18 +2,20 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 
-type Entry = { title: string; url: string; text: string };
+import { rankEntries, type SearchEntry as Entry } from "../../utils/search";
 export default function SearchBar() {
   const root = useBaseUrl("/");
   const dialog = useRef<HTMLDialogElement>(null),
     input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(""),
     [entries, setEntries] = useState<Entry[]>([]),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [active, setActive] = useState(false);
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key === "k") {
         event.preventDefault();
+        setActive(true);
         dialog.current?.showModal();
         input.current?.focus();
       }
@@ -21,11 +23,13 @@ export default function SearchBar() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  async function open() {
+  function open() {
+    setActive(true);
     dialog.current?.showModal();
     input.current?.focus();
   }
   useEffect(() => {
+    if (!active) return;
     const controller = new AbortController();
     fetch(`${root}demos/search-index.json`, { signal: controller.signal })
       .then((response) => {
@@ -40,31 +44,8 @@ export default function SearchBar() {
         if (!controller.signal.aborted) setError(error.message);
       });
     return () => controller.abort();
-  }, [root]);
-  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const results = entries
-    .map((entry) => ({
-      ...entry,
-      score: words.reduce(
-        (score, word) =>
-          score +
-          (entry.title.toLowerCase().includes(word)
-            ? 5
-            : entry.text.toLowerCase().includes(word)
-              ? 1
-              : 0),
-        0,
-      ),
-    }))
-    .filter(
-      (entry) =>
-        !words.length ||
-        words.every((word) =>
-          (entry.title + " " + entry.text).toLowerCase().includes(word),
-        ),
-    )
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 12);
+  }, [root, active]);
+  const results = rankEntries(entries, query);
   return (
     <>
       <button
@@ -103,11 +84,18 @@ export default function SearchBar() {
           <p className="search-empty" role="alert">
             {error}
           </p>
+        ) : !entries.length ? (
+          <p className="search-empty" role="status">
+            Loading search…
+          </p>
         ) : results.length ? (
           <ul className="search-results">
             {results.map((entry) => (
               <li key={entry.url}>
                 <Link to={entry.url} onClick={() => dialog.current?.close()}>
+                  <small>
+                    {entry.kind} · {entry.section}
+                  </small>
                   <strong>{entry.title}</strong>
                   <span>{entry.text.slice(0, 130)}…</span>
                 </Link>
@@ -116,7 +104,8 @@ export default function SearchBar() {
           </ul>
         ) : (
           <p className="search-empty">
-            No results. Try “motion”, “theme”, or a component name.
+            No results. Try an API name such as “model”, “duration-300”, or
+            “RcButton”.
           </p>
         )}
       </dialog>

@@ -14,6 +14,85 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MotionRendererTest {
+    @Test fun borderMotionPaintsSubpixelSamples() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            lateinit var session: RemoteSession
+            lateinit var box: View
+            val samples = mutableListOf<IntArray>()
+            scenario.onActivity { activity ->
+                session = ViewRuntime().session(RemoteDocument("""<Column><View label="Stroke" bind-class="'w-16 h-16 border-accent transition-border tween duration-2000 ease-linear ' + (data.border ? 'border' : 'border-0')"/></Column>""", buildJsonObject { put("border", false) }))
+                activity.remote.attach(session, activity)
+            }
+            Thread.sleep(100)
+            scenario.onActivity { activity ->
+                box = all(activity.remote).first { it.contentDescription == "Stroke" }
+                session.updateData(buildJsonObject { put("border", true) })
+            }
+            repeat(40) {
+                Thread.sleep(50)
+                scenario.onActivity {
+                    val bitmap = android.graphics.Bitmap.createBitmap(box.width, box.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    box.background.draw(android.graphics.Canvas(bitmap))
+                    val row = IntArray(bitmap.width)
+                    bitmap.getPixels(row, 0, bitmap.width, 0, bitmap.height / 2, bitmap.width, 1)
+                    if (samples.none { previous -> previous.contentEquals(row) }) samples += row
+                    bitmap.recycle()
+                }
+            }
+            scenario.onActivity { activity ->
+                // Whole-pixel widths from 0 to one dp can produce at most this many images.
+                val integerSamples = kotlin.math.ceil(activity.resources.displayMetrics.density.toDouble()).toInt() + 1
+                assertTrue("Thin strokes must retain subpixel samples, got ${samples.size}; integer bound $integerSamples", samples.size > integerSamples)
+                activity.remote.detach(); session.close()
+            }
+        }
+    }
+    @Test fun capsuleEnterEndpointUsesMeasuredRadius() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            lateinit var session: RemoteSession
+            scenario.onActivity { activity ->
+                session = ViewRuntime().session(RemoteDocument("""<Column><View show="data.open" label="Capsule" class="w-16 h-16 bg-accent rounded-none enter:rounded-full tween duration-1000 ease-linear"/></Column>""", buildJsonObject { put("open", false) }))
+                activity.remote.attach(session, activity)
+            }
+            Thread.sleep(100)
+            scenario.onActivity { session.updateData(buildJsonObject { put("open", true) }) }
+            val radii = mutableListOf<Float>()
+            repeat(10) {
+                Thread.sleep(50)
+                scenario.onActivity { activity ->
+                    val shape = all(activity.remote).first { it.contentDescription == "Capsule" }
+                    radii += (shape.background as android.graphics.drawable.GradientDrawable).cornerRadius / activity.resources.displayMetrics.density
+                }
+            }
+            scenario.onActivity { activity ->
+                assertTrue("Expected intermediate capsule radii, got $radii", radii.any { it > 12 && it < 30 })
+                activity.remote.detach(); session.close()
+            }
+        }
+    }
+    @Test fun retainedOpacityExitPreservesSubtreeFrames() {
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            lateinit var session: RemoteSession
+            lateinit var label: TextView
+            var before = IntArray(4)
+            fun geometry(view: View): IntArray { val p = IntArray(2); view.getLocationOnScreen(p); return intArrayOf(p[0], p[1], view.width, view.height) }
+            scenario.onActivity { activity ->
+                session = ViewRuntime().session(RemoteDocument("""<Column class="p-4 gap-3"><Text text="Heading"/><Column show="data.open" class="exit:opacity-0 tween duration-1000 ease-linear"><Text text="Retained message"/><TextField label="Retained draft" value="draft"/></Column><Text text="Following"/></Column>""", buildJsonObject { put("open", true) }))
+                activity.remote.attach(session, activity)
+            }
+            Thread.sleep(100)
+            scenario.onActivity { activity ->
+                label = all(activity.remote).filterIsInstance<TextView>().first { it.text == "Retained message" }
+                before = geometry(label)
+                session.updateData(buildJsonObject { put("open", false) })
+            }
+            Thread.sleep(200)
+            scenario.onActivity { activity ->
+                assertArrayEquals("Exiting text must keep its frame", before, geometry(label))
+                activity.remote.detach(); session.close()
+            }
+        }
+    }
     @Test fun paddedCollapseAllocatesBelowInsetsAndRetainsEditor() {
         ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
             lateinit var session: RemoteSession

@@ -3,6 +3,8 @@ title: Build a task-list assistant
 description: Run the native assistant, follow a generated task list through verification and persistence, and adapt the example to your app.
 ---
 
+**Before you start:** [the basics](/docs/learn/delivery) and [host actions](/docs/learn/actions).
+
 This walkthrough uses the included assistant to turn a request into a persistent task list. You can check off items in the generated card, then ask the assistant to reorganize the same list. We'll follow the data from the model's tool call to the native control and back to the backend.
 
 The runnable example uses the shared Python backend and an iOS host. You'll need the [iOS setup](/docs/getting-started), a provider API key, and the matching Rust server CLI described in the [distribution guide](https://github.com/swarthout/relo-ui/blob/main/rust/DISTRIBUTION.md). Live generation uses your provider account.

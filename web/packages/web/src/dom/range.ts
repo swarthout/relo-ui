@@ -44,8 +44,9 @@ export function initializeRange(value: Mounted, host: PrimitiveHost) {
   container.addEventListener(
     'pointerdown',
     (event) => {
-      if (value.extra.disabled || event.button !== 0 || (event.target as Element).closest('input'))
-        return;
+      if (value.extra.disabled || event.button !== 0) return;
+      value.extra.directManipulation = true;
+      if ((event.target as Element).closest('input')) return;
       event.preventDefault();
       const next = coordinate(event),
         values = Array.isArray(value.node.props.value)
@@ -71,6 +72,7 @@ export function initializeRange(value: Mounted, host: PrimitiveHost) {
       name,
       () => {
         dragging = undefined;
+        value.extra.directManipulation = false;
       },
       { signal: value.controller.signal },
     );
@@ -110,21 +112,46 @@ export function updateRange(value: Mounted) {
 }
 /** Keep the fill and thumbs on the same presentation sample during value motion. */
 export function paintRange(value: Mounted, values: number[]) {
-  const props = value.node.props;
-  const displayed: number[] = [];
-  value.content?.querySelectorAll('input').forEach((input, index) => {
-    input.value = String(values[index]);
-    // Native range inputs quantize to step, including fractional spring samples.
-    displayed.push(input.valueAsNumber);
-  });
-  const min = props.min ?? 0,
+  const props = value.node.props,
+    min = props.min ?? 0,
     max = props.max ?? 100,
-    start = displayed.length === 2 ? (displayed[0] - min) / (max - min) : 0,
-    end = (displayed.at(-1)! - min) / (max - min);
+    span = max - min || 1,
+    displayed = values.map((sample) => Math.max(min, Math.min(max, sample))),
+    width = value.extra.targetGeometry?.width ?? value.content?.clientWidth ?? 0,
+    direction = value.extra.direction === 'rtl' ? -1 : 1;
+  value.content?.querySelectorAll('input').forEach((input, index) => {
+    // Keep the native value at the logical destination for keyboard interaction.
+    // Move only its painted thumb; native step rounding must not quantize motion.
+    const offset =
+      ((displayed[index] - input.valueAsNumber) / span) * Math.max(0, width - 24) * direction;
+    input.style.setProperty('--relo-range-offset', `${offset}px`);
+  });
+  const start = displayed.length === 2 ? (displayed[0] - min) / span : 0,
+    end = (displayed.at(-1)! - min) / span;
   Object.assign(value.extra.rangeFill.style, {
     insetInlineStart: `${start * 100}%`,
     width: `${(end - start) * 100}%`,
   });
+}
+/** Scrollbar also keeps its native keyboard value separate from presentation. */
+export function paintScrollbar(value: Mounted, sample: number) {
+  const input = value.content as HTMLInputElement,
+    horizontal = value.node.props.axis === 'horizontal',
+    extent = horizontal ? input.clientWidth : input.clientHeight,
+    fraction = Math.max(0, Math.min(1, value.node.props.thumbFraction ?? 0.2)),
+    offset =
+      (Math.max(0, Math.min(1, sample)) - input.valueAsNumber) *
+      extent *
+      (1 - fraction) *
+      (value.extra.direction === 'rtl' ? -1 : 1);
+  input.style.setProperty('--relo-thumb-width', horizontal ? `${fraction * 100}%` : '4px');
+  input.style.setProperty('--relo-thumb-height', horizontal ? '4px' : `${fraction * 100}%`);
+  input.style.setProperty('--relo-track-width', horizontal ? '100%' : '4px');
+  input.style.setProperty('--relo-track-height', horizontal ? '4px' : '100%');
+  input.style.setProperty('--relo-scrollbar-offset', `${offset}px`);
+  input.style.setProperty('--relo-scrollbar-x', horizontal ? `${offset}px` : '0px');
+  input.style.setProperty('--relo-scrollbar-y', horizontal ? '0px' : `${offset}px`);
+  input.setAttribute('aria-valuenow', String(value.node.props.value));
 }
 export const rangeCSS = `
 .relo-surface .relo-range{position:relative;width:100%;height:48px;touch-action:none}
@@ -133,8 +160,8 @@ export const rangeCSS = `
 .relo-surface .relo-range input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:transparent;pointer-events:none;padding:0;border:0;accent-color:var(--relo-accent)}
 .relo-surface .relo-range input::-webkit-slider-runnable-track{background:transparent;height:4px}
 .relo-surface .relo-range input::-moz-range-track{background:transparent;height:4px}
-.relo-surface .relo-range input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;background:var(--relo-accent);border:2px solid var(--relo-input-background);pointer-events:auto;margin-top:-10px;cursor:grab}
-.relo-surface .relo-range input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--relo-accent);border:2px solid var(--relo-input-background);pointer-events:auto;cursor:grab}
+.relo-surface .relo-range input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;background:var(--relo-accent);border:2px solid var(--relo-input-background);pointer-events:auto;margin-top:-10px;cursor:grab;transform:translateX(var(--relo-range-offset,0px))}
+.relo-surface .relo-range input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--relo-accent);border:2px solid var(--relo-input-background);pointer-events:auto;cursor:grab;transform:translateX(var(--relo-range-offset,0px))}
 .relo-surface .relo-range input:focus-visible{outline:0}
 .relo-surface .relo-range input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--relo-accent);outline-offset:3px}
 .relo-surface .relo-range input:focus-visible::-moz-range-thumb{outline:2px solid var(--relo-accent);outline-offset:3px}

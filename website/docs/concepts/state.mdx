@@ -1,29 +1,24 @@
 ---
-title: Data, state, and bindings
+title: "State, identity, and data updates"
+description: "State, identity, and data updates in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Use **data** for values received from the server, **local state** for inputs and selections within a screen, and **host bindings** for values shared with the rest of your app.
+Preserve local choices while updating server-provided data.
 
-```xml
-<Column state="{name:'', subscribed:false}" class="p-4 gap-3">
-  <TextField label="Your name" model="name" />
-  <Toggle label="Product updates" model="subscribed" />
-  <Text bind-text="name == '' ? 'Welcome' : name" />
-</Column>
-```
+**Before you start:** [Edit a value](/docs/learn/input) and [conditional content](/docs/learn/conditional).
 
-## Literal or expression?
+Root `data` is read-only to scripts. A session data update replaces that record while retaining compatible instances. Local state belongs to an instance and its stable identity. Host bindings synchronize host-owned state across surfaces; they are separate from root data.
 
-`text="Welcome"` is literal text. `bind-text="data.title"` evaluates an expression. Template literal props are strings: use `bind-enabled="false"` for a boolean and `bind-value="42"` for a number.
+## Update data, keep state
 
-`model` connects a controlled value to its change event. The application or component scope owns the value; the control reports intent and reflects the updated value.
+Save locally, then edit only the message in Data.json. The saved status remains.
 
-<ReloDemo example="dynamic-offer" title="Update data without resetting the billing choice" height={430} />
+{/* example-source:data-retention */}
 
-Turn on annual billing, open Data.json, and change the headline. Compatible data updates preserve local state. XML edits explicitly replace the document and start fresh.
+<ReloDemo example="data-retention" title="Update data, keep state" height={300} />
 
-## Keep durable state in the app
+**Try it:** Edit the XML instead: the playground explicitly replaces the document, so the saved status starts again.
 
-Local component state belongs to its session and identity. Closing the session discards it. A reusable component definition creates independent instances, not a shared store. Persist important choices through your app's services and use host bindings for values that must stay synchronized across surfaces.
+Changing a key or removing an instance with `if` creates fresh state on reinsertion. Closing a session discards its state. Keep durable choices in app services. Reference: [`state`](/docs/reference/attributes/state), [`key`](/docs/reference/attributes/key), [host APIs](/docs/reference/host).

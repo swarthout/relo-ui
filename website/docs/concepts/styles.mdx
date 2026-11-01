@@ -1,28 +1,24 @@
 ---
-title: Styles and themes
+title: "Styles and themes"
+description: "Styles and themes in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Relo utilities combine layout, typography, semantic color, shape, control state, and motion. They are part of the document contract, interpreted by the shared engine rather than a browser CSS runtime.
+Use semantic tokens that remain readable in different environments.
 
-```xml
-<Column class="p-5 gap-4 bg-background">
-  <Text text="Account settings" class="font-title font-semibold" />
-  <Text text="Update your profile and notification preferences." class="text-muted-foreground" />
-</Column>
-```
+**Before you start:** [Style a screen](/docs/learn/styles).
 
-## Semantic tokens
+Native semantic roles include `accent` / `on-accent`, `card` / `card-foreground`, and `muted-foreground`. Native `primary` is a text-color role. Components defines separate `rc-*` roles under `RcTheme`, including filled `rc-primary` / `rc-primary-foreground`.
 
-Use paired surface and foreground tokens: `accent` with `on-accent`, or `rc-primary` with `rc-primary-foreground` in Components. Themes define colors, radii, and fonts. Light/dark variants let a token retain meaning across appearance changes.
+## Style one panel
 
-`RcTheme` supplies the Components library's neutral theme. A scoped `Theme` can override selected values for your application's identity. Fieldtrip and Sidequest demonstrate different palettes over the same components.
+Use the appearance menu to inspect both themes. Override paired foreground/background roles deliberately.
 
-<ReloDemo example="beautiful-form" title="A form in light and dark themes" height={450} />
+{/* example-source:style-panel */}
 
-## States and accessibility
+<ReloDemo example="style-panel" title="Style one panel" height={300} />
 
-Controls expose meaningful focused, pressed, selected, invalid, and disabled states. Supported state-prefixed utilities style those states. Supply visible and accessible labels, leave room for larger text, and test logical direction changes.
+**Try it:** Switch to dark, then increase padding. Check that labels remain readable.
 
-Use the [style reference](/docs/reference/styles) for supported families. Familiar utility names don't imply complete Tailwind or CSS compatibility.
+Relo validates a finite grammar. Control-state variants such as `pressed:` have their own precedence and cannot change layout. [Theme reference](/docs/reference/themes), [variants](/docs/reference/styles/variants), and [style utilities](/docs/reference/styles) describe the contract.

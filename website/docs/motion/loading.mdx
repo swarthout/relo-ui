@@ -1,0 +1,34 @@
+---
+title: "Add loading effects"
+description: "Add loading effects in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Add decorative motion beside a readable loading message.
+
+**Before you start:** [Style utilities](/docs/learn/styles).
+
+Loading loops do not need a changed target. Keep useful static text so a stopped animation does not remove the meaning.
+
+## Loading: spin
+
+`animate-spin` repeats rotation.
+
+{/* example-source:loading-spin */}
+
+<ReloDemo example="loading-spin" title="Loading: spin" height={300} />
+
+**Try it:** Replace it with `animate-none`; the loading label remains.
+
+## Loading: pulse
+
+`animate-pulse` repeats opacity changes.
+
+{/* example-source:loading-pulse */}
+
+<ReloDemo example="loading-pulse" title="Loading: pulse" height={300} />
+
+**Try it:** Choose Reduced in Environment & events and check the static state.
+
+Loops stop while hidden/offscreen, backgrounded, detached, reduced, or off. Next: [motion policy](/docs/motion/policy). Reference: [animation](/docs/reference/motion/animation).
