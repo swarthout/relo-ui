@@ -1,9 +1,11 @@
 <Component name="RcCheckbox" props="value=false, label='', enabled=true, validationMessage=null">
   <Checkable bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" bind-validationMessage="props.validationMessage" role="checkbox" class="transition spring-fast disabled:opacity-50" on-change="emit change with event">
-    <Overlay class="w-4 h-4 rounded-rc-sm border border-rc-input">
-      <View bind-class="'w-4 h-4 bg-rc-primary rounded-rc-sm transition-opacity spring-fast ' + (props.value != false ? 'opacity-100' : 'opacity-0')" />
-      <RcIconCheck show="props.value == true" class="w-4 h-4 text-rc-primary-foreground enter:opacity-0 exit:opacity-0 enter:scale-75 exit:scale-75 spring-fast" />
-      <RcIconMinus show="props.value == null" class="w-4 h-4 text-rc-primary-foreground enter:opacity-0 exit:opacity-0 enter:scale-75 exit:scale-75 spring-fast" />
-    </Overlay>
+    <Row class="h-full flex-1 items-center">
+      <Overlay class="w-4 h-4 rounded-rc-sm border border-rc-input">
+        <View bind-class="'w-4 h-4 bg-rc-primary rounded-rc-sm transition-opacity spring-fast ' + (props.value != false ? 'opacity-100' : 'opacity-0')" />
+        <RcIconCheck show="props.value == true" class="w-4 h-4 text-rc-primary-foreground enter:opacity-0 exit:opacity-0 enter:scale-75 exit:scale-75 spring-fast" />
+        <RcIconMinus show="props.value == null" class="w-4 h-4 text-rc-primary-foreground enter:opacity-0 exit:opacity-0 enter:scale-75 exit:scale-75 spring-fast" />
+      </Overlay>
+    </Row>
   </Checkable>
 </Component>

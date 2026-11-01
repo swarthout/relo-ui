@@ -1,7 +1,7 @@
 <Component name="RcCombobox" props="value=null, valueLabel=null, items=[], label='Choose', placeholder='Select an option', enabled=true">
   <Column state="{open:false, chosen:{id:props.value,label:props.valueLabel}}" class="gap-1">
     <Pressable ref="trigger" bind-label="props.label" bind-enabled="props.enabled" bind-expanded="open" class="transition spring-fast rc-button-outline px-3 h-8" on-press="set open to not open">
-      <Row class="items-center justify-between gap-2">
+      <Row class="h-full flex-1 items-center justify-between gap-2">
         <Text if="chosen.id == props.value and chosen.label != null" bind-text="chosen.label" class="font-rc-small" />
         <Text if="(chosen.id != props.value or chosen.label == null) and (props.valueLabel != null or props.value == null or props.items == [])" bind-text="props.valueLabel ?? props.placeholder" class="font-rc-small text-rc-muted-foreground" />
         <For each="option" in="props.items" key="option.id">
