@@ -1,0 +1,28 @@
+---
+title: "Control-state and environment variants"
+description: "Control-state and environment variants syntax, values, and behavior in Relo UI."
+---
+
+Supported control-state and environment variants utilities.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `pressed: / focused: / disabled:` | Control-state appearance. |
+| `selected: / expanded: / invalid:` | Declared control semantics. |
+| `motion-safe: / motion-reduce:` | Effective motion-policy styling. |
+
+## Example
+
+```xml
+<Button title="Save" class="button-prominent pressed:opacity-80 disabled:opacity-50" />
+```
+
+## Rules and validation
+
+Supported control-state precedence is selected, expanded, pressed, focused, invalid, disabled; later priority overrides earlier states. State applicability is checked by component: invalid is for editing/pressable/checkable controls. Layout cannot depend on control state. Unknown prefixes and unsupported chains fail validation; do not assume Tailwind responsive/hover variants exist. Motion phase prefixes have their own documented grammar.
+
+## Related
+
+[Style lesson](/docs/learn/styles) · [Style index](/docs/reference/styles) · [Themes](/docs/reference/themes)

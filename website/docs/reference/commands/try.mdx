@@ -1,0 +1,28 @@
+---
+title: "try, catch, and finally"
+description: "try, catch, and finally syntax, values, and behavior in Relo UI."
+---
+
+Handle recoverable action errors and perform owned cleanup.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `try … catch failure … end` | Handle a recoverable error. |
+| `try … finally … end` | Run cleanup. |
+| `try … catch failure … finally … end` | Handle and clean up. |
+
+## Example
+
+```xml
+<Button title="Save" on-press="try call account.save with {name:'Sam'} catch failure emit failed with {message:failure.message} end" />
+```
+
+## Rules and validation
+
+Try requires catch or finally. Each branch has its own local scope; catch’s error name exists only in catch. Cancellation skips catch and restricts finally to safe synchronous local cleanup. An uncaught interaction error reports to the host while preserving coherent state.
+
+## Related
+
+[Action errors lesson](/docs/learn/actions) · [Events and cancellation](/docs/reference/events)

@@ -49,3 +49,6 @@ in [the workflow](../../.github/workflows/rust-shared-core.yml).
 Result bundles, screenshots and logs are local disposable output, not tracked
 verification records. [Cleanup guidance](../development/artifacts.md) explains what
 can be removed while retaining persistent state and required binaries.
+
+The [motion geometry audit](motion-geometry-audit.md) records measured-radius,
+retained-exit, fractional-stroke, and numeric-control regressions and their checks.

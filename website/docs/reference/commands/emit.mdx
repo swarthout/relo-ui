@@ -1,0 +1,27 @@
+---
+title: "emit"
+description: "emit syntax, values, and behavior in Relo UI."
+---
+
+Forward a named event from the current component boundary.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `emit saved with payload` | Send JSON output. |
+| `emit saved` | Send an event without an authored payload. |
+
+## Example
+
+```xml
+<Button title="Save" on-press="emit saved with {id:'a'}" />
+```
+
+## Rules and validation
+
+Static emit commands define a template’s output events. The caller listens with `on-saved`. Events from fill content belong to the caller scope. Delivery queues after the current synchronous script segment; root events reach the host callback.
+
+## Related
+
+[Composition lesson](/docs/learn/composition) · [Events](/docs/reference/events)

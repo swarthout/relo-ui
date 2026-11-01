@@ -1,0 +1,29 @@
+---
+title: "transition-size"
+description: "transition-size syntax, values, and behavior in Relo UI."
+---
+
+Opt into real width/height changes.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `transition-size` | Animate measured width/height. |
+| `show + transition-size` | Retained expansion to measured content size. |
+
+## Example
+
+```xml
+<Column show="open" class="transition-size overflow-hidden">
+  <Text text="Measured content" />
+</Column>
+```
+
+## Rules and validation
+
+Example requires an outer boolean open state. Size changes allocate real layout and can move siblings. Min/max and accessibility bounds apply immediately. Text/font changes remain discrete; supported text reflow uses bounded presentation crossfades. Test focus and scrolling during expansion. Reduced/off snaps geometry.
+
+## Related
+
+[Size and spacing](/docs/motion/layout) · [All reference](/docs/reference)

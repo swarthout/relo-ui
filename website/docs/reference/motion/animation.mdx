@@ -1,0 +1,31 @@
+---
+title: "animate-spin, animate-pulse, and animate-none"
+description: "animate-spin, animate-pulse, and animate-none syntax, values, and behavior in Relo UI."
+---
+
+Repeat a decorative loading effect.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `animate-spin` | Repeating rotation. |
+| `animate-pulse` | Repeating opacity. |
+| `animate-none` | Disable the repeating effect. |
+
+## Example
+
+```xml
+<Row class="gap-2 items-center">
+  <View class="w-6 h-6 bg-accent animate-pulse" />
+  <Text text="Loading files" />
+</Row>
+```
+
+## Rules and validation
+
+Loops stop while hidden/offscreen, backgrounded, detached, reduced, or off. Keep meaningful static loading text. Arbitrary CSS keyframes/timelines are not part of this API.
+
+## Related
+
+[Loading effects](/docs/motion/loading) · [All reference](/docs/reference)

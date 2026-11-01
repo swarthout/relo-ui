@@ -245,7 +245,7 @@ private fun renderStyle(view: View, node: RenderNode, theme: RemoteTheme) {
     var motionShape:GradientDrawable?=null
     if (node.type !in setOf("TextField", "TextArea") || input || view is TextView) {
         val shape =
-            GradientDrawable().apply {
+            MotionShapeDrawable().apply {
                 setColor(background)
                 cornerRadius = view.dp(radius).toFloat()
                 if (borderWidth > 0) setStroke(view.dp(borderWidth), border)

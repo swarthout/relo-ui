@@ -1,0 +1,30 @@
+---
+title: "ref and local commands"
+description: "ref and local commands syntax, values, and behavior in Relo UI."
+---
+
+Address a documented command on an attached element.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `ref="nameInput"` | Declares a local command target. |
+| `call refs.nameInput.focus` | Invokes a registered command. |
+
+## Example
+
+```xml
+<Column>
+  <TextField ref="nameInput" label="Name" />
+  <Button title="Focus name" on-press="call refs.nameInput.focus" />
+</Column>
+```
+
+## Rules and validation
+
+Refs are local identifiers, not arbitrary native objects. Only documented commands are reachable. Missing attachment targets fail with `missingRef`. A ref does not extend the lifetime of a removed instance. TextField/TextArea support focus/blur; Scroll supports scrollTo.
+
+## Related
+
+[call](/docs/reference/commands/call) · [TextField](/docs/reference/native/textfield) · [Scroll](/docs/reference/native/scroll)

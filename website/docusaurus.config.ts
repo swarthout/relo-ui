@@ -20,8 +20,12 @@ const config: Config = {
       "classic",
       {
         docs: {
+          path: "./.generated/docs",
           sidebarPath: "./sidebars.ts",
-          editUrl: "https://github.com/swarthout/relo-ui/edit/main/website/",
+          editUrl: ({ docPath }) =>
+            /reference\/(components|native)\//.test(docPath)
+              ? undefined
+              : `https://github.com/swarthout/relo-ui/edit/main/website/docs/${docPath}`,
         },
         blog: false,
         theme: { customCss: "./src/css/custom.css" },
@@ -39,9 +43,14 @@ const config: Config = {
           to: "/docs/intro",
           label: "Docs",
           position: "left",
-          activeBaseRegex: "/docs/(?!components)",
+          activeBaseRegex: "/docs/(?!reference|components)",
         },
-        { to: "/docs/components", label: "Components", position: "left" },
+        {
+          to: "/docs/reference",
+          label: "Reference",
+          position: "left",
+          activeBaseRegex: "/docs/(reference|components)",
+        },
         { to: "/examples", label: "Examples", position: "left" },
         {
           to: "/playground",
@@ -63,7 +72,8 @@ const config: Config = {
         {
           title: "Build",
           items: [
-            { label: "Get started", to: "/docs/getting-started" },
+            { label: "Learn Relo UI", to: "/docs/first-screen" },
+            { label: "API reference", to: "/docs/reference" },
             { label: "Components", to: "/docs/components" },
             { label: "Motion", to: "/docs/motion" },
           ],

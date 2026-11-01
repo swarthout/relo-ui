@@ -1,0 +1,24 @@
+---
+title: "Animate layout movement"
+description: "Animate layout movement in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Animate position changes while preserving row identity.
+
+**Before you start:** [Collections and keys](/docs/learn/collections), [size and spacing](/docs/motion/layout).
+
+`layout-position` animates eligible position changes after the new layout is resolved. Stable keys relate old and new presentations. It does not create shared elements across unrelated destinations.
+
+## Move keyed rows
+
+Each row keeps its ID when its position changes.
+
+{/* example-source:motion-reorder */}
+
+<ReloDemo example="motion-reorder" title="Move keyed rows" height={300} />
+
+**Try it:** Reverse repeatedly, then replace `layout-position` with `layout-none` and compare.
+
+Host scroll, keyboard, and viewport changes should not acquire authored layout motion. Next: [enter and exit](/docs/motion/presence). Reference: [layout-position](/docs/reference/motion/layout).

@@ -1,0 +1,5 @@
+<Column state="{saved:false}" class="p-4 gap-3">
+  <Text bind-text="data.message" />
+  <Button title="Save locally" on-press="set saved to true" />
+  <Text bind-text="saved ? 'Saved' : 'Not saved'" />
+</Column>

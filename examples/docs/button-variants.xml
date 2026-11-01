@@ -1,0 +1,7 @@
+<RcTheme>
+  <Row class="gap-2 flex-wrap">
+    <RcButton label="Save" />
+    <RcButton label="Cancel" variant="outline" />
+    <RcButton label="More" variant="ghost" />
+  </Row>
+</RcTheme>

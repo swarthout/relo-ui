@@ -1,0 +1,11 @@
+<UI>
+  <Component name="Panel" props="title">
+    <Column class="p-4 gap-2 bg-card rounded-xl">
+      <Text bind-text="props.title" class="font-headline" />
+      <Slot />
+    </Column>
+  </Component>
+  <Panel title="Reading list">
+    <Text text="This content belongs to the caller." />
+  </Panel>
+</UI>

@@ -1,31 +1,54 @@
 ---
-title: Appearance and transforms
+title: "Animate appearance"
+description: "Animate appearance in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Animate changes to colors, opacity, shape, and transforms. Appearance channels and transforms use the shared motion engine, with platform adapters applying native paint and geometry.
+Animate one appearance channel at a time.
 
-| Utility | Coverage |
-| --- | --- |
-| `transition-colors` | Supported foreground, background, and border colors |
-| `transition-opacity` | Alpha |
-| `transition-radius` | Corner radius |
-| `transition-border` | Border width |
-| `transition-shadow` | Supported shadow strength |
-| `transition-transform` | Translation, scale, and rotation |
-| `transition-none` | Clear selected transitions |
+**Before you start:** [Choose what transitions](/docs/motion/properties).
 
-<ReloDemo example="motion-transforms" title="Translate, scale, and rotate elements" height={500} />
+Colors, opacity, radius, border width, and shadow can follow springs or tweens. Keep the property selector explicit while learning.
 
-## A portable transform vocabulary
+## Transition color
 
-Use X/Y translation for physical axes and inline translation for logical direction. `*-full` translations use the measured node size. Scale can be uniform or per axis; rotation supports positive and negative values. Transform origins control the pivot.
+`transition-colors` selects foreground, background, and border colors.
 
-Change the direction to RTL in Environment & events to inspect logical translation. Changing theme or direction updates the same host environment without replacing the editor's document.
+{/* example-source:motion-color */}
 
-## State updates before animation finishes
+<ReloDemo example="motion-color" title="Transition color" height={300} />
 
-Control state, accessibility, and logical values update immediately. Animation should support the change without delaying it. Direct dragging remains directly responsive rather than acquiring spring lag.
+**Try it:** Change `bg-danger` to `bg-success`.
 
-The [full motion contract](https://github.com/swarthout/relo-ui/blob/main/docs/design/relo-ui-motion-design.md) defines numeric bounds and supported channels.
+## Transition radius
+
+`transition-radius` animates the resolved corner radius.
+
+{/* example-source:motion-radius */}
+
+<ReloDemo example="motion-radius" title="Transition radius" height={300} />
+
+**Try it:** Replace `rounded-full` with `rounded-xl`.
+
+## Transition border
+
+`transition-border` includes border color and drawn width.
+
+{/* example-source:motion-border */}
+
+<ReloDemo example="motion-border" title="Transition border" height={300} />
+
+**Try it:** Try switching `border-0` and `border-2` with another border color.
+
+## Transition shadow
+
+`transition-shadow` changes portable shadow strength. Native shadow shapes can differ.
+
+{/* example-source:motion-shadow */}
+
+<ReloDemo example="motion-shadow" title="Transition shadow" height={300} />
+
+**Try it:** Add `spring-soft` to make the response easier to observe.
+
+Next: [transforms](/docs/motion/transforms). Reference: [transition selectors](/docs/reference/motion/transition).

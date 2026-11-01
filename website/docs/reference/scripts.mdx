@@ -1,31 +1,21 @@
 ---
-title: Expressions and script commands
+title: "Expressions and script commands"
+description: "Expressions and script commands syntax, values, and behavior in Relo UI."
 ---
 
-The document language supports bounded expressions and a small behavior grammar. It doesn't execute downloaded JavaScript or expose arbitrary native reflection.
+Look up an expression or a command directly. Handlers use a bounded language;
+line breaks are whitespace and ordinary adjacent commands need semicolons.
 
-| Form | Purpose | Example |
-| --- | --- | --- |
-| `set … to …` | Assign writable local state/binding | `set saved to not saved` |
-| `call … with … into …` | Invoke a registered host action | `call account.save with draft into result` |
-| `emit … with …` | Forward a component/root event | `emit selected with {id:item.id}` |
-| `navigate …` | Ask the host to open a route | `navigate 'details'` |
-| `present …` | Ask the host for presentation | `present 'filters'` |
-| `if … then … else … end` | Branch behavior | `if ready then set open to true end` |
-| `try … catch … end` | Handle a recoverable error | `try call account.save with draft catch error set failure to error.message end` |
+| Subject | Reference |
+| --- | --- |
+| Values, operators, scope, and access | [Expressions](/docs/reference/expressions) |
+| Local assignment and boolean toggles | [set, toggle](/docs/reference/commands/set) |
+| Registered actions and ref commands | [call](/docs/reference/commands/call) |
+| Component and root output | [emit](/docs/reference/commands/emit) |
+| Host routing and dismissal | [navigate, present, dismiss](/docs/reference/commands/navigation) |
+| Recoverable errors and cleanup | [try, catch, finally](/docs/reference/commands/try) |
+| Locals, branches, early return | [let, if, return](/docs/reference/commands/flow) |
+| Concurrency, busy, cancellation | [Events](/docs/reference/events) |
 
-Ordinary commands in XML-normalized handler strings use semicolons as separators. Attribute expressions use the language's `and`, `or`, and `not` operators rather than JavaScript's boolean operators.
-
-## Values and scope
-
-Expressions can read records, arrays, strings, numbers, booleans, nulls, member paths, comparisons, arithmetic, and conditionals. Root `data` is read-only. Components receive `props`. Event handlers receive `event`.
-
-```xml
-<Text bind-text="saved ? 'Saved' : 'Save this place'" />
-```
-
-## Concurrency and commands
-
-Use documented event policies, such as `on-pageChange.latest`, for interactions where a newer request supersedes an older pending one. Native commands are explicitly registered/documented; a ref is not a general object access mechanism.
-
-Reachable missing dependencies fail preparation. Runtime payload and dynamic-value errors still require host fallback and handled action errors. See the [full grammar](https://github.com/swarthout/relo-ui/blob/main/docs/design/native-ui-technical-design.md) for complete command forms and bounds.
+Start with the [press lesson](/docs/learn/interaction) or [host actions lesson](/docs/learn/actions)
+for a guided example.

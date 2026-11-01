@@ -17,8 +17,8 @@ export default function Sidequest() {
         <span className="eyebrow">02 / GAMES</span>
         <h1>Sidequest</h1>
         <p className="page-lead">
-          A game store with genre filters, a wishlist, and a shopping bag.
-          It uses a dark purple theme, an interactive featured shelf, and custom
+          A game store with genre filters, a wishlist, and a shopping bag. It
+          uses a dark purple theme, an interactive featured shelf, and custom
           artwork with Relo UI Components.
         </p>
         <ReloDemo
@@ -50,11 +50,22 @@ export default function Sidequest() {
             </p>
           </div>
         </div>
+        <p>
+          Explore the pieces:{" "}
+          <Link to="/docs/concepts/layout">bounded scrolling</Link>
+          {" · "}
+          <Link to="/docs/learn/collections">keyed collections</Link>
+          {" · "}
+          <Link to="/docs/motion/surfaces">surfaces</Link>
+          {" · "}
+          <Link to="/docs/learn/actions">host actions</Link>.
+        </p>
         <NativeRecording example="sidequest" />
         <p className="small-note">
           All games, studios, pricing, and reviews are fictional. No payment or
-          game download occurs. Original Orbitfall artwork and Unsplash stock photography; shared XML/data
-          live in backend/app/ui/screens/components-sidequest/.
+          game download occurs. Original Orbitfall artwork and Unsplash stock
+          photography; shared XML/data live in
+          backend/app/ui/screens/components-sidequest/.
         </p>
       </main>
     </Layout>

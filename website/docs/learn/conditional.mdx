@@ -1,0 +1,34 @@
+---
+title: "Show conditional content"
+description: "Show conditional content in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Reveal part of a screen and decide whether it keeps its local state.
+
+**Before you start:** [Edit a value](/docs/learn/input).
+
+`show` evaluates a boolean expression. When false, the content leaves layout and accessibility while its instance stays alive.
+
+## Show retained content
+
+Type a draft, hide it, and show it again. The draft remains.
+
+{/* example-source:visibility */}
+
+<ReloDemo example="visibility" title="Show retained content" height={300} />
+
+**Try it:** Change the button title. Verify the draft still survives hiding.
+
+## Compare show and if
+
+`if` removes the instance when false. Fill both inputs, hide them, then show them: only the `show` draft survives.
+
+{/* example-source:visibility-lifetime */}
+
+<ReloDemo example="visibility-lifetime" title="Compare show and if" height={300} />
+
+**Try it:** Repeat the comparison. Use `if` when a fresh instance is intended; avoid adding both directives to one element.
+
+Next: [render a collection](/docs/learn/collections). Reference: [`show`](/docs/reference/attributes/show), [`if`](/docs/reference/attributes/if).

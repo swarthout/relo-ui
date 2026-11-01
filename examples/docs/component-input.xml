@@ -1,0 +1,6 @@
+<RcTheme>
+  <Column state="{name:''}" class="p-4 gap-3">
+    <RcInput label="Name" model="name" />
+    <Text bind-text="name" />
+  </Column>
+</RcTheme>

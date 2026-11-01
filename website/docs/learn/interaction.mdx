@@ -1,0 +1,24 @@
+---
+title: "Respond to a press"
+description: "Respond to a press in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Keep a local message and change it when a button is pressed.
+
+**Before you start:** [Display data](/docs/learn/data).
+
+`state` initializes values owned by this instance. `on-press` runs a handler. `set message to 'You pressed the button'` changes the message; the bound text is evaluated again. No server request is needed.
+
+## Change a local message
+
+State is initialized once for a logical instance. The label reads the message directly.
+
+{/* example-source:press-counter */}
+
+<ReloDemo example="press-counter" title="Respond to a press" height={300} />
+
+**Try it:** Press the button, then change the message assigned by the handler. XML edits replace the document and reset local state.
+
+Next: [edit a value](/docs/learn/input). Reference: [`state`](/docs/reference/attributes/state), [`set`](/docs/reference/commands/set), [events](/docs/reference/events).

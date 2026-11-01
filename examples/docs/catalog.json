@@ -1,0 +1,385 @@
+[
+  {
+    "id": "hello",
+    "title": "Your first screen",
+    "topic": "Getting started",
+    "guide": "/docs/first-screen",
+    "reference": "/docs/reference/native/text",
+    "data": {}
+  },
+  {
+    "id": "arrange",
+    "title": "Rows and columns",
+    "topic": "Getting started",
+    "guide": "/docs/learn/layout",
+    "reference": "/docs/reference/styles/flex",
+    "data": {}
+  },
+  {
+    "id": "style-panel",
+    "title": "Style one panel",
+    "topic": "Styling",
+    "guide": "/docs/learn/styles",
+    "reference": "/docs/reference/styles/colors",
+    "data": {}
+  },
+  {
+    "id": "data-greeting",
+    "title": "Display server data",
+    "topic": "Data and state",
+    "guide": "/docs/learn/data",
+    "reference": "/docs/reference/attributes/bind",
+    "data": {
+      "message": "Hello from data"
+    }
+  },
+  {
+    "id": "press-counter",
+    "title": "Respond to a press",
+    "topic": "Data and state",
+    "guide": "/docs/learn/interaction",
+    "reference": "/docs/reference/commands/set",
+    "data": {}
+  },
+  {
+    "id": "edit-value",
+    "title": "Edit one value",
+    "topic": "Data and state",
+    "guide": "/docs/learn/input",
+    "reference": "/docs/reference/attributes/model",
+    "data": {}
+  },
+  {
+    "id": "visibility",
+    "title": "Show retained content",
+    "topic": "Data and state",
+    "guide": "/docs/learn/conditional",
+    "reference": "/docs/reference/attributes/show",
+    "data": {}
+  },
+  {
+    "id": "visibility-lifetime",
+    "title": "Compare show and if",
+    "topic": "Data and state",
+    "guide": "/docs/learn/conditional",
+    "reference": "/docs/reference/attributes/if",
+    "data": {}
+  },
+  {
+    "id": "three-rows",
+    "title": "Render a collection",
+    "topic": "Collections",
+    "guide": "/docs/learn/collections",
+    "reference": "/docs/reference/attributes/for",
+    "data": {}
+  },
+  {
+    "id": "component-props",
+    "title": "Reuse a definition",
+    "topic": "Components",
+    "guide": "/docs/learn/components",
+    "reference": "/docs/reference/component-definitions",
+    "data": {}
+  },
+  {
+    "id": "component-slot",
+    "title": "Compose with a slot",
+    "topic": "Components",
+    "guide": "/docs/learn/composition",
+    "reference": "/docs/reference/component-definitions",
+    "data": {}
+  },
+  {
+    "id": "component-event",
+    "title": "Forward one event",
+    "topic": "Components",
+    "guide": "/docs/learn/composition",
+    "reference": "/docs/reference/events",
+    "data": {}
+  },
+  {
+    "id": "save-action",
+    "title": "Call one host action",
+    "topic": "Host integration",
+    "guide": "/docs/learn/actions",
+    "reference": "/docs/reference/commands/call",
+    "data": {}
+  },
+  {
+    "id": "save-error",
+    "title": "Handle an action error",
+    "topic": "Host integration",
+    "guide": "/docs/learn/actions",
+    "reference": "/docs/reference/commands/try",
+    "data": {}
+  },
+  {
+    "id": "data-retention",
+    "title": "Update data, keep state",
+    "topic": "Data and state",
+    "guide": "/docs/concepts/state",
+    "reference": "/docs/reference/document",
+    "data": {
+      "message": "Edit this message in Data.json"
+    }
+  },
+  {
+    "id": "bounded-scroll",
+    "title": "A bounded scroll area",
+    "topic": "Layout",
+    "guide": "/docs/concepts/layout",
+    "reference": "/docs/reference/native/scroll",
+    "data": {
+      "rows": [
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five",
+        "Six",
+        "Seven",
+        "Eight"
+      ]
+    }
+  },
+  {
+    "id": "button-variants",
+    "title": "Button variants",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/buttons",
+    "reference": "/docs/reference/components/button",
+    "data": {}
+  },
+  {
+    "id": "component-input",
+    "title": "A controlled input",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/forms",
+    "reference": "/docs/reference/components/input",
+    "data": {}
+  },
+  {
+    "id": "input-validation",
+    "title": "Input validation",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/forms",
+    "reference": "/docs/reference/components/input",
+    "data": {}
+  },
+  {
+    "id": "progress-value",
+    "title": "A progress value",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/feedback",
+    "reference": "/docs/reference/components/progress",
+    "data": {}
+  },
+  {
+    "id": "three-cards",
+    "title": "Select a card",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/collections",
+    "reference": "/docs/reference/components/card",
+    "data": {}
+  },
+  {
+    "id": "dialog",
+    "title": "Open a dialog",
+    "topic": "Motion",
+    "guide": "/docs/motion/surfaces",
+    "reference": "/docs/reference/components/dialog",
+    "data": {}
+  },
+  {
+    "id": "sheet",
+    "title": "Open a sheet",
+    "topic": "Motion",
+    "guide": "/docs/motion/surfaces",
+    "reference": "/docs/reference/components/sheet",
+    "data": {}
+  },
+  {
+    "id": "opacity",
+    "title": "Your first transition",
+    "topic": "Motion",
+    "guide": "/docs/motion",
+    "reference": "/docs/reference/motion/transition",
+    "data": {}
+  },
+  {
+    "id": "opacity-instant",
+    "title": "An immediate target change",
+    "topic": "Motion",
+    "guide": "/docs/motion",
+    "reference": "/docs/reference/motion/transition",
+    "data": {}
+  },
+  {
+    "id": "select-channel",
+    "title": "Select transition properties",
+    "topic": "Motion",
+    "guide": "/docs/motion/properties",
+    "reference": "/docs/reference/motion/transition",
+    "data": {}
+  },
+  {
+    "id": "tween-opacity",
+    "title": "Fixed transition timing",
+    "topic": "Motion",
+    "guide": "/docs/motion/timing",
+    "reference": "/docs/reference/motion/tween",
+    "data": {}
+  },
+  {
+    "id": "spring-target",
+    "title": "Tune and interrupt a spring",
+    "topic": "Motion",
+    "guide": "/docs/motion/springs",
+    "reference": "/docs/reference/motion/spring",
+    "data": {}
+  },
+  {
+    "id": "motion-color",
+    "title": "Transition color",
+    "topic": "Motion",
+    "guide": "/docs/motion/appearance",
+    "reference": "/docs/reference/motion/transition",
+    "data": {}
+  },
+  {
+    "id": "motion-radius",
+    "title": "Transition radius",
+    "topic": "Motion",
+    "guide": "/docs/motion/appearance",
+    "reference": "/docs/reference/motion/transition",
+    "data": {}
+  },
+  {
+    "id": "motion-border",
+    "title": "Transition border",
+    "topic": "Motion",
+    "guide": "/docs/motion/appearance",
+    "reference": "/docs/reference/motion/transition",
+    "data": {}
+  },
+  {
+    "id": "motion-shadow",
+    "title": "Transition shadow",
+    "topic": "Motion",
+    "guide": "/docs/motion/appearance",
+    "reference": "/docs/reference/motion/transition",
+    "data": {}
+  },
+  {
+    "id": "motion-translate",
+    "title": "Translate on one axis",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "data": {}
+  },
+  {
+    "id": "motion-scale",
+    "title": "Scale a box",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "data": {}
+  },
+  {
+    "id": "motion-rotate",
+    "title": "Rotate a box",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "data": {}
+  },
+  {
+    "id": "motion-origin",
+    "title": "Change the pivot",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "data": {}
+  },
+  {
+    "id": "motion-logical",
+    "title": "Logical translation",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "data": {}
+  },
+  {
+    "id": "motion-measured",
+    "title": "Translate by measured width",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "data": {}
+  },
+  {
+    "id": "motion-size",
+    "title": "Animate explicit width",
+    "topic": "Motion",
+    "guide": "/docs/motion/layout",
+    "reference": "/docs/reference/motion/size",
+    "data": {}
+  },
+  {
+    "id": "motion-spacing",
+    "title": "Animate a gap",
+    "topic": "Motion",
+    "guide": "/docs/motion/layout",
+    "reference": "/docs/reference/motion/spacing",
+    "data": {}
+  },
+  {
+    "id": "motion-expand",
+    "title": "Expand retained content",
+    "topic": "Motion",
+    "guide": "/docs/motion/layout",
+    "reference": "/docs/reference/motion/size",
+    "data": {}
+  },
+  {
+    "id": "motion-reorder",
+    "title": "Move keyed rows",
+    "topic": "Motion",
+    "guide": "/docs/motion/reorder",
+    "reference": "/docs/reference/motion/layout",
+    "data": {}
+  },
+  {
+    "id": "motion-fade",
+    "title": "Enter and exit with show",
+    "topic": "Motion",
+    "guide": "/docs/motion/presence",
+    "reference": "/docs/reference/motion/presence",
+    "data": {}
+  },
+  {
+    "id": "motion-value",
+    "title": "Animate a numeric value",
+    "topic": "Motion",
+    "guide": "/docs/motion/values",
+    "reference": "/docs/reference/motion/value",
+    "data": {}
+  },
+  {
+    "id": "loading-spin",
+    "title": "Loading: spin",
+    "topic": "Motion",
+    "guide": "/docs/motion/loading",
+    "reference": "/docs/reference/motion/animation",
+    "data": {}
+  },
+  {
+    "id": "loading-pulse",
+    "title": "Loading: pulse",
+    "topic": "Motion",
+    "guide": "/docs/motion/loading",
+    "reference": "/docs/reference/motion/animation",
+    "data": {}
+  }
+]

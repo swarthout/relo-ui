@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 
 type DemoDocument = {
@@ -18,13 +18,14 @@ export type ReloDemoProps = {
 };
 
 export default function ReloDemo({
-  example = "welcome",
+  example = "hello",
   title = "Make it yours",
   height = 410,
   initialDraft,
   playground = false,
 }: ReloDemoProps) {
   const root = useBaseUrl("/");
+  const editorId = useId();
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [active, setActive] = useState(false);
@@ -32,7 +33,7 @@ export default function ReloDemo({
   const [source, setSource] = useState("");
   const [data, setData] = useState("{}");
   const [definitions, setDefinitions] = useState("");
-  const [tab, setTab] = useState<"xml" | "data">("xml");
+  const [tab, setTab] = useState<"xml" | "data" | "definitions">("xml");
   const [theme, setTheme] = useState("light");
   const [motion, setMotion] = useState("system");
   const [direction, setDirection] = useState("ltr");
@@ -205,7 +206,9 @@ export default function ReloDemo({
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(tab === "xml" ? source : data);
+      await navigator.clipboard.writeText(
+        tab === "xml" ? source : tab === "data" ? data : definitions,
+      );
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -252,6 +255,15 @@ export default function ReloDemo({
     }
   }
 
+  const tabs = [
+    { id: "xml" as const, label: "Screen.xml" },
+    ...(playground || (original && Object.keys(original.data).length > 0)
+      ? [{ id: "data" as const, label: "Data.json" }]
+      : []),
+    ...(original?.definitions
+      ? [{ id: "definitions" as const, label: "Definitions.xml" }]
+      : []),
+  ];
   return (
     <div
       className={`relo-demo ${playground ? "relo-demo-full" : ""}`}
@@ -281,39 +293,76 @@ export default function ReloDemo({
             role="tablist"
             aria-label={`${title} editor`}
           >
-            <button
-              role="tab"
-              aria-selected={tab === "xml"}
-              onClick={() => setTab("xml")}
-            >
-              Screen.xml
-            </button>
-            <button
-              role="tab"
-              aria-selected={tab === "data"}
-              onClick={() => setTab("data")}
-            >
-              Data.json
-            </button>
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                role="tab"
+                id={`${editorId}-${item.id}`}
+                aria-controls={`${editorId}-panel`}
+                aria-selected={tab === item.id}
+                tabIndex={tab === item.id ? 0 : -1}
+                onClick={() => setTab(item.id)}
+                onKeyDown={(event) => {
+                  if (
+                    !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                      event.key,
+                    )
+                  )
+                    return;
+                  event.preventDefault();
+                  const at = tabs.findIndex((item) => item.id === tab);
+                  const next =
+                    event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? tabs.length - 1
+                        : (at +
+                            (event.key === "ArrowRight" ? 1 : -1) +
+                            tabs.length) %
+                          tabs.length;
+                  setTab(tabs[next].id);
+                  document
+                    .getElementById(`${editorId}-${tabs[next].id}`)
+                    ?.focus();
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
             <span>editable</span>
           </div>
-          <textarea
-            className="demo-editor"
-            aria-label={
-              tab === "xml" ? `${title} XML source` : `${title} JSON data`
-            }
-            value={tab === "xml" ? source : data}
-            onChange={(event) =>
-              tab === "xml"
-                ? setSource(event.target.value)
-                : setData(event.target.value)
-            }
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            wrap="off"
-            placeholder="Loading shared example…"
-          />
+          <div
+            className="demo-editor-panel"
+            role="tabpanel"
+            id={`${editorId}-panel`}
+            aria-labelledby={`${editorId}-${tab}`}
+          >
+            <textarea
+              className="demo-editor"
+              aria-label={
+                tab === "xml"
+                  ? `${title} XML source`
+                  : tab === "data"
+                    ? `${title} JSON data`
+                    : `${title} component definitions`
+              }
+              value={
+                tab === "xml" ? source : tab === "data" ? data : definitions
+              }
+              onChange={(event) =>
+                tab === "xml"
+                  ? setSource(event.target.value)
+                  : tab === "data"
+                    ? setData(event.target.value)
+                    : setDefinitions(event.target.value)
+              }
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              wrap="off"
+              placeholder="Loading shared example…"
+            />
+          </div>
           <div className="demo-code-footer">
             <span>
               {definitions
@@ -383,6 +432,7 @@ export default function ReloDemo({
           <label>
             Viewport
             <select
+              aria-label="Preview viewport"
               value={width}
               onChange={(event) => setWidth(event.target.value)}
             >
@@ -395,6 +445,7 @@ export default function ReloDemo({
           <label>
             Direction
             <select
+              aria-label="Preview direction"
               value={direction}
               onChange={(event) => setDirection(event.target.value)}
             >
@@ -405,6 +456,7 @@ export default function ReloDemo({
           <label>
             Motion
             <select
+              aria-label="Motion policy"
               value={motion}
               onChange={(event) => setMotion(event.target.value)}
             >

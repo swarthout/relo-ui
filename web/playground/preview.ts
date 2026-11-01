@@ -175,7 +175,8 @@ window.addEventListener('message', (event) => {
       direction: value.direction === 'rtl' ? 'rtl' : 'ltr',
     });
     surface!.element.dir = surface!.options.direction!;
-    surface!.element.style.backgroundColor = surface!.options.theme === 'dark' ? '#09090b' : '#fff';
+    surface!.element.style.backgroundColor =
+      surface!.options.theme === 'dark' ? '#09090b' : '#fafafa';
     surface!.render(session.graph);
     acceptedGeneration = generation;
     send('rendered');

@@ -1,0 +1,28 @@
+---
+title: "if"
+description: "if syntax, values, and behavior in Relo UI."
+---
+
+Create or remove a logical instance conditionally.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `if="open"` | Boolean evaluated in the surrounding scope before this element initializes state. |
+
+## Example
+
+```xml
+<Column state="{open:true}">
+  <Text if="open" text="Conditional content" />
+</Column>
+```
+
+## Rules and validation
+
+A false condition creates no instance. Reinsertion starts fresh state. The condition cannot read state initialized on the same element. Both visible and hidden branches remain statically validated. Use complementary `if` expressions for alternatives; there is no Else element.
+
+## Related
+
+[Conditional content](/docs/learn/conditional) · [show](/docs/reference/attributes/show)

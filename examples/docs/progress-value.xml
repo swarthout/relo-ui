@@ -1,0 +1,6 @@
+<RcTheme>
+  <Column state="{done:false}" class="p-4 gap-3">
+    <RcProgress bind-value="done ? 100 : 25" label="Upload progress" />
+    <RcButton label="Change progress" on-press="toggle done" />
+  </Column>
+</RcTheme>
