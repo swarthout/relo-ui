@@ -1,0 +1,10 @@
+<Column class="p-4 gap-3 h-60">
+  <Text text="This heading stays in place" />
+  <Scroll class="flex-1">
+    <Column class="gap-2">
+      <For each="item" in="data.rows" key="item">
+        <Text bind-text="item" class="p-3 bg-card" />
+      </For>
+    </Column>
+  </Scroll>
+</Column>

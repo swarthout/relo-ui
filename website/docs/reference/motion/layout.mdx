@@ -1,0 +1,29 @@
+---
+title: "layout-position and layout-none"
+description: "layout-position and layout-none syntax, values, and behavior in Relo UI."
+---
+
+Animate eligible position changes after resolving the new layout.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `layout-position` | Opt into keyed position movement. |
+| `layout-none` | Disable layout movement on this node. |
+
+## Example
+
+```xml
+<For each="item" in="data.rows" key="item.id">
+  <Text bind-text="item.title" class="layout-position spring-soft" />
+</For>
+```
+
+## Rules and validation
+
+Stable identity is required. Only mounted List rows participate. Keys do not create shared elements across unrelated destinations or support reparent matching. Host scroll, keyboard, and viewport changes are not authored layout transitions.
+
+## Related
+
+[Keyed movement](/docs/motion/reorder) · [All reference](/docs/reference)

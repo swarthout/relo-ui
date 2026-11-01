@@ -1,0 +1,24 @@
+---
+title: "Edit a value"
+description: "Edit a value in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Connect a text input to one writable local value.
+
+**Before you start:** [Respond to a press](/docs/learn/interaction).
+
+`model="name"` supplies the current `value` and handles the control’s `change` event by assigning `event.value` back to `name`. The readout and input share the same state.
+
+## Connect the input
+
+The input owns editing behavior; the document owns its value.
+
+{/* example-source:edit-value */}
+
+<ReloDemo example="edit-value" title="Edit one value" height={300} />
+
+**Try it:** Type a name and watch the readout. Change the initial state to `{name:'Sam'}` and reset the example.
+
+Next: [show conditional content](/docs/learn/conditional). Reference: [`model`](/docs/reference/attributes/model).

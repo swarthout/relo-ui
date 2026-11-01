@@ -27,7 +27,8 @@ export default function Home() {
       <main className="home">
         <section className="hero page-width">
           <div className="hero-kicker">
-            <span className="live-dot" /> Server-driven UI for iOS, Android, and web
+            <span className="live-dot" /> Server-driven UI for iOS, Android, and
+            web
           </div>
           <h1>
             Beautiful, dynamic apps.
@@ -36,8 +37,8 @@ export default function Home() {
           </h1>
           <p className="hero-description">
             Build native apps with ready-made components, readable XML, and
-            built-in animations. Serve screens from your backend and update
-            them without shipping a new app binary.
+            built-in animations. Serve screens from your backend and update them
+            without shipping a new app binary.
           </p>
           <div className="hero-actions">
             <Link
@@ -59,7 +60,7 @@ export default function Home() {
             <span>Android / Views</span>
             <span>Web / DOM</span>
           </div>
-          <ReloDemo title="Edit a screen and try its controls" height={400} />
+          <ReloDemo title="Edit a label and see it render" height={400} />
           <p className="demo-caption">
             Edit the XML to change the layout, or press the button to update
             local state. The preview runs the Relo web renderer.
@@ -87,9 +88,7 @@ export default function Home() {
 
         <section className="story-section page-width">
           <div className="section-intro">
-            <span className="eyebrow">
-              Readable UI
-            </span>
+            <span className="eyebrow">Readable UI</span>
             <h2>
               Read the screen.
               <br />
@@ -97,8 +96,8 @@ export default function Home() {
             </h2>
             <p>
               Layout, data bindings, and event handlers live in the same XML
-              document. You can see what a button does alongside its label,
-              and review a screen change in an ordinary code diff.
+              document. You can see what a button does alongside its label, and
+              review a screen change in an ordinary code diff.
             </p>
             <ArrowLink to="/docs/first-screen">
               Read your first screen
@@ -170,9 +169,7 @@ export default function Home() {
 
         <section className="page-width native-section">
           <div className="section-heading">
-            <span className="eyebrow">
-              Native rendering
-            </span>
+            <span className="eyebrow">Native rendering</span>
             <h2>
               One document.
               <br />
@@ -235,7 +232,8 @@ export default function Home() {
               <p>
                 Add spring motion to a switch, animate an expanding panel, or
                 transition a dialog in and out. Springs preserve momentum when
-                interrupted, and motion respects the user’s reduced-motion setting.
+                interrupted, and motion respects the user’s reduced-motion
+                setting.
               </p>
             </div>
             <ReloDemo
@@ -261,9 +259,9 @@ export default function Home() {
               with a backend deploy.
             </h2>
             <p>
-              Fix a form, change an onboarding step, or test a new layout.
-              When the installed app already has the components and actions
-              you need, your backend can deliver the change as a new document.
+              Fix a form, change an onboarding step, or test a new layout. When
+              the installed app already has the components and actions you need,
+              your backend can deliver the change as a new document.
             </p>
             <p className="small-note">
               New native capabilities still need an app release. Your backend
@@ -310,9 +308,7 @@ export default function Home() {
         <section className="tinted-section">
           <div className="page-width">
             <div className="section-heading">
-              <span className="eyebrow">
-                Relo and AI
-              </span>
+              <span className="eyebrow">Relo and AI</span>
               <h2>
                 Use AI to write your app.
                 <br />
@@ -327,27 +323,25 @@ export default function Home() {
             <div className="ai-stories">
               <div>
                 <span className="story-number">01 / WHILE YOU BUILD</span>
-                <h3>
-                  Write Relo with AI
-                </h3>
+                <h3>Write Relo with AI</h3>
                 <p>
-                  Give your coding agent the component source and included layout
-                  skills. Use verification tools to check its changes and local
-                  corrections to fix recognized errors without another model
-                  call. Review the result, then deploy the document.
+                  Give your coding agent the component source and included
+                  layout skills. Use verification tools to check its changes and
+                  local corrections to fix recognized errors without another
+                  model call. Review the result, then deploy the document.
                 </p>
                 <ArrowLink to="/docs/ai/development">
                   Set up your coding agent
                 </ArrowLink>
               </div>
               <div>
-                <span className="story-number">02 / WHILE PEOPLE USE YOUR APP</span>
-                <h3>
-                  Build AI-driven apps
-                </h3>
+                <span className="story-number">
+                  02 / WHILE PEOPLE USE YOUR APP
+                </span>
+                <h3>Build AI-driven apps</h3>
                 <p>
-                  Let a user ask for a trip plan and receive controls to edit it.
-                  The agent returns XML and data; Relo renders the response
+                  Let a user ask for a trip plan and receive controls to edit
+                  it. The agent returns XML and data; Relo renders the response
                   natively. Selections update locally, and saving calls your
                   services without another model request.
                 </p>
@@ -362,17 +356,15 @@ export default function Home() {
               height={410}
             />
             <p className="demo-caption">
-              This response is prewritten. Follow the assistant guide to generate
-              interactive responses in the native app.
+              This response is prewritten. Follow the assistant guide to
+              generate interactive responses in the native app.
             </p>
           </div>
         </section>
 
         <section className="page-width examples-teaser">
           <div className="section-heading">
-            <span className="eyebrow">
-              Example applications
-            </span>
+            <span className="eyebrow">Example applications</span>
             <h2>Explore complete screens.</h2>
             <p>
               Explore a travel planner and a game store built with Relo UI
@@ -393,17 +385,13 @@ export default function Home() {
               <h3>
                 Sidequest <span>↗</span>
               </h3>
-              <p>
-                Browse games, manage a wishlist, and try the checkout.
-              </p>
+              <p>Browse games, manage a wishlist, and try the checkout.</p>
             </Link>
           </div>
         </section>
         <section className="closing">
           <div className="page-width">
-            <span className="eyebrow">
-              Get started
-            </span>
+            <span className="eyebrow">Get started</span>
             <h2>Build your first screen.</h2>
             <div className="hero-actions">
               <Link

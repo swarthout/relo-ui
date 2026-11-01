@@ -1,0 +1,27 @@
+---
+title: "class and bind-class"
+description: "class and bind-class syntax, values, and behavior in Relo UI."
+---
+
+Resolve utility classes on one rendered element.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `class` | Literal, space-separated utility string. |
+| `bind-class` | Expression evaluating to a utility string. |
+
+## Example
+
+```xml
+<View class="w-12 h-12 bg-accent" />
+```
+
+## Rules and validation
+
+Do not supply both forms for the same prop. Unknown utilities fail validation. Class order resolves assignments within the supported grammar; control/environment variants have defined precedence. Template invocation classes customize the component root.
+
+## Related
+
+[Style lesson](/docs/learn/styles) · [Utilities](/docs/reference/styles)

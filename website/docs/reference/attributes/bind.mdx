@@ -1,0 +1,29 @@
+---
+title: "bind-*"
+description: "bind-* syntax, values, and behavior in Relo UI."
+---
+
+Evaluate a prop value without converting its JSON type.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `text="Hello"` | Literal string. |
+| `bind-text="data.message"` | Evaluated string. |
+| `bind-enabled="false"` | Evaluated boolean. |
+| `bind-value="42"` | Evaluated number. |
+
+## Example
+
+```xml
+<Text bind-text="data.message" />
+```
+
+## Rules and validation
+
+Literal template props are strings. Native literal props use their declared decoding rules. Bound values never gain string-to-number coercion. Supplying both literal and bound forms is an error. Missing keys yield null; dereferencing null fails. XML entities still apply inside expressions.
+
+## Related
+
+[Display data](/docs/learn/data) · [Expressions](/docs/reference/expressions)

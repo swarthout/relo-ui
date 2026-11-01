@@ -1,39 +1,45 @@
 ---
-title: Introduction
-description: Build native screens with XML and data, then deliver updates from your server.
+title: "Learn Relo UI"
+description: "Learn Relo UI in Relo UI."
 ---
 
-import ReloDemo from '@site/src/components/ReloDemo';
 import Link from '@docusaurus/Link';
 
-Relo UI is a **server-driven UI library** for iOS, Android, and the web. You describe a screen in XML, send it with JSON data, and Relo renders it using the platform's UI controls.
+Relo UI renders XML documents as UIKit views, Android Views, or browser controls.
+Your app hosts the screen; the document describes what appears inside it.
 
-A document can contain layout, local state, and event handlers. Your backend can update that document independently of the app binary, so you can fix a screen or try a new flow as soon as it's ready.
+Start with a label, then add layout, data, and interaction one step at a time.
+You can follow the lessons in your browser without installing anything.
 
-<ReloDemo title="Edit a screen" height={400} />
+<div className="doc-cards">
+<Link className="doc-card" to="/docs/first-screen"><strong>Build your first screen →</strong><span>Start with three lines of XML.</span></Link>
+<Link className="doc-card" to="/docs/reference"><strong>Find an API →</strong><span>Look up attributes, primitives, components, and utilities.</span></Link>
+<Link className="doc-card" to="/docs/getting-started"><strong>Run on your device →</strong><span>Set up iOS, Android, or the web workspace.</span></Link>
+</div>
 
-Try changing a label or the spacing, then press the button. The interaction updates local state without a request to a server.
+## Learning path
 
-## How it works
+1. [Your first screen](/docs/first-screen)
+2. [Arrange a screen](/docs/learn/layout)
+3. [Style a screen](/docs/learn/styles)
+4. [Display data](/docs/learn/data)
+5. [Respond to a press](/docs/learn/interaction)
+6. [Edit a value](/docs/learn/input)
+7. [Show conditional content](/docs/learn/conditional)
+8. [Render a collection](/docs/learn/collections)
+9. [Reuse a component](/docs/learn/components)
+10. [Compose components](/docs/learn/composition)
+11. [Call your app](/docs/learn/actions)
+12. [Deliver a document](/docs/learn/delivery)
 
-The shared Rust engine parses the document and handles state, layout, and behavior. The renderer creates UIKit views on iOS, Android Views on Android, or DOM elements in the browser.
+## After the basics
 
-Your app hosts the screen and supplies navigation and services. A document can call a registered action to save a form, for example, while your app handles the request using its existing authentication and networking code.
-
-## Start with prebuilt components
-
-[Relo UI Components](/docs/components) includes forms, cards, dialogs, menus, and other common UI. The components share styles for color, spacing, and typography, including light and dark themes. Copy their XML into your project and edit the parts you need to change.
-
-[Transitions and animation](/docs/motion) use the same class syntax as layout and styles. You can animate an expanding section, add a spring to a control, or define how a dialog enters and exits.
-
-## Deploy changes from your backend
-
-Serve a new document to change a screen, select an experiment variant, or personalize a flow. Clients need the components and actions used by that document. Adding a new native capability still requires an app release; rearranging existing capabilities can follow your backend deployment process.
-
-This also supports two uses of AI. You can [use a coding agent to write Relo](/docs/ai/development), or [build an app that generates interactive UI for users](/docs/ai/responses).
-
-<div className="doc-cards"><Link className="doc-card" to="/docs/getting-started"><strong>Get started →</strong><span>Run the browser or native examples.</span></Link><Link className="doc-card" to="/docs/first-screen"><strong>Your first screen →</strong><span>Learn the document format by editing a working example.</span></Link></div>
+Learn [transitions and animation](/docs/motion), use [prebuilt Components](/docs/components),
+or choose a host: [iOS](/docs/integration/ios), [Android](/docs/integration/android),
+[Web](/docs/integration/web). [Fieldtrip and Sidequest](/examples) show complete apps.
+The [AI guides](/docs/ai/development) build on the same document model.
 
 :::note Project status
-Relo UI is experimental and actively developed. Run it from the repository checkout; public SDK packages are not yet published. See [project status](/docs/project) for platform coverage and contributing instructions.
+Relo UI is experimental. SDKs currently run from this repository; public packages
+are not published. See [status and contributing](/docs/project).
 :::

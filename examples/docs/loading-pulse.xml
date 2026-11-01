@@ -1,0 +1,4 @@
+<Row class="p-4 gap-3 items-center">
+  <View class="w-6 h-6 bg-accent rounded-sm animate-pulse" />
+  <Text text="Loading your files" />
+</Row>

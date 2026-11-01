@@ -15,6 +15,7 @@ There are no separate documentation-only implementations to synchronize.
 | Fieldtrip · original travel planner | Yes | Yes | `components-fieldtrip`; [website examples](../website/README.md) |
 | Sidequest · original game store | Yes | Yes | `components-sidequest`; [website examples](../website/README.md) |
 | Airbnb and Steam flows | — | Yes | [Reference application guide](../docs/examples/components-reference-apps.md) |
+| Focused API lessons | Core facade checks | Core facade checks | [Shared small documents](docs/README.md); browser previews on the docs site |
 | Animation studio | — | Yes, offline | [Shared motion XML and bundler](motion/README.md) |
 | Compose / SwiftUI hosting | Compose smoke app | SwiftUI gallery entry and smoke app | Platform guides below |
 

@@ -1,0 +1,31 @@
+---
+title: "model"
+description: "model syntax, values, and behavior in Relo UI."
+---
+
+Connect a controlled value to its change event.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `model="name"` | Equivalent to binding value and assigning `event.value` on change. |
+| `model="draft.name"` | An existing writable local-state path. |
+| `model="host.name"` | An explicitly writable host binding. |
+
+## Example
+
+```xml
+<Column state="{name:''}">
+  <TextField label="Name" model="name" />
+  <Text bind-text="name" />
+</Column>
+```
+
+## Rules and validation
+
+The component must expose `value` and a `change` event. Do not also supply `value` or `bind-value`. Change payloads must be records containing `value`; value types are checked. Model assignment occurs before handler concurrency filtering. Programmatic changes do not synthesize user events.
+
+## Related
+
+[Input lesson](/docs/learn/input) · [Events](/docs/reference/events)

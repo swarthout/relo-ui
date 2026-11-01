@@ -1,0 +1,50 @@
+---
+title: "Deliver a document"
+description: "Deliver a document in Relo UI."
+---
+
+Send the source and its data as an ordinary JSON response.
+
+**Before you start:** [call your app](/docs/learn/actions).
+
+## One response
+
+```json
+{"source":"<Text bind-text=\"data.message\" />","data":{"message":"Hello from your server"}}
+```
+
+`source` is required. `data` is a record and defaults to an empty record. The host
+loads this response and creates a session; the document composes installed capabilities.
+
+## Serve it from the shared backend
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/ui/greeting")
+def greeting():
+    return {
+        "source": '<Text bind-text="data.message" />',
+        "data": {"message": "Hello from your server"},
+    }
+```
+
+This is the shape of one endpoint, using the framework already used by the shared
+Python backend. Follow [serve a document](/docs/integration/backend) to run that
+backend and its assembly tools. Definitions must be bundled into the response;
+the client does not fetch XML imports.
+
+**Try it:** change the returned message, load the response in your host, and observe
+the new label. A data update can preserve local state; explicit source replacement
+starts a new document lifetime.
+
+## Choose your host
+
+Use [iOS](/docs/integration/ios), [Android](/docs/integration/android), or
+[Web](/docs/integration/web) to mount a screen. The host owns networking,
+authentication, navigation, persistence, and fallbacks.
+
+Continue with [motion](/docs/motion), [Components](/docs/components), or the
+[full example apps](/examples). Reference: [document format](/docs/reference/document).

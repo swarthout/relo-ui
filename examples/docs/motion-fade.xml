@@ -1,0 +1,6 @@
+<Column state="{open:true}" class="p-4 gap-3">
+  <Button title="Show or hide" on-press="toggle open" />
+  <Column show="open" class="enter:opacity-0 exit:opacity-0 spring-soft">
+    <Text text="A retained message" />
+  </Column>
+</Column>

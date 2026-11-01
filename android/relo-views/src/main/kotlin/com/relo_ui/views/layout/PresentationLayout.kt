@@ -17,6 +17,7 @@ import com.relo_ui.internal.rust.NativeLayoutInput
 import com.relo_ui.internal.rust.NativeLayoutPaging
 import com.relo_ui.internal.rust.NativeLayoutSource
 import com.relo_ui.views.R
+import com.relo_ui.views.preservesExitGeometry
 import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.*
@@ -295,7 +296,7 @@ internal class PresentationLayout {
                 targets[node] = target.width to target.height
             }
             for (node in targetWidgets) targets[node]?.let { size ->
-                widgets[node]?.get()?.presentationTarget(size.first, size.second)
+                widgets[node]?.get()?.takeUnless { it.presentationView.preservesExitGeometry() }?.presentationTarget(size.first, size.second)
             }
         }
         val overrides =
@@ -327,6 +328,7 @@ internal class PresentationLayout {
         // This avoids accumulating pixel errors through flattened ancestors.
         for (item in result.getValue("frames").jsonArray) {
             val node = handle(item.jsonObject.getValue("node"))
+            if (widgets[node]?.get()?.presentationView?.preservesExitGeometry() == true) continue
             val native = nativeFrames[node] ?: continue
             val frame = native.getValue("frame").jsonObject
             val parent = native["parent"]?.takeUnless { it == JsonNull }?.let(::handle)

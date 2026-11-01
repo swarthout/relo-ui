@@ -1,0 +1,24 @@
+---
+title: "Display data"
+description: "Display data in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Display a value supplied separately from your XML.
+
+**Before you start:** [Style a screen](/docs/learn/styles).
+
+`text="Hello"` is a literal string. `bind-text="data.message"` evaluates an expression and passes its value to `text`. The Data.json tab contains the read-only root data record.
+
+## Read a JSON field
+
+This screen reads just one field. Change data without changing the structure.
+
+{/* example-source:data-greeting */}
+
+<ReloDemo example="data-greeting" title="Display server data" height={300} />
+
+**Try it:** Open Data.json and change `message`. The label should update. A number or boolean needs `bind-*` to preserve its type; a literal template prop remains a string.
+
+Next: [respond to a press](/docs/learn/interaction). Reference: [`bind-*`](/docs/reference/attributes/bind).

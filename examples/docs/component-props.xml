@@ -1,0 +1,9 @@
+<UI>
+  <Component name="Greeting" props="name">
+    <Text bind-text="'Hello, ' + props.name" />
+  </Component>
+  <Column class="p-4 gap-3">
+    <Greeting name="Sam" />
+    <Greeting name="Jo" />
+  </Column>
+</UI>

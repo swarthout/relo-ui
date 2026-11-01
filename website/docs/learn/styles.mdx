@@ -1,0 +1,24 @@
+---
+title: "Style a screen"
+description: "Style a screen in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Give one panel padding, color, and rounded corners.
+
+**Before you start:** [Arrange a screen](/docs/learn/layout).
+
+Classes describe presentation. `p-4` adds padding; `rounded-xl` sets the corner radius. Colors such as `card` are semantic theme roles rather than hard-coded RGB values. Relo validates its own utility vocabulary; it does not run CSS.
+
+## Add padding, color, and shape
+
+The outer `bg-background` frames a white `bg-card` panel in light mode and a raised zinc panel in dark mode. Its text uses the matching foreground role. The preview appearance menu lets you compare light and dark.
+
+{/* example-source:style-panel */}
+
+<ReloDemo example="style-panel" title="Style one panel" height={300} />
+
+**Try it:** Change `p-4` to `p-6`, then `rounded-xl` to `rounded-none`. Check both appearances.
+
+Next: [display data](/docs/learn/data). Use the [style reference](/docs/reference/styles) to find supported utility families.

@@ -1,0 +1,7 @@
+<Column class="p-4 gap-3">
+  <Text text="A column stacks its children" />
+  <Row class="gap-2">
+    <View class="w-12 h-12 bg-accent" />
+    <View class="w-12 h-12 bg-muted" />
+  </Row>
+</Column>

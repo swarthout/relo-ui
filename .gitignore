@@ -45,3 +45,6 @@ website/static/demo-runtime/
 website/static/demos/
 website/static/media/
 website/.sites-runtime/
+
+# Staged docs and generated API reference pages.
+website/.generated/

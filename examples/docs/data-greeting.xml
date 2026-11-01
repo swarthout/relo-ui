@@ -1,0 +1,1 @@
+<Column class="p-4"><Text bind-text="data.message" /></Column>

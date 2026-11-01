@@ -2,11 +2,20 @@ import React, { useEffect, useState } from "react";
 import Layout from "@theme/Layout";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import ReloDemo from "../components/ReloDemo";
+import Link from "@docusaurus/Link";
+
+type Demo = {
+  id: string;
+  title: string;
+  topic: string;
+  guide?: string;
+  reference?: string;
+};
 
 export default function Playground() {
   const root = useBaseUrl("/");
-  const [catalog, setCatalog] = useState<{ id: string; title: string }[]>([]);
-  const [example, setExample] = useState("welcome");
+  const [catalog, setCatalog] = useState<Demo[]>([]);
+  const [example, setExample] = useState("hello");
   const [draft, setDraft] = useState<{
     source: string;
     data: string;
@@ -52,6 +61,7 @@ export default function Playground() {
       });
     return () => controller.abort();
   }, [root]);
+  const current = catalog.find((item) => item.id === example);
   return (
     <Layout
       title="Playground"
@@ -77,14 +87,30 @@ export default function Playground() {
                 );
               }}
             >
-              {catalog.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))}
+              {Array.from(new Set(catalog.map((item) => item.topic))).map(
+                (topic) => (
+                  <optgroup key={topic} label={topic}>
+                    {catalog
+                      .filter((item) => item.topic === topic)
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.title}
+                        </option>
+                      ))}
+                  </optgroup>
+                ),
+              )}
             </select>
           </label>
         </div>
+        {(current?.guide || current?.reference) && (
+          <p className="playground-context">
+            {current.guide && <Link to={current.guide}>Read the lesson →</Link>}{" "}
+            {current.reference && (
+              <Link to={current.reference}>API reference →</Link>
+            )}
+          </p>
+        )}
         {error && <p role="alert">{error}</p>}
         {initialized && (
           <ReloDemo

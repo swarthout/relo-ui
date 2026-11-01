@@ -1,0 +1,4 @@
+<Column state="{done:false}" class="p-4 gap-3">
+  <Meter bind-value="done ? 100 : 20" label="Upload" class="transition-value spring-soft" />
+  <Button title="Change progress" on-press="toggle done" />
+</Column>

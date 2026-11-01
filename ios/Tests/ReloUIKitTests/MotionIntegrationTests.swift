@@ -4,6 +4,29 @@ import XCTest
 import UIKit
 
 final class MotionIntegrationTests: XCTestCase {
+    @MainActor func testCapsuleEnterEndpointUsesMeasuredRadius() async throws {
+        let (session, controller, window) = try mount(#"<Column><View class="w-16 h-16 bg-accent rounded-none enter:rounded-full tween duration-1000 ease-linear"/></Column>"#, [:])
+        defer { controller.detach(); session.close(); window.isHidden = true }
+        let shape = try XCTUnwrap(views(controller.view).first {
+            ($0 as? any PresentationWidget)?.presentationNode.type == "View"
+        })
+        try await Task.sleep(for: .milliseconds(250)); controller.view.layoutIfNeeded()
+        XCTAssertGreaterThan(shape.layer.cornerRadius, 12)
+        XCTAssertLessThan(shape.layer.cornerRadius, 30)
+    }
+    @MainActor func testRetainedOpacityExitPreservesSubtreeFrames() async throws {
+        let (session, controller, window) = try mount(#"<Column class="p-4 gap-3"><Text text="Heading"/><Column show="data.open" class="exit:opacity-0 tween duration-1000 ease-linear"><Text text="Retained message"/><TextField label="Retained draft" value="draft"/></Column><Text text="Following"/></Column>"#, ["open": .bool(true)])
+        defer { controller.detach(); session.close(); window.isHidden = true }
+        let label = try XCTUnwrap(views(controller.view).compactMap { $0 as? UILabel }.first { $0.text == "Retained message" })
+        let before = label.convert(label.bounds, to: controller.view)
+        try session.updateData(["open": .bool(false)]); controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(200)); controller.view.layoutIfNeeded()
+        let during = label.convert(label.bounds, to: controller.view)
+        XCTAssertEqual(during.minX, before.minX, accuracy: 0.5)
+        XCTAssertEqual(during.minY, before.minY, accuracy: 0.5)
+        XCTAssertEqual(during.width, before.width, accuracy: 0.5)
+        XCTAssertEqual(during.height, before.height, accuracy: 0.5)
+    }
     @MainActor func testPaddedCollapseAllocatesBelowInsetsAndRetainsEditor() async throws {
         let (session, controller, window) = try mount(#"<Column><Column show="data.open" class="h-40 p-6 border transition-size exit:h-0 tween duration-600 overflow-hidden"><TextField label="Padded" value="draft"/></Column><Text text="Following"/></Column>"#, ["open": .bool(true)])
         defer { controller.detach(); session.close(); window.isHidden = true }

@@ -1,0 +1,6 @@
+<Column state="{rows:[{id:'a',title:'Sketch'},{id:'b',title:'Build'},{id:'c',title:'Ship'}]}" class="p-4 gap-3">
+  <Button title="Reverse order" on-press="set rows to [rows[2],rows[1],rows[0]]" />
+  <For each="item" in="rows" key="item.id">
+    <Text bind-text="item.title" class="p-3 bg-card layout-position spring-soft" />
+  </For>
+</Column>

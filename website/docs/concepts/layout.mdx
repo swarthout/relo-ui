@@ -1,33 +1,24 @@
 ---
-title: Layout and scrolling
+title: "Layout and scrolling"
+description: "Layout and scrolling in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Compose layouts with `Row`, `Column`, `Grid`, and `Overlay`. The shared Rust engine resolves portable layout; platform adapters measure native content and apply the resulting geometry.
+Keep a fixed heading above a bounded scroll area.
 
-```xml
-<Column class="p-5 gap-4">
-  <Row class="items-center justify-between gap-3">
-    <Text text="Your next adventure" class="font-title" />
-    <Button title="Explore" />
-  </Row>
-  <Text text="Choose a destination to view available stays." />
-</Column>
-```
+**Before you start:** [Arrange a screen](/docs/learn/layout).
 
-## Space and size
+A scrolling axis is unbounded for its content. Give the viewport a finite size: here the root is `h-60`, and `flex-1` allocates the remaining height to `Scroll`. Growth inside unbounded scroll content cannot create the viewport.
 
-Numeric spacing uses a four-unit scale: `p-4` is 16 logical units and `gap-3` is 12. Use `flex-1` for a child that fills remaining bounded space, and `min-w-0` when content must be allowed to shrink.
+## A bounded scroll area
 
-Sizing depends on the parent's constraints. A scrolling axis is unbounded for its content, so percentage sizing and flexible growth cannot create a viewport there.
+Only the rows scroll; the heading stays in place.
 
-## Choose the right container
+{/* example-source:bounded-scroll */}
 
-Use `Scroll` for a single scrollable subtree. Use `List` for large keyed data sets that need native windowing. Give either a finite viewport, such as `flex-1` inside a bounded root.
+<ReloDemo example="bounded-scroll" title="A bounded scroll area" height={300} />
 
-<ReloDemo example="components-fieldtrip" title="A travel screen with a bounded scroll area" height={510} />
+**Try it:** Change `h-60` to `h-40`. Add more data rows and verify the heading stays fixed.
 
-The travel example uses a fixed header and bottom navigation around a scrolling feed, with horizontal photo shelves and retained detail panels. Start with its root and change the padding or card arrangement.
-
-See the [style reference](/docs/reference/styles) for utility families and [layout motion](/docs/motion/layout) for animated size, spacing, and position changes.
+Use [`List`](/docs/reference/native/list) for keyed windowed data. Find [sizing](/docs/reference/styles/sizing), [flex](/docs/reference/styles/flex), and [spacing](/docs/reference/styles/spacing) in Reference. See [layout motion](/docs/motion/layout) for explicit size changes.

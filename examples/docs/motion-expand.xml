@@ -1,0 +1,8 @@
+<Column state="{open:false}" class="p-4 gap-3">
+  <Button title="Expand" on-press="toggle open" />
+  <Column show="open" class="p-3 bg-card transition-size overflow-hidden">
+    <Text text="Natural content height" />
+    <Text text="The following label moves with the panel." />
+  </Column>
+  <Text text="Following content" />
+</Column>

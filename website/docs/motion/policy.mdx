@@ -1,29 +1,36 @@
 ---
-title: Timing, policy, and lifecycle
+title: "Motion policy and lifecycle"
+description: "Motion policy and lifecycle in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Use `tween` for a fixed-duration transition. The default tween duration is 150 ms; `duration-N`, `delay-N`, and supported easing utilities make the timing explicit.
+Keep interactions useful under system preferences and host lifecycle changes.
 
-```xml
-<View class="transition-opacity tween duration-300 ease-out" />
-```
+**Before you start:** [Your first transition](/docs/motion).
 
-Use spring settings for an effective spring and duration/easing settings for an effective tween. Invalid combinations fail validation rather than silently changing mode.
+Policies are `system`, `reduced`, and `off`. System follows platform reduced-motion settings. Reduced and off currently snap channels. A scoped Theme policy can reduce host motion but cannot force full motion against a reduced host policy.
 
-## Honor the user's preference
+## Your first transition
 
-Policies are `system`, `reduced`, and `off`. System honors platform reduced-motion settings. **Reduced and off both snap channels in the current implementation.** A document cannot force full motion against a reduced host policy.
+Compare the same simple interaction using the Motion selector in Environment & events.
 
-<ReloDemo example="spring-lab" title="The same interaction, with less motion" height={400} />
+{/* example-source:opacity */}
 
-Open Environment & events and choose Reduced or Off. The state change still works; the element moves directly to its target. `motion-safe:` and `motion-reduce:` selectors provide supported environment-sensitive styling.
+<ReloDemo example="opacity" title="Your first transition" height={300} />
 
-## Repeating effects
+**Try it:** Select Reduced, press Change target, then try Off. State still changes in both cases.
 
-`animate-spin`, `animate-pulse`, and `animate-none` cover common loading effects. Loops stop when hidden/offscreen, backgrounded, detached, reduced, or off. Keep an accessible static loading state when decorative animation stops.
+## Environment selectors
 
-## Test on each platform
+`motion-safe:` and `motion-reduce:` select supported styling for the effective
+policy. `motion-none` disables all motion on a node; it differs from
+`transition-none`, `layout-none`, and `animate-none`, which disable only their own
+mechanism. See [policy reference](/docs/reference/motion/policy).
 
-Check rapid reversal, changing content, focus, cancellation, and teardown. Shared sampling tests establish portable physics behavior; simulator demonstrations are not a physical-device frame-rate benchmark.
+## Test lifecycle changes
+
+Test rapid reversal, hidden content, detachment, cancellation, focus, and teardown.
+A browser preview demonstrates shared behavior; verify native presentation on each
+target platform. Return to the [motion reference](/docs/reference/motion/transition)
+when you need syntax or bounds.

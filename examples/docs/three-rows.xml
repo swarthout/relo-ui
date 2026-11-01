@@ -1,0 +1,5 @@
+<Column state="{rows:[{id:'a',title:'Sketch'},{id:'b',title:'Build'},{id:'c',title:'Ship'}]}" class="p-4 gap-3">
+  <For each="item" in="rows" key="item.id">
+    <Text bind-text="item.title" class="p-2 bg-card" />
+  </For>
+</Column>
