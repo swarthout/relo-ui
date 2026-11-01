@@ -1,0 +1,9 @@
+<UI>
+  <Component name="SaveButton">
+    <Button title="Save" on-press="emit saved with {message:'Saved locally'}" />
+  </Component>
+  <Column state="{message:'Ready'}" class="p-4 gap-3">
+    <SaveButton on-saved="set message to event.message" />
+    <Text bind-text="message" />
+  </Column>
+</UI>

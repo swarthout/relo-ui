@@ -1,32 +1,37 @@
 ---
-title: Actions and application services
+title: "Actions, errors, and concurrency"
+description: "Actions, errors, and concurrency in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-A document can ask your app to save data, fetch results, or navigate. The host—the application embedding Relo—registers the actions it supports and handles authentication, networking, and storage.
+Handle service failures and keep asynchronous work owned by the correct screen.
 
-```xml
-<Column state="{draft:{name:''}, saved:null, failure:null}" class="p-4 gap-3">
-  <TextField label="Name" model="draft.name" />
-  <Button title="Save"
-    on-press="try call account.save with draft into saved catch error set failure to error.message end" />
-  <Text show="failure != null" bind-text="failure ?? ''" />
-</Column>
-```
+**Before you start:** [Call your app](/docs/learn/actions).
 
-The host registers `account.save` before session creation. Reachable component, action, command, and route dependencies are checked during preparation. A missing registration fails validation rather than silently doing nothing.
+Reachable action names must be registered before session creation. Payloads and results are validated by the host contract. The app supplies authentication, networking, and storage.
 
-<ReloDemo example="settings" title="A settings screen connected to a bundled service" height={420} />
+## Handle an action error
 
-Open Environment & events after saving to inspect the mock action call. The documentation preview uses bundled services; a real application supplies its own implementation.
+Use a local status field to show success or a recoverable error. The mock action returns its input for valid arguments.
+
+{/* example-source:save-error */}
+
+<ReloDemo example="save-error" title="Handle an action error" height={300} />
+
+**Try it:** Pass `{name:42}` to see a type failure handled by catch; restore a string afterward.
 
 ## Asynchronous work
 
-Use `try … catch` to show an error when a service call fails. Event policy suffixes such as `.latest` allow a new event to supersede pending work. Hosts must honor cancellation so abandoned requests don't update a screen that has closed.
+`on-press` drops duplicate invocations while running. `.latest` supersedes the
+previous invocation for that element/event. A `.busy` companion names a local
+boolean initialized false; the runtime owns its writes. Cancellation skips catch
+and rejects stale continuation effects; a remote write may already have committed.
+See [events and concurrency](/docs/reference/events).
 
 ## Navigation and output
 
-`navigate` and `present` ask the host to open a route. `emit` forwards an event from a component or document root. The app decides what those intentions mean and checks current authorization at execution time.
-
-See [script commands](/docs/reference/scripts) and the platform integration guides for registration APIs.
+[`navigate` and `present`](/docs/reference/commands/navigation) ask the host to
+open routes. [`emit`](/docs/reference/commands/emit) forwards explicit output.
+Register navigation and check authorization in the host. [Integration guides](/docs/reference/host)
+show where to register services and how long to retain sessions.

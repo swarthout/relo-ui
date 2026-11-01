@@ -31,6 +31,7 @@ data class RemoteTheme(
     }
 
     companion object {
+        // Tailwind default palette; keep the web and UIKit semantic roles aligned.
         private fun palette(dark: Boolean): Map<String, Int> {
             val foreground = if (dark) 0xfffafafa else 0xff18181b
             val background = if (dark) 0xff09090b else 0xfffafafa
@@ -38,9 +39,9 @@ data class RemoteTheme(
             val muted = if (dark) 0xff27272a else 0xfff4f4f5
             val secondary = if (dark) 0xffa1a1aa else 0xff71717a
             val border = if (dark) 0xff3f3f46 else 0xffe4e4e7
-            val accent = if (dark) 0xffa7f3d0 else 0xff146c52
-            val onAccent = if (dark) 0xff052e22 else 0xffffffff
-            val danger = if (dark) 0xfffca5a5 else 0xffb91c1c
+            val accent = if (dark) 0xff51a2ff else 0xff155dfb
+            val onAccent = if (dark) 0xff162456 else 0xffffffff
+            val danger = if (dark) 0xffff6467 else 0xffe7000b
             return mapOf(
                     "foreground" to foreground,
                     "primary" to foreground,
@@ -62,13 +63,13 @@ data class RemoteTheme(
                     "primary-foreground" to background,
                     "danger" to danger,
                     "destructive" to danger,
-                    "on-danger" to 0xffffffff,
-                    "destructive-foreground" to 0xffffffff,
+                    "on-danger" to (if (dark) 0xff460809 else 0xffffffff),
+                    "destructive-foreground" to (if (dark) 0xff460809 else 0xffffffff),
                     "surface-disabled" to muted,
                     "disabled" to secondary,
-                    "success" to (if (dark) 0xffa4d33b else 0xff4c7b12),
-                    "on-success" to 0xff102000,
-                    "warning" to (if (dark) 0xffff9959 else 0xffc14d19),
+                    "success" to (if (dark) 0xff7bf1a8 else 0xff008236),
+                    "on-success" to (if (dark) 0xff032e15 else 0xffffffff),
+                    "warning" to (if (dark) 0xffffd230 else 0xffa65f00),
                 )
                 .mapValues { it.value.toInt() }
         }

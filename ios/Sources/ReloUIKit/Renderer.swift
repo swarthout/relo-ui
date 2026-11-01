@@ -146,10 +146,16 @@ private struct TextLayoutCapture {
     var layoutPending = false, oldCenter = CGPoint.zero
     var globalLayout = false
     var phaseSizePending = false, phaseActive = false
+    private var phaseRadiusPending = false
+    private var authoredRadius = 0.0
     var heightReveal = false, measuredSize = false
     var completed: (() -> Void)?
     init(_ host: MountedNode, _ coordinator: MotionCoordinator) { self.host = host; self.coordinator = coordinator;loopStart=coordinator.now() }
     var running: Bool { loop != 0 || slots.contains { $0 >= 0 && coordinator.buffer.active($0) } }
+    var retainsGeometry: Bool {
+        guard !shown, running, let plan else { return false }
+        return plan.mask & 64 == 0 && plan.enter_target.width == nil && plan.enter_target.height == nil && plan.exit_target.width == nil && plan.exit_target.height == nil
+    }
     var layoutRunning: Bool { slots[21..<29].contains { $0 >= 0 && coordinator.buffer.active($0) } }
     func release() { coordinator.remove(self); for i in slots where i >= 0 { coordinator.buffer.free(i) }; slots = Array(repeating: -1, count: 34); completed = nil }
     static func color(_ color: UIColor) -> [Double] {
@@ -167,9 +173,17 @@ private struct TextLayoutCapture {
         if let value = endpoint.radius { target[6] = Double(host.theme.radii[value] ?? ["none":0,"sm":4,"md":6,"lg":8,"xl":12,"2xl":16,"full":999][value] ?? 0) }
         for (offset, name) in [(9,endpoint.background),(13,endpoint.border),(17,endpoint.foreground)] { if let name { target.replaceSubrange(offset..<offset+4, with: Self.color(host.theme.color(name, traits: host.traitCollection))) } }
         if let value = endpoint.width { target[27] = value }; if let value = endpoint.height { target[28] = value }
+        if endpoint.radius != nil {
+            let layout = LayoutStyle.parse(plan?.style ?? host.node.classes)
+            let width = endpoint.width ?? layout.width?.resolve(nil) ?? Double(host.popup?.panel.bounds.width ?? host.bounds.width)
+            let height = endpoint.height ?? layout.height?.resolve(nil) ?? Double(host.popup?.panel.bounds.height ?? host.bounds.height)
+            if width > 0 && height > 0 || endpoint.width == 0 || endpoint.height == 0 {
+                target[6] = max(0, min(target[6], width / 2, height / 2))
+            }
+        }
         return target
     }
-    func commit(_ plan: MotionPlan, target: [Double], allow: Bool) {
+    func commit(_ plan: MotionPlan, target: [Double], allow: Bool, radiusTarget: Double? = nil) {
         guard let host else { return }
         let now = coordinator.now(); coordinator.buffer.sample(now)
         enabled = allow && !plan.disabled
@@ -179,12 +193,13 @@ private struct TextLayoutCapture {
                                                   requested: requested, enabled: enabled, running: running, visible: host.effectivelyVisible)
         if transition.heightReveal { heightReveal = true }
         if enabled && requested && (first || changedVisibility && host.bounds.width == 0) && plan.enter_target.full.contains(true) {phaseSizePending=true}
-        self.plan = plan; targets = target;foregroundDirty=true;lastPaint = [Double](repeating:.nan,count:34)
+        self.plan = plan; targets = target; authoredRadius = radiusTarget ?? target[6];foregroundDirty=true;lastPaint = [Double](repeating:.nan,count:34)
         phaseActive = transition.phaseActive
         var initial = target
         if first && transition.seedEnter { initial = endpoint(plan.enter_target, base: target) }
         if first { values = initial; initialized = true }
         if transition.resetVelocity {values=endpoint(plan.enter_target,base:target);pendingVelocities=[Double](repeating:0,count:34)}
+        phaseRadiusPending = (first && transition.seedEnter || transition.resetVelocity) && values[6] >= 999
         let final = transition.useExit ? endpoint(plan.exit_target, base: target) : target
         let settings = transition.settings(plan)
         for i in 0..<30 {
@@ -237,7 +252,22 @@ private struct TextLayoutCapture {
         guard !coordinator.targetLayout else {return}
         guard let host, let plan else { return }
         refreshLoopViewport(coordinator.now())
-        if values[6]>=999 && host.bounds.width>0 && host.bounds.height>0 {values[6]=Double(min(host.bounds.width,host.bounds.height)/2);if slots[6]>=0 {coordinator.buffer.set(slots[6],target:values[6],settings:plan.settings,now:coordinator.now(),animated:false)};paint(coordinator.now())}
+        let visualSize = host.popup?.panel.bounds.size ?? host.bounds.size
+        if visualSize.width > 0 && visualSize.height > 0 {
+            let radius = Double(min(visualSize.width, visualSize.height) / 2)
+            if authoredRadius >= 999 && targets[6] != radius {
+                targets[6] = radius
+                if slots[6] >= 0 { coordinator.buffer.set(slots[6], target: radius, settings: plan.settings, now: coordinator.now(), animated: false) }
+                else { values[6] = radius }
+            }
+            if phaseRadiusPending {
+                phaseRadiusPending = false
+                if slots[6] >= 0 {
+                    coordinator.buffer.seed(slots[6], value: radius, velocity: 0)
+                    coordinator.buffer.set(slots[6], target: targets[6], settings: plan.enter_settings, now: coordinator.now(), animated: enabled, lower: 0)
+                } else { values[6] = radius }
+            }
+        }
         guard layoutPending || plan.full.contains(true) || phaseSizePending else { return }
         let size=host.popup?.panel.bounds.size ?? host.bounds.size
         if phaseSizePending {
@@ -1380,13 +1410,21 @@ private func parsePadding(_ classes: String, rtl: Bool) -> Insets {
         if let meter=host.content as? MeterView { values[29]=Double(meter.progress.progress) }
         if let scroll=host.content as? ScrollbarView { values[29]=scroll.value }
         if let range=host.content as? RangeControl { values[29]=Double(range.first.value) }
-        presentation.commit(motionPlan,target:values,allow:host.motionAllowed)
+        presentation.commit(motionPlan,target:values,allow:host.motionAllowed,radiusTarget:Double(radius))
     }
     if recursive { for child in host.children { child.inheritedForeground = foreground; child.inheritedFont = font; child.inheritedWeight = weight; child.inheritedSelected = selected; applyStyle(child, child.node) } }
     if recursive { host.motion?.refreshForeground() }
 }
 
 extension MountedNode: PresentationWidget {
+    private var preservesExitGeometry: Bool {
+        var ancestor: MountedNode? = self
+        while let current = ancestor {
+            if current.motion?.retainsGeometry == true { return true }
+            ancestor = current.layoutParent
+        }
+        return false
+    }
     var presentationMaterialized: Bool { materialized }
     var presentationContentOrigin: CGPoint {
         scrollView == nil ? .zero : CGPoint(x:padding.left+presentationBorder,y:padding.top+presentationBorder)
@@ -1399,7 +1437,7 @@ extension MountedNode: PresentationWidget {
         return plan.mask & 192 != 0 || plan.enter_target.width != nil || plan.enter_target.height != nil || plan.exit_target.width != nil || plan.exit_target.height != nil
     }
     func presentationTarget(_ size: CGSize) {
-        guard !targetLayout else { return }
+        guard !targetLayout, !preservesExitGeometry else { return }
         if node.shown { motionNaturalHeight = size.height }
         motion?.measured(width: size.width, height: size.height)
         if let motion { motion.paint(motion.coordinator.now()) }
@@ -1472,9 +1510,11 @@ extension MountedNode: PresentationWidget {
         return LayoutMetrics(width: Float(measured.width), height: Float(measured.height), firstBaseline: baseline.map(Float.init))
     }
     func presentationApply(_ frame: CGRect) {
+        guard !preservesExitGeometry else { return }
         place(self,frame)
     }
     func presentationComplete() {
+        guard !preservesExitGeometry else { return }
         if let scrollView, let child = children.first {
             scrollView.frame = bounds.inset(by: UIEdgeInsets(top: padding.top+presentationBorder, left: padding.left+presentationBorder, bottom: padding.bottom+presentationBorder, right: padding.right+presentationBorder))
             scrollView.contentSize = child.bounds.size

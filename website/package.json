@@ -11,7 +11,11 @@
     "build": "docusaurus build",
     "typecheck": "tsc --noEmit",
     "serve": "node tools/serve.mjs",
-    "clear": "docusaurus clear"
+    "clear": "docusaurus clear",
+    "prestart": "python3 tools/content.py",
+    "prebuild": "python3 tools/content.py",
+    "test": "node --test tools/verify.mjs",
+    "test:browser": "node tools/verify-browser.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",

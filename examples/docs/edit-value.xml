@@ -1,0 +1,4 @@
+<Column state="{name:''}" class="p-4 gap-3">
+  <TextField label="Your name" model="name" />
+  <Text bind-text="'Hello, ' + name" />
+</Column>

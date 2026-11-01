@@ -1,36 +1,24 @@
 ---
-title: Your first screen
+title: "Your first screen"
+description: "Your first screen in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-This example has a button, a message, and one state value. Press the button, then edit the source to see how they fit together.
+Create a screen containing a single label.
 
-<ReloDemo example="counter" title="Your first interaction" height={290} />
+**Before you start:** No Relo knowledge or local setup is required.
 
-## Start with the structure
+XML elements describe the screen. `Text` displays a string from its `text` attribute. A `Column` can contain other elements. Every screen has one rendered root element.
 
-`Column` arranges its children vertically. `Text` displays content. `Button` is an interactive control. The `p-4` and `gap-3` classes supply padding and spacing; these are Relo utilities, interpreted by the shared engine.
+## Edit a label
 
-## Add state
+This entire screen is a column with one text element. The browser preview runs the real Relo engine.
 
-The `state` attribute declares `clicked`. The button's `on-press` handler changes it locally. The text's `bind-text` expression selects the message to show. Pressing the button doesn't need a request to your server.
+{/* example-source:hello */}
 
-Try changing the initial state, the messages, and the spacing. An invalid edit leaves the last valid preview visible with a diagnostic. A successful XML edit replaces the document and resets its local state.
+<ReloDemo example="hello" title="Your first screen" height={300} />
 
-## Use prebuilt components
+**Try it:** Change `Hello, Relo UI` to your own message. The preview should show your new label.
 
-Replace individual primitives with [Relo UI Components](/docs/components) as your design grows. Component definitions are ordinary editable XML. Your backend assembles the definitions and screen into a complete document before sending it.
-
-## Deliver it
-
-The transport envelope contains `source` and optional `data`:
-
-```json
-{
-  "source": "<Text bind-text=\"data.message\" />",
-  "data": {"message": "Hello from your server"}
-}
-```
-
-Read [documents and delivery](/docs/concepts/documents) for the contract, or [serve a document](/docs/integration/backend) to use the shared backend.
+Next: [arrange a screen](/docs/learn/layout). Look up [`Text`](/docs/reference/native/text) when you need its other attributes.

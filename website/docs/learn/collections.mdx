@@ -1,0 +1,24 @@
+---
+title: "Render a collection"
+description: "Render a collection in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Render three rows from an array and give each one stable identity.
+
+**Before you start:** [Show conditional content](/docs/learn/conditional).
+
+`For` repeats its children. `each="item"` names the immutable item variable; `in="rows"` evaluates the collection. `key="item.id"` identifies an item across updates. Keys must be unique strings or numbers.
+
+## Repeat three rows
+
+The key is the stable ID, not the item’s current position. `item.title` reads the current row.
+
+{/* example-source:three-rows */}
+
+<ReloDemo example="three-rows" title="Render a collection" height={300} />
+
+**Try it:** Add a fourth record with a new ID. Change a title without changing its ID.
+
+Next: [reuse a component](/docs/learn/components). For large data sets, use [`List`](/docs/reference/native/list) with a bounded viewport.

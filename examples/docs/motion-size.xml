@@ -1,0 +1,4 @@
+<Column state="{changed:false}" class="p-4 gap-3">
+  <View bind-class="'h-12 bg-accent transition-size ' + (changed ? 'w-48' : 'w-16')" />
+  <Button title="Change target" on-press="toggle changed" />
+</Column>

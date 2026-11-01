@@ -1,0 +1,6 @@
+<Column state="{open:true}" class="p-4 gap-3">
+  <Button title="Show or hide" on-press="toggle open" />
+  <Column show="open" state="{draft:''}">
+    <TextField label="Retained draft" model="draft" />
+  </Column>
+</Column>

@@ -1,0 +1,34 @@
+---
+title: "Compose components"
+description: "Compose components in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Pass content into a component, then forward an event out of one.
+
+**Before you start:** [Reuse a component](/docs/learn/components).
+
+A slot is a place for caller-supplied content. An emitted event is an explicit output; it does not bubble through arbitrary ancestors. Learn these two boundaries separately.
+
+## Compose with a slot
+
+`Slot` renders children supplied to `Panel`. Those children keep the caller’s lexical data/state scope. A named slot uses `Slot name="footer"` and `Fill slot="footer"`.
+
+{/* example-source:component-slot */}
+
+<ReloDemo example="component-slot" title="Compose with a slot" height={300} />
+
+**Try it:** Change only the caller’s text. The panel definition stays reusable.
+
+## Forward one event
+
+The wrapper emits `saved`; the caller listens with `on-saved` and reads the payload through `event`.
+
+{/* example-source:component-event */}
+
+<ReloDemo example="component-event" title="Forward one event" height={300} />
+
+**Try it:** Change the emitted message. Press Save and check the readout.
+
+Next: [call your app](/docs/learn/actions). Reference: [definitions and slots](/docs/reference/component-definitions), [events](/docs/reference/events).

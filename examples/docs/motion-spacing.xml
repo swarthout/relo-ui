@@ -1,0 +1,6 @@
+<Column state="{changed:false}" class="p-4 gap-3">
+  <Column bind-class="'p-2 bg-card transition-spacing ' + (changed ? 'gap-6' : 'gap-1')">
+    <Text text="First row" /><Text text="Second row" />
+  </Column>
+  <Button title="Change target" on-press="toggle changed" />
+</Column>

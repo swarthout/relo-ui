@@ -1,32 +1,32 @@
 ---
-title: Springs and interruption
+title: "Tune and interrupt a spring"
+description: "Tune and interrupt a spring in Relo UI."
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-A spring retains its current value and velocity when its target changes. Tap repeatedly while a shape is moving: it changes direction from its current position and speed.
+Tune the response of one moving box, then change its target before it settles.
 
-<ReloDemo example="spring-lab" title="Try a reversal before it settles" height={400} />
+**Before you start:** [Your first transition](/docs/motion).
 
-| Utility | Response | Damping ratio | Character |
-| --- | --- | --- | --- |
-| `spring` | 280 ms | 1 | Responsive, critically damped |
-| `spring-fast` | 200 ms | 1 | Quick feedback |
-| `spring-soft` | 400 ms | 1 | A more gradual response |
-| `spring-bouncy` | 320 ms | 0.75 | Deliberate visible overshoot |
+Every continuous transition defaults to `spring`. Start with presets: `spring-fast` responds quickly, `spring-soft` more gradually, and `spring-bouncy` adds deliberate oscillation.
 
-## Set response and damping
+## Change the target while moving
 
-`spring-response-N` is the undamped period in milliseconds, not a completion deadline. Smaller values respond faster. `spring-damping-ratio-N` adjusts oscillation; advanced settings expose stiffness, damping coefficient, and mass.
+The box changes only its horizontal translation. Press repeatedly while it moves: the spring keeps its current value and velocity.
 
-```xml
-<View class="transition-transform spring-response-240 spring-damping-ratio-1" />
-```
+{/* example-source:spring-target */}
 
-A spring's duration follows the physical system and current momentum. Use `tween duration-300` when you deliberately need a fixed-duration transition. A duration utility on an effective spring is a validation error, not an implicit mode switch.
+<ReloDemo example="spring-target" title="Tune and interrupt a spring" height={300} />
 
-## Choose whether the spring overshoots
+**Try it:** Replace `spring-soft` with `spring-bouncy`, then `spring-response-240 spring-damping-ratio-1`.
 
-Critical springs are the default, including appearance channels such as opacity and colors. Bouncy motion is opt-in. Values with constrained domains remain bounded while supported movement can overshoot.
+## Response is not duration
 
-See [policy](/docs/motion/policy) for system preferences and lifecycle behavior.
+Response is the undamped period in milliseconds. Smaller values respond faster;
+settling time also depends on damping and momentum. A critically damped spring
+can pass a new target after reversal because it retains velocity. Do not describe
+critical damping as a guarantee that retargeting never overshoots.
+
+Use [spring reference](/docs/reference/motion/spring) for preset values, bounds,
+and advanced mass/stiffness/damping settings. Next: [appearance](/docs/motion/appearance).

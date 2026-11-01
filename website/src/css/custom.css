@@ -1629,3 +1629,77 @@ a:hover {
   background: transparent;
   color: var(--ifm-font-color-base);
 }
+
+/* Learning and API lookup share readable, static navigation. */
+.reference-filter {
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+.reference-filter input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 0.5rem;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+}
+.reference-index h2 {
+  text-transform: capitalize;
+}
+.reference-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.6rem 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.reference-links li {
+  margin: 0;
+}
+.reference-index section {
+  margin-block: 2rem;
+}
+.focused-examples-section {
+  margin-block: 4rem;
+  scroll-margin-top: 6rem;
+}
+.focused-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 2rem;
+}
+.focused-example-list {
+  list-style: none;
+  padding: 0;
+}
+.focused-example-list li {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+.focused-example-list span {
+  font-size: 0.85rem;
+}
+.playground-context {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.search-results small {
+  color: var(--ifm-color-emphasis-600);
+  font-size: 0.75rem;
+}
+.theme-doc-markdown span[id] {
+  scroll-margin-top: 6rem;
+}
+.demo-editor-panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.demo-editor-panel .demo-editor {
+  width: 100%;
+}

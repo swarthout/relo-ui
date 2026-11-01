@@ -1,0 +1,334 @@
+[
+  {
+    "id": "ai/build-an-assistant",
+    "route": "/docs/ai/build-an-assistant",
+    "headings": [
+      "1. Run the assistant",
+      "2. Create the data through a tool",
+      "3. Compose the response",
+      "4. Verify a checkbox before rendering",
+      "5. Save changes through the app",
+      "6. Keep each response's session",
+      "Adapt the example"
+    ]
+  },
+  {
+    "id": "ai/development",
+    "route": "/docs/ai/development",
+    "headings": [
+      "Give the agent your actual source",
+      "Add project instructions",
+      "Ask for an observable change",
+      "Check the result before previewing",
+      "Ship the document when it is ready"
+    ]
+  },
+  {
+    "id": "ai/experiments",
+    "route": "/docs/ai/experiments",
+    "headings": [
+      "Assign and measure variants",
+      "Prepare a rollback"
+    ]
+  },
+  {
+    "id": "ai/responses",
+    "route": "/docs/ai/responses",
+    "headings": [
+      "Why use Relo for the response?",
+      "The response can contain a new layout",
+      "It renders with the app's native UI",
+      "Components give the model a starting point",
+      "Interactions don't need another model response",
+      "You can verify it before showing it",
+      "Follow a response through the app",
+      "Build one"
+    ]
+  },
+  {
+    "id": "ai/verification",
+    "route": "/docs/ai/verification",
+    "headings": [
+      "Skills provide working patterns",
+      "Check structure and behavior",
+      "Test what the user can do",
+      "Fix common mistakes without another model call",
+      "Reduce avoidable round trips"
+    ]
+  },
+  {
+    "id": "components/catalog/buttons",
+    "route": "/docs/components/catalog/buttons",
+    "headings": [
+      "Add icons and group controls"
+    ]
+  },
+  {
+    "id": "components/catalog/collections",
+    "route": "/docs/components/catalog/collections",
+    "headings": [
+      "Customize a card",
+      "Choose the right behavior"
+    ]
+  },
+  {
+    "id": "components/catalog/feedback",
+    "route": "/docs/components/catalog/feedback",
+    "headings": [
+      "Local behavior, application-owned data",
+      "Notifications",
+      "Loading and motion"
+    ]
+  },
+  {
+    "id": "components/catalog/forms",
+    "route": "/docs/components/catalog/forms",
+    "headings": [
+      "Bind controls to state",
+      "Specialized controls"
+    ]
+  },
+  {
+    "id": "components/catalog/overlays",
+    "route": "/docs/components/catalog/overlays",
+    "headings": [
+      "Retained presentation"
+    ]
+  },
+  {
+    "id": "components/customization",
+    "route": "/docs/components/customization",
+    "headings": [
+      "Add only what you need",
+      "Change the theme",
+      "Upgrade with a reviewable diff"
+    ]
+  },
+  {
+    "id": "components/index",
+    "route": "/docs/components",
+    "headings": [
+      "Add components to your project",
+      "A design system you can edit"
+    ]
+  },
+  {
+    "id": "components/reference",
+    "route": "/docs/components/reference",
+    "headings": [
+      "Scope"
+    ]
+  },
+  {
+    "id": "concepts/actions",
+    "route": "/docs/concepts/actions",
+    "headings": [
+      "Asynchronous work",
+      "Navigation and output"
+    ]
+  },
+  {
+    "id": "concepts/components",
+    "route": "/docs/concepts/components",
+    "headings": [
+      "Pass data through props",
+      "Preserve component state",
+      "Start with the library"
+    ]
+  },
+  {
+    "id": "concepts/documents",
+    "route": "/docs/concepts/documents",
+    "headings": [
+      "One rendered root",
+      "Assemble on the server",
+      "Update data or replace the document"
+    ]
+  },
+  {
+    "id": "concepts/layout",
+    "route": "/docs/concepts/layout",
+    "headings": [
+      "Space and size",
+      "Choose the right container"
+    ]
+  },
+  {
+    "id": "concepts/state",
+    "route": "/docs/concepts/state",
+    "headings": [
+      "Literal or expression?",
+      "Keep durable state in the app"
+    ]
+  },
+  {
+    "id": "concepts/styles",
+    "route": "/docs/concepts/styles",
+    "headings": [
+      "Semantic tokens",
+      "States and accessibility"
+    ]
+  },
+  {
+    "id": "first-screen",
+    "route": "/docs/first-screen",
+    "headings": [
+      "Start with the structure",
+      "Add state",
+      "Use prebuilt components",
+      "Deliver it"
+    ]
+  },
+  {
+    "id": "getting-started",
+    "route": "/docs/getting-started",
+    "headings": [
+      "Build your first screen"
+    ]
+  },
+  {
+    "id": "integration/android",
+    "route": "/docs/integration/android",
+    "headings": [
+      "Create a session",
+      "Register services and manage lifetime"
+    ]
+  },
+  {
+    "id": "integration/backend",
+    "route": "/docs/integration/backend",
+    "headings": [
+      "Try the shared Python backend",
+      "Share the source across platforms",
+      "Keep transport app-owned"
+    ]
+  },
+  {
+    "id": "integration/delivery",
+    "route": "/docs/integration/delivery",
+    "headings": [
+      "Deploy a change",
+      "Cache the representation",
+      "Monitor the rollout",
+      "App distribution"
+    ]
+  },
+  {
+    "id": "integration/ios",
+    "route": "/docs/integration/ios",
+    "headings": [
+      "Mount a screen",
+      "Manage session lifetime",
+      "Explore a complete host"
+    ]
+  },
+  {
+    "id": "integration/web",
+    "route": "/docs/integration/web",
+    "headings": [
+      "Mount in an existing element",
+      "Add Components or React",
+      "Test platform details"
+    ]
+  },
+  {
+    "id": "intro",
+    "route": "/docs/intro",
+    "headings": [
+      "How it works",
+      "Start with prebuilt components",
+      "Deploy changes from your backend"
+    ]
+  },
+  {
+    "id": "motion/appearance",
+    "route": "/docs/motion/appearance",
+    "headings": [
+      "A portable transform vocabulary",
+      "State updates before animation finishes"
+    ]
+  },
+  {
+    "id": "motion/index",
+    "route": "/docs/motion",
+    "headings": [
+      "Select properties, then describe the response",
+      "Motion guides"
+    ]
+  },
+  {
+    "id": "motion/layout",
+    "route": "/docs/motion/layout",
+    "headings": [
+      "Size changes are real layout changes",
+      "Animate position changes",
+      "Unsupported transitions"
+    ]
+  },
+  {
+    "id": "motion/policy",
+    "route": "/docs/motion/policy",
+    "headings": [
+      "Honor the user's preference",
+      "Repeating effects",
+      "Test on each platform"
+    ]
+  },
+  {
+    "id": "motion/presence",
+    "route": "/docs/motion/presence",
+    "headings": [
+      "Retained or recreated?",
+      "Native presentation"
+    ]
+  },
+  {
+    "id": "motion/springs",
+    "route": "/docs/motion/springs",
+    "headings": [
+      "Set response and damping",
+      "Choose whether the spring overshoots"
+    ]
+  },
+  {
+    "id": "project",
+    "route": "/docs/project",
+    "headings": [
+      "Work from the checkout",
+      "Platform coverage and testing",
+      "Improve the documentation"
+    ]
+  },
+  {
+    "id": "reference/diagnostics",
+    "route": "/docs/reference/diagnostics",
+    "headings": [
+      "Handle invalid documents",
+      "Test interactions as well as syntax"
+    ]
+  },
+  {
+    "id": "reference/primitives",
+    "route": "/docs/reference/primitives",
+    "headings": [
+      "Common authoring attributes",
+      "Find the exact contract"
+    ]
+  },
+  {
+    "id": "reference/scripts",
+    "route": "/docs/reference/scripts",
+    "headings": [
+      "Values and scope",
+      "Concurrency and commands"
+    ]
+  },
+  {
+    "id": "reference/styles",
+    "route": "/docs/reference/styles",
+    "headings": [
+      "Native tokens and Components tokens",
+      "Resolution and environment"
+    ]
+  }
+]

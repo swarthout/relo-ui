@@ -1,0 +1,34 @@
+---
+title: "Call your app"
+description: "Call your app in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Ask a registered host service to do work and display its result.
+
+**Before you start:** [Compose components](/docs/learn/composition).
+
+Your app registers actions before creating a session. `call account.save with … into result` invokes one action and introduces a handler-local result. This preview bundles a deterministic mock that returns the supplied name.
+
+## Call one host action
+
+Press Save name: the status becomes Saved Sam. Expand Environment & events to inspect the mock call.
+
+{/* example-source:save-action */}
+
+<ReloDemo example="save-action" title="Call one host action" height={300} />
+
+**Try it:** Change the name in the payload and press again. The mock makes no network request.
+
+## Handle an action error
+
+A `try` / `catch` block converts a recoverable action error into visible status. The bundled mock succeeds for valid input.
+
+{/* example-source:save-error */}
+
+<ReloDemo example="save-error" title="Handle an action error" height={300} />
+
+**Try it:** Change the payload name to a number to exercise its type validation and display an error.
+
+Next: [deliver a document](/docs/learn/delivery). The [actions guide](/docs/concepts/actions) covers cancellation and concurrent work.

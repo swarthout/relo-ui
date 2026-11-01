@@ -1,6 +1,18 @@
 import { getEngine } from '../core/engine.js';
 import type { RenderNode } from '../core/session.js';
-import { motionPlan } from './motion-plan.js';
+import { motionPlan, usesPaintedBorder } from './motion-plan.js';
+
+/** Inset shadows preserve fractional stroke widths without changing layout. */
+export function chromeShadow(border: number, borderColor: string, shadow: number): string {
+  return (
+    [
+      border > 0 ? `inset 0 0 0 ${border}px ${borderColor}` : '',
+      shadow > 0 ? `0 1px 3px rgba(0,0,0,${0.14 * shadow})` : '',
+    ]
+      .filter(Boolean)
+      .join(', ') || 'none'
+  );
+}
 
 export interface Length {
   fixed?: number;
@@ -59,6 +71,7 @@ export function length(value: Length | null, limit?: number): number | undefined
     (limit !== undefined && value?.fraction !== undefined ? limit * value.fraction : undefined)
   );
 }
+// Tailwind's default zinc/blue/red/green/amber palette (sRGB hex equivalents).
 const colors: Record<string, string> = {
   foreground: '#18181b',
   primary: '#18181b',
@@ -73,20 +86,20 @@ const colors: Record<string, string> = {
   border: '#e4e4e7',
   separator: '#e4e4e7',
   input: '#e4e4e7',
-  ring: '#146c52',
-  accent: '#146c52',
+  ring: '#155dfb',
+  accent: '#155dfb',
   'accent-foreground': '#ffffff',
   'on-accent': '#ffffff',
   'primary-foreground': '#fafafa',
-  danger: '#b91c1c',
-  destructive: '#b91c1c',
+  danger: '#e7000b',
+  destructive: '#e7000b',
   'on-danger': '#ffffff',
   'destructive-foreground': '#ffffff',
   'surface-disabled': '#f4f4f5',
   disabled: '#71717a',
-  success: '#4d7c0f',
-  'on-success': '#102100',
-  warning: '#c24d1a',
+  success: '#008236',
+  'on-success': '#ffffff',
+  warning: '#a65f00',
 };
 const darkColors: Record<string, string> = {
   foreground: '#fafafa',
@@ -101,11 +114,21 @@ const darkColors: Record<string, string> = {
   border: '#3f3f46',
   separator: '#3f3f46',
   input: '#3f3f46',
-  accent: '#a7f3d0',
-  ring: '#a7f3d0',
+  accent: '#51a2ff',
+  ring: '#51a2ff',
   'primary-foreground': '#09090b',
-  'on-accent': '#052e21',
-  'accent-foreground': '#052e21',
+  'on-accent': '#162456',
+  'accent-foreground': '#162456',
+  'secondary-foreground': '#fafafa',
+  'surface-disabled': '#27272a',
+  disabled: '#a1a1aa',
+  danger: '#ff6467',
+  destructive: '#ff6467',
+  'on-danger': '#460809',
+  'destructive-foreground': '#460809',
+  success: '#7bf1a8',
+  'on-success': '#032e15',
+  warning: '#ffd230',
 };
 export function color(node: RenderNode, name: string, dark: boolean): string {
   const scoped = node.theme.colors[name];
@@ -155,7 +178,8 @@ export function paint(
     (focused ? 8 : 0) |
     (node.props.validationMessage ? 16 : 0) |
     (node.props.enabled === false ? 32 : 0);
-  const styles = motionPlan(expanded, bits, reduced).style;
+  const plan = motionPlan(expanded, bits, reduced);
+  const styles = plan.style;
   style.padding = '0px';
   style.border = '0 solid transparent';
   style.borderRadius = '0';
@@ -325,6 +349,16 @@ export function paint(
   target.font = 'inherit';
   target.textAlign = 'inherit';
   if (control) target.textDecoration = 'inherit';
+  // Keep authored targets separate from sampled paint. CSS used border widths
+  // round to device pixels, and capsule radii are represented by a sentinel.
+  style.setProperty('--relo-radius-target', style.borderRadius);
+  style.setProperty('--relo-border-target', style.borderWidth);
+  const shadow = style.boxShadow === 'none' ? 0 : 1;
+  style.setProperty('--relo-shadow-target', String(shadow));
+  if (usesPaintedBorder(plan)) {
+    style.boxShadow = chromeShadow(parseFloat(style.borderWidth) || 0, style.borderColor, shadow);
+    style.borderWidth = '0px';
+  }
   return expanded;
 }
 
@@ -344,8 +378,8 @@ export const surfaceCSS = `
 .relo-surface .relo-scroll::-webkit-scrollbar-thumb{background:#8886;border-radius:999px}
 .relo-surface .relo-scroll::-webkit-scrollbar-thumb:hover{background:#888a}
 .relo-surface .relo-scrollbar{appearance:none;background:transparent;border:0!important;padding:0!important}
-.relo-surface .relo-scrollbar::-webkit-slider-runnable-track{background:#8883;height:4px;border-radius:2px}
-.relo-surface .relo-scrollbar::-webkit-slider-thumb{appearance:none;width:var(--relo-thumb,20%);height:4px;background:currentColor;border-radius:2px}
-.relo-surface .relo-scrollbar::-moz-range-track{background:#8883;height:4px;border-radius:2px}
-.relo-surface .relo-scrollbar::-moz-range-thumb{width:var(--relo-thumb,20%);height:4px;background:currentColor;border:0;border-radius:2px}
+.relo-surface .relo-scrollbar::-webkit-slider-runnable-track{background:#8883;width:var(--relo-track-width,100%);height:var(--relo-track-height,4px);border-radius:2px}
+.relo-surface .relo-scrollbar::-webkit-slider-thumb{appearance:none;width:var(--relo-thumb-width,20%);height:var(--relo-thumb-height,4px);transform:translate(var(--relo-scrollbar-x,0px),var(--relo-scrollbar-y,0px));background:currentColor;border-radius:2px}
+.relo-surface .relo-scrollbar::-moz-range-track{background:#8883;width:var(--relo-track-width,100%);height:var(--relo-track-height,4px);border-radius:2px}
+.relo-surface .relo-scrollbar::-moz-range-thumb{width:var(--relo-thumb-width,20%);height:var(--relo-thumb-height,4px);transform:translate(var(--relo-scrollbar-x,0px),var(--relo-scrollbar-y,0px));background:currentColor;border:0;border-radius:2px}
 `;

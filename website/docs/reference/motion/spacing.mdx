@@ -1,0 +1,28 @@
+---
+title: "transition-spacing"
+description: "transition-spacing syntax, values, and behavior in Relo UI."
+---
+
+Opt into animated padding and gaps.
+
+## Quick reference
+
+| Syntax | Behavior |
+| --- | --- |
+| `transition-spacing` | Resolved padding edges and container X/Y gaps. |
+
+## Example
+
+```xml
+<Column class="p-4 gap-3 transition-spacing spring-soft">
+  <Text text="One" /><Text text="Two" />
+</Column>
+```
+
+## Rules and validation
+
+This selector opts into real layout work. Change padding/gap targets with bind-class to observe motion. It does not animate flex arrangement, direction, text metrics, or scroll position.
+
+## Related
+
+[Size and spacing](/docs/motion/layout) · [All reference](/docs/reference)

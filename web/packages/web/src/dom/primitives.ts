@@ -1,5 +1,5 @@
 import { initializePresentation, updatePresentation } from './presentation.js';
-import { initializeRange, updateRange } from './range.js';
+import { initializeRange, updateRange, paintScrollbar } from './range.js';
 import { equal, fail, type JsonValue } from '../core/value.js';
 import type { Mounted } from './renderer.js';
 
@@ -301,6 +301,13 @@ export function initializeAdvanced(value: Mounted, host: PrimitiveHost): boolean
       input.max = '1';
       input.step = '.01';
       control(value, input);
+      on(input, 'pointerdown', () => {
+        value.extra.directManipulation = true;
+      });
+      for (const name of ['pointerup', 'pointercancel'])
+        on(input, name, () => {
+          value.extra.directManipulation = false;
+        });
       on(input, 'input', () => host.dispatch(value, 'change', { value: input.valueAsNumber }));
       return true;
     }
@@ -392,7 +399,7 @@ export function updateAdvanced(value: Mounted, host: PrimitiveHost) {
         props.axis === 'horizontal' ? 'horizontal' : 'vertical',
       );
       input.style.writingMode = props.axis === 'horizontal' ? 'horizontal-tb' : 'vertical-lr';
-      input.style.setProperty('--relo-thumb', `${props.thumbFraction * 100}%`);
+      paintScrollbar(value, props.value);
       break;
     }
     case 'Gesture':

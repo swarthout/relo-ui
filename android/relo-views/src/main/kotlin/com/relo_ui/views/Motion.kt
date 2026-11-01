@@ -99,6 +99,7 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
     val values=DoubleArray(34)
     private var targets=DoubleArray(34)
     private var phaseSizePending=false
+    private var phaseRadiusPending=false
     private var phaseActive=false
     private var foregroundViews=emptyList<View>()
     private var foregroundRevision:Long?=null
@@ -127,6 +128,7 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
     val layoutRunning get()=(21..28).any {slots[it]>=0&&buffer.active(slots[it])}
     val layoutTargets get()=targets.copyOfRange(21,27)
     val layoutVisible get()=shown||running
+    val retainsGeometry get() = !shown && running && plan?.let { it.mask and 64 == 0 && it.enterTarget.width == null && it.enterTarget.height == null && it.exitTarget.width == null && it.exitTarget.height == null } == true
     val width:Float? get()=if(!(heightReveal&&plan?.enterTarget?.width==null&&plan?.exitTarget?.width==null)&&slots[27]>=0&&buffer.active(slots[27]))values[27].toFloat()else null
     val height:Float? get()=if(slots[28]>=0&&buffer.active(slots[28]))values[28].toFloat()else null
     private val visualWidth get()=((view as? PopupHost)?.childrenHost?:view).width
@@ -142,6 +144,12 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         if(e.logicalX&&view.layoutDirection==View.LAYOUT_DIRECTION_RTL)out[1]=-out[1]
         e.opacity?.let {out[0]=it};e.borderWidth?.let {out[7]=it};e.shadow?.let {out[8]=it};e.width?.let {out[27]=it};e.height?.let {out[28]=it}
         e.radius?.let {out[6]=(theme.radii[it]?:mapOf("none" to 0f,"sm" to 4f,"md" to 6f,"lg" to 8f,"xl" to 12f,"2xl" to 16f,"full" to 999f)[it]?:0f).toDouble()}
+        if (e.radius != null) {
+            val layout = com.relo_ui.core.layout.LayoutStyle.parse(plan?.style ?: "")
+            val width = e.width ?: layout.width?.resolve(null)?.toDouble() ?: visualWidth / density
+            val height = e.height ?: layout.height?.resolve(null)?.toDouble() ?: visualHeight / density
+            if (width > 0 && height > 0 || e.width == 0.0 || e.height == 0.0) out[6] = max(0.0, min(out[6], min(width, height) / 2))
+        }
         for((offset,name)in listOf(9 to e.background,13 to e.border,17 to e.foreground))if(name!=null)color(theme.color(view.context,name)).copyInto(out,offset)
         return out
     }
@@ -173,8 +181,8 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         when(view){is android.widget.ProgressBar->target[29]=view.progress.toDouble()/max(1,view.max);is ScrollbarView->target[29]=node.props["value"]?.jsonPrimitive?.doubleOrNull?:0.0;is RangeView->target[29]=(node.props["value"] as? JsonPrimitive)?.doubleOrNull?:(node.props["value"] as? JsonArray)?.firstOrNull()?.jsonPrimitive?.double?:0.0}
         targets=target
         phaseActive=transition.phaseActive
-        if(first){val initial=if(transition.seedEnter)endpoint(p.enterTarget,target,theme)else target;initial.copyInto(values);initialized=true}
-        if(transition.resetVelocity){endpoint(p.enterTarget,target,theme).copyInto(values);pendingVelocities=DoubleArray(34)}
+        if(first){val initial=if(transition.seedEnter)endpoint(p.enterTarget,target,theme)else target;initial.copyInto(values);phaseRadiusPending=transition.seedEnter&&initial[6]>=999;initialized=true}
+        if(transition.resetVelocity){endpoint(p.enterTarget,target,theme).copyInto(values);phaseRadiusPending=values[6]>=999;pendingVelocities=DoubleArray(34)}
         val final=if(transition.useExit)endpoint(p.exitTarget,target,theme)else target
         val settings=transition.settings(p)
         for(i in 0..29){
@@ -212,7 +220,22 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         if(coordinator.targetLayout)return
         val p=plan?:return
         refreshLoopViewport(coordinator.now())
-        if(values[6]>=999&&w>0&&h>0){values[6]=min(w,h)/density/2;if(slots[6]>=0)buffer.set(slots[6],values[6],p.settings,coordinator.now(),false);paint(coordinator.now())}
+        if (w > 0 && h > 0) {
+            val radius = min(w, h) / density / 2
+            if ((appearance?.radius ?: 0f) >= 999 && targets[6] != radius) {
+                targets[6] = radius
+                if (slots[6] >= 0) buffer.set(slots[6], radius, p.settings, coordinator.now(), false) else values[6] = radius
+            }
+            if (phaseRadiusPending) {
+                phaseRadiusPending = false
+                if (slots[6] >= 0) {
+                    buffer.seed(slots[6], radius, 0.0)
+                    buffer.set(slots[6], targets[6], p.enterSettings, coordinator.now(), enabled)
+                } else values[6] = radius
+                if (running) coordinator.activate(this)
+            }
+            paint(coordinator.now())
+        }
         if(!layoutPending&&!p.full.any {it}&&!phaseSizePending)return
         if(phaseSizePending){var ready=true;for(i in 0..1)if(p.enterTarget.full[i]){val extent=(if(i==0)w else h)/density;val slot=slots[i+1];if(extent>0&&slot>=0){val sign=if(i==0&&p.enterTarget.logicalX&&view.layoutDirection==View.LAYOUT_DIRECTION_RTL)-1.0 else 1.0;buffer.seed(slot,(p.enterTarget.transform[i]?:0.0)*extent*sign,0.0);buffer.set(slot,targets[i+1],p.enterSettings,coordinator.now(),enabled)}else ready=false};phaseSizePending=!ready;if(running)coordinator.activate(this)}
         if(globalLayout)view.getLocationOnScreen(position)
@@ -271,7 +294,11 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
             return Color.argb(v(3),v(0),v(1),v(2))
         }
         if(slots[9]>=0&&(9..12).any {values[it]!=lastPaint[it]})shape?.setColor(c(9))
-        if((slots[13]>=0||slots[7]>=0)&&(lastPaint[7]!=values[7]||(13..16).any {values[it]!=lastPaint[it]}))shape?.setStroke((values[7]*density).roundToInt(),if(slots[13]>=0)c(13)else appearance?.border?:Color.TRANSPARENT)
+        if((slots[13]>=0||slots[7]>=0)&&(lastPaint[7]!=values[7]||(13..16).any {values[it]!=lastPaint[it]})){
+            val border = if(slots[13]>=0)c(13)else appearance?.border?:Color.TRANSPARENT
+            if (shape is MotionShapeDrawable) shape.presentStroke((values[7]*density).toFloat(), border)
+            else shape?.setStroke((values[7]*density).roundToInt(), border)
+        }
         if(slots[17]>=0&&(17..20).any {values[it]!=lastPaint[it]}){val fg=c(17);for(recipient in foregroundViews){(recipient as? TextView)?.setTextColor(fg);(recipient as? PathIconView)?.let {it.color=fg;it.invalidate()};(recipient as? ScrollbarView)?.let {it.color=fg;it.invalidate()}}}
         if(slots[8]>=0)view.elevation=(values[8]*density).toFloat()
         if(slots[21]>=0&&(21..26).any {values[it]!=lastPaint[it]}){view.setContentPadding((values[21]*density).roundToInt(),(values[22]*density).roundToInt(),(values[23]*density).roundToInt(),(values[24]*density).roundToInt());(view as? FlexViewGroup)?.let {it.style=it.style.copy(gapX=values[25].toFloat(),gapY=values[26].toFloat());it.requestLayout()}}
@@ -281,4 +308,14 @@ internal class MotionPresentation(val view:View,val coordinator:MotionCoordinato
         values.copyInto(lastPaint)
         if(!shown&&!running&&!ghost){view.visibility=View.GONE;(view as? PopupHost)?.finishMotion()}
     }
+}
+
+/** Retained non-size exits keep their last physical subtree frames. */
+internal fun View.preservesExitGeometry(): Boolean {
+    var current: View? = this
+    while (current != null) {
+        if ((current.getTag(R.id.relo_motion_presentation) as? MotionPresentation)?.retainsGeometry == true) return true
+        current = current.parent as? View
+    }
+    return false
 }

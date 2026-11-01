@@ -1,0 +1,4 @@
+<Column state="{message:'Ready'}" class="p-4 gap-3">
+  <Text bind-text="message" />
+  <Button title="Press me" on-press="set message to 'You pressed the button'" />
+</Column>

@@ -1,0 +1,24 @@
+---
+title: "Choose what transitions"
+description: "Choose what transitions in Relo UI."
+---
+
+import ReloDemo from '@site/src/components/ReloDemo';
+
+Choose which changed properties animate.
+
+**Before you start:** [Your first transition](/docs/motion).
+
+This example changes color and opacity together but selects only opacity. The color changes immediately. The engine animates resolved values, not the text of the class string.
+
+## Select transition properties
+
+One transition selector wins. Listing `transition-colors transition-transform` selects transforms; it does not combine them.
+
+{/* example-source:select-channel */}
+
+<ReloDemo example="select-channel" title="Select transition properties" height={300} />
+
+**Try it:** Replace `transition-opacity` with `transition-colors`, then with `transition`. Observe which values animate.
+
+`transition` combines supported appearance/transform channels. Size, spacing, shadow, control values, and keyed layout movement require explicit opt-in. Relo does not provide `transition-all`. Next: [fixed timing](/docs/motion/timing).

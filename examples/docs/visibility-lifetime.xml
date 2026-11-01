@@ -1,0 +1,9 @@
+<Column state="{open:true}" class="p-4 gap-3">
+  <Button title="Show or hide" on-press="toggle open" />
+  <Column show="open" state="{draft:''}">
+    <TextField label="Retained with show" model="draft" />
+  </Column>
+  <Column if="open" state="{draft:''}">
+    <TextField label="Recreated with if" model="draft" />
+  </Column>
+</Column>

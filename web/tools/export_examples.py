@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import shutil
 import runpy
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -57,6 +58,13 @@ def export():
         (target / f"{name}.json").write_text(json.dumps({"source": source, "data": assets(data)}, ensure_ascii=False, indent=2) + "\n")
         (target / f"{name}.origins.json").write_text(json.dumps(origins, indent=2) + "\n")
         catalog.append({"id": name, "title": title, "document": f"{name}.json"})
+    for item in json.loads((ROOT / "examples/docs/catalog.json").read_text()):
+        entry = ROOT / f"examples/docs/{item['id']}.xml"
+        # The definition lessons are already self-contained UI documents.
+        source, origins = (entry.read_text(), {}) if ET.parse(entry).getroot().tag == "UI" else assemble(ROOT / "components/xml", entry)
+        (target / f"{item['id']}.json").write_text(json.dumps({"source": source, "data": item['data']}, ensure_ascii=False, indent=2) + "\n")
+        catalog.append({**{key: item[key] for key in ('id', 'title', 'topic', 'guide', 'reference')},
+                        "document": item['id'] + '.json', "origin": str(entry.relative_to(ROOT))})
     (target / "index.json").write_text(json.dumps(catalog, indent=2) + "\n")
     (target.parent / "_headers").write_text((ROOT / "web/playground/_headers").read_text())
     print(f"Exported {len(catalog)} shared examples to {target}")

@@ -1,6 +1,8 @@
 import React from "react";
+import Heading from "@theme/Heading";
 import Layout from "@theme/Layout";
 import Link from "@docusaurus/Link";
+import FocusedExamples from "../../components/FocusedExamples";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 
 export default function Examples() {
@@ -14,8 +16,11 @@ export default function Examples() {
         <span className="eyebrow">Example applications</span>
         <h1>See Relo in use.</h1>
         <p className="page-lead">
-          Try a travel planner and a game store. Both include editable
-          source, working controls, and instructions for running on a device.
+          Try a travel planner and a game store. Both include editable source,
+          working controls, and instructions for running on a device.
+        </p>
+        <p>
+          <Link to="#focused-examples">Browse focused API examples ↓</Link>
         </p>
         <div className="example-gallery">
           {[
@@ -56,6 +61,16 @@ export default function Examples() {
             </Link>
           ))}
         </div>
+        <section className="focused-examples-section">
+          <Heading as="h2" id="focused-examples">
+            Learn one API at a time.
+          </Heading>
+          <p>
+            Small editable documents, grouped by topic. Each has a lesson and an
+            API reference.
+          </p>
+          <FocusedExamples />
+        </section>
         <div className="example-footnote">
           <h2>Shared source across platforms.</h2>
           <p>

@@ -18,8 +18,8 @@ export default function Fieldtrip() {
         <h1>Fieldtrip</h1>
         <p className="page-lead">
           A travel planner with search, swipeable listing photos, saved stays,
-          and itinerary controls.
-          It uses a custom green theme over the shared Relo UI Components.
+          and itinerary controls. It uses a custom green theme over the shared
+          Relo UI Components.
         </p>
         <ReloDemo
           example="components-fieldtrip"
@@ -52,6 +52,16 @@ export default function Fieldtrip() {
             </p>
           </div>
         </div>
+        <p>
+          Explore the pieces:{" "}
+          <Link to="/docs/concepts/layout">bounded scrolling</Link>
+          {" · "}
+          <Link to="/docs/learn/collections">keyed collections</Link>
+          {" · "}
+          <Link to="/docs/motion/surfaces">surfaces</Link>
+          {" · "}
+          <Link to="/docs/learn/actions">host actions</Link>.
+        </p>
         <NativeRecording />
         <p className="small-note">
           Fictional places and pricing. No real booking occurs. Stock

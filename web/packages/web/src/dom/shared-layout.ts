@@ -213,7 +213,7 @@ export class DomLayout {
       this.targets.set(address(positioned.node), positioned.frame);
     for (const [key, value] of this.nodes) {
       const frame = this.targets.get(key);
-      if (!frame) continue;
+      if (!frame || this.motion.preservesLayout(value)) continue;
       value.extra.targetGeometry = frame;
       if (!this.rendering()) this.motion.layoutTarget(value.node.id, frame);
     }
@@ -383,6 +383,10 @@ export class DomLayout {
     }
   }
   private apply(value: Mounted, logical: Frame, native?: NativeFrame) {
+    // Hidden layout frames are zeroed by Rust. An opacity/transform-only exit
+    // still draws its old subtree; applying those frames rewraps its live text
+    // at the origin before it fades. Size exits continue using real layout.
+    if (this.motion.preservesLayout(value)) return;
     value.extra.layoutGeometry = logical;
     if (!native) return;
     const frame = native.frame;

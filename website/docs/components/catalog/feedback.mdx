@@ -1,23 +1,21 @@
 ---
-title: Feedback and response composition
+title: "Progress and feedback"
 ---
 
 import ReloDemo from '@site/src/components/ReloDemo';
 
-Use progress, meters, skeletons, spinners, alerts, empty states, and notifications to make application state understandable. Message, attachment, marker, and questionnaire parts help compose interactive responses.
+Show a single numeric progress value. Logical completion remains immediate while the presentation can animate.
 
-<ReloDemo example="task-response" title="Controls in an interactive response" height={410} />
+**Before you start:** [controlled inputs](/docs/learn/input) and [component composition](/docs/learn/composition).
 
-## Local behavior, application-owned data
+## Progress Value
 
-An interactive response can own local checkable state while authoritative list or cart operations belong to the application. Use the components for presentation and connect them to your application's persistence and validation rules.
+{/* example-source:progress-value */}
 
-## Notifications
+<ReloDemo example="progress-value" title="Progress Value" height={320} />
 
-`RcToaster` uses caller-owned IDs and the `uiToast` reducer. Import the `toast` family (or `sonner`, which depends on it). The queue shows three active notifications and pauses waiting timers. Timers also pause when hidden or backgrounded; lifecycle and announcements don't wait for animation completion.
+**Try it:** change one value or variant, then reset and compare the result.
 
-## Loading and motion
+## API
 
-Use `RcProgress` for a determinate value and `RcSpinner` or `RcSkeleton` when the completion value is unknown. Pulse and spin stop under reduced/off policy, retaining a static accessible loading state. State changes should be meaningful without animation.
-
-The [catalog reference](/docs/components/reference) includes current signatures. For dynamic generation, see [Build AI-driven apps](/docs/ai/responses).
+[progress](/docs/reference/components/progress) · [spinner](/docs/reference/components/spinner)

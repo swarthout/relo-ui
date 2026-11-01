@@ -1,7 +1,7 @@
 # Relo UI documentation website
 
 Docusaurus 3 with a custom marketing homepage, MDX guides, a registry-backed
-component API browser, and editable Relo documents rendered by the real shared
+static component/native API reference, and editable Relo documents rendered by the real shared
 Rust/Wasm engine. Motion is a subsection of Docs. AI development guides explain
 the included skills, verification tools, local correction pipeline, and runtime
 response workflow.
@@ -31,7 +31,8 @@ TypeScript. Docusaurus production builds reject broken internal links.
 - Editable demo chrome: `website/src/components/ReloDemo.tsx`.
 - Shared preview realm: `web/playground/preview.ts`; the website uses its existing
   opaque iframe and source/origin/nonce/generation-checked message protocol.
-- Small demos: `examples/playground/`. Original application demos:
+- Focused learning demos and metadata: `examples/docs/`. Marketing/advanced demos:
+  `examples/playground/`. Original application demos:
   `backend/app/ui/screens/components-fieldtrip/` and `components-sidequest/`.
 - App-owned themes: `backend/app/ui/components/documentation/`.
 - Components, prop declarations, and slots: the real `components/` registry/XML.
@@ -42,12 +43,72 @@ TypeScript. Docusaurus production builds reject broken internal links.
 It filters out the older branded reference applications. `tools/prepare.py`
 exports editable roots with their assembled definitions, derives the component
 API and search index, and copies native media when available. Do not hand-edit
-generated `static/demos`, `static/demo-runtime`, or `static/media` files.
+generated `.generated/`, `static/demos`, `static/demo-runtime`, or `static/media` files.
+The build stages authored MDX into `.generated/docs/`, expands source-snippet
+markers, and adds registry-derived component and native API pages there.
 
 The browser editor exposes XML and JSON, not arbitrary JavaScript execution.
 Host services are bundled mocks. The AI response example is deterministic; the
 docs explain how to run the real assistant locally with backend-only credentials.
 Syntax/preflight checks do not replace native layout/accessibility verification.
+
+## Learning and reference authoring
+
+- `website/docs/learn/` is the ordered path after `first-screen.mdx`. Introduce one
+  main idea per lesson, state prerequisites, show the smallest useful document,
+  and give the reader one edit with an observable result.
+- `website/docs/motion/` teaches target changes before tuning response, then
+  transforms, layout, presence, surfaces, control values, loops, and policy.
+- `website/docs/reference/` contains authored contracts and utility families.
+  Reference pages lead with syntax/defaults/units/bounds, a small example,
+  resolution/validation rules, and links to the relevant lesson.
+- `tools/content.py` stages static prop/event/slot pages from the real Components
+  registry/XML and native contracts from `fixtures/builtin-contracts.json`.
+  Curated native examples/notes live in that generator. Never infer a template
+  type from its default expression. Full XML definitions are available in each
+  generated reference page; maintain explanatory material in authored MDX.
+- `examples/docs/catalog.json` owns focused demo IDs, titles, topics, guide/API
+  destinations, and initial data. Add XML beside it. `web/tools/export_examples.py`
+  exports these same sources for the playground and website; self-contained
+  definition lessons pass through, while library examples use Components assembly.
+- Use `{/* example-source:hello */}` in MDX to expand the shared XML as a static
+  snippet, then embed `<ReloDemo example="hello" ... />`. This keeps the example
+  readable before the runtime loads without maintaining a second source copy.
+- The inline editor starts with screen XML. Data appears when relevant; component
+  definitions have their own editable tab. Advanced environment controls stay in
+  a disclosure. Do not replace an API lesson with a full app showcase.
+- `tools/search_index.py` indexes pages, sections, and explicit API anchors;
+  `src/utils/search.ts` ranks exact API matches and curated aliases. The Reference
+  index is rendered in static HTML and progressively filters on the client.
+- Existing pages keep their routes. `tools/legacy-routes.json` records the original
+  paths/headings; invisible anchor aliases preserve old bookmarks. The old
+  `components/reference?component=...` entry redirects to its canonical family page.
+
+After changing source/examples, run `scripts/docs prepare`. Docusaurus stages
+content at startup; restart `scripts/docs start` to restage authored MDX changes.
+Use production build + preview for the full sandbox behavior.
+
+## Verification
+
+```sh
+scripts/docs typecheck
+scripts/docs build
+scripts/docs test
+scripts/docs validate
+scripts/docs browser-test
+scripts/ios core-test --filter DocumentationExamplesTests
+scripts/android test
+```
+
+`test` checks section destinations, search ranking, old links, generated inventory,
+and static snippets against the built site. `validate` uses `rust/target/debug/relo`
+(build it with `scripts/rust build` if missing) to prepare all exported focused
+examples. `browser-test` uses the existing web workspace's Playwright/Chromium
+installation, starts its own production preview on port 3047, mounts every focused
+example, and checks interactions, state retention, definition editing, error recovery,
+download, playground handoff, motion policy, search, and narrow layouts. Screenshots
+remain in `artifacts/website/docs-overhaul/`. Native core tests exercise the shared
+primitive examples through each facade; they do not establish native pixel parity.
 
 ## Native demonstrations
 

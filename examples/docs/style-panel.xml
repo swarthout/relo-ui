@@ -1,0 +1,6 @@
+<Column class="p-4 bg-background">
+  <Column class="p-4 gap-2 bg-card rounded-xl border border-border">
+    <Text text="A quiet place to read" class="font-headline text-card-foreground" />
+    <Text text="Padding, color, and shape are utilities." class="text-muted-foreground" />
+  </Column>
+</Column>

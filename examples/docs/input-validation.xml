@@ -1,0 +1,5 @@
+<RcTheme>
+  <Column state="{name:''}" class="p-4 gap-3">
+    <RcInput label="Name" model="name" bind-validationMessage="name == '' ? 'Enter your name' : null" />
+  </Column>
+</RcTheme>
