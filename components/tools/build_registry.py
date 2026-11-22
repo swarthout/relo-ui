@@ -121,7 +121,7 @@ recipe('rc-choice',{'background':'rc-background','foreground':'rc-foreground','b
 recipe('rc-item',{'foreground':'rc-foreground','radius':'rc-sm','font':'rc-small'},selected={'background':'rc-accent','foreground':'rc-accent-foreground'},focused={'background':'rc-accent'},disabled={'opacity':0.5})
 (ROOT/'themes/neutral.json').write_text(json.dumps(theme,indent=2)+'\n')
 component('theme','RcTheme',"motion='system'",node('Theme',{'bind-motion':'props.motion','bind-tokens':json.dumps(theme,separators=(',',':'))},node('Column',{'class':'flex-1 min-h-0 bg-rc-background text-rc-foreground gap-4'},slot())))
-items['theme']['dependencies']=[];items['theme']['files']+=['themes/neutral.json','licenses/SHADCN.txt']
+items['theme']['dependencies']=[];items['theme']['files']+=['themes/neutral.json','licenses/SHADCN.txt','LICENSE','NOTICE']
 
 button('button')
 wrap('button-group','RcButtonGroup','Row','items-center gap-0')

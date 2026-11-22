@@ -1,5 +1,5 @@
 {
-  "name":"@relo-ui/components","version":"0.1.0","type":"module","license":"UNLICENSED",
+  "name":"@relo-ui/components","version":"0.1.0","type":"module","license":"Apache-2.0",
   "description":"Browser host support for shared Relo UI XML Components",
   "files":["dist","README.md"],"sideEffects":false,
   "exports":{".":{"types":"./dist/index.d.ts","import":"./dist/index.js"}},
