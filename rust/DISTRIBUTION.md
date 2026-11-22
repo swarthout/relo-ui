@@ -29,7 +29,9 @@ checkouts are maintainer builds and require staging these ignored prebuilts firs
 No remote SwiftPM binary URL is invented before a release is published.
 
 Android archives contain a Maven repository. Add its extracted `maven` directory
-as a repository and retain existing public artifact dependencies. `relo-core`
+as a repository and retain existing public artifact dependencies.
+Use `relo-ui-components` if the host registers the shared Components services.
+`relo-core`
 transitively obtains JVM bindings/JNA; `relo-views` obtains the private native AAR.
 The AAR contains the document and motion libraries for all four advertised ABIs
 and consumer shrinking rules. Host JVM resources include the JNI motion library. Full CI

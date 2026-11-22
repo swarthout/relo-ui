@@ -71,7 +71,7 @@ final class ExamplesAppTests: XCTestCase {
     func testCatalogAndETagReuse() async throws {
         let repository = DemoRepository(sessionID: "ios-catalog-\(UUID().uuidString)")
         let first = try await repository.get("/examples"), second = try await repository.get("/examples")
-        XCTAssertEqual(first, second); XCTAssertEqual(first.object?["examples"]?.array?.count, 15)
+        XCTAssertEqual(first, second); XCTAssertEqual(first.object?["examples"]?.array?.count, 17)
     }
 
     @MainActor func testAllUnmodifiedEnvelopesCreateSessions() async throws {
