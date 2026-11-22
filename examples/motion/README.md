@@ -33,7 +33,7 @@ backend; the UI tests use `--backend-url http://127.0.0.1:1` to verify this.
 Numeric utility families are demonstrated with valid concrete values rather than
 an exhaustive enumeration of every numeric suffix. Invalid combinations remain
 validation errors, not selectable demo options. See the
-[motion reference](../../website/docs/reference/motion/index.mdx) for bounds and semantics.
+[motion reference](../../website/docs/motion/index.mdx) for bounds and semantics.
 
 ## Authoring and custom components
 
