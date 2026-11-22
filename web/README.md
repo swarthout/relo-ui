@@ -1,7 +1,6 @@
 # ReloUI web
 
-Browser support uses the same Rust engine as Android/iOS. The implementation is
-organized into the phases in [the plan](../docs/design/web-platform-plan.md).
+Browser support uses the same Rust engine as Android and iOS.
 
 Maintainers need Node 24.10.0/npm 11.6.1, the pinned Rust toolchain,
 `wasm32-unknown-unknown`, wasm-bindgen-cli 0.2.129, and Binaryen 125 (`wasm-opt`). Local downloaded tools may

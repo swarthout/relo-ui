@@ -14,8 +14,8 @@ portable semantics to the shared Rust engine.
 
 Keep minSdk 24, compileSdk 36, JDK 17 and JVM target 11. Versions are pinned in
 [the Gradle catalog](../../android/gradle/libs.versions.toml) and wrapper.
-The [technical design](../design/native-ui-technical-design.md) defines the shared
-contract; implemented Android behavior and tests are UIKit's parity baseline.
+See the [document reference](../../website/docs/reference/document.mdx) for the
+shared contract. Implemented Android behavior and tests are UIKit's parity baseline.
 
 ## Setup
 
