@@ -1,6 +1,6 @@
 # Relo UI website and documentation plan
 
-Status: direction clarified; implementation in progress.
+Status: historical plan for the first documentation site. The [website guide](../../website/README.md) and the [implemented learning overhaul](documentation-learning-overhaul-plan.md) describe the current site.
 Date: 20 October 2026
 
 ## 1. Purpose and audience

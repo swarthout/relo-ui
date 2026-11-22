@@ -44,6 +44,21 @@ Linux wheels are built and installed in actual manylinux_2_28 x86_64/arm64
 containers; macOS arm64 is also tested. CLI users extract `bin/relo`, which accepts
 files/stdin and NDJSON. Windows and other platforms are not advertised.
 
+## Python and CLI API
+
+| API | Input and result |
+| --- | --- |
+| `relo_core.validate(document)` | Accepts a JSON envelope as a mapping or JSON text. Returns a validation report. Read `scope` and `deferred` before interpreting `valid`. |
+| `relo_core.verify(request)` | Accepts a mapping or JSON text with `document`, `mocks`, and `steps`. Returns diagnostics, results, and verification evidence without calling live host services. |
+| `relo_core.evaluate(source, values=None)` | Evaluates a pure Relo expression against the supplied JSON scope and returns the evaluation report. Numbers use finite binary64 semantics. |
+| `relo validate [--xml] [FILE|-]` | Validates a JSON envelope, or raw XML with `--xml`. |
+| `relo verify [FILE|-]` | Runs a mocked verification request. |
+
+The CLI reads standard input when the file argument is omitted. Pass
+`--json-lines` to validate or verify NDJSON. Reports are written to standard
+output. Exit status 0 means every report passed, 1 means validation failed,
+and 2 indicates a usage or I/O error.
+
 The backend defaults to `RELO_CHAT_ENGINE=rust-cli`; its binary path defaults to
 `artifacts/rust/server/relo` and can be overridden by `RELO_CHAT_VALIDATOR`.
 `rust-python` uses an installed wheel. `swift` selects the compatibility verifier.

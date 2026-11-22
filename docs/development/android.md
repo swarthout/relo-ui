@@ -45,6 +45,11 @@ KVM group/udev configuration. The Mac helper uses launchd and ARM64 emulator ima
 
 ## Build, test and run
 
+On a fresh checkout, run `scripts/android package` once. It stages generated
+bindings and host/device Rust libraries in ignored directories. Re-run it when
+the shared engine or a binding version changes. See the
+[SDK packaging guide](../../rust/DISTRIBUTION.md).
+
 ```sh
 scripts/android doctor
 scripts/android build
