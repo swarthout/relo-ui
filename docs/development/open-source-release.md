@@ -81,9 +81,10 @@ An account may still need to prove ownership or discover a reservation.
 
 - Backend tests passed with 53 cases, including deterministic assistant coverage.
   Rust workspace tests, formatting and lint, and installed-wheel consumer tests
-  passed on the Mac. The Linux arm64 build, repaired manylinux wheel consumer,
-  and backend checks passed in a local container. The release packaging checks
-  inspected the actual archives and their embedded notices.
+  passed on the Mac. Repaired manylinux wheels passed their installed consumer
+  checks in local arm64 and x86_64 containers. Linux arm64 also passed the Rust
+  workspace and backend checks. The packaging checks inspected the actual
+  archives and their embedded notices.
 - Android unit tests, lint, the local Maven consumer, and two API 36 emulator
   smoke tests passed. A stripped release smoke test also passed on API 24.
   The Android release APK passed the 16 KB ELF
