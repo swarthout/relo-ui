@@ -1,7 +1,7 @@
 <Component name="ReferenceGallery" props="items,ui,thumbnails=false">
   <Column state="{page:0}" class="gap-2">
     <Overlay class="h-82">
-      <RcCarousel model="page" bind-label="props.ui.gallery" class="h-82">
+      <RcCarousel model="page" bind-label="props.ui.gallery" class="w-full h-82">
         <For each="photo" in="props.items" key="photo.id">
           <RcCarouselItem class="h-82">
             <Image bind-source="photo.image" bind-label="photo.title" fit="cover" class="w-full h-82" />
