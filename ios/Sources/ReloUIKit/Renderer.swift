@@ -859,7 +859,18 @@ private func physicalRect(_ rect: CGRect, scale: CGFloat) -> CGRect {
         func presentations(_ node: RenderNode) {
             if let host = mounted[node.id], let popup = host.popup {
                 if host.effectivelyVisible, let child = host.children.first {
-                    host.motion?.completed=nil; popup.resumeInteraction(); popup.anchor = node.presentationAnchor.flatMap { mounted[$0] }; popup.mount(child, in: owner)
+                    host.motion?.completed = nil
+                    popup.resumeInteraction()
+                    popup.anchor = node.presentationAnchor.flatMap { mounted[$0] }
+                    popup.mount(child, in: owner) { [weak child, weak owner] width in
+                        guard let child, let scope = child.sharedScope else { return 0 }
+                        do {
+                            return try scope.compute(child, width: width, height: nil, apply: true).height
+                        } catch {
+                            owner?.report(error)
+                            return 0
+                        }
+                    }
                 } else if host.motion?.running == true {
                     popup.beginDismissal()
                     host.motion?.completed = { [weak host, weak popup] in if host?.node.props["value"]?.bool != true { popup?.unmount() } }

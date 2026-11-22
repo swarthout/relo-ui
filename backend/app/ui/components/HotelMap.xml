@@ -1,5 +1,5 @@
 <Component name="HotelMap" props="latitude, longitude">
-  <Overlay class="fill">
+  <Overlay class="fill items-start">
     <Map ref="location" bind-latitude="props.latitude" bind-longitude="props.longitude"
          latitudeDelta="0.02" longitudeDelta="0.02" class="fill" />
     <Button title="Recenter" class="button-prominent"
