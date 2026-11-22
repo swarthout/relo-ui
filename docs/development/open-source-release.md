@@ -14,7 +14,8 @@ distribution require a separate release decision.
 - The documentation build now takes its canonical URL from `RELO_DOCS_URL`.
   The deployment identity belongs in ignored local configuration or the host
   environment. The Apple screenshot helper resolves Python through `PATH` or
-  `RELO_PYTHON`.
+  `RELO_PYTHON`. Repository and source links use the canonical GitHub path.
+  Update them if the project moves to a different owner.
 - Existing history contains a personal email in commit metadata and in
   committer records, the old website deployment identity, and 21 removed
   reference screenshots from third-party apps. For a public source release,
@@ -29,13 +30,16 @@ distribution require a separate release decision.
   environment passed `pip-audit`. OSV returned zero advisories for 116 resolved
   Maven runtime versions. The Rust lockfile now uses rustix 1.1.6.
   The Rust advisory for unmaintained `basic-toml` remains in the optional
-  UniFFI binding generator's dependency graph.
+  UniFFI binding generator's dependency graph. The Android motion bridge now
+  validates row indices without overflowing the bounds check on 32-bit targets.
 - Cross-site form media types, incomplete bodies, nonfinite numbers, and idle
   reads are rejected or bounded by the demo HTTP transport. Keep the demo
   within a development trust boundary. A public backend would need its own
   authentication, session ownership, HTTPS, and provider cost controls.
   The [delivery guide](../../website/docs/integration/delivery.mdx) describes
-  host responsibilities.
+  host responsibilities. Bandit flagged XML parser call sites. Those sites
+  read project-owned files or parse inputs after the existing size and
+  DTD/entity checks on the assistant and component import paths.
 - The active package guides, public API references, and matching tests were
   checked against the source. The browser, Android and Swift host references
   now cover registration, renderer ownership, optional host capabilities,
@@ -81,15 +85,16 @@ An account may still need to prove ownership or discover a reservation.
   and backend checks passed in a local container. The release packaging checks
   inspected the actual archives and their embedded notices.
 - Android unit tests, lint, the local Maven consumer, and two API 36 emulator
-  smoke tests passed. The stripped Android release APK passed the 16 KB ELF
+  smoke tests passed. A stripped release smoke test also passed on API 24.
+  The Android release APK passed the 16 KB ELF
   and ZIP alignment checks. The Apple package and packaged consumer each passed
   47 Swift tests. The Swift Components suite passed nine tests, and iOS
   simulator smoke tests passed.
 - The broad native example runs exposed additional failures. Android reported
   evaluation-budget and activity lifecycle timeouts plus a failure to find
   **View rooms**. iOS reported failures in photo paging, the Components dialog,
-  map overlay geometry, and measured expansion. These flows remain open before a
-  release. The evaluation budget stays in force.
+  and map overlay geometry. The measured-expansion and component-alignment
+  renderer tests passed on isolated reruns. The evaluation budget stays in force.
 - The motion demo also exposed a separate invalid negative measurement
   proposal while collapsing a container with padding. The shared layout
   engine clamps those proposals before calling the host. The Rust regression,
