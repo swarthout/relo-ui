@@ -73,6 +73,32 @@ An account may still need to prove ownership or discover a reservation.
 | Swift Package Index | Repository `swarthout/relo-ui` and local products `ReloCore`, `ReloUIKit`, `ReloUI`, `ReloSwiftUI`, `ReloUIComponents` | No listing for this repository. Product names are resolved in package context. Index submission needs a public, buildable repository with a root manifest. The monorepo currently uses local manifests under `ios/` and `components/` and stages private prebuilts. [Index requirements](https://swiftpackageindex.com/add-a-package) |
 | crates.io | `relo-core`, `relo-ffi`, `relo-cli`, `relo-motion`, `relo-wasm`, `relo-presentation` | All returned 404 in the sparse index. The Cargo workspace has publishing disabled and ships through SDK artifacts. |
 
+## Local verification
+
+- Backend tests passed with 53 cases, including deterministic assistant coverage.
+  Rust workspace tests, formatting and lint, and installed-wheel consumer tests
+  passed on the Mac. The Linux arm64 build, repaired manylinux wheel consumer,
+  and backend checks passed in a local container. The release packaging checks
+  inspected the actual archives and their embedded notices.
+- Android unit tests, lint, the local Maven consumer, and two API 36 emulator
+  smoke tests passed. The stripped Android release APK passed the 16 KB ELF
+  and ZIP alignment checks. The Apple package and packaged consumer each passed
+  47 Swift tests. The Swift Components suite passed nine tests, and iOS
+  simulator smoke tests passed.
+- The broad native example runs exposed additional failures. Android reported
+  evaluation-budget and activity lifecycle timeouts plus a failure to find
+  **View rooms**. iOS reported failures in photo paging, the Components dialog,
+  map overlay geometry, and measured expansion. These flows remain open before a
+  release. The evaluation budget stays in force.
+- The motion demo also exposed a separate invalid negative measurement
+  proposal while collapsing a container with padding. The shared layout
+  engine clamps those proposals before calling the host. The Rust regression,
+  UIKit motion demo, and UIKit padded-collapse tests passed with the fix.
+- The packed ESM, Vite/React and Astro consumers passed. The site build,
+  browser walkthrough, and native Rust validation of all 46
+  focused documentation examples passed. Live provider calls and physical
+  device performance were outside this local run.
+
 ## Remaining release decisions
 
 - Choose which history is suitable for public distribution, including the

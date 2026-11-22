@@ -213,7 +213,9 @@ test('fixed lifecycle size endpoints animate without a transition selector', asy
 test('padded collapse moves siblings below the inset minimum and reverses the live editor', async ({
   page,
 }) => {
-  await page.clock.install();
+  const start = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start.getTime() + 60_000);
   await mount(
     page,
     `<Column><Column show="data.shown" class="h-40 p-6 border overflow-hidden transition-size enter:h-0 exit:h-0 tween duration-600"><TextField label="Padded draft" value="draft"/></Column><Text text="After padded panel"/></Column>`,
