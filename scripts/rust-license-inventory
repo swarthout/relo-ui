@@ -1,32 +1,76 @@
 #!/usr/bin/env python3
-"""Copy declared third-party license files alongside an auditable Cargo inventory."""
+"""Copy Cargo dependency licenses and the Rust runtime notice for SDK builds."""
+import argparse
 import json
 from pathlib import Path
 import shutil
 import subprocess
-root=Path(__file__).resolve().parents[1]
-metadata=json.loads(subprocess.check_output(['cargo','metadata','--locked','--format-version','1'],cwd=root/'rust'))
-output=root/'artifacts/rust/licenses';output.mkdir(parents=True,exist_ok=True)
-inventory=[]
-for package in metadata['packages']:
-    if package['source'] is None:continue
-    folder=Path(package['manifest_path']).parent
-    candidates=set()
-    for pattern in ['LICENSE*','LICENCE*','COPYING*','NOTICE*','COPYRIGHT*']:candidates.update(p for p in folder.glob(pattern) if p.is_file())
-    if package.get('license_file'):candidates.add(folder/package['license_file'])
-    name=f"{package['name']}-{package['version']}";destination=output/name;destination.mkdir(exist_ok=True)
-    for path in sorted(candidates):
-        if path.is_file():shutil.copy2(path,destination/path.name)
-    inventory.append({'package':package['name'],'version':package['version'],'declaredLicense':package.get('license'),'sourceArchive':f"https://crates.io/api/v1/crates/{package['name']}/{package['version']}/download",'repository':package.get('repository'),'files':sorted(p.name for p in candidates if p.is_file())})
-(output/'cargo.json').write_text(json.dumps(inventory,indent=2)+'\n')
-# Rust's standard library/compiler-runtime notice accompanies static/dynamic artifacts.
-compiler=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True,cwd=root/'rust').strip())
-for name in ['COPYRIGHT','LICENSE-APACHE','LICENSE-MIT']:
-    path=compiler/'share/doc/rust'/name
-    if path.is_file():shutil.copy2(path,output/f'Rust-{name}')
-
 import zipfile
-jna=root/'.android-dev/gradle-cache/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.18.1'
-for jar in jna.glob('*/*.jar'):
-    with zipfile.ZipFile(jar) as archive:
-        (output/'JNA-5.18.1-LICENSE').write_bytes(archive.read('META-INF/LICENSE'))
+
+
+def cargo(*args):
+    return subprocess.check_output(["cargo", *args], cwd=rust, text=True)
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--wasm", action="store_true", help="Inventory the browser Wasm runtime dependencies")
+args = parser.parse_args()
+root = Path(__file__).resolve().parents[1]
+rust = root / "rust"
+platform = []
+if args.wasm:
+    target = "wasm32-unknown-unknown"
+    platform = ["--filter-platform", target]
+    tree = cargo("tree", "-p", "relo-wasm", "--locked", "--target", target,
+                 "--edges", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}")
+    wasm_packages = {line.removesuffix(" (*)") for line in tree.splitlines()}
+    output = root / "web/packages/web/dist/licenses"
+else:
+    output = root / "artifacts/rust/licenses"
+
+metadata = json.loads(cargo("metadata", "--locked", "--format-version", "1", *platform))
+if output.exists():
+    shutil.rmtree(output)
+output.mkdir(parents=True)
+inventory = []
+for package in metadata["packages"]:
+    if package["source"] is None:
+        continue
+    if args.wasm and f"{package['name']} v{package['version']}" not in wasm_packages:
+        continue
+    folder = Path(package["manifest_path"]).parent
+    candidates = set()
+    for pattern in ("LICENSE*", "LICENCE*", "COPYING*", "NOTICE*", "COPYRIGHT*", "AUTHORS"):
+        candidates.update(path for path in folder.glob(pattern) if path.is_file())
+    if package.get("license_file"):
+        candidates.add(folder / package["license_file"])
+    name = f"{package['name']}-{package['version']}"
+    family = "uniffi" if package["name"].split("_")[0] == "uniffi" else package["name"]
+    for license_file in (root / "rust/licenses").glob(f"{family}-{package['version']}-*"):
+        candidates.add(license_file)
+    destination = output / name
+    destination.mkdir()
+    files = []
+    for path in sorted(candidates):
+        if path.is_file():
+            shutil.copy2(path, destination / path.name)
+            files.append(path.name)
+    inventory.append({
+        "package": package["name"],
+        "version": package["version"],
+        "declaredLicense": package.get("license"),
+        "sourceArchive": f"https://crates.io/api/v1/crates/{package['name']}/{package['version']}/download",
+        "repository": package.get("repository"),
+        "files": files,
+    })
+(output / "cargo.json").write_text(json.dumps(inventory, indent=2) + "\n")
+
+compiler = Path(subprocess.check_output(["rustc", "--print", "sysroot"], cwd=rust, text=True).strip())
+shutil.copy2(compiler / "share/doc/rust/COPYRIGHT-library.html", output / "Rust-COPYRIGHT-library.html")
+
+if not args.wasm:
+    jna = root / ".android-dev/gradle-cache/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.18.1"
+    for jar in jna.glob("*/*.jar"):
+        with zipfile.ZipFile(jar) as archive:
+            (output / "JNA-5.18.1-LICENSE").write_bytes(archive.read("META-INF/LICENSE"))
+        break

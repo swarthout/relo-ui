@@ -19,7 +19,9 @@ scripts/package-rust-sdk server
 ```
 
 Archives under `artifacts/rust/sdk` contain SHA-256 manifests, source revision,
-core/document/UniFFI versions and dependency license inventories. Apple archives
+core/document/UniFFI versions, Apache-2.0 project notices, and dependency license
+inventories. The inventory records versioned source archives for bundled
+dependencies, including MPL-2.0 UniFFI. Apple archives
 include a complete Swift package with generated private sources and XCFramework
 (device arm64, simulator arm64/x86_64, macOS arm64/x86_64). Add its extracted
 `ReloUI` folder as a local package; consume the existing public products. Source

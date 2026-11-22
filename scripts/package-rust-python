@@ -30,9 +30,11 @@ files={
     'relo_core/__init__.py':(root/'rust/python/relo_core/__init__.py').read_bytes(),
     'relo_core/_native.py':(root/'artifacts/rust/bindings/python/relo_ffi.py').read_bytes(),
     f'relo_core/{library}':(root/f'rust/target/release/{library}').read_bytes(),
-    f'{metadata}/METADATA':f'Metadata-Version: 2.3\nName: relo-core\nVersion: {version}\nSummary: Portable Relo document engine\nRequires-Python: >=3.10\n\nPortable validation defers custom native input decoding.\n'.encode(),
+    f'{metadata}/METADATA':f'Metadata-Version: 2.4\nName: relo-core\nVersion: {version}\nSummary: Portable Relo document engine\nRequires-Python: >=3.10\nLicense-Expression: Apache-2.0\nLicense-File: LICENSE\nLicense-File: NOTICE\n\nPortable validation defers custom native input decoding.\n'.encode(),
     f'{metadata}/WHEEL':f'Wheel-Version: 1.0\nGenerator: relo-maintainer\nRoot-Is-Purelib: false\nTag: py3-none-{tag}\n'.encode(),
 }
+for filename in ('LICENSE', 'NOTICE'):
+    files[f'{metadata}/licenses/{filename}'] = (root / filename).read_bytes()
 licenses=root/'artifacts/rust/licenses'
 subprocess.run([sys.executable,str(root/'scripts/rust-license-inventory')],check=True)
 for path in licenses.rglob('*'):
