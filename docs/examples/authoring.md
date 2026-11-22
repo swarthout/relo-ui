@@ -44,5 +44,5 @@ reuses session state or bypasses registration/theme-dependent validation.
 For List examples, give the native renderer a finite viewport. Keep sessions for
 their destination lifetime and close them on permanent removal. Real host bindings
 are in the [Android app](../../android/examples-app/README.md) and
-[iOS app](../../ios/ExamplesApp/). The [technical design](../design/native-ui-technical-design.md)
-remains the detailed contract reference.
+[iOS app](../../ios/ExamplesApp/). See the
+[document reference](../../website/docs/reference/document.mdx) for the shared format.
