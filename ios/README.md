@@ -11,7 +11,9 @@ The deployment target is iOS 16 and Swift 6 strict concurrency is enabled. The X
 
 ## Setup and commands
 
-The helper selects full Xcode and Python explicitly. Generated projects, DerivedData, results, logs, and screenshots stay under ignored paths.
+The helper selects full Xcode. It builds and stages shared Rust bindings for
+native commands. Install the [pinned Rust toolchain](../rust/README.md) before
+running a source checkout. Generated projects, DerivedData, results, logs, and screenshots stay under ignored paths.
 
 ```bash
 scripts/ios doctor
@@ -24,7 +26,7 @@ scripts/ios screenshot
 scripts/ios stop
 ```
 
-Set `IOS_SIMULATOR_NAME` or `IOS_SIMULATOR_UDID` to override the iPhone 18 Pro. Set `RELO_PYTHON` if Python 3.12 is elsewhere. The shared `scripts/backend` helper owns a user LaunchAgent named `com.reloui.demo-backend`; `backend-stop` never searches for or kills unrelated Python processes. Port 8080 must be free or already serving the Relo health endpoint.
+Set `IOS_SIMULATOR_NAME` or `IOS_SIMULATOR_UDID` to override the iPhone 18 Pro. The gallery screenshot helper uses `python3.12` from `PATH`. Set `RELO_PYTHON` to select a different executable. The shared `scripts/backend` helper owns a user LaunchAgent named `com.reloui.demo-backend`; `backend-stop` never searches for or kills unrelated Python processes. Port 8080 must be free or already serving the Relo health endpoint.
 
 Smoke compatibility commands are `smoke-build`, `smoke-test`, and `smoke-launch`. Canonical demo commands are `examples`, `examples-test`, and `examples-screenshots`.
 The gallery includes **SwiftUI hosting** as a list entry alongside the other demos.

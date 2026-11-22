@@ -12,12 +12,22 @@ title: "iOS host API"
 | `runtime.action(_:_:)` | Register a raw JSON or typed Decodable/Encodable async action. |
 | `runtime.binding(_:_:)` | Register a HostBinding. |
 | `RemoteViewController(session:sizing:)` | Attach using the sole UIKit renderer. |
+| `controller.update(sizing:theme:)` | Change measurement policy and optionally update appearance. |
+| `controller.detach()` | Release the UIKit attachment and preserve the logical session. |
+| `controller.imageLoader` | Set a host implementation of the async `RemoteImageLoading` protocol. |
+| `ReloSwiftUI.RemoteView(session:sizing:theme:)` | Attach a retained session to UIKit from SwiftUI. |
 | `session.updateData(_:)` | Replace root data and retain compatible state. |
 | `session.reset(data:)` | Reset local state within the existing document. |
 | `session.replace(document:)` | Replace source and start a new document lifetime. |
 | `session.motionPolicy` | system/reduced/off; default system. |
 | `session.onEvent / session.onError` | Root output and diagnostic callbacks. |
 | `session.close()` | Permanently end the session and cancel pending work. |
+
+`runtime.navigation` is weak. Retain your router in the app host and implement
+`supports(route:)` if preflight should reject unavailable destinations. Register
+UIKit adapters on the `ViewRuntime` that backs `ReloUI`. Services that need
+write access to a `HostBinding` provide its setter. Call `update(_:)` to publish
+changes made by the host.
 
 ## Minimal host
 

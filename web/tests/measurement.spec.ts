@@ -294,7 +294,11 @@ test('paint-only focus skips layout and a synchronous host resize still updates 
     );
     const host = document.getElementById('demo')!;
     host.style.cssText = 'width:360px;height:500px';
-    const surface = runtime.mount(host, { session, sizing: 'viewport' });
+    const surface = runtime.mount(host, {
+      session,
+      sizing: 'viewport',
+      tokens: { colors: { accent: '#146c52' } },
+    });
     const engine = surface.sharedLayout.engine;
     const prepare = engine.prepare.bind(engine);
     let layouts = 0;

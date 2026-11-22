@@ -14,3 +14,8 @@ CLI; this package does not fork or automatically install those definitions.
 Calendar inputs explicitly supply month, locale, week start, today and optional
 bounds; no hidden device timezone is used. Localized labels follow browser Intl,
 while date identities and selection/reducer behavior follow native contracts.
+
+`ReloUIComponents.install(runtime)` is an alias for `installComponents(runtime)`.
+`validator(decode)` wraps a synchronous decoder as Standard Schema. A decoder
+returns a value or throws on invalid input. `jsonSchema` validates and snapshots
+a JSON value for a host action's input or output.
