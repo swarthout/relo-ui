@@ -21,13 +21,13 @@
     "sizes": "node tools/measure-sizes.mjs"
   },
   "devDependencies": {
-    "@astrojs/react": "4.3.0",
+    "@astrojs/react": "7.1.9",
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.64.1",
     "@types/node": "24.10.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "astro": "5.13.5",
+    "astro": "7.4.13",
     "prettier": "3.6.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
