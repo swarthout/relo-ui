@@ -16,8 +16,29 @@ title: "Web host API"
 | `session.updateData(data)` | Replace root data and retain compatible state. |
 | `session.replace(document)` | Replace source and reset document lifetime. |
 | `session.onEvent / session.onError` | Subscribe to root output / diagnostics. |
-| `surface.detach()` | Release DOM presentation. |
+| `surface.setTheme(tokens)` | Replace host theme overrides while keeping the session mounted. |
+| `surface.dispose()` | Detach and remove the DOM, observers, component hosts, and resources. |
 | `session.close()` | Close logical state and cancel owned work. |
+
+## Host capabilities
+
+`runtime.navigation` accepts `open(request, context)` and `close(context)`, with
+optional `supports(route)` for preflight. Action and navigation handlers receive
+an `AbortSignal` through their context. `runtime.component(name, definition)`
+uses a `PropsDecoder` and an adapter factory. The registration can declare
+`event(name)`, `command(name, {input}, handler)`, and a child limit with
+`children(maximum)`. Use an adapter's `childrenHost` to place rendered children.
+`nativeProps` and `literal` preserve the distinction between attribute literals
+and evaluated values.
+
+`ReloRuntime.create()` and `loadEngine(options)` are available from
+`@relo-ui/web/core`. Engine initialization is shared within the loaded module.
+Use `ReloUI.create({wasmUrl})` for DOM mounting. `MountOptions` also accepts
+`sizing`, `theme`, `direction`, `tokens`, `imageLoader`, `imageAllowed`,
+`imageBaseUrl`, and `componentHosts`. The session exposes `motionPolicy` and
+returns unsubscribe functions from `onEvent`, `onError`, and `subscribe`.
+`RemoteSurface.detach()` releases the session attachment. Call
+`RemoteSurface.dispose()` to free the surface when its host goes away.
 
 ## Minimal host
 
@@ -31,7 +52,7 @@ const session = runtime.session(RemoteDocument.create({
 }));
 const surface = runtime.mount(document.getElementById('screen')!, {session});
 // On final disposal:
-surface.detach();
+surface.dispose();
 session.close();
 ```
 

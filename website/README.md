@@ -137,9 +137,10 @@ recordings shows native run instructions instead of broken video elements.
 
 ## Hosting
 
-The site exports static files to `website/build/`. The private review site's
-identity is tracked in `.openai/hosting.json`. `RELO_DOCS_URL` overrides the
-canonical origin for another host. For a path-mounted deployment, configure
+The site exports static files to `website/build/`. Set `RELO_DOCS_URL` to the
+deployment's canonical origin when building for a host. Local builds default
+to `http://localhost:3000`. Hosting identities belong in deployment configuration
+or the ignored `website/.openai/hosting.json` file. For a path-mounted deployment, configure
 `RELO_DOCS_BASE_URL` and equivalent host path routing and sandbox asset headers.
 
 `static/_headers` describes the CORS/CSP required for the opaque preview realm.
@@ -147,7 +148,9 @@ Hosts that do not consume that format need equivalent configuration. Serve Wasm
 as `application/wasm`, compress it or negotiate the generated sidecars, and cache
 hashed assets immutably. Uploading `.br`/`.gz` files alone does not enable compression.
 The static source and build remain usable on another host; no live AI service or
-external account is needed for the demos.
+external account is needed for the demos. The exported `demo-runtime/` includes
+project, Wasm, and component notices. Keep the production JavaScript
+`*.LICENSE.txt` sidecars alongside their bundles.
 
 ## Dependency notes
 

@@ -56,7 +56,16 @@ case "$command" in
     ;;
   package) cd "$repo_root/web"; npm run pack:check ;;
   export) python3 "$repo_root/web/tools/export_examples.py" ;;
-  playground) "$repo_root/scripts/web" build; "$repo_root/scripts/web" export; cd "$repo_root/web"; npx vite build --config playground/vite.config.ts ;;
+  playground)
+    "$repo_root/scripts/web" build
+    "$repo_root/scripts/web" export
+    cd "$repo_root/web"
+    npx vite build --config playground/vite.config.ts
+    cp "$repo_root/LICENSE" "$repo_root/NOTICE" playground/dist/
+    mkdir -p playground/dist/licenses
+    cp -R packages/web/dist/licenses playground/dist/licenses/wasm
+    cp "$repo_root/components/licenses/"*.txt playground/dist/licenses/
+    ;;
   preview) cd "$repo_root/web"; npx vite preview --config playground/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort ;;
   dev) cd "$repo_root/web"; npm run dev -- "$@" ;;
   help) echo 'Usage: scripts/web {doctor|install|browsers|wasm|layout-probe|build|export|playground|preview|package|typecheck|format|format-check|sizes|test|benchmark|dev}' ;;

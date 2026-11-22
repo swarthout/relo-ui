@@ -21,7 +21,7 @@ const session = runtime.session(RemoteDocument.create({
 const surface = runtime.mount(document.getElementById('screen')!, {session});
 
 // On final disposal:
-surface.detach();
+surface.dispose();
 session.close();
 ```
 

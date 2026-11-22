@@ -6,9 +6,7 @@ const config: Config = {
   title: "Relo UI",
   tagline: "Beautiful, dynamic apps. Delivered faster than ever.",
   favicon: "img/relo.svg",
-  url:
-    process.env.RELO_DOCS_URL ||
-    "https://relo-ui-documentation.relo-ui.com",
+  url: process.env.RELO_DOCS_URL || "http://localhost:3000",
   baseUrl: process.env.RELO_DOCS_BASE_URL || "/",
   organizationName: "swarthout",
   projectName: "relo-ui",

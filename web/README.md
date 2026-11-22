@@ -39,7 +39,7 @@ const runtime = await ReloUI.create();
 const session = runtime.session(RemoteDocument.create({ source: '<Text text="Hello web"/>' }));
 const surface = runtime.mount(document.getElementById('demo')!, { session });
 // Final route disposal:
-surface.detach();
+surface.dispose();
 session.close();
 ```
 

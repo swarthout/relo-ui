@@ -30,6 +30,7 @@ if kind == 'apple':
     for name in ['Sources', 'Tools', 'Tests', 'artifacts/rust']:
         shutil.copytree(root / 'ios' / name, package / name)
     shutil.copytree(root / 'fixtures', stage / 'fixtures')
+    shutil.copytree(root / 'examples/docs', stage / 'examples/docs')
 elif kind == 'android':
     shutil.copytree(root / 'artifacts/maven', stage / 'maven')
 else:

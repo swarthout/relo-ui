@@ -12,6 +12,9 @@ title: "Android host API"
 | `runtime.action(name, action)` | Register a suspend host operation; typed registration is also available. |
 | `runtime.binding(name, binding)` | Register a host-owned observable binding. |
 | `RemoteView.attach(session, owner, sizing)` | Attach a View to an Android lifecycle owner. |
+| `runtime.component(name, serializer, validate)` | Register decoded native props. Attach a View adapter and declare events or commands before creating a session. |
+| `runtime.navigation` | Set the host router and optional route support check. |
+| `view.theme / view.imageLoader` | Set appearance overrides or a host image loader. |
 | `view.detach()` | Release this native attachment. |
 | `session.updateData(data)` | Replace root data, preserving compatible instances. |
 | `session.reset(data)` | Reset local state within the document. |
@@ -33,7 +36,8 @@ session.close()
 
 ## Ownership and platform requirements
 
-Keep minSdk 24, compileSdk 36, JDK 17, and JVM target 11. relo-core is platform-free; relo-views renders Views; relo-compose hosts them; relo-ui provides convenience APIs. Retain logical sessions separately from Fragment view lifecycles.
+Keep minSdk 24, compileSdk 36, JDK 17, and JVM target 11. relo-core is platform-free; relo-views renders Views; relo-ui provides convenience APIs. Compose hosts `RemoteView` through
+`AndroidView` as shown in the smoke app. The `relo-compose` module is a scaffold. Retain logical sessions separately from Fragment view lifecycles.
 
 Register actions, bindings, navigation, and native adapters before creating sessions. Session registrations are snapshotted. The app owns authentication, persistence, transport, and fallback UI. XML component definitions still need assembly even when Components host services are installed.
 

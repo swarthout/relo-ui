@@ -53,7 +53,8 @@ test('authored input focus has one rounded border and slider stays above its fol
   await expect(input).toHaveCSS('outline-style', 'none');
   await expect(input).toHaveCSS('border-top-width', '0px');
   const outer = input.locator('xpath=ancestor::*[@data-relo-type="TextField"]');
-  await expect(outer).toHaveCSS('border-top-width', '2px');
+  await expect(outer).toHaveCSS('border-top-width', '0px');
+  await expect(outer).toHaveCSS('box-shadow', /0px 0px 0px 2px inset/);
   expect(
     parseFloat(await outer.evaluate((element) => getComputedStyle(element).borderRadius)),
   ).toBeGreaterThan(0);
@@ -82,8 +83,11 @@ test('authored input focus has one rounded border and slider stays above its fol
       await new Promise(requestAnimationFrame);
       const input = element.querySelector('input')!;
       const fill = element.querySelector('.relo-range-fill') as HTMLElement;
+      const trackWidth = fill.parentElement!.getBoundingClientRect().width;
+      const thumbOffset = parseFloat(input.style.getPropertyValue('--relo-range-offset'));
       const fraction =
-        (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+        (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min)) +
+        thumbOffset / trackWidth;
       samples.push(Math.abs(parseFloat(fill.style.width) - fraction * 100));
     }
     return samples;

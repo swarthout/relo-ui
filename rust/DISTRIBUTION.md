@@ -29,7 +29,9 @@ checkouts are maintainer builds and require staging these ignored prebuilts firs
 No remote SwiftPM binary URL is invented before a release is published.
 
 Android archives contain a Maven repository. Add its extracted `maven` directory
-as a repository and retain existing public artifact dependencies. `relo-core`
+as a repository and retain existing public artifact dependencies.
+Use `relo-ui-components` if the host registers the shared Components services.
+`relo-core`
 transitively obtains JVM bindings/JNA; `relo-views` obtains the private native AAR.
 The AAR contains the document and motion libraries for all four advertised ABIs
 and consumer shrinking rules. Host JVM resources include the JNI motion library. Full CI
@@ -43,6 +45,21 @@ Python users install a matching platform wheel with pip (Python 3.10+). Import
 Linux wheels are built and installed in actual manylinux_2_28 x86_64/arm64
 containers; macOS arm64 is also tested. CLI users extract `bin/relo`, which accepts
 files/stdin and NDJSON. Windows and other platforms are not advertised.
+
+## Python and CLI API
+
+| API | Input and result |
+| --- | --- |
+| `relo_core.validate(document)` | Accepts a JSON envelope as a mapping or JSON text. Returns a validation report. Read `scope` and `deferred` before interpreting `valid`. |
+| `relo_core.verify(request)` | Accepts a mapping or JSON text with `document`, `mocks`, and `steps`. Returns diagnostics, results, and verification evidence without calling live host services. |
+| `relo_core.evaluate(source, values=None)` | Evaluates a pure Relo expression against the supplied JSON scope and returns the evaluation report. Numbers use finite binary64 semantics. |
+| `relo validate [--xml] [FILE|-]` | Validates a JSON envelope, or raw XML with `--xml`. |
+| `relo verify [FILE|-]` | Runs a mocked verification request. |
+
+The CLI reads standard input when the file argument is omitted. Pass
+`--json-lines` to validate or verify NDJSON. Reports are written to standard
+output. Exit status 0 means every report passed, 1 means validation failed,
+and 2 indicates a usage or I/O error.
 
 The backend defaults to `RELO_CHAT_ENGINE=rust-cli`; its binary path defaults to
 `artifacts/rust/server/relo` and can be overridden by `RELO_CHAT_VALIDATOR`.
