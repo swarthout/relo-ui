@@ -1463,6 +1463,8 @@
     },
     "theme": {
       "files": [
+        "LICENSE",
+        "NOTICE",
         "licenses/SHADCN.txt",
         "themes/neutral.json",
         "xml/theme/RcTheme.xml"
@@ -1571,6 +1573,8 @@
     }
   },
   "hashes": {
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "6165f1686d7d2e5040d5332dcf53bacb9a60285feb2d4c6efb78a6e24242972d",
     "licenses/LUCIDE.txt": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
     "licenses/SHADCN.txt": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f",
     "themes/neutral.json": "e7d9607c95adf42e155d25e4b38fc4b90aa931e48a51ca49b618b1a846336d64",

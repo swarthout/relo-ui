@@ -45,7 +45,15 @@ case "$command" in
   test) cd "$repo_root/web"; npm test -- "$@" ;;
   benchmark) cd "$repo_root/web"; node tools/benchmark.mjs "$@" ;;
   typecheck) cd "$repo_root/web"; npm run typecheck ;;
-  build) "$repo_root/scripts/web" wasm; cd "$repo_root/web"; npm run build ;;
+  build)
+    "$repo_root/scripts/web" wasm
+    cd "$repo_root/web"
+    npm run build
+    for package in web react components; do
+      cp "$repo_root/LICENSE" "$repo_root/NOTICE" "packages/$package/dist/"
+    done
+    "$repo_root/scripts/rust-license-inventory" --wasm
+    ;;
   package) cd "$repo_root/web"; npm run pack:check ;;
   export) python3 "$repo_root/web/tools/export_examples.py" ;;
   playground) "$repo_root/scripts/web" build; "$repo_root/scripts/web" export; cd "$repo_root/web"; npx vite build --config playground/vite.config.ts ;;

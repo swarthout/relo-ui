@@ -19,10 +19,14 @@ stage = output / kind
 if stage.exists():
     shutil.rmtree(stage)
 stage.mkdir()
+for name in ('LICENSE', 'NOTICE'):
+    shutil.copy2(root / name, stage)
 if kind == 'apple':
     package = stage / 'ReloUI'
     package.mkdir()
     shutil.copy2(root / 'ios/Package.swift', package)
+    for name in ('LICENSE', 'NOTICE'):
+        shutil.copy2(root / name, package)
     for name in ['Sources', 'Tools', 'Tests', 'artifacts/rust']:
         shutil.copytree(root / 'ios' / name, package / name)
     shutil.copytree(root / 'fixtures', stage / 'fixtures')

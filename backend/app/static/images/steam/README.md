@@ -1,6 +1,7 @@
 # Stock placeholders
 
 These JPEGs are local copies of Unsplash photos, requested at 1000 pixels wide.
+See the [Unsplash License](https://unsplash.com/license) for distribution terms.
 They are illustrative placeholders and are not Steam or game promotional art.
 
 | File | Unsplash image ID |

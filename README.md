@@ -28,3 +28,9 @@ previewable examples. Run `scripts/docs build` and `scripts/docs preview` to vie
 
 Generated projects, binaries, screenshots and logs are ignored. See
 [artifact ownership and cleanup](docs/development/artifacts.md) before removing local output.
+
+## License
+
+Relo UI's original code is licensed under [Apache License 2.0](LICENSE).
+See [NOTICE](NOTICE) for copyright and [Third-party material](THIRD_PARTY_NOTICES.md)
+for upstream terms and attributions.
