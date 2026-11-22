@@ -103,6 +103,8 @@ pub unsafe extern "C" fn relo_motion_sample(rows: *mut f64, count: u32, now: f64
 #[cfg(feature = "jni")]
 mod android {
     use super::*;
+
+    const ROW_BYTES: usize = motion::STRIDE * size_of::<f64>();
     #[unsafe(no_mangle)]
     pub extern "system" fn Java_com_relo_1ui_core_MotionNative_transition(
         env: JNIEnv,
@@ -140,10 +142,7 @@ mod android {
         let Ok(ptr) = env.get_direct_buffer_address(&rows) else {
             return;
         };
-        if !(ptr as usize).is_multiple_of(8)
-            || index < 0
-            || (index as usize + 1) * motion::STRIDE * 8 > bytes
-        {
+        if !(ptr as usize).is_multiple_of(8) || index < 0 || index as usize >= bytes / ROW_BYTES {
             return;
         }
         unsafe {
@@ -171,10 +170,7 @@ mod android {
         let Ok(ptr) = env.get_direct_buffer_address(&rows) else {
             return;
         };
-        if index < 0
-            || !(ptr as usize).is_multiple_of(8)
-            || (index as usize + 1) * motion::STRIDE * 8 > bytes
-        {
+        if index < 0 || !(ptr as usize).is_multiple_of(8) || index as usize >= bytes / ROW_BYTES {
             return;
         }
         unsafe {
@@ -242,7 +238,7 @@ mod android {
         let Ok(ptr) = env.get_direct_buffer_address(&rows) else {
             return 0;
         };
-        if bytes < count as usize * motion::STRIDE * 8 || !(ptr as usize).is_multiple_of(8) {
+        if bytes < count as usize * ROW_BYTES || !(ptr as usize).is_multiple_of(8) {
             return 0;
         }
         unsafe { relo_motion_sample(ptr.cast(), count as u32, now) as jint }

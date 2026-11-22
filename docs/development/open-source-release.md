@@ -14,7 +14,8 @@ distribution require a separate release decision.
 - The documentation build now takes its canonical URL from `RELO_DOCS_URL`.
   The deployment identity belongs in ignored local configuration or the host
   environment. The Apple screenshot helper resolves Python through `PATH` or
-  `RELO_PYTHON`.
+  `RELO_PYTHON`. Repository and source links use the canonical GitHub path.
+  Update them if the project moves to a different owner.
 - Existing history contains a personal email in commit metadata and in
   committer records, the old website deployment identity, and 21 removed
   reference screenshots from third-party apps. For a public source release,
@@ -29,13 +30,16 @@ distribution require a separate release decision.
   environment passed `pip-audit`. OSV returned zero advisories for 116 resolved
   Maven runtime versions. The Rust lockfile now uses rustix 1.1.6.
   The Rust advisory for unmaintained `basic-toml` remains in the optional
-  UniFFI binding generator's dependency graph.
+  UniFFI binding generator's dependency graph. The Android motion bridge now
+  validates row indices without overflowing the bounds check on 32-bit targets.
 - Cross-site form media types, incomplete bodies, nonfinite numbers, and idle
   reads are rejected or bounded by the demo HTTP transport. Keep the demo
   within a development trust boundary. A public backend would need its own
   authentication, session ownership, HTTPS, and provider cost controls.
   The [delivery guide](../../website/docs/integration/delivery.mdx) describes
-  host responsibilities.
+  host responsibilities. Bandit flagged XML parser call sites. Those sites
+  read project-owned files or parse inputs after the existing size and
+  DTD/entity checks on the assistant and component import paths.
 - The active package guides, public API references, and matching tests were
   checked against the source. The browser, Android and Swift host references
   now cover registration, renderer ownership, optional host capabilities,
@@ -72,6 +76,36 @@ An account may still need to prove ownership or discover a reservation.
 | Maven Central | `relo-core`, `relo-views`, `relo-ui`, `relo-ui-components`, `relo-rust`, `relo-rust-android`, and prospective `relo-compose` | All returned 404 under `com.relo_ui`, `com.relo-ui`, and `io.github.swarthout`. The local Maven group is `com.relo_ui`. Verify a publishable group in the Central Portal. Use `com.relo-ui` only if the matching domain can be verified. The account-linked group `io.github.swarthout` is a candidate and would leave Kotlin source namespaces intact. `relo-compose` currently has no library publication. [Central namespace verification](https://central.sonatype.org/register/namespace/) |
 | Swift Package Index | Repository `swarthout/relo-ui` and local products `ReloCore`, `ReloUIKit`, `ReloUI`, `ReloSwiftUI`, `ReloUIComponents` | No listing for this repository. Product names are resolved in package context. Index submission needs a public, buildable repository with a root manifest. The monorepo currently uses local manifests under `ios/` and `components/` and stages private prebuilts. [Index requirements](https://swiftpackageindex.com/add-a-package) |
 | crates.io | `relo-core`, `relo-ffi`, `relo-cli`, `relo-motion`, `relo-wasm`, `relo-presentation` | All returned 404 in the sparse index. The Cargo workspace has publishing disabled and ships through SDK artifacts. |
+
+## Local verification
+
+- Backend tests passed with 53 cases, including deterministic assistant coverage.
+  Rust workspace tests, formatting and lint, and installed-wheel consumer tests
+  passed on the Mac. Repaired manylinux wheels passed their installed consumer
+  checks in local arm64 and x86_64 containers. Linux arm64 also passed the Rust
+  workspace and backend checks. The packaging checks inspected the actual
+  archives and their embedded notices.
+- Android unit tests, lint, the local Maven consumer, and two API 36 emulator
+  smoke tests passed. A stripped release smoke test also passed on API 24.
+  The Android release APK passed the 16 KB ELF
+  and ZIP alignment checks. The Apple package and packaged consumer each passed
+  47 Swift tests. The Swift Components suite passed nine tests, and iOS
+  simulator smoke tests passed.
+- The broad native example runs encountered evaluation-budget and simulator
+  lifecycle failures and were stopped. Targeted reruns still failed on Android
+  settings save and map navigation and on iOS photo paging, the Components
+  dialog, and map overlay geometry. Android padded collapse, UIKit measured
+  expansion, and UIKit component alignment passed in isolation.
+- The motion demo also exposed a separate invalid negative measurement
+  proposal while collapsing a container with padding. The shared layout
+  engine clamps those proposals before calling the host. The Rust regression,
+  UIKit motion demo, and UIKit padded-collapse tests passed with the fix.
+- The local browser run passed 308 of 309 checks. The remaining Firefox check
+  hit the evaluation budget under load and passed all three isolated reruns.
+  The packed ESM, Vite/React and Astro consumers passed. The site build,
+  browser walkthrough, and native Rust validation of all 46
+  focused documentation examples passed. Live provider calls and physical
+  device performance were outside this local run.
 
 ## Remaining release decisions
 
