@@ -190,12 +190,25 @@ class HttpTests(unittest.TestCase):
         for body in (
             b'{"name":"a","name":"b","notifications":true}',
             b'{"name":NaN}',
+            b'{"name":1e999}',
             b"[]",
         ):
             with self.assertRaises(HTTPError) as error:
-                urlopen(Request(self.base + "/api/settings.save", data=body))
+                urlopen(Request(self.base + "/api/settings.save", data=body,
+                                headers={"Content-Type": "application/json"}))
             self.assertEqual(400, error.exception.code)
             error.exception.close()
+
+    def test_action_rejects_non_json_content_type(self):
+        request = Request(
+            self.base + "/api/settings.save",
+            data=b'{"name":"Changed","notifications":true}',
+            headers={"Content-Type": "text/plain"},
+        )
+        with self.assertRaises(HTTPError) as error:
+            urlopen(request)
+        self.assertEqual(415, error.exception.code)
+        error.exception.close()
 
     def test_index_and_missing_route(self):
         with urlopen(self.base + "/examples") as response:
