@@ -177,6 +177,7 @@ import ReloCore
     var keyboardFrame: CGRect = .null
     var keyboardObserver: NSObjectProtocol?
     var body: UIView?, mode = "modal", side = "bottom", anchor: UIView?, dismissible = true
+    private var layoutBody: ((CGFloat) -> CGFloat)?
     var requestClose: (() -> Void)?
     var detents: [Double] = [], detent = 0, dragFrame = CGRect.zero, availableHeight: CGFloat = 1
     var requestDetent: ((Int) -> Void)?
@@ -255,19 +256,19 @@ import ReloCore
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews(); backdrop.frame = view.bounds
-        guard let body else { return }
+        guard let body, let layoutBody else { return }
         var safe = view.bounds.inset(by: view.safeAreaInsets)
         if !keyboardFrame.isNull { let local = view.convert(keyboardFrame, from: nil); if local.intersects(safe) { safe.size.height = max(1, local.minY - safe.minY - 8) } }
         availableHeight = max(1, safe.height - 16)
-        let width = min(mode == "anchored" ? 320 : 512, max(1, safe.width - 32))
-        var measured = body.sizeThatFits(CGSize(width: width, height: safe.height - 32))
-        var contentHeight = measured.height
-        measured.width = width; measured.height = min(max(1, measured.height), max(1, safe.height - 32))
+        let sideEdge = (mode == "edge" || mode == "notification") && (side == "left" || side == "right")
+        let width = sideEdge ? min(320, safe.width * 0.85) : min(mode == "anchored" ? 320 : 512, max(1, safe.width - 32))
+        var contentHeight = layoutBody(width)
+        var measured = CGSize(width: width, height: min(max(1, contentHeight), max(1, safe.height - 32)))
         var origin = CGPoint(x: safe.midX - measured.width / 2, y: safe.midY - measured.height / 2)
         if mode == "edge", !detents.isEmpty, detents.indices.contains(detent) { measured.height = availableHeight * detents[detent]; contentHeight = max(contentHeight, measured.height) }
         if mode == "edge" || mode == "notification" {
             if side == "top" { origin.y = safe.minY } else if side == "bottom" { origin.y = safe.maxY - measured.height }
-            else { measured.width = min(320, safe.width * 0.85); measured.height = safe.height; contentHeight = body.sizeThatFits(CGSize(width: measured.width, height: .greatestFiniteMagnitude)).height; origin.x = side == "left" ? safe.minX : safe.maxX - measured.width; origin.y = safe.minY }
+            else { measured.height = safe.height; origin.x = side == "left" ? safe.minX : safe.maxX - measured.width; origin.y = safe.minY }
         } else if mode == "anchored", let anchor, anchor.window === view.window {
             let rect = anchor.convert(anchor.bounds, to: view)
             origin = CGPoint(x: rect.minX, y: rect.maxY + 8)
@@ -285,8 +286,8 @@ import ReloCore
         backdrop.backgroundColor = mode == "anchored" ? .clear : UIColor.black.withAlphaComponent(0.1)
         motionGeometry?()
     }
-    func mount(_ body: UIView, in owner: UIViewController) {
-        loadViewIfNeeded()
+    func mount(_ body: UIView, in owner: UIViewController, layout: @escaping (CGFloat) -> CGFloat) {
+        loadViewIfNeeded(); layoutBody = layout
         if self.body !== body { self.body?.removeFromSuperview(); self.body = body; scroll.addSubview(body) }
         if parent == nil {
             let captureStart = ReloPerformance.begin("popup.captureFocus")

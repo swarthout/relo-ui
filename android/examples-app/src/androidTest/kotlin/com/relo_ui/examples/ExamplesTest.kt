@@ -58,16 +58,16 @@ class ExamplesTest {
         ActivityScenario.launch(MainActivity::class.java).use { s ->
             open(s, "settings", "Save")
             val field = device.findObject(By.clazz(EditText::class.java))
-            field.text = "Android tester"
+            field.text = "  Android tester  "
             hideKeyboard(s)
             s.recreate()
             text("Save")
             assertEquals(
-                "Android tester",
+                "  Android tester  ",
                 device.wait(Until.findObject(By.clazz(EditText::class.java)), 5000).text,
             )
             text("Save").click()
-            device.waitForIdle()
+            text("Android tester")
             text("Privacy").click()
             text("Done").click()
             assertEquals(
@@ -117,6 +117,7 @@ class ExamplesTest {
             assertTrue(device.wait(Until.hasObject(By.descContains("Demo map")), 5000))
             open(s, "shared-explore", "Your next trip")
             visibleText(device, "View rooms").click()
+            awaitLoadedScreen(s, "shared-hotel-details")
             text("Recenter")
         }
     }

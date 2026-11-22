@@ -12,8 +12,11 @@ import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.TextWatcher
 import android.view.*
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.*
 import android.widget.*
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.lifecycle.*
 import androidx.recyclerview.widget.*
 import com.relo_ui.core.*
@@ -709,10 +712,58 @@ private class Renderer(
             if (group is FlexViewGroup) group.style = LayoutStyle.parse(node.classes).also {if(node.type=="SelectionGroup")it.horizontal=node.props.string("orientation","horizontal")=="horizontal"}
         }
         if(entry.native!=null&&(entry.node?.props!=node.props||entry.node?.decoded!=node.decoded))entry.native.update(node.decoded!!)
-        val position=tableInfo[node.id];val table=tableSizes[node.id];val semantics=node.props.string("semantics");val control=node.type in setOf("Pressable","Checkable")
-        if(position!=null||table!=null||semantics=="heading"||control) {
-            view.accessibilityDelegate=object:View.AccessibilityDelegate(){override fun onInitializeAccessibilityNodeInfo(host:View,info:android.view.accessibility.AccessibilityNodeInfo){super.onInitializeAccessibilityNodeInfo(host,info);if(control){info.className=if(node.type=="Checkable"||node.props.string("role")=="radio")"android.widget.CompoundButton"else"android.widget.Button";info.isCheckable=node.type=="Checkable"||node.props.string("role")=="radio";info.isChecked=selected;info.isSelected=selected};if(table!=null)info.collectionInfo=android.view.accessibility.AccessibilityNodeInfo.CollectionInfo.obtain(table.first,table.second,false);if(position!=null)info.collectionItemInfo=android.view.accessibility.AccessibilityNodeInfo.CollectionItemInfo.obtain(position.first,1,position.second,1,position.third);if(Build.VERSION.SDK_INT>=28&&semantics in setOf("heading","columnHeader","rowHeader"))info.isHeading=true}}
-        } else view.accessibilityDelegate=null
+        val position = tableInfo[node.id]
+        val table = tableSizes[node.id]
+        val semantics = node.props.string("semantics")
+        val control = node.type in setOf("Pressable", "Checkable")
+        val hasSemantics = position != null || table != null || semantics == "heading" || control
+        fun applySemantics(info: AccessibilityNodeInfo) {
+            if (control) {
+                info.className =
+                    if (node.type == "Checkable" || node.props.string("role") == "radio")
+                        "android.widget.CompoundButton"
+                    else "android.widget.Button"
+                info.isCheckable = node.type == "Checkable" || node.props.string("role") == "radio"
+                info.isChecked = selected
+                info.isSelected = selected
+            }
+            if (table != null) {
+                info.collectionInfo = AccessibilityNodeInfo.CollectionInfo
+                    .obtain(table.first, table.second, false)
+            }
+            if (position != null) {
+                info.collectionItemInfo = AccessibilityNodeInfo.CollectionItemInfo
+                    .obtain(position.first, 1, position.second, 1, position.third)
+            }
+            if (Build.VERSION.SDK_INT >= 28 && semantics in setOf("heading", "columnHeader", "rowHeader")) {
+                info.isHeading = true
+            }
+        }
+        if (view is RecyclerView) {
+            // RecyclerView supplies collection metadata and accessible scroll actions.
+            val delegate =
+                if (hasSemantics)
+                    object : RecyclerViewAccessibilityDelegate(view) {
+                        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                            super.onInitializeAccessibilityNodeInfo(host, info)
+                            applySemantics(info.unwrap())
+                        }
+                    }
+                else view.compatAccessibilityDelegate
+            ViewCompat.setAccessibilityDelegate(view, delegate)
+        } else if (hasSemantics) {
+            view.accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfo,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    applySemantics(info)
+                }
+            }
+        } else {
+            view.accessibilityDelegate = null
+        }
         entry.building=false
         motion(entry,node,visible,scopedTheme)
         updatePresentation(entry, node, context)
