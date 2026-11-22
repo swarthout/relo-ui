@@ -91,11 +91,12 @@ An account may still need to prove ownership or discover a reservation.
   and ZIP alignment checks. The Apple package and packaged consumer each passed
   47 Swift tests. The Swift Components suite passed nine tests, and iOS
   simulator smoke tests passed.
-- The broad native example runs encountered evaluation-budget and simulator
-  lifecycle failures and were stopped. Targeted reruns still failed on Android
-  settings save and map navigation and on iOS photo paging, the Components
-  dialog, and map overlay geometry. Android padded collapse, UIKit measured
-  expansion, and UIKit component alignment passed in isolation.
+- The first broad native example runs encountered evaluation-budget and simulator
+  lifecycle failures. Local follow-up verified Android settings save, map
+  navigation and destination restoration on API 36, plus iOS photo paging,
+  the Components dialog and map overlay geometry. All 54 UIKit integration
+  tests passed. Android padded collapse, UIKit measured expansion and UIKit
+  component alignment also passed in isolation.
 - The motion demo also exposed a separate invalid negative measurement
   proposal while collapsing a container with padding. The shared layout
   engine clamps those proposals before calling the host. The Rust regression,
