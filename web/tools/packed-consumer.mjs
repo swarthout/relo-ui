@@ -17,8 +17,15 @@ const packs = ['web', 'react', 'components'].map((name) => {
   )[0];
   if (!result.files.some((file) => file.path === 'dist/index.d.ts'))
     throw new Error(`Missing declarations: ${name}`);
-  if (name === 'web' && !result.files.some((file) => file.path.endsWith('.wasm')))
-    throw new Error('Missing Wasm artifact');
+  for (const file of ['dist/LICENSE', 'dist/NOTICE']) {
+    if (!result.files.some((entry) => entry.path === file))
+      throw new Error(`Missing ${file}: ${name}`);
+  }
+  if (name === 'web') {
+    for (const file of ['dist/wasm/relo_wasm_bg.wasm', 'dist/licenses/cargo.json']) {
+      if (!result.files.some((entry) => entry.path === file)) throw new Error(`Missing ${file}`);
+    }
+  }
   return resolve(output, result.filename);
 });
 const consumer = mkdtempSync(resolve(root, 'artifacts/web/consumer-'));
