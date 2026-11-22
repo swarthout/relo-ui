@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import hashlib
 import json
+import math
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 from .documents import EXAMPLES
@@ -14,9 +15,17 @@ def reject_nonfinite(value):
     raise ValueError("Nonfinite number")
 
 
+def finite_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        reject_nonfinite(value)
+    return number
+
+
 def handler(store):
     class Handler(BaseHTTPRequestHandler):
         server_version = "ReloDemo/0.1"
+        timeout = 10
 
         def log_message(self, format, *args):
             print(
@@ -124,6 +133,8 @@ def handler(store):
                 path = urlparse(self.path).path
                 if not path.startswith("/api/"):
                     raise ServiceError("Not found", "unavailable", 404)
+                if self.headers.get_content_type() != "application/json":
+                    raise ServiceError("Expected application/json", "invalidArguments", 415)
                 try:
                     length = int(self.headers.get("Content-Length", "0"))
                 except ValueError:
@@ -140,11 +151,17 @@ def handler(store):
                     return result
 
                 try:
+                    body = self.rfile.read(length)
+                    if len(body) != length:
+                        raise ValueError("Incomplete request body")
                     payload = json.loads(
-                        self.rfile.read(length),
+                        body,
                         object_pairs_hook=unique,
                         parse_constant=reject_nonfinite,
+                        parse_float=finite_float,
                     )
+                except TimeoutError:
+                    raise ServiceError("Request timed out", "unavailable", 408)
                 except (ValueError, UnicodeError, RecursionError):
                     raise ServiceError("Invalid JSON")
                 result = store.action(

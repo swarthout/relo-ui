@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(root, 'artifacts/web/packages');
 mkdirSync(output, { recursive: true });
+const { devDependencies } = JSON.parse(readFileSync(resolve(root, 'web/package.json'), 'utf8'));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const packs = ['web', 'react', 'components'].map((name) => {
   const result = JSON.parse(
@@ -30,10 +31,10 @@ writeFileSync(
       '@relo-ui/web': `file:${packs[0]}`,
       '@relo-ui/react': `file:${packs[1]}`,
       '@relo-ui/components': `file:${packs[2]}`,
-      react: '19.3.1',
-      'react-dom': '19.3.1',
-      astro: '5.13.5',
-      '@astrojs/react': '4.3.0',
+      react: devDependencies.react,
+      'react-dom': devDependencies['react-dom'],
+      astro: devDependencies.astro,
+      '@astrojs/react': devDependencies['@astrojs/react'],
     },
   }),
 );

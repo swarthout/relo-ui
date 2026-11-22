@@ -37,7 +37,7 @@ document graph contracts remain unchanged. The [migration release report](shared
 records current production bundle and performance measurements.
 Run it before tests or packaging. `package` installs actual tarballs in
 an isolated consumer and tests bare ESM, Vite 8.3.4/React 19.3.1, and an Astro
-5.13.5/@astrojs/react 4.3.0 server-rendered shell with a hydrated client island.
+7.4.13/@astrojs/react 7.1.9 server-rendered shell with a hydrated client island.
 Imports are server-safe; creating documents/sessions waits for browser runtime
 initialization. This check does not implement server rendering of Relo content.
 The fixture explicitly bundles the Astro React renderer for SSR because its
