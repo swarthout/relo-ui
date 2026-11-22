@@ -151,9 +151,6 @@ external account is needed for the demos.
 
 ## Dependency notes
 
-The package lock pins Docusaurus and its build tools. Patched overrides address
-the available tinypool, serialization, selector-parser, and UUID advisories.
-The current npm audit still reports the upstream `braces` stack-exhaustion
-advisory and its transitive dependents; no patched release is available. Those
-dependencies run during trusted-source builds, not as a public request handler.
-Do not run `npm audit fix --force` to downgrade Docusaurus automatically.
+The package lock pins Docusaurus and its build tools. Overrides keep patched
+transitive dependencies within compatible major versions. Run `npm audit` in
+`website/` when updating the lockfile and verify the production build and tests.

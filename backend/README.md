@@ -73,6 +73,12 @@ in the HTTP response.
 | `POST /api/chat.send` | Accept `{conversationId, text}` |
 | `GET /api/chat-state` | Complete conversation snapshot during simulated streaming |
 
+POST requests require `Content-Type: application/json` and a complete body of
+at most 64 KiB. Run the example on loopback or an isolated development network.
+The session header is a partition key supplied by the client. Deployments that
+serve users need authenticated session ownership, TLS, and rate limits, including
+limits on requests that invoke a paid model.
+
 GET responses have ETags and private caching partitioned by demo session. Actions
 return JSON results or structured error responses. The simulated chat stream and map screen are local demos. The optional AI extension calls OpenAI from the
 backend and exposes `/api/assistant/conversations`, `/api/assistant/snapshot`,
