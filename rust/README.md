@@ -107,7 +107,7 @@ style/icon/theme policy copy, native flex oracle, or legacy core selector remain
 
 Rust owns motion grammar and sampling. Native adapters resolve colors/measurements,
 manage presentation state, schedule frames, and paint samples. See
-[the motion reference](../website/docs/reference/motion/index.mdx) and [shared layout policy](LAYOUT.md).
+[the motion reference](../website/docs/motion/index.mdx) and [shared layout policy](LAYOUT.md).
 
 Build output stays under ignored `rust/target/`, `.android-dev/`, and `artifacts/`. Bindings and native libraries must be regenerated together after
 an internal API change; SDKs, caches, credentials, and build artifacts stay out of Git.
