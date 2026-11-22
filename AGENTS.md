@@ -3,8 +3,8 @@
 This is a monorepo for the shared ReloUI document contract, Android implementation,
 iOS implementation, Python example backend, and cross-platform fixtures.
 
-Read `docs/design/native-ui-technical-design.md` before changing protocol behavior. Android's
-implemented behavior and tests are the parity baseline for UIKit. The backend and
+Read `website/docs/reference/document.mdx` and the relevant API reference before
+changing protocol behavior. Android's implemented behavior and tests are the parity baseline for UIKit. The backend and
 templates under `backend/` are shared; do not fork platform-specific copies.
 
 Use `scripts/android` for Android work and `scripts/ios` for Apple-platform work.

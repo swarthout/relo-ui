@@ -17,9 +17,8 @@ transaction, identity and frame-delivery results.
 | 6. Flattening/list indexing | Shared web-list indexing, static materialization proof and physical hierarchy flattening implemented across all adapters. See [report](viewport-indexing.md). |
 | 7. Removal/release | Production migration, flattening, old-path removal and local package/conformance validation complete. Final interaction, scrolling, startup, memory and bundle measurements retain known misses. See [release validation](shared-renderer-release.md); hosted CI and physical-device acceptance remain open. |
 
-The [architecture audit](../design/rendering-architecture-audit.md) defines the
-target. The project is pre-release: update shared templates, fixtures, and all
-SDKs together when correcting semantics. A temporary test backend selector must
+The [shared layout policy](../../rust/LAYOUT.md) describes the production architecture.
+Update shared templates, fixtures, and all SDKs together when correcting semantics. A temporary test backend selector must
 not become a server-selected renderer or permanent compatibility mode.
 
 ## Behavior ledger

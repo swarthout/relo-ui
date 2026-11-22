@@ -19,13 +19,12 @@ Relo view in Compose and embedding UIKit in SwiftUI.
 | [backend/](backend/README.md) | Shared demo templates, data, services and optional AI assistant |
 | [examples/](examples/README.md) | Runnable demo index and shared offline motion sources |
 | [fixtures/](fixtures/README.md) | Cross-platform regression inputs |
-| [docs/](docs/README.md) | Design contracts, development guides and verification methodology |
+| [docs/](docs/README.md) | API references, development guides and verification methodology |
 | [scripts/](scripts/README.md) | Supported development commands |
 
 Start with the [examples](examples/README.md), [Android setup](docs/development/android.md),
-or [iOS setup](ios/README.md). The [technical design](docs/design/native-ui-technical-design.md)
-defines the document contract; the [Rust migration decisions](docs/design/rust-sharing-plan.md)
-explain engine ownership. Native facades retain rendering, custom decoding and host scheduling.
+or [iOS setup](ios/README.md). The [document reference](website/docs/reference/document.mdx)
+describes the protocol. The [Rust README](rust/README.md) describes what the shared engine owns.
 
 The [documentation website](website/README.md) uses Docusaurus with editable,
 previewable examples. Run `scripts/docs build` and `scripts/docs preview` to view it.
