@@ -148,7 +148,9 @@ Hosts that do not consume that format need equivalent configuration. Serve Wasm
 as `application/wasm`, compress it or negotiate the generated sidecars, and cache
 hashed assets immutably. Uploading `.br`/`.gz` files alone does not enable compression.
 The static source and build remain usable on another host; no live AI service or
-external account is needed for the demos.
+external account is needed for the demos. The exported `demo-runtime/` includes
+project, Wasm, and component notices. Keep the production JavaScript
+`*.LICENSE.txt` sidecars alongside their bundles.
 
 ## Dependency notes
 

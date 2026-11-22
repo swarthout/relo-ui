@@ -7,7 +7,8 @@ distribution require a separate release decision.
 ## Credentials and repository history
 
 - Gitleaks 8.30.1 reported zero findings in the tracked checkout and the
-  patch history of all locally reachable refs. Filename and path checks also
+  patch history of the local refs and a mirror of the GitHub branches and PR
+  refs. Filename and path checks also
   covered credential files, signing material, and absolute developer home
   paths. The local provider environment file is ignored.
 - The documentation build now takes its canonical URL from `RELO_DOCS_URL`.
@@ -45,7 +46,9 @@ distribution require a separate release decision.
 - The original website and platform plans are design records. Use the
   [documentation index](../README.md) for current setup and API references.
   Browser test assertions now follow painted input strokes and continuous
-  slider thumb motion.
+  slider thumb motion. Apple archives now include the documentation inputs needed
+  by the bundled Swift tests. The Android SDK archive build publishes the
+  Components AAR to its local Maven repository.
 
 ## Licensing
 
@@ -66,7 +69,7 @@ An account may still need to prove ownership or discover a reservation.
 | --- | --- | --- |
 | npm | `@relo-ui/web`, `@relo-ui/react`, `@relo-ui/components` | All package lookups returned 404. Confirm ownership or claim the `relo-ui` organization scope in an authenticated npm account. [npm organization scopes](https://docs.npmjs.com/creating-an-organization/) |
 | PyPI | `relo-core`, `relo-ui-components` | Both returned 404. PyPI may reserve or reject names without a public listing. [PyPI naming policy](https://docs.pypi.org/project-management/choosing-a-name/) |
-| Maven Central | `relo-core`, `relo-views`, `relo-ui`, `relo-ui-components`, `relo-rust`, `relo-rust-android`, and prospective `relo-compose` | All returned 404 under both `com.relo_ui` and `io.github.swarthout`. The local Maven group is `com.relo_ui`. Verify a publishable group in the Central Portal. The account-linked group `io.github.swarthout` is a candidate and would leave Kotlin source namespaces intact. `relo-compose` currently has no library publication. [Central namespace verification](https://central.sonatype.org/register/namespace/) |
+| Maven Central | `relo-core`, `relo-views`, `relo-ui`, `relo-ui-components`, `relo-rust`, `relo-rust-android`, and prospective `relo-compose` | All returned 404 under `com.relo_ui`, `com.relo-ui`, and `io.github.swarthout`. The local Maven group is `com.relo_ui`. Verify a publishable group in the Central Portal. Use `com.relo-ui` only if the matching domain can be verified. The account-linked group `io.github.swarthout` is a candidate and would leave Kotlin source namespaces intact. `relo-compose` currently has no library publication. [Central namespace verification](https://central.sonatype.org/register/namespace/) |
 | Swift Package Index | Repository `swarthout/relo-ui` and local products `ReloCore`, `ReloUIKit`, `ReloUI`, `ReloSwiftUI`, `ReloUIComponents` | No listing for this repository. Product names are resolved in package context. Index submission needs a public, buildable repository with a root manifest. The monorepo currently uses local manifests under `ios/` and `components/` and stages private prebuilts. [Index requirements](https://swiftpackageindex.com/add-a-package) |
 | crates.io | `relo-core`, `relo-ffi`, `relo-cli`, `relo-motion`, `relo-wasm`, `relo-presentation` | All returned 404 in the sparse index. The Cargo workspace has publishing disabled and ships through SDK artifacts. |
 

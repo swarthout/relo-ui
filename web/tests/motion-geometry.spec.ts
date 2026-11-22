@@ -24,7 +24,9 @@ async function update(page: Page, data: Record<string, unknown>) {
 test.beforeEach(async ({ page }) => {
   await page.goto('/examples/dom/');
   await page.waitForFunction(() => 'sdk' in window);
-  await page.clock.install();
+  const start = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start.getTime() + 60_000);
 });
 
 test('capsule radius interpolates measured corners symmetrically in both directions', async ({
