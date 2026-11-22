@@ -10,7 +10,7 @@ Paths in commands are relative to the repository root unless a guide says otherw
 | Shared engine and language bindings | [Rust README](../rust/README.md) |
 | Browser SDK, React integration and playground | [Web guide](../web/README.md) |
 | Component authoring and coverage | [Components README](../components/README.md) |
-| Animation and transition utilities | [Motion reference](../website/docs/reference/motion/index.mdx) |
+| Animation and transition utilities | [Motion reference](../website/docs/motion/index.mdx) |
 | Android setup | [Android development](development/android.md) |
 | iOS setup and hosting | [iOS README](../ios/README.md) |
 | Backend and shared authoring | [Backend README](../backend/README.md), [authoring guide](examples/authoring.md) |
