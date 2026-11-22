@@ -90,16 +90,18 @@ An account may still need to prove ownership or discover a reservation.
   and ZIP alignment checks. The Apple package and packaged consumer each passed
   47 Swift tests. The Swift Components suite passed nine tests, and iOS
   simulator smoke tests passed.
-- The broad native example runs exposed additional failures. Android reported
-  evaluation-budget and activity lifecycle timeouts plus a failure to find
-  **View rooms**. iOS reported failures in photo paging, the Components dialog,
-  and map overlay geometry. The measured-expansion and component-alignment
-  renderer tests passed on isolated reruns. The evaluation budget stays in force.
+- The broad native example runs encountered evaluation-budget and simulator
+  lifecycle failures and were stopped. Targeted reruns still failed on Android
+  settings save and map navigation and on iOS photo paging, the Components
+  dialog, and map overlay geometry. Android padded collapse, UIKit measured
+  expansion, and UIKit component alignment passed in isolation.
 - The motion demo also exposed a separate invalid negative measurement
   proposal while collapsing a container with padding. The shared layout
   engine clamps those proposals before calling the host. The Rust regression,
   UIKit motion demo, and UIKit padded-collapse tests passed with the fix.
-- The packed ESM, Vite/React and Astro consumers passed. The site build,
+- The local browser run passed 308 of 309 checks. The remaining Firefox check
+  hit the evaluation budget under load and passed all three isolated reruns.
+  The packed ESM, Vite/React and Astro consumers passed. The site build,
   browser walkthrough, and native Rust validation of all 46
   focused documentation examples passed. Live provider calls and physical
   device performance were outside this local run.
