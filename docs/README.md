@@ -6,11 +6,11 @@ Paths in commands are relative to the repository root unless a guide says otherw
 | Topic | Guide |
 | --- | --- |
 | Public Docusaurus website and editable demos | [Website development](../website/README.md) |
-| Document contract and native integration design | [Technical design](design/native-ui-technical-design.md) |
-| Shared engine ownership and migration decisions | [Rust sharing](design/rust-sharing-plan.md) |
+| Document format and API reference | [Document reference](../website/docs/reference/document.mdx) |
+| Shared engine and language bindings | [Rust README](../rust/README.md) |
 | Browser SDK, React integration and playground | [Web guide](../web/README.md) |
-| Component architecture and approved scope | [Component design](design/relo-ui-components-design.md) |
-| Animation and transition contract | [Motion design](design/relo-ui-motion-design.md) |
+| Component authoring and coverage | [Components README](../components/README.md) |
+| Animation and transition utilities | [Motion reference](../website/docs/reference/motion/index.mdx) |
 | Android setup | [Android development](development/android.md) |
 | iOS setup and hosting | [iOS README](../ios/README.md) |
 | Backend and shared authoring | [Backend README](../backend/README.md), [authoring guide](examples/authoring.md) |
@@ -21,11 +21,6 @@ Paths in commands are relative to the repository root unless a guide says otherw
 | Open source readiness and package registry checks | [Release audit](development/open-source-release.md) |
 | Generated output and persistent local state | [Artifacts and cleanup](development/artifacts.md) |
 
-The [original website plan](design/documentation-website-plan.md),
-[learning overhaul](design/documentation-learning-overhaul-plan.md), and
-[web implementation plan](design/web-platform-plan.md) record design history.
-Design documents retain API sketches and historical implementation decisions.
-For executable setup and current package APIs, use the package READMEs and source.
 Recorded measurements describe the environment and revision that produced them;
 they are not a substitute for running the current checks.
 
