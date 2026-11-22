@@ -14,8 +14,8 @@ License: https://unsplash.com/license. Downloaded 20–21 October 2026 from the 
 photo pages, resized by Unsplash's download endpoint for local demo delivery.
 
 `orbitfall.png` is original fictional game-world artwork generated with the built-in
-image generation tool. The user requested retaining game artwork while preferring
-stock images for scenery and houses.
+image generation tool. The scenery and houses use the stock photographs listed
+here.
 
 Prompt: Original independent game-world key art, no text: a lone astronaut with an
 orange cape on a dark violet ridge, looking toward a luminous peach ringed planet

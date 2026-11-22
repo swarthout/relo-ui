@@ -48,3 +48,13 @@ website/.sites-runtime/
 
 # Staged docs and generated API reference pages.
 website/.generated/
+
+# Deployment identity and developer credentials.
+website/.openai/hosting.json
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 ios_root="$repo_root/ios"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-python="${RELO_PYTHON:-/opt/homebrew/bin/python3.12}"
+python="${RELO_PYTHON:-python3.12}"
 project="$ios_root/ReloUIApple.xcodeproj"
 device_name="${IOS_SIMULATOR_NAME:-iPhone 18 Pro}"
 derived="$repo_root/artifacts/ios/DerivedData"
@@ -29,7 +29,7 @@ esac
 case "$command" in
   doctor)
     echo "Developer directory: $DEVELOPER_DIR"; xcodebuild -version; swift --version; xcodegen --version
-    [[ -x "$python" ]] && "$python" --version || echo "Missing $python"
+    command -v "$python" >/dev/null && "$python" --version || echo "Missing $python"
     xcrun simctl list runtimes; xcrun simctl list devices available; codex --version
     ;;
   generate) generate ;;

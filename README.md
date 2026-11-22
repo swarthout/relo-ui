@@ -4,14 +4,18 @@
 
 ReloUI is an experimental server-driven native UI runtime. Android Views and iOS
 UIKit render the same versioned documents, backed by a shared Rust engine and
-one Python example backend. Compose and SwiftUI provide hosting integrations.
+one Python example backend. A browser SDK renders the shared contract in the DOM
+with optional React hosting. The native examples demonstrate embedding a
+Relo view in Compose and embedding UIKit in SwiftUI.
 
 | Directory | Purpose |
 | --- | --- |
-| [android/](android/) | Kotlin facade, View renderer, Compose host, examples and smoke app |
+| [android/](android/) | Kotlin facade, View renderer, examples and Compose smoke host |
 | [ios/](ios/) | Swift facade, UIKit renderer, SwiftUI host, examples and smoke app |
 | [rust/](rust/README.md) | Shared parsing, validation, expressions, sessions, layout and motion |
 | [components/](components/README.md) | Editable XML library, copy CLI, native support and pinned icon geometry |
+| [web/](web/README.md) | Wasm-backed DOM SDK, React integration and playground |
+| [website/](website/README.md) | Documentation site, generated API reference and editable demos |
 | [backend/](backend/README.md) | Shared demo templates, data, services and optional AI assistant |
 | [examples/](examples/README.md) | Runnable demo index and shared offline motion sources |
 | [fixtures/](fixtures/README.md) | Cross-platform regression inputs |

@@ -59,6 +59,8 @@ in the HTTP response.
 
 | Request | Behavior |
 | --- | --- |
+| `GET /health` | Local service health marker |
+| `GET /images/<path>` | Public-cacheable assets from the explicit image allowlist |
 | `GET /examples` | Gallery metadata |
 | `GET /ui/settings` | `{source, data}` for the settings screen |
 | `GET /ui/<screen>` | One of the catalog screens |
@@ -82,7 +84,22 @@ limits on requests that invoke a paid model.
 GET responses have ETags and private caching partitioned by demo session. Actions
 return JSON results or structured error responses. The simulated chat stream and map screen are local demos. The optional AI extension calls OpenAI from the
 backend and exposes `/api/assistant/conversations`, `/api/assistant/snapshot`,
-`/api/assistant/chrome`, and the `assistant.*` actions documented in the AI guide.
+and `/api/assistant/chrome`. The conversations route lists the current session's
+conversations. Pass `id` to the snapshot route. The chrome route returns the
+assistant's host document.
+
+| Action | JSON payload |
+| --- | --- |
+| `POST /api/assistant.create` | `{}` creates a conversation. |
+| `POST /api/assistant.send` | `{conversationId, text, requestId}` submits a message. Poll the snapshot for completion. |
+| `POST /api/assistant.retry` | `{conversationId, messageId, requestId}` retries an existing message. |
+| `POST /api/assistant.{save,cart,checkout,list}` | `{conversationId, messageId, arguments}` invokes a service for a mounted card. |
+| `POST /api/assistant.fixture` | `{case}` optionally seeds a deterministic native test. Enable it with `--assistant-fixtures`. |
+
+The reference storefronts also use the `demo.*` routes. Their exact payloads
+and results are defined by the [shared demo services](app/demos/services/component_demos.py).
+See the [interactive assistant guide](../docs/examples/ai-chat.md) for
+verification and local provider setup.
 
 ## Changing a screen
 

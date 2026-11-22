@@ -263,10 +263,12 @@ test('scroll-driven graph updates preserve browser offsets without redundant ass
     Object.assign(window, { scrollOwnership: { surface, session, writes: () => writes } });
   });
   const scroll = page.locator('[data-relo-type="Scroll"]>.relo-scroll');
-  await scroll.hover();
   for (let index = 0; index < 4; index++) {
-    const previous = await scroll.evaluate((element) => element.scrollTop);
-    await page.mouse.wheel(0, 120);
+    const previous = await scroll.evaluate((element) => {
+      const before = element.scrollTop;
+      element.scrollBy(0, 120);
+      return before;
+    });
     await expect
       .poll(() => scroll.evaluate((element) => element.scrollTop))
       .toBeGreaterThan(previous);
@@ -294,7 +296,11 @@ test('paint-only focus skips layout and a synchronous host resize still updates 
     );
     const host = document.getElementById('demo')!;
     host.style.cssText = 'width:360px;height:500px';
-    const surface = runtime.mount(host, { session, sizing: 'viewport' });
+    const surface = runtime.mount(host, {
+      session,
+      sizing: 'viewport',
+      tokens: { colors: { accent: '#146c52' } },
+    });
     const engine = surface.sharedLayout.engine;
     const prepare = engine.prepare.bind(engine);
     let layouts = 0;
