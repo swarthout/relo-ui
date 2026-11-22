@@ -25,7 +25,7 @@ impl AvailableSpace {
 impl From<t::AvailableSpace> for AvailableSpace {
     fn from(value: t::AvailableSpace) -> Self {
         match value {
-            t::AvailableSpace::Definite(n) => Self::Definite(n),
+            t::AvailableSpace::Definite(n) => Self::Definite(n.max(0.0)),
             t::AvailableSpace::MinContent => Self::MinContent,
             t::AvailableSpace::MaxContent => Self::MaxContent,
         }
@@ -141,10 +141,11 @@ fn intrinsic_metrics(
     work: &mut LayoutWork,
 ) -> Result<IntrinsicMetrics> {
     work.measurements += 1;
+    // A collapsing allocation may leave less room than its insets.
     let metrics = measure(MeasureRequest {
         node: context.key.clone(),
-        known_width: known.width,
-        known_height: known.height,
+        known_width: known.width.map(|width| width.max(0.0)),
+        known_height: known.height.map(|height| height.max(0.0)),
         available_width: available.width.into(),
         available_height: available.height.into(),
     })?;
@@ -667,5 +668,42 @@ impl LayoutTree {
             frames: result,
             work,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn host_measurement_proposals_are_nonnegative_when_insets_exceed_allocation() {
+        let context = LeafContext {
+            key: "editor".into(),
+            needs_baseline: false,
+        };
+        intrinsic_metrics(
+            &context,
+            t::Size {
+                width: None,
+                height: Some(-2.0),
+            },
+            t::Size {
+                width: t::AvailableSpace::Definite(-26.0),
+                height: t::AvailableSpace::Definite(42.0),
+            },
+            &mut |request| {
+                assert_eq!(request.known_width, None);
+                assert_eq!(request.known_height, Some(0.0));
+                assert_eq!(request.available_width, AvailableSpace::Definite(0.0));
+                assert_eq!(request.available_height, AvailableSpace::Definite(42.0));
+                Ok(IntrinsicMetrics {
+                    width: 0.0,
+                    height: 32.0,
+                    first_baseline: None,
+                })
+            },
+            &mut LayoutWork::default(),
+        )
+        .unwrap();
     }
 }
