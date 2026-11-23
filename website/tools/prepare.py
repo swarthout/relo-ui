@@ -76,11 +76,11 @@ media.mkdir(parents=True, exist_ok=True)
 available = {}
 for name in ('fieldtrip', 'sidequest'):
     recording = ROOT / f'artifacts/website/native/{name}-ios.mp4'
-    available[name] = recording.exists()
-    if recording.exists():
-        shutil.copyfile(recording, media / f'{name}-ios.mp4')
-        poster = ROOT / f'artifacts/website/native/{name}-poster.jpg'
-        if poster.exists():
-            shutil.copyfile(poster, media / poster.name)
+    poster = ROOT / f'artifacts/website/native/{name}-poster.jpg'
+    available[name] = {'video': recording.is_file(), 'poster': recording.is_file() and poster.is_file()}
+    if available[name]['video']:
+        shutil.copyfile(recording, media / recording.name)
+    if available[name]['poster']:
+        shutil.copyfile(poster, media / poster.name)
 (DEMOS / 'native.json').write_text(json.dumps(available) + '\n')
 print(f'Prepared {len(catalog)} editable demos from shared sources; native recording: {available}')

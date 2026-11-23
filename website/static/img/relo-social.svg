@@ -9,7 +9,7 @@
     </g>
   </svg>
   <text x="165" y="137" font-family="system-ui" font-size="42" font-weight="700" fill="#17223c">Relo UI</text>
-  <text x="80" y="300" font-family="system-ui" font-size="64" font-weight="700" fill="#17223c">Beautiful, dynamic apps.</text>
-  <text x="80" y="405" font-family="system-ui" font-size="64" font-weight="700" fill="#315cf5">Delivered faster than ever.</text>
-  <text x="80" y="520" font-family="system-ui" font-size="30" fill="#56617a">Readable documents. Beautiful components. Expressive motion.</text>
+  <text x="80" y="300" font-family="system-ui" font-size="64" font-weight="700" fill="#17223c">Build with native controls.</text>
+  <text x="80" y="405" font-family="system-ui" font-size="57" font-weight="700" fill="#315cf5">Deliver screens from your server.</text>
+  <text x="80" y="520" font-family="system-ui" font-size="30" fill="#56617a">XML documents, editable components, and built-in motion.</text>
 </svg>

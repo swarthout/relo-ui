@@ -243,8 +243,22 @@ a:hover {
   margin: 31px 0 39px;
   letter-spacing: 0.2px;
 }
-.platform-line span:first-child {
+.platform-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.platform-icon {
+  flex: none;
+  vertical-align: -0.125em;
+}
+.platform-line a {
+  color: inherit;
   font-weight: 600;
+}
+.platform-line a:hover,
+.platform-line a:focus-visible {
+  color: var(--ifm-color-primary);
 }
 .demo-caption {
   text-align: center;
@@ -413,7 +427,7 @@ a:hover {
 .platform-cards > div + div {
   border-left: 1px solid var(--site-border);
 }
-.platform-monogram {
+.platform-badge {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -422,9 +436,7 @@ a:hover {
   border-radius: 10px;
   width: 39px;
   height: 39px;
-  font-family: var(--ifm-heading-font-family);
-  font-size: var(--site-text-2xl);
-  font-weight: 700;
+  font-size: var(--site-text-xl);
   margin-bottom: 20px;
 }
 .platform-cards h3 {
@@ -1458,10 +1470,7 @@ a:hover {
     border-left: 0;
     border-top: 1px solid var(--site-border);
   }
-  .platform-cards p br {
-    display: none;
-  }
-  .platform-monogram {
+  .platform-badge {
     float: right;
     margin: 0;
   }

@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Link from "@docusaurus/Link";
+import PlatformIcon from "./PlatformIcon";
+
+type NativeMedia = { video: boolean; poster: boolean };
 
 export default function NativeRecording({
   example = "fieldtrip",
@@ -8,23 +11,26 @@ export default function NativeRecording({
   example?: "fieldtrip" | "sidequest";
 }) {
   const root = useBaseUrl("/");
-  const [available, setAvailable] = useState(false);
+  const [media, setMedia] = useState<Record<string, NativeMedia>>({});
+  const available = media[example];
   useEffect(() => {
     const controller = new AbortController();
     fetch(`${root}demos/native.json`, { signal: controller.signal })
-      .then((response) => response.json())
-      .then((value) => setAvailable(Boolean(value[example])))
+      .then((response) => (response.ok ? response.json() : {}))
+      .then(setMedia)
       .catch(() => {});
     return () => controller.abort();
-  }, [root, example]);
+  }, [root]);
   return (
     <div className="native-recording">
-      {available && (
+      {available?.video && (
         <video
           controls
           playsInline
           preload="metadata"
-          poster={`${root}media/${example}-poster.jpg`}
+          poster={
+            available.poster ? `${root}media/${example}-poster.jpg` : undefined
+          }
           aria-label={`iOS UIKit ${example === "fieldtrip" ? "Fieldtrip travel" : "Sidequest game-store"} example recording`}
         >
           <source src={`${root}media/${example}-ios.mp4`} type="video/mp4" />
@@ -38,19 +44,21 @@ export default function NativeRecording({
         </video>
       )}
       <div>
-        <span className="eyebrow">Running in UIKit</span>
-        <h3>Watch the iOS example.</h3>
+        <span className="eyebrow platform-label">
+          <PlatformIcon platform="ios" /> UIKit
+        </span>
+        <h3>
+          {available?.video ? "Watch the iOS example." : "Run the iOS example."}
+        </h3>
         <p>
           {example === "fieldtrip"
-            ? "Fieldtrip uses the same XML for its browser preview and native travel planner."
-            : "Sidequest uses the same XML for its browser preview and native game store."}{" "}
+            ? "Fieldtrip’s browser preview and native travel planner share a screen template."
+            : "Sidequest’s browser preview and native game store share a screen template."}{" "}
           The iOS host supplies UIKit rendering and app services.
         </p>
-        <p className="small-note">
-          {available
-            ? "Recorded in an iOS simulator, without audio."
-            : "Run the native gallery to inspect the same document contract on your device or simulator."}
-        </p>
+        {available?.video && (
+          <p className="small-note">Recorded in an iOS simulator, without audio.</p>
+        )}
         <Link className="text-link" to="/docs/getting-started">
           Run the native examples →
         </Link>

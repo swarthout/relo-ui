@@ -16,9 +16,17 @@ Name a stable logical instance across updates.
 ## Example
 
 ```xml
-<For each="item" in="data.rows" key="item.id">
-  <Text bind-text="item.title" />
-</For>
+<Column>
+  <For each="item" in="data.rows" key="item.id">
+    <Text bind-text="item.title" />
+  </For>
+</Column>
+```
+
+Supply this object as the document’s `data`:
+
+```json
+{"rows":[{"id":"one","title":"First item"},{"id":"two","title":"Second item"}]}
 ```
 
 ## Rules and validation

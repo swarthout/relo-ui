@@ -4,7 +4,7 @@ import { themes } from "prism-react-renderer";
 
 const config: Config = {
   title: "Relo UI",
-  tagline: "Beautiful, dynamic apps. Delivered faster than ever.",
+  tagline: "Server-driven UI for iOS, Android, and web.",
   favicon: "img/relo.svg",
   url: process.env.RELO_DOCS_URL || "http://localhost:3000",
   baseUrl: process.env.RELO_DOCS_BASE_URL || "/",
@@ -92,7 +92,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: "Relo UI · Server-driven native UI",
+      copyright: "Relo UI · Server-driven UI",
     },
     prism: {
       theme: themes.github,

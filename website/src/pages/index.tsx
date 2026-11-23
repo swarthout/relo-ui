@@ -3,6 +3,7 @@ import Layout from "@theme/Layout";
 import Link from "@docusaurus/Link";
 import ReloDemo from "../components/ReloDemo";
 import NativeRecording from "../components/NativeRecording";
+import PlatformIcon from "../components/PlatformIcon";
 
 function ArrowLink({
   to,
@@ -21,8 +22,8 @@ function ArrowLink({
 export default function Home() {
   return (
     <Layout
-      title="Beautiful, dynamic apps. Delivered faster than ever."
-      description="Relo UI is a server-driven UI library for building beautiful, dynamic native apps. Readable XML, portable components, and expressive motion."
+      title="Server-driven UI for iOS, Android, and web"
+      description="Render XML with UIKit, Android Views, or the DOM. Build screens with editable components, shared state and layout, and built-in motion."
     >
       <main className="home">
         <section className="hero page-width">
@@ -31,14 +32,14 @@ export default function Home() {
             web
           </div>
           <h1>
-            Beautiful, dynamic apps.
+            Build with native controls.
             <br />
-            <span>Delivered faster than ever.</span>
+            <span>Deliver screens from your server.</span>
           </h1>
           <p className="hero-description">
-            Build native apps with ready-made components, readable XML, and
-            built-in animations. Serve screens from your backend and update them
-            without shipping a new app binary.
+            Build interactive screens with editable XML components and built-in
+            motion. Your backend can update documents for clients that already
+            support the components and actions they use.
           </p>
           <div className="hero-actions">
             <Link
@@ -55,15 +56,20 @@ export default function Home() {
             </Link>
           </div>
           <div className="platform-line">
-            <span>One document.</span>
-            <span>iOS / UIKit</span>
-            <span>Android / Views</span>
-            <span>Web / DOM</span>
+            <Link className="platform-label" to="/docs/integration/ios">
+              <PlatformIcon platform="ios" /> iOS / UIKit
+            </Link>
+            <Link className="platform-label" to="/docs/integration/android">
+              <PlatformIcon platform="android" /> Android / Views
+            </Link>
+            <Link className="platform-label" to="/docs/integration/web">
+              <PlatformIcon platform="web" /> Web / DOM
+            </Link>
           </div>
           <ReloDemo title="Edit a label and see it render" height={400} />
           <p className="demo-caption">
-            Edit the XML to change the layout, or press the button to update
-            local state. The preview runs the Relo web renderer.
+            Edit the XML to change the label. The preview uses Relo’s browser
+            renderer.
           </p>
         </section>
 
@@ -113,7 +119,7 @@ export default function Home() {
                 <span className="syntax-attribute">state</span>
                 {'="{saved:false}">\n  '}
                 <span className="syntax-tag">{"<Text"}</span>
-                {' text="Weekend trip" />\n  '}
+                {" bind-text=\"saved ? 'Trip saved' : 'Weekend trip'\" />\n  "}
                 <span className="syntax-tag">{"<Button"}</span>
                 {
                   '\n    title="Save trip"\n    on-press="set saved to not saved" />\n'
@@ -149,8 +155,9 @@ export default function Home() {
               </h2>
               <p>
                 Build forms, cards, dialogs, and menus with shared styles for
-                spacing, color, and typography. Each component is editable XML,
-                so you can change its layout as well as its theme.
+                spacing, color, and typography. Copy the XML recipes into your app
+                to customize their layout and theme. Some recipes rely on
+                library-provided host adapters.
               </p>
             </div>
             <ReloDemo
@@ -169,48 +176,42 @@ export default function Home() {
 
         <section className="page-width native-section">
           <div className="section-heading">
-            <span className="eyebrow">Native rendering</span>
-            <h2>
-              One document.
-              <br />
-              Native controls on each platform.
-            </h2>
+            <span className="eyebrow">Platform renderers</span>
+            <h2>Shared XML, platform controls.</h2>
             <p>
-              Relo renders the same XML with UIKit, Android Views, or browser
-              elements. A shared Rust engine handles state, layout, and
-              behavior. Your app supplies navigation and application services.
+              Relo renders shared documents with UIKit, Android Views, or DOM
+              elements. The Rust engine handles document state, layout, and
+              behavior. Your app registers any platform-specific components and
+              supplies navigation and services.
             </p>
           </div>
           <div className="platform-cards">
             <div>
-              <span className="platform-monogram">i</span>
+              <span className="platform-badge">
+                <PlatformIcon platform="ios" />
+              </span>
               <h3>iOS</h3>
-              <p>
-                UIKit rendering.
-                <br />
-                SwiftUI hosting.
-              </p>
+              <p>UIKit rendering with SwiftUI hosting.</p>
               <ArrowLink to="/docs/integration/ios">Integrate on iOS</ArrowLink>
             </div>
             <div>
-              <span className="platform-monogram">a</span>
+              <span className="platform-badge">
+                <PlatformIcon platform="android" />
+              </span>
               <h3>Android</h3>
-              <p>
-                Android View rendering.
-                <br />
-                Compose hosting.
-              </p>
+              <p>Android View rendering with optional Compose hosting.</p>
               <ArrowLink to="/docs/integration/android">
                 Integrate on Android
               </ArrowLink>
             </div>
             <div>
-              <span className="platform-monogram">w</span>
+              <span className="platform-badge">
+                <PlatformIcon platform="web" />
+              </span>
               <h3>Web</h3>
-              <p>
-                DOM rendering.
-                <br />
-                Optional React hosting.
+              <p>DOM rendering.</p>
+              <p className="platform-label">
+                <PlatformIcon platform="react" /> Optional React hosting.
               </p>
               <ArrowLink to="/docs/integration/web">
                 Build for the browser
@@ -243,7 +244,8 @@ export default function Home() {
             />
             <div className="section-bottom">
               <p>
-                Try a quick reversal. Then switch motion off in Environment.
+                Try a quick reversal, then turn motion off under Environment
+                &amp; events.
               </p>
               <ArrowLink to="/docs/motion">Learn about motion</ArrowLink>
             </div>
@@ -315,9 +317,9 @@ export default function Home() {
                 Or make AI part of the app.
               </h2>
               <p>
-                Relo supports two different uses of AI: a coding agent can help
-                you develop screens, and an agent inside your product can
-                generate interfaces in response to a user’s request.
+                Give a coding agent the Relo source to help build screens, or
+                use the example assistant to generate interactive responses with
+                the components and actions your app exposes.
               </p>
             </div>
             <div className="ai-stories">
@@ -341,9 +343,9 @@ export default function Home() {
                 <h3>Build AI-driven apps</h3>
                 <p>
                   Let a user ask for a trip plan and receive controls to edit
-                  it. The agent returns XML and data; Relo renders the response
-                  natively. Selections update locally, and saving calls your
-                  services without another model request.
+                  it. The example backend verifies the generated XML and data
+                  before the app renders the response. Selections update locally,
+                  and saving calls host services without another model request.
                 </p>
                 <ArrowLink to="/docs/ai/responses">
                   Build an interactive assistant
@@ -368,8 +370,8 @@ export default function Home() {
             <h2>Explore complete screens.</h2>
             <p>
               Explore a travel planner and a game store built with Relo UI
-              Components. Edit their source, try the interactions, and compare
-              the browser previews with native recordings.
+              Components. Edit their source, try the interactions in your
+              browser, or run the examples in the iOS and Android hosts.
             </p>
           </div>
           <div className="example-links">
@@ -408,8 +410,8 @@ export default function Home() {
               </Link>
             </div>
             <p className="small-note">
-              Experimental, actively developed, and available from the
-              repository.
+              Relo UI is experimental. See the{" "}
+              <Link to="/docs/project">project status</Link> for SDK availability.
             </p>
           </div>
         </section>
