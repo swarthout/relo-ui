@@ -15,9 +15,17 @@ Animate eligible position changes after resolving the new layout.
 ## Example
 
 ```xml
-<For each="item" in="data.rows" key="item.id">
-  <Text bind-text="item.title" class="layout-position spring-soft" />
-</For>
+<Column>
+  <For each="item" in="data.rows" key="item.id">
+    <Text bind-text="item.title" class="layout-position spring-soft" />
+  </For>
+</Column>
+```
+
+Supply this object as the document’s `data`:
+
+```json
+{"rows":[{"id":"one","title":"First item"},{"id":"two","title":"Second item"}]}
 ```
 
 ## Rules and validation

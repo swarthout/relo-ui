@@ -22,6 +22,12 @@ Repeat small collections or render windowed List items.
 </List>
 ```
 
+Supply this object as the document’s `data`:
+
+```json
+{"rows":[{"id":"one","title":"First item"},{"id":"two","title":"Second item"}]}
+```
+
 ## Rules and validation
 
 For accepts one or more child templates. Item and Empty each require one rendered root; List has one Item then at most one Empty. Structural elements do not accept ordinary state/class/handlers. Item names cannot shadow visible state or reserved roots. Give windowed lists a bounded viewport.

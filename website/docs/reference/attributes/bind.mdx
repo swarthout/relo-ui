@@ -20,6 +20,8 @@ Evaluate a prop value without converting its JSON type.
 <Text bind-text="data.message" />
 ```
 
+Supply `{"message":"Hello"}` as the document’s `data`.
+
 ## Rules and validation
 
 Literal template props are strings. Native literal props use their declared decoding rules. Bound values never gain string-to-number coercion. Supplying both literal and bound forms is an error. Missing keys yield null; dereferencing null fails. XML entities still apply inside expressions.

@@ -12,7 +12,7 @@ A self-contained document is XML source plus an optional JSON data record.
 | `source` | Required XML string with one rendered root. |
 | `data` | Read-only root record; defaults to `{}`. |
 | `format` | Optional integer; defaults permanently to 1. Unsupported explicit formats fail before mount. |
-| `id / revision` | Optional diagnostic metadata; does not control state identity. |
+| `id / revision` | Optional metadata for the host to track. The engine ignores these fields. |
 | `UI` | Optional document wrapper for definitions and exactly one rendered root. |
 
 ## Example
@@ -23,6 +23,8 @@ A self-contained document is XML source plus an optional JSON data record.
   <Greeting bind-name="data.name" />
 </UI>
 ```
+
+Supply `{"name":"Relo"}` as the document’s `data`.
 
 ## Rules and validation
 

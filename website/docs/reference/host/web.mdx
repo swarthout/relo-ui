@@ -8,7 +8,7 @@ title: "Web host API"
 | --- | --- |
 | `await ReloUI.create({wasmUrl})` | Initialize the shared Wasm engine. |
 | `RemoteDocument.create({source, data})` | Create source + optional data. |
-| `RemoteDocument.decode(json)` | Decode an envelope. |
+| `RemoteDocument.decode(json)` | Decode an envelope from JSON text after initializing the engine. |
 | `runtime.session(document)` | Validate and create RemoteSession. |
 | `runtime.action(name, {input, output}, operation)` | Register typed/validated host behavior. |
 | `runtime.binding(name, binding)` | Register a HostBinding. |

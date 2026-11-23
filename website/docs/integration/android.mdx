@@ -2,31 +2,32 @@
 title: Integrate with Android
 ---
 
+import PlatformIcon from '@site/src/components/PlatformIcon';
+
 **Before you start:** [document delivery](/docs/learn/delivery).
 
-Android separates the platform-free core, View renderer, Compose host, and convenience entry point. Use JDK 17, JVM target 11, minSdk 24, and compileSdk 36.
+<PlatformIcon platform="android" /> Android separates the platform-free core, View renderer, Compose host, and convenience entry point. Use JDK 17, JVM target 11, minSdk 24, and compileSdk 36.
 
 | Module | Responsibility |
 | --- | --- |
 | `relo-core` | Platform-free facade over shared semantics |
 | `relo-views` | Android View rendering and native adapters |
-| `relo-compose` | Compose hosting |
+| `relo-compose` | Compose module scaffold. Use Compose’s `AndroidView` to host the View renderer. |
 | `relo-ui` | View convenience runtime |
+| `relo-ui-components` | Optional host support for Components adapters and services |
 
 ## Create a session
 
 ```kotlin
 import com.relo_ui.ReloUI
 import com.relo_ui.core.RemoteDocument
-import com.relo_ui.components.ReloUIComponents
 
 val runtime = ReloUI()
-ReloUIComponents.install(runtime)
 val document = RemoteDocument("<Text text=\"Hello, native UI\" />")
 val session = runtime.session(document)
 ```
 
-Mount a `RemoteView` with the appropriate Android lifecycle owner. In a Fragment, the example host uses `viewLifecycleOwner` for the attachment and retains the logical session in its ViewModel.
+If your document uses the library’s host adapters or services, call `ReloUIComponents.install(runtime)` from `com.relo_ui.components` before session creation. Mount a `RemoteView` with the appropriate Android lifecycle owner. In a Fragment, the example host uses `viewLifecycleOwner` for the attachment and retains the logical session in its ViewModel.
 
 ## Register services and manage lifetime
 

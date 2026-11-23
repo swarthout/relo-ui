@@ -17,7 +17,7 @@ export default function Examples() {
         <h1>See Relo in use.</h1>
         <p className="page-lead">
           Try a travel planner and a game store. Both include editable source,
-          working controls, and instructions for running on a device.
+          working controls, and instructions for running in the native example apps.
         </p>
         <p>
           <Link to="#focused-examples">Browse focused API examples ↓</Link>
