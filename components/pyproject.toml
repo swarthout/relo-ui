@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "relo-ui-components"
 version = "0.1.0"
 description = "Copy editable ReloUI XML components and Lucide icons"
+readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "licenses/*.txt"]
@@ -21,4 +22,4 @@ relo_components = "cli/relo_components"
 relo_component_data = "."
 
 [tool.setuptools.package-data]
-relo_component_data = ["registry/*.json", "xml/**/*.xml", "themes/*.json", "licenses/*.txt"]
+relo_component_data = ["LICENSE", "NOTICE", "registry/*.json", "xml/**/*.xml", "themes/*.json", "licenses/*.txt"]
