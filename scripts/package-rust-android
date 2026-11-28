@@ -15,6 +15,13 @@ esac
 mkdir -p "$repo_root/artifacts/rust/jvm/$prefix"
 cp "$repo_root/rust/target/release/$library" "$repo_root/artifacts/rust/jvm/$prefix/"
 cp "$repo_root/artifacts/motion/host/release/${library/relo_ffi/relo_motion}" "$repo_root/artifacts/rust/jvm/$prefix/"
+if [[ "$library" == *.dylib ]]; then
+  for native in "$library" "${library/relo_ffi/relo_motion}"; do
+    staged="$repo_root/artifacts/rust/jvm/$prefix/$native"
+    xcrun install_name_tool -id "@rpath/$native" "$staged"
+    codesign --force --sign - "$staged"
+  done
+fi
 # Resolve the JVM dependency so its license is available on a clean build.
 "$repo_root/scripts/android" gradle :relo-rust:compileKotlin
 "$repo_root/scripts/rust-license-inventory"
