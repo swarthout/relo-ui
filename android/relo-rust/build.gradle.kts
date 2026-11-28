@@ -18,3 +18,7 @@ tasks.jar {
         into("META-INF/relo/licenses")
     }
 }
+
+tasks.named<Jar>("sourcesJar") {
+    exclude("**/*.dylib", "**/*.so")
+}
