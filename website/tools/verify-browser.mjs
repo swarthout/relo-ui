@@ -41,6 +41,10 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
   });
+  // GitHub Pages can serve HTTP while a custom domain certificate is provisioning.
+  await page.addInitScript(() => {
+    Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined });
+  });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(15000);
   const errors = [];

@@ -43,7 +43,7 @@ function run(reset = false) {
 }
 function reset() {
   clearTimeout(startupTimer);
-  nonce = crypto.randomUUID();
+  nonce = crypto.getRandomValues(new Uint32Array(4)).join('-');
   ready = false;
   status.textContent = 'Loading engine…';
   const url = new URL('./preview.html', document.baseURI);
