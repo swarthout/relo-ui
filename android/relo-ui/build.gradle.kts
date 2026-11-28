@@ -28,7 +28,6 @@ afterEvaluate {
             create<MavenPublication>("release") {
                 from(components["release"])
                 artifactId = "relo-ui"
-                pom { name.set("ReloUI relo-ui"); description.set("Embeddable server-driven native UI for Android"); url.set("https://relo-ui.com") }
             }
         }
         repositories { maven { name = "Local"; url = uri(rootProject.layout.projectDirectory.dir("../artifacts/maven")) } }

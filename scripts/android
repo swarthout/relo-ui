@@ -75,11 +75,12 @@ case "$command" in
     python3 scripts/screenshot-gallery.py "$output"
     ;;
   package)
-    "$RELO_ROOT/scripts/package-rust-android"
+    "$RELO_ROOT/scripts/package-rust-android" "$@"
     gradle :relo-core:publishAllPublicationsToLocalRepository \
       :relo-views:publishAllPublicationsToLocalRepository \
+      :relo-compose:publishAllPublicationsToLocalRepository \
       :relo-ui:publishAllPublicationsToLocalRepository \
-      :relo-ui-components:publishAllPublicationsToLocalRepository
+      :relo-ui-components:publishAllPublicationsToLocalRepository "$@"
     ;;
   start)
     avd="${1:-relo-api36}"

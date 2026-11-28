@@ -1,4 +1,5 @@
 plugins {
+    `maven-publish`
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
@@ -21,4 +22,18 @@ dependencies {
     api(project(":relo-views"))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
+}
+
+android { publishing { singleVariant("release") { withSourcesJar() } } }
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["release"])
+                artifactId = "relo-compose"
+            }
+        }
+        repositories { maven { name = "Local"; url = uri(rootProject.layout.projectDirectory.dir("../artifacts/maven")) } }
+    }
 }

@@ -12,3 +12,9 @@ afterEvaluate {
         repositories {maven {name="Local";url=uri(rootProject.layout.projectDirectory.dir("../artifacts/maven"))}}
     }
 }
+
+tasks.jar {
+    from(rootProject.layout.projectDirectory.dir("../artifacts/rust/licenses")) {
+        into("META-INF/relo/licenses")
+    }
+}

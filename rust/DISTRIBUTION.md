@@ -37,8 +37,9 @@ The AAR contains the document and motion libraries for all four advertised ABIs
 and consumer shrinking rules. Host JVM resources include the JNI motion library. Full CI
 archives also merge Linux x86_64/arm64 and Mac arm64/x86_64 JVM libraries from the
 same workflow revision. Local single-host builds include only staged host libraries.
-Published names remain `com.relo_ui:*:0.1.0-dev` during this review stack; promote
-one coordinated release version across all public/private artifacts before publishing.
+Android Maven coordinates use `com.relo-ui`. Local builds default to `0.1.0-dev`.
+Use `scripts/android package -PreloReleaseVersion=<version>` to stage all Android
+artifacts with one release version.
 
 Python users install a matching platform wheel with pip (Python 3.10+). Import
 `relo_core` for `validate`, `verify` and `evaluate`; raw generated APIs are private.

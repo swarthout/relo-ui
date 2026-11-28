@@ -24,7 +24,7 @@ android {
     sourceSets.getByName("main").assets.srcDir("../../artifacts/rust/licenses")
     sourceSets.getByName("main").jniLibs.srcDirs(rustNative,jnaNative)
     compileOptions {sourceCompatibility=JavaVersion.VERSION_11;targetCompatibility=JavaVersion.VERSION_11}
-    publishing {singleVariant("release")}
+    publishing {singleVariant("release") { withSourcesJar() }}
 }
 dependencies {jnaAndroid("net.java.dev.jna:jna:5.18.1@aar")}
 tasks.named("preBuild") {dependsOn(extractJna,collectRustNative)}
