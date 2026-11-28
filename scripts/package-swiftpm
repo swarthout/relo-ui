@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Builds the two SwiftPM binary targets used by the repository-root package.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--remap-path-prefix=$HOME=/build"
+"$root/scripts/package-rust-apple"
+"$root/scripts/rust-license-inventory"
+
+output="$root/artifacts/ios/swiftpm"
+mkdir -p "$output"
+stage="$(mktemp -d "$output/build.XXXXXXXX")"
+trap 'rm -rf "$stage"' EXIT
+name=ReloRustInternal
+bindings="$stage/$name.swift"
+# The generated module and Rust library ship together at an exact version.
+# Freeze the wire enums so their Swift consumers can switch exhaustively.
+sed 's/^public enum /@frozen public enum /' \
+  "$root/ios/artifacts/rust/Sources/$name/$name.swift" > "$bindings"
+headers="$root/artifacts/rust/apple/headers"
+
+build_framework() {
+  local platform="$1" sdk="$2" deployment="$3" variant="$4"
+  shift 4
+  local framework="$stage/$platform/$name.framework"
+  local modules="$framework/Modules/$name.swiftmodule"
+  mkdir -p "$modules"
+  local architecture target interface_arch sdk_path
+  local interface_platform="${deployment%%[0-9]*}"
+  interface_platform="${interface_platform/macosx/macos}"
+  local -a libraries=()
+  sdk_path="$(xcrun --sdk "$sdk" --show-sdk-path)"
+  for architecture in "$@"; do
+    target="$architecture-apple-$deployment$variant"
+    interface_arch="$architecture-apple-$interface_platform$variant"
+    local archive="$stage/$platform/$architecture.a"
+    xcrun --sdk "$sdk" swiftc -target "$target" -sdk "$sdk_path" \
+      -module-name "$name" -swift-version 6 -enable-library-evolution -O \
+      -file-prefix-map "$HOME=/build" -I "$headers" \
+      -module-cache-path "$stage/module-cache" \
+      -emit-library -static -o "$archive" \
+      -emit-module -emit-module-path "$stage/$platform/$architecture.swiftmodule" \
+      -emit-module-interface-path "$modules/$interface_arch.swiftinterface" "$bindings"
+    rm -f "$modules/$interface_arch.private.swiftinterface" "$modules/$interface_arch.package.swiftinterface"
+    libraries+=("$archive")
+  done
+  xcrun lipo -create "${libraries[@]}" -output "$framework/$name"
+  python3 - "$framework" "$name" <<'PY'
+import plistlib
+from pathlib import Path
+import sys
+
+framework = Path(sys.argv[1])
+name = sys.argv[2]
+with (framework / "Info.plist").open("wb") as output:
+    plistlib.dump({
+        "CFBundleExecutable": name,
+        "CFBundleIdentifier": f"com.relo-ui.{name}",
+        "CFBundleName": name,
+        "CFBundlePackageType": "FMWK",
+        "CFBundleShortVersionString": "1.0",
+        "CFBundleVersion": "1",
+    }, output)
+PY
+}
+
+build_framework ios iphoneos ios16.0 "" arm64
+build_framework ios-simulator iphonesimulator ios16.0 -simulator arm64 x86_64
+build_framework macos macosx macosx13.0 "" arm64 x86_64
+xcodebuild -create-xcframework \
+  -framework "$stage/ios/$name.framework" \
+  -framework "$stage/ios-simulator/$name.framework" \
+  -framework "$stage/macos/$name.framework" \
+  -output "$stage/$name.xcframework"
+cp -R "$root/ios/artifacts/rust/${name}FFI.xcframework" "$stage/"
+for module in "$name" "${name}FFI"; do
+  framework="$stage/$module.xcframework"
+  cp "$root/LICENSE" "$root/NOTICE" "$root/THIRD_PARTY_NOTICES.md" "$framework/"
+  cp -R "$root/artifacts/rust/licenses" "$framework/third-party-licenses"
+  (cd "$stage" && ditto -c -k --norsrc --keepParent "$module.xcframework" "$module.xcframework.zip")
+  mv "$stage/$module.xcframework.zip" "$output/"
+  swift package compute-checksum "$output/$module.xcframework.zip" > "$output/$module.sha256"
+done

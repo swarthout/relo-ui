@@ -1,13 +1,24 @@
 # ReloUI for iOS
 
-The Apple implementation is a local Swift package at `ios/Package.swift` with four products:
+Add `https://github.com/swarthout/relo-ui.git` in Xcode under **File → Add Package Dependencies**.
+Select the **Exact Version** requirement and enter `0.1.0-rc.1`. Link the products
+your app uses. SwiftPM downloads the matching native libraries, so SDK consumers
+can build without installing Rust.
+
+The package provides these library products:
 
 - `ReloCore`: Swift core facade over shared Rust parsing, language, sessions and layout. It has no UIKit or SwiftUI dependency.
 - `ReloUIKit`: the single native renderer, controls, themes, images, custom `UIView` adapters, and `RemoteViewController`.
 - `ReloUI`: the UIKit-facing convenience runtime.
 - `ReloSwiftUI`: `RemoteView`, a thin `UIViewControllerRepresentable` host. It is not a second renderer.
 
-The deployment target is iOS 16 and Swift 6 strict concurrency is enabled. The XcodeGen specification consumes the package through a local package reference; remote package publication is deferred.
+- `ReloUIComponents` provides the native adapters for the shared XML component library.
+
+The minimum iOS deployment target is 16. On macOS 13 or later the package supports
+the Core APIs and validator. The native renderer and SwiftUI host use UIKit.
+
+The XcodeGen example projects use the local maintainer manifest at
+`ios/Package.swift` to test source and Rust changes together.
 
 ## Setup and commands
 
