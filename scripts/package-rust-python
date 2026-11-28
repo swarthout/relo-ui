@@ -7,9 +7,11 @@ import io
 import json
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import sys
 import sysconfig
+from tempfile import TemporaryDirectory
 import zipfile
 
 root=Path(__file__).resolve().parents[1]
@@ -24,13 +26,24 @@ elif system=='Linux':
     tag=f"manylinux_2_28_{machine}" if '--manylinux-2-28' in sys.argv else sysconfig.get_platform().replace('-','_').replace('.','_')
     library='librelo_ffi.so'
 else:raise SystemExit('Only macOS/Linux artifacts are currently supported')
+native_library = root / 'rust/target/release' / library
+if system == 'Darwin':
+    # Cargo's linker output can use an absolute build path as the Mach-O ID.
+    with TemporaryDirectory() as temporary:
+        packaged_library = Path(temporary) / library
+        shutil.copy2(native_library, packaged_library)
+        subprocess.run(['xcrun', 'install_name_tool', '-id', f'@rpath/{library}', str(packaged_library)], check=True)
+        subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', str(packaged_library)], check=True)
+        native_bytes = packaged_library.read_bytes()
+else:
+    native_bytes = native_library.read_bytes()
 version='0.1.0';name=f'relo_core-{version}-py3-none-{tag}.whl';metadata=f'relo_core-{version}.dist-info'
 files={
     'relo_core/_build.json':json.dumps({'sourceRevision':subprocess.check_output(['git','-c',f'safe.directory={root}','rev-parse','HEAD'],cwd=root,text=True).strip(),'coreVersion':'0.1.0','uniffiVersion':'0.32.2','documentFormat':1}).encode(),
     'relo_core/__init__.py':(root/'rust/python/relo_core/__init__.py').read_bytes(),
     'relo_core/_native.py':(root/'artifacts/rust/bindings/python/relo_ffi.py').read_bytes(),
-    f'relo_core/{library}':(root/f'rust/target/release/{library}').read_bytes(),
-    f'{metadata}/METADATA':f'Metadata-Version: 2.4\nName: relo-core\nVersion: {version}\nSummary: Portable Relo document engine\nRequires-Python: >=3.10\nLicense-Expression: Apache-2.0\nLicense-File: LICENSE\nLicense-File: NOTICE\n\nPortable validation defers custom native input decoding.\n'.encode(),
+    f'relo_core/{library}':native_bytes,
+    f'{metadata}/METADATA':f'Metadata-Version: 2.4\nName: relo-core\nVersion: {version}\nSummary: Portable Relo document engine\nDescription-Content-Type: text/plain\nRequires-Python: >=3.10\nLicense-Expression: Apache-2.0\nLicense-File: LICENSE\nLicense-File: NOTICE\n\nPortable validation defers custom native input decoding.\n'.encode(),
     f'{metadata}/WHEEL':f'Wheel-Version: 1.0\nGenerator: relo-maintainer\nRoot-Is-Purelib: false\nTag: py3-none-{tag}\n'.encode(),
 }
 for filename in ('LICENSE', 'NOTICE'):
@@ -46,6 +59,5 @@ output=root/'artifacts/rust/python';output.mkdir(parents=True,exist_ok=True)
 with zipfile.ZipFile(output/name,'w',zipfile.ZIP_DEFLATED) as wheel:
     for path,data in files.items():wheel.writestr(path,data)
 server=root/'artifacts/rust/server';server.mkdir(parents=True,exist_ok=True)
-import shutil
 shutil.copy2(root/'rust/target/release/relo',server/'relo')
 print(output/name)
