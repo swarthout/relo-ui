@@ -2,9 +2,11 @@
 title: Integrate with iOS
 ---
 
+import PlatformIcon from '@site/src/components/PlatformIcon';
+
 **Before you start:** [document delivery](/docs/learn/delivery).
 
-The `ios/` Swift package provides `ReloCore`, `ReloUIKit`, `ReloUI`, and `ReloSwiftUI`. Add it as a local package from the checkout. The deployment target remains iOS 16.
+<PlatformIcon platform="ios" /> The `ios/` Swift package provides `ReloCore`, `ReloUIKit`, `ReloUI`, and `ReloSwiftUI`. Stage the Rust bindings and XCFramework using the [iOS setup guide](https://github.com/swarthout/relo-ui/blob/main/ios/README.md), then add `ios/` as a local package. The minimum deployment target is iOS 16.
 
 `ReloCore` is UIKit-free. `ReloUIKit` is the sole renderer. `ReloUI` provides convenience exports; `ReloSwiftUI` hosts the UIKit surface.
 

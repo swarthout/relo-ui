@@ -18,27 +18,22 @@ loads this response and creates a session; the document composes installed capab
 
 ## Serve it from the shared backend
 
-```python
-from fastapi import FastAPI
+Run the demo backend from the repository root and fetch one of its documents:
 
-app = FastAPI()
-
-@app.get("/ui/greeting")
-def greeting():
-    return {
-        "source": '<Text bind-text="data.message" />',
-        "data": {"message": "Hello from your server"},
-    }
+```bash
+scripts/backend start
+curl -fsS http://127.0.0.1:8080/ui/shared-explore
 ```
 
-This is the shape of one endpoint, using the framework already used by the shared
-Python backend. Follow [serve a document](/docs/integration/backend) to run that
-backend and its assembly tools. Definitions must be bundled into the response;
-the client does not fetch XML imports.
+The response contains XML and data just like the smaller greeting above. If your
+screen uses XML component definitions, bundle them with the rendered root in a
+single `UI` element. The [backend integration guide](/docs/integration/backend)
+shows where the example server assembles these documents.
 
-**Try it:** change the returned message, load the response in your host, and observe
-the new label. A data update can preserve local state; explicit source replacement
-starts a new document lifetime.
+**Try it:** Change `tripLabel` in `backend/app/ui/screens/shared-explore/data.json`.
+Restart the demo backend, relaunch the example, and look for the updated label
+under **Your next trip**. Use `updateData` in an existing session when you want to
+refresh data and keep compatible local state.
 
 ## Choose your host
 

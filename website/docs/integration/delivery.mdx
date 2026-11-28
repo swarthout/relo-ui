@@ -21,7 +21,7 @@ New native components, permissions, or capabilities still require a client relea
 
 Use HTTP ETags or hashes for the complete response. Data changes affect the representation even when source is unchanged. Partition personalized caches by account, locale, capability selection, and any cohort inputs that affect the response. Configure `Vary` where applicable.
 
-Document IDs and revisions are diagnostic metadata. They do not implicitly determine component identity or reset state.
+Track document IDs and revisions in your host if you need them for diagnostics. The engine ignores these fields; an explicit session replacement starts a fresh document lifetime.
 
 ## Monitor the rollout
 

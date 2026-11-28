@@ -12,15 +12,17 @@ Your server needs to return XML source and optional data in the document envelop
 scripts/backend start
 ```
 
-The examples backend serves documents at `/ui/{screen}` and its catalog at `/examples`. Fieldtrip is `/ui/components-fieldtrip`; Sidequest is `/ui/components-sidequest`.
+The examples backend uses Python’s standard-library HTTP server. It serves documents at `/ui/{screen}` and its catalog at `/examples`. Fieldtrip is `/ui/components-fieldtrip`; Sidequest is `/ui/components-sidequest`.
 
-Source and initial data live together in `backend/app/ui/screens/`. The catalog explicitly lists each screen's component definitions. The assembler includes them once, then adds a single rendered root.
+Source and seed data live in `backend/app/ui/screens/`. The catalog lists the component definitions for each screen. The assembler puts them and the rendered root under one `UI` element. It loads these files at startup, so restart the demo backend after editing templates or seed data.
+
+From the repository root, you can inspect an assembled envelope:
 
 ```python
-from app.documents import load_documents
+from backend.app.documents import load_documents
 
 document = load_documents()['components-fieldtrip']
-# Return document using your framework's ordinary JSON response.
+# This is the assembled source and seed data; the HTTP routes can add session data.
 ```
 
 ## Share the source across platforms

@@ -9,7 +9,12 @@ The CLI copies component XML, themes, assets, and licenses into your project. Ed
 
 ## Add only what you need
 
+Install the CLI from the repository root with `python3 -m pip install ./components`.
+Then run these commands from your backend application directory. Supply your
+screen at `screens/home.xml`.
+
 ```bash
+relo-components init --path server/ui
 relo-components add button card input dialog
 relo-components icon add heart arrow-right
 relo-components check --entry screens/home.xml
@@ -20,7 +25,7 @@ The CLI copies dependencies and assembles a complete document. The runtime still
 
 ## Change the theme
 
-Edit `themes/neutral.json` in your copied library, or use scoped `Theme` overrides. Styles can change colors, radii, fonts, and component classes. Use paired foreground/background tokens and test both appearances.
+Edit `themes/neutral.json` under the directory passed to `init` to change the theme embedded by `build`. You can also use scoped `Theme` overrides. Styles can change colors, radii, fonts, and component classes. Use paired foreground/background tokens and test both appearances.
 
 Fieldtrip and Sidequest use different palettes and layouts built from the same components. Their shared sources live in the backend, not in platform-specific copies.
 

@@ -35,7 +35,7 @@ The assistant includes all three skills in its initial instructions. It also rea
 | `verify_behavior` | Assistant development tool: also accepts `steps_json` and `mocks_json` to check interactions |
 | `read_skill` | Assistant development tool: reads an included skill by name |
 
-The standalone CLI comes with the [Rust server SDK](https://github.com/swarthout/relo-ui/blob/main/rust/DISTRIBUTION.md). After installing the matching archive, validate a complete document with:
+The matching [Rust server SDK](https://github.com/swarthout/relo-ui/blob/main/rust/DISTRIBUTION.md) archive contains `bin/relo`. To validate a complete document, run the extracted executable. This path assumes you placed it at the assistant example’s default location:
 
 ```bash
 artifacts/rust/server/relo validate path/to/document.json

@@ -26,6 +26,8 @@ A simple document uses its rendered root directly. Use `UI` when including defin
 </UI>
 ```
 
+Supply `{"name":"Relo"}` as the document’s `data`.
+
 Definitions do not render by themselves. `UI` contains definitions followed by exactly one rendered invocation. Components receive explicit props and do not implicitly capture the document's data.
 
 ## Assemble on the server
@@ -34,6 +36,6 @@ Use your backend's normal modules and composition tools. The delivered response 
 
 ## Update data or replace the document
 
-Use a session's `updateData` to replace root data while preserving compatible local state. Use explicit document replacement when source changes. A document revision is diagnostic metadata, and does not reset component state.
+Use a session's `updateData` to replace root data while preserving compatible local state. Use explicit document replacement when source changes. The engine ignores document revisions. Your host can track them for diagnostics.
 
 Keep compatibility and HTTP caching separate from UI identity. See [delivery and rollout](/docs/integration/delivery) for cache partitioning, fallback, and client capabilities.

@@ -15,14 +15,17 @@ Opt into real width/height changes.
 ## Example
 
 ```xml
-<Column show="open" class="transition-size overflow-hidden">
-  <Text text="Measured content" />
+<Column state="{open:true}">
+  <Button title="Toggle panel" on-press="toggle open" />
+  <Column show="open" class="transition-size overflow-hidden">
+    <Text text="Measured content" />
+  </Column>
 </Column>
 ```
 
 ## Rules and validation
 
-Example requires an outer boolean open state. Size changes allocate real layout and can move siblings. Min/max and accessibility bounds apply immediately. Text/font changes remain discrete; supported text reflow uses bounded presentation crossfades. Test focus and scrolling during expansion. Reduced/off snaps geometry.
+Size changes allocate real layout and can move siblings. Min/max and accessibility bounds apply immediately. Text/font changes remain discrete; supported text reflow uses bounded presentation crossfades. Test focus and scrolling during expansion. Reduced/off snaps geometry.
 
 ## Related
 

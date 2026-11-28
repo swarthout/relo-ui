@@ -3,14 +3,16 @@ title: "Host APIs"
 description: "Host APIs syntax, values, and behavior in Relo UI."
 ---
 
+import PlatformIcon from '@site/src/components/PlatformIcon';
+
 Choose the API surface for your application. Sessions own logical state;
 attachments own native presentation. Register capabilities before session creation.
 
 | Platform | Session and rendering | Guide |
 | --- | --- | --- |
-| iOS | `ReloUI`, `RemoteDocument`, `RemoteSession`, `RemoteViewController`; UIKit renderer, SwiftUI hosting | [iOS API](/docs/reference/host/ios) |
-| Android | `ReloUI`, `RemoteDocument`, `RemoteSession`, `RemoteView`; View renderer, Compose hosting | [Android API](/docs/reference/host/android) |
-| Web | `ReloUI.create`, `RemoteDocument`, `runtime.session`, `runtime.mount`; optional React hosting | [Web API](/docs/reference/host/web) |
+| <PlatformIcon platform="ios" /> iOS | `ReloUI`, `RemoteDocument`, `RemoteSession`, `RemoteViewController`; UIKit renderer, SwiftUI hosting | [iOS API](/docs/reference/host/ios) |
+| <PlatformIcon platform="android" /> Android | `ReloUI`, `RemoteDocument`, `RemoteSession`, `RemoteView`; View renderer, hosting through Compose’s `AndroidView` | [Android API](/docs/reference/host/android) |
+| <PlatformIcon platform="web" /> Web | `ReloUI.create`, `RemoteDocument`, `runtime.session`, `runtime.mount`; optional React hosting | [Web API](/docs/reference/host/web) |
 
 The host owns transport, navigation, durable state, authentication, action decoding,
 and fallback presentation. Adding installed capabilities may require an app release;

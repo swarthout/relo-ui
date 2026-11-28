@@ -6,8 +6,9 @@ description: Run the browser playground or the iOS and Android example applicati
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Link from '@docusaurus/Link';
+import PlatformIcon from '@site/src/components/PlatformIcon';
 
-Start in the [playground](/playground) to edit a real document immediately. To try it on iOS or Android, clone the repository and run the example app. All commands below run from the repository root.
+Start in the [playground](/playground) to edit a document in your browser. To build the example apps or the playground locally, use a checkout of the repository. Cloning requires access to the repository. The remaining commands run from the repository root.
 
 ```bash
 git clone https://github.com/swarthout/relo-ui.git
@@ -17,7 +18,7 @@ cd relo-ui
 <Tabs groupId="platform">
 <TabItem value="ios" label="iOS">
 
-You need macOS, full Xcode, XcodeGen, and Python 3.12. iOS 16 is the minimum deployment target. Follow the [iOS setup guide](https://github.com/swarthout/relo-ui/blob/main/ios/README.md) for toolchain and simulator selection.
+You need macOS, full Xcode, XcodeGen, Python 3.12, and the pinned Rust toolchain. Follow the [iOS setup guide](https://github.com/swarthout/relo-ui/blob/main/ios/README.md) to choose an installed simulator runtime. The app targets iOS 16 and later.
 
 ```bash
 scripts/ios doctor
@@ -29,10 +30,12 @@ The helper builds the app, starts the shared backend, and launches the simulator
 </TabItem>
 <TabItem value="android" label="Android">
 
-Follow the [Android setup guide](https://github.com/swarthout/relo-ui/blob/main/docs/development/android.md) for the local SDK and emulator. The project uses JDK 17, minSdk 24, compileSdk 36, and JVM target 11.
+Follow the [Android setup guide](https://github.com/swarthout/relo-ui/blob/main/docs/development/android.md) to install the Android SDK, NDK, JDK 17, and pinned Rust toolchain. The project uses minSdk 24, compileSdk 36, and JVM target 11. Package the Rust libraries on a fresh checkout and start the API 36 emulator before launching the app.
 
 ```bash
 scripts/android doctor
+scripts/android package
+scripts/android start relo-api36 --window
 scripts/android examples
 ```
 
@@ -57,4 +60,9 @@ Open `http://127.0.0.1:4174/`. Use this preview server so the sandbox receives t
 
 ## Build your first screen
 
-Read [your first screen](/docs/first-screen), then choose an integration path: [iOS](/docs/integration/ios), [Android](/docs/integration/android), or [Web](/docs/integration/web). The example apps show how to connect documents to services and manage sessions as users navigate.
+Read [your first screen](/docs/first-screen), then choose an integration path.
+The examples show how to connect documents to services and manage sessions as users navigate.
+
+- <Link className="platform-label" to="/docs/integration/ios"><PlatformIcon platform="ios" /> iOS</Link>
+- <Link className="platform-label" to="/docs/integration/android"><PlatformIcon platform="android" /> Android</Link>
+- <Link className="platform-label" to="/docs/integration/web"><PlatformIcon platform="web" /> Web and React</Link>
