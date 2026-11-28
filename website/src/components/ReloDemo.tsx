@@ -17,6 +17,11 @@ export type ReloDemoProps = {
   playground?: boolean;
 };
 
+function randomToken(): string {
+  // getRandomValues is available before a custom domain has an HTTPS certificate.
+  return crypto.getRandomValues(new Uint32Array(4)).join("-");
+}
+
 export default function ReloDemo({
   example = "hello",
   title = "Make it yours",
@@ -131,7 +136,7 @@ export default function ReloDemo({
 
   useEffect(() => {
     if (!original) return;
-    const state = { nonce: crypto.randomUUID(), generation: 0, ready: false };
+    const state = { nonce: randomToken(), generation: 0, ready: false };
     channel.current = state;
     const url = new URL(`${root}demo-runtime/preview.html`, location.origin);
     url.searchParams.set("nonce", state.nonce);
@@ -219,7 +224,7 @@ export default function ReloDemo({
   }
   function openPlayground() {
     try {
-      const key = crypto.randomUUID();
+      const key = randomToken();
       sessionStorage.setItem(
         `relo-draft-${key}`,
         JSON.stringify({ source, data, definitions }),
