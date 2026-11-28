@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build docs assets from the shared examples and real Components definitions."""
+from html import escape
 import json
 from pathlib import Path
 import shutil
@@ -22,6 +23,16 @@ runtime = ROOT / 'web/playground/dist'
 if not (runtime / 'preview.html').exists():
     raise SystemExit('Build the shared playground first: scripts/web playground')
 shutil.copytree(runtime, STATIC / 'demo-runtime', dirs_exist_ok=True)
+# Hosts such as GitHub Pages ignore _headers. Apply the same policy in the
+# sandbox document so it also covers builds served by those hosts.
+headers = (STATIC / '_headers').read_text().splitlines()
+policy = next(line.split(': ', 1)[1] for line in headers
+              if line.strip().startswith('Content-Security-Policy:'))
+policy = policy.replace('connect-src https:', "connect-src 'self' https:")
+preview = STATIC / 'demo-runtime/preview.html'
+meta = f'<meta http-equiv="Content-Security-Policy" content="{escape(policy, quote=True)}">'
+preview.write_text(preview.read_text().replace('<head>', '<head>' + meta, 1))
+
 # Public documentation intentionally excludes the older branded reference apps.
 for name in ('airbnb-explore', 'steam-home'):
     for path in (STATIC / 'demo-runtime/examples').glob(f'{name}*'):
