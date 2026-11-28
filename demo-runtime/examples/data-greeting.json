@@ -1,0 +1,6 @@
+{
+  "source": "<Column class=\"p-4\">\n  <Text bind-text=\"data.message\" />\n</Column>\n",
+  "data": {
+    "message": "Hello from data"
+  }
+}

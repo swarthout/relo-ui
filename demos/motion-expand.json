@@ -1,0 +1,7 @@
+{
+  "source": "<Column state=\"{open:false}\" class=\"p-4 gap-3\">\n  <Button title=\"Expand\" on-press=\"toggle open\" />\n  <Column show=\"open\" class=\"p-3 bg-card transition-size overflow-hidden\">\n    <Text text=\"Natural content height\" />\n    <Text text=\"The following label moves with the panel.\" />\n  </Column>\n  <Text text=\"Following content\" />\n</Column>\n",
+  "editorSource": "<Column state=\"{open:false}\" class=\"p-4 gap-3\">\n  <Button title=\"Expand\" on-press=\"toggle open\" />\n  <Column show=\"open\" class=\"p-3 bg-card transition-size overflow-hidden\">\n    <Text text=\"Natural content height\" />\n    <Text text=\"The following label moves with the panel.\" />\n  </Column>\n  <Text text=\"Following content\" />\n</Column>",
+  "definitions": "",
+  "data": {},
+  "origin": "examples/docs/motion-expand.xml"
+}

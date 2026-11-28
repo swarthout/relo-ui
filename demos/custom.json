@@ -1,0 +1,7 @@
+{
+  "source": "<Column state=\"{rating:3}\" class=\"p-4 gap-3\">\n  <Text text=\"A registered host component\" class=\"font-headline\"/>\n  <NativeRating label=\"Your rating\" model=\"rating\"/>\n  <Text bind-text=\"rating == 3 ? 'Initial rating' : 'Changed through a declared event'\"/>\n</Column>\n",
+  "editorSource": "<Column state=\"{rating:3}\" class=\"p-4 gap-3\">\n  <Text text=\"A registered host component\" class=\"font-headline\" />\n  <NativeRating label=\"Your rating\" model=\"rating\" />\n  <Text bind-text=\"rating == 3 ? 'Initial rating' : 'Changed through a declared event'\" />\n</Column>",
+  "definitions": "",
+  "data": {},
+  "origin": "web/tools/export_examples.py"
+}

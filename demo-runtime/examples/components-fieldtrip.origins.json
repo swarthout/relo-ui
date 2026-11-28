@@ -1,0 +1,14 @@
+{
+  "documentation/FieldtripTheme": "backend/app/ui/components/documentation/FieldtripTheme.xml",
+  "documentation/DemoIcon": "backend/app/ui/components/documentation/DemoIcon.xml",
+  "relo-components/RcButton": "backend/app/ui/components/relo-components/RcButton.xml",
+  "documentation/FieldtripStayCard": "backend/app/ui/components/documentation/FieldtripStayCard.xml",
+  "relo-components/RcIconChevronsUpDown": "backend/app/ui/components/relo-components/RcIconChevronsUpDown.xml",
+  "relo-components/RcIconCheck": "backend/app/ui/components/relo-components/RcIconCheck.xml",
+  "relo-components/RcCommand": "backend/app/ui/components/relo-components/RcCommand.xml",
+  "relo-components/RcCombobox": "backend/app/ui/components/relo-components/RcCombobox.xml",
+  "relo-components/RcSlider": "backend/app/ui/components/relo-components/RcSlider.xml",
+  "relo-components/RcIconChevronDown": "backend/app/ui/components/relo-components/RcIconChevronDown.xml",
+  "relo-components/RcSelect": "backend/app/ui/components/relo-components/RcSelect.xml",
+  "relo-components/RcInput": "backend/app/ui/components/relo-components/RcInput.xml"
+}

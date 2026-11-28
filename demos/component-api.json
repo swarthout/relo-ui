@@ -1,0 +1,4189 @@
+[
+  {
+    "family": "accordion",
+    "dependencies": [
+      "collapsible",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcAccordion",
+        "props": "value=null, mode='single', required=false, items=[]",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/accordion/RcAccordion.xml"
+      },
+      {
+        "name": "RcAccordionContent",
+        "props": "expanded=false",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/accordion/RcAccordionContent.xml"
+      },
+      {
+        "name": "RcAccordionItem",
+        "props": "value=null, expanded=false, label='', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default",
+          "trigger"
+        ],
+        "source": "components/xml/accordion/RcAccordionItem.xml"
+      },
+      {
+        "name": "RcAccordionTrigger",
+        "props": "value=false, label='', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/accordion/RcAccordionTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "alert",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcAlert",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert/RcAlert.xml"
+      },
+      {
+        "name": "RcAlertAction",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert/RcAlertAction.xml"
+      },
+      {
+        "name": "RcAlertDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/alert/RcAlertDescription.xml"
+      },
+      {
+        "name": "RcAlertTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/alert/RcAlertTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "alert-dialog",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcAlertDialog",
+        "props": "value=false, title='', description='', side='bottom', dismissible=false",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default",
+          "footer"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialog.xml"
+      },
+      {
+        "name": "RcAlertDialogAction",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialogAction.xml"
+      },
+      {
+        "name": "RcAlertDialogCancel",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialogCancel.xml"
+      },
+      {
+        "name": "RcAlertDialogClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialogClose.xml"
+      },
+      {
+        "name": "RcAlertDialogContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialogContent.xml"
+      },
+      {
+        "name": "RcAlertDialogDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/alert-dialog/RcAlertDialogDescription.xml"
+      },
+      {
+        "name": "RcAlertDialogFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialogFooter.xml"
+      },
+      {
+        "name": "RcAlertDialogHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialogHeader.xml"
+      },
+      {
+        "name": "RcAlertDialogMedia",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialogMedia.xml"
+      },
+      {
+        "name": "RcAlertDialogTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/alert-dialog/RcAlertDialogTitle.xml"
+      },
+      {
+        "name": "RcAlertDialogTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/alert-dialog/RcAlertDialogTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "aspect-ratio",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcAspectRatio",
+        "props": "ratio='video'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/aspect-ratio/RcAspectRatio.xml"
+      }
+    ]
+  },
+  {
+    "family": "attachment",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcAttachment",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachment.xml"
+      },
+      {
+        "name": "RcAttachmentAction",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentAction.xml"
+      },
+      {
+        "name": "RcAttachmentActions",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentActions.xml"
+      },
+      {
+        "name": "RcAttachmentContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentContent.xml"
+      },
+      {
+        "name": "RcAttachmentDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/attachment/RcAttachmentDescription.xml"
+      },
+      {
+        "name": "RcAttachmentFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentFooter.xml"
+      },
+      {
+        "name": "RcAttachmentGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentGroup.xml"
+      },
+      {
+        "name": "RcAttachmentHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentHeader.xml"
+      },
+      {
+        "name": "RcAttachmentMedia",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentMedia.xml"
+      },
+      {
+        "name": "RcAttachmentPreview",
+        "props": "source, label=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/attachment/RcAttachmentPreview.xml"
+      },
+      {
+        "name": "RcAttachmentRemove",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentRemove.xml"
+      },
+      {
+        "name": "RcAttachmentTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/attachment/RcAttachmentTitle.xml"
+      },
+      {
+        "name": "RcAttachmentTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/attachment/RcAttachmentTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "avatar",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcAvatar",
+        "props": "source='', label='', fallback='?'",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/avatar/RcAvatar.xml"
+      },
+      {
+        "name": "RcAvatarBadge",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/avatar/RcAvatarBadge.xml"
+      },
+      {
+        "name": "RcAvatarFallback",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/avatar/RcAvatarFallback.xml"
+      },
+      {
+        "name": "RcAvatarGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/avatar/RcAvatarGroup.xml"
+      },
+      {
+        "name": "RcAvatarGroupCount",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/avatar/RcAvatarGroupCount.xml"
+      },
+      {
+        "name": "RcAvatarImage",
+        "props": "source, label=''",
+        "events": [
+          "load"
+        ],
+        "slots": [],
+        "source": "components/xml/avatar/RcAvatarImage.xml"
+      }
+    ]
+  },
+  {
+    "family": "badge",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcBadge",
+        "props": "label='', variant='default'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/badge/RcBadge.xml"
+      }
+    ]
+  },
+  {
+    "family": "breadcrumb",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcBreadcrumb",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/breadcrumb/RcBreadcrumb.xml"
+      },
+      {
+        "name": "RcBreadcrumbEllipsis",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/breadcrumb/RcBreadcrumbEllipsis.xml"
+      },
+      {
+        "name": "RcBreadcrumbItem",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/breadcrumb/RcBreadcrumbItem.xml"
+      },
+      {
+        "name": "RcBreadcrumbLink",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/breadcrumb/RcBreadcrumbLink.xml"
+      },
+      {
+        "name": "RcBreadcrumbList",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/breadcrumb/RcBreadcrumbList.xml"
+      },
+      {
+        "name": "RcBreadcrumbPage",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/breadcrumb/RcBreadcrumbPage.xml"
+      },
+      {
+        "name": "RcBreadcrumbSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/breadcrumb/RcBreadcrumbSeparator.xml"
+      }
+    ]
+  },
+  {
+    "family": "bubble",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcBubble",
+        "props": "variant='default', align='start'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/bubble/RcBubble.xml"
+      },
+      {
+        "name": "RcBubbleActions",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/bubble/RcBubbleActions.xml"
+      },
+      {
+        "name": "RcBubbleContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/bubble/RcBubbleContent.xml"
+      },
+      {
+        "name": "RcBubbleDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/bubble/RcBubbleDescription.xml"
+      },
+      {
+        "name": "RcBubbleFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/bubble/RcBubbleFooter.xml"
+      },
+      {
+        "name": "RcBubbleGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/bubble/RcBubbleGroup.xml"
+      },
+      {
+        "name": "RcBubbleHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/bubble/RcBubbleHeader.xml"
+      },
+      {
+        "name": "RcBubbleMedia",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/bubble/RcBubbleMedia.xml"
+      },
+      {
+        "name": "RcBubbleReactions",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/bubble/RcBubbleReactions.xml"
+      },
+      {
+        "name": "RcBubbleTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/bubble/RcBubbleTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "button",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcButton",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/button/RcButton.xml"
+      }
+    ]
+  },
+  {
+    "family": "button-group",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcButtonGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/button-group/RcButtonGroup.xml"
+      },
+      {
+        "name": "RcButtonGroupSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/button-group/RcButtonGroupSeparator.xml"
+      },
+      {
+        "name": "RcButtonGroupText",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/button-group/RcButtonGroupText.xml"
+      }
+    ]
+  },
+  {
+    "family": "calendar",
+    "dependencies": [
+      "button",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcCalendar",
+        "props": "page, value=null, locale='en_US', weekStart=0, mode='single', today=null, min=null, max=null",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/calendar/RcCalendar.xml"
+      },
+      {
+        "name": "RcCalendarDayButton",
+        "props": "value='', label='', selected=false, enabled=true",
+        "events": [
+          "selected"
+        ],
+        "slots": [],
+        "source": "components/xml/calendar/RcCalendarDayButton.xml"
+      }
+    ]
+  },
+  {
+    "family": "card",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcCard",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/card/RcCard.xml"
+      },
+      {
+        "name": "RcCardAction",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/card/RcCardAction.xml"
+      },
+      {
+        "name": "RcCardContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/card/RcCardContent.xml"
+      },
+      {
+        "name": "RcCardDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/card/RcCardDescription.xml"
+      },
+      {
+        "name": "RcCardFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/card/RcCardFooter.xml"
+      },
+      {
+        "name": "RcCardHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/card/RcCardHeader.xml"
+      },
+      {
+        "name": "RcCardTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/card/RcCardTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "carousel",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcCarousel",
+        "props": "value=0, label='Carousel'",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/carousel/RcCarousel.xml"
+      },
+      {
+        "name": "RcCarouselContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/carousel/RcCarouselContent.xml"
+      },
+      {
+        "name": "RcCarouselItem",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/carousel/RcCarouselItem.xml"
+      },
+      {
+        "name": "RcCarouselNext",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/carousel/RcCarouselNext.xml"
+      },
+      {
+        "name": "RcCarouselPrevious",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/carousel/RcCarouselPrevious.xml"
+      }
+    ]
+  },
+  {
+    "family": "checkbox",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcCheckbox",
+        "props": "value=false, label='', enabled=true, validationMessage=null",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/checkbox/RcCheckbox.xml"
+      }
+    ]
+  },
+  {
+    "family": "collapsible",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcCollapsible",
+        "props": "value=false, label=''",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default",
+          "trigger"
+        ],
+        "source": "components/xml/collapsible/RcCollapsible.xml"
+      },
+      {
+        "name": "RcCollapsibleContent",
+        "props": "expanded=false",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/collapsible/RcCollapsibleContent.xml"
+      },
+      {
+        "name": "RcCollapsibleTrigger",
+        "props": "value=false, label='', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/collapsible/RcCollapsibleTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "combobox",
+    "dependencies": [
+      "command",
+      "input",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcCombobox",
+        "props": "value=null, valueLabel=null, items=[], label='Choose', placeholder='Select an option', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/combobox/RcCombobox.xml"
+      },
+      {
+        "name": "RcComboboxChip",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/combobox/RcComboboxChip.xml"
+      },
+      {
+        "name": "RcComboboxChips",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/combobox/RcComboboxChips.xml"
+      },
+      {
+        "name": "RcComboboxChipsInput",
+        "props": "value='', label='', placeholder='', enabled=true",
+        "events": [
+          "change",
+          "submit"
+        ],
+        "slots": [],
+        "source": "components/xml/combobox/RcComboboxChipsInput.xml"
+      },
+      {
+        "name": "RcComboboxCollection",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/combobox/RcComboboxCollection.xml"
+      },
+      {
+        "name": "RcComboboxContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/combobox/RcComboboxContent.xml"
+      },
+      {
+        "name": "RcComboboxEmpty",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/combobox/RcComboboxEmpty.xml"
+      },
+      {
+        "name": "RcComboboxGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/combobox/RcComboboxGroup.xml"
+      },
+      {
+        "name": "RcComboboxInput",
+        "props": "value='', label='', placeholder='', enabled=true",
+        "events": [
+          "change",
+          "submit"
+        ],
+        "slots": [],
+        "source": "components/xml/combobox/RcComboboxInput.xml"
+      },
+      {
+        "name": "RcComboboxItem",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/combobox/RcComboboxItem.xml"
+      },
+      {
+        "name": "RcComboboxLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/combobox/RcComboboxLabel.xml"
+      },
+      {
+        "name": "RcComboboxList",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/combobox/RcComboboxList.xml"
+      },
+      {
+        "name": "RcComboboxSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/combobox/RcComboboxSeparator.xml"
+      },
+      {
+        "name": "RcComboboxTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/combobox/RcComboboxTrigger.xml"
+      },
+      {
+        "name": "RcComboboxValue",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/combobox/RcComboboxValue.xml"
+      }
+    ]
+  },
+  {
+    "family": "command",
+    "dependencies": [
+      "input",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcCommand",
+        "props": "value=null, items=[], label='Choose', placeholder='Search', searchable=true",
+        "events": [
+          "change",
+          "selected"
+        ],
+        "slots": [
+          "empty"
+        ],
+        "source": "components/xml/command/RcCommand.xml"
+      },
+      {
+        "name": "RcCommandContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandContent.xml"
+      },
+      {
+        "name": "RcCommandDialog",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default",
+          "footer"
+        ],
+        "source": "components/xml/command/RcCommandDialog.xml"
+      },
+      {
+        "name": "RcCommandDialogClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandDialogClose.xml"
+      },
+      {
+        "name": "RcCommandDialogContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandDialogContent.xml"
+      },
+      {
+        "name": "RcCommandDialogDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/command/RcCommandDialogDescription.xml"
+      },
+      {
+        "name": "RcCommandDialogFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandDialogFooter.xml"
+      },
+      {
+        "name": "RcCommandDialogHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandDialogHeader.xml"
+      },
+      {
+        "name": "RcCommandDialogTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/command/RcCommandDialogTitle.xml"
+      },
+      {
+        "name": "RcCommandDialogTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandDialogTrigger.xml"
+      },
+      {
+        "name": "RcCommandEmpty",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/command/RcCommandEmpty.xml"
+      },
+      {
+        "name": "RcCommandGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandGroup.xml"
+      },
+      {
+        "name": "RcCommandInput",
+        "props": "value='', label='', placeholder='', enabled=true",
+        "events": [
+          "change",
+          "submit"
+        ],
+        "slots": [],
+        "source": "components/xml/command/RcCommandInput.xml"
+      },
+      {
+        "name": "RcCommandItem",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandItem.xml"
+      },
+      {
+        "name": "RcCommandLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/command/RcCommandLabel.xml"
+      },
+      {
+        "name": "RcCommandList",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandList.xml"
+      },
+      {
+        "name": "RcCommandSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/command/RcCommandSeparator.xml"
+      },
+      {
+        "name": "RcCommandShortcut",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/command/RcCommandShortcut.xml"
+      },
+      {
+        "name": "RcCommandTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/command/RcCommandTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "context-menu",
+    "dependencies": [
+      "checkbox",
+      "radio-group",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcContextMenu",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true, anchor='trigger', closeOnSelect=true",
+        "events": [
+          "change",
+          "selected"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenu.xml"
+      },
+      {
+        "name": "RcContextMenuArea",
+        "props": "enabled=true",
+        "events": [
+          "open"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuArea.xml"
+      },
+      {
+        "name": "RcContextMenuCheckboxItem",
+        "props": "value=false, label='', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuCheckboxItem.xml"
+      },
+      {
+        "name": "RcContextMenuClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuClose.xml"
+      },
+      {
+        "name": "RcContextMenuContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuContent.xml"
+      },
+      {
+        "name": "RcContextMenuDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuDescription.xml"
+      },
+      {
+        "name": "RcContextMenuFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuFooter.xml"
+      },
+      {
+        "name": "RcContextMenuGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuGroup.xml"
+      },
+      {
+        "name": "RcContextMenuHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuHeader.xml"
+      },
+      {
+        "name": "RcContextMenuItem",
+        "props": "label='', value=null, selected=false, enabled=true, variant='default'",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuItem.xml"
+      },
+      {
+        "name": "RcContextMenuLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuLabel.xml"
+      },
+      {
+        "name": "RcContextMenuRadioGroup",
+        "props": "value=null, label=''",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuRadioGroup.xml"
+      },
+      {
+        "name": "RcContextMenuRadioItem",
+        "props": "value, selected=false, label='', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuRadioItem.xml"
+      },
+      {
+        "name": "RcContextMenuSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuSeparator.xml"
+      },
+      {
+        "name": "RcContextMenuShortcut",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuShortcut.xml"
+      },
+      {
+        "name": "RcContextMenuSub",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true, anchor='trigger', closeOnSelect=true",
+        "events": [
+          "change",
+          "selected"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuSub.xml"
+      },
+      {
+        "name": "RcContextMenuSubClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuSubClose.xml"
+      },
+      {
+        "name": "RcContextMenuSubContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuSubContent.xml"
+      },
+      {
+        "name": "RcContextMenuSubDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuSubDescription.xml"
+      },
+      {
+        "name": "RcContextMenuSubFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuSubFooter.xml"
+      },
+      {
+        "name": "RcContextMenuSubHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuSubHeader.xml"
+      },
+      {
+        "name": "RcContextMenuSubTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuSubTitle.xml"
+      },
+      {
+        "name": "RcContextMenuSubTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuSubTrigger.xml"
+      },
+      {
+        "name": "RcContextMenuTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/context-menu/RcContextMenuTitle.xml"
+      },
+      {
+        "name": "RcContextMenuTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/context-menu/RcContextMenuTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "date-picker",
+    "dependencies": [
+      "button",
+      "calendar",
+      "popover",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcDatePicker",
+        "props": "page, value=null, label='Pick a date', mode='single'",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/date-picker/RcDatePicker.xml"
+      }
+    ]
+  },
+  {
+    "family": "dialog",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcDialog",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default",
+          "footer"
+        ],
+        "source": "components/xml/dialog/RcDialog.xml"
+      },
+      {
+        "name": "RcDialogClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dialog/RcDialogClose.xml"
+      },
+      {
+        "name": "RcDialogContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dialog/RcDialogContent.xml"
+      },
+      {
+        "name": "RcDialogDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dialog/RcDialogDescription.xml"
+      },
+      {
+        "name": "RcDialogFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dialog/RcDialogFooter.xml"
+      },
+      {
+        "name": "RcDialogHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dialog/RcDialogHeader.xml"
+      },
+      {
+        "name": "RcDialogTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dialog/RcDialogTitle.xml"
+      },
+      {
+        "name": "RcDialogTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dialog/RcDialogTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "direction",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcDirection",
+        "props": "value='ltr'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/direction/RcDirection.xml"
+      },
+      {
+        "name": "RcDirectionProvider",
+        "props": "value='ltr'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/direction/RcDirectionProvider.xml"
+      }
+    ]
+  },
+  {
+    "family": "drawer",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcDrawer",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true, detents=[0.5,1], detent=0",
+        "events": [
+          "change",
+          "detentChange"
+        ],
+        "slots": [
+          "default",
+          "footer"
+        ],
+        "source": "components/xml/drawer/RcDrawer.xml"
+      },
+      {
+        "name": "RcDrawerClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/drawer/RcDrawerClose.xml"
+      },
+      {
+        "name": "RcDrawerContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/drawer/RcDrawerContent.xml"
+      },
+      {
+        "name": "RcDrawerDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/drawer/RcDrawerDescription.xml"
+      },
+      {
+        "name": "RcDrawerFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/drawer/RcDrawerFooter.xml"
+      },
+      {
+        "name": "RcDrawerHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/drawer/RcDrawerHeader.xml"
+      },
+      {
+        "name": "RcDrawerSwipeHandle",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/drawer/RcDrawerSwipeHandle.xml"
+      },
+      {
+        "name": "RcDrawerTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/drawer/RcDrawerTitle.xml"
+      },
+      {
+        "name": "RcDrawerTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/drawer/RcDrawerTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "dropdown-menu",
+    "dependencies": [
+      "checkbox",
+      "radio-group",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcDropdownMenu",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true, anchor='trigger', closeOnSelect=true",
+        "events": [
+          "change",
+          "selected"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenu.xml"
+      },
+      {
+        "name": "RcDropdownMenuCheckboxItem",
+        "props": "value=false, label='', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuCheckboxItem.xml"
+      },
+      {
+        "name": "RcDropdownMenuClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuClose.xml"
+      },
+      {
+        "name": "RcDropdownMenuContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuContent.xml"
+      },
+      {
+        "name": "RcDropdownMenuDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuDescription.xml"
+      },
+      {
+        "name": "RcDropdownMenuFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuFooter.xml"
+      },
+      {
+        "name": "RcDropdownMenuGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuGroup.xml"
+      },
+      {
+        "name": "RcDropdownMenuHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuHeader.xml"
+      },
+      {
+        "name": "RcDropdownMenuItem",
+        "props": "label='', value=null, selected=false, enabled=true, variant='default'",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuItem.xml"
+      },
+      {
+        "name": "RcDropdownMenuLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuLabel.xml"
+      },
+      {
+        "name": "RcDropdownMenuRadioGroup",
+        "props": "value=null, label=''",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuRadioGroup.xml"
+      },
+      {
+        "name": "RcDropdownMenuRadioItem",
+        "props": "value, selected=false, label='', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuRadioItem.xml"
+      },
+      {
+        "name": "RcDropdownMenuSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSeparator.xml"
+      },
+      {
+        "name": "RcDropdownMenuShortcut",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuShortcut.xml"
+      },
+      {
+        "name": "RcDropdownMenuSub",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true, anchor='trigger', closeOnSelect=true",
+        "events": [
+          "change",
+          "selected"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSub.xml"
+      },
+      {
+        "name": "RcDropdownMenuSubClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSubClose.xml"
+      },
+      {
+        "name": "RcDropdownMenuSubContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSubContent.xml"
+      },
+      {
+        "name": "RcDropdownMenuSubDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSubDescription.xml"
+      },
+      {
+        "name": "RcDropdownMenuSubFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSubFooter.xml"
+      },
+      {
+        "name": "RcDropdownMenuSubHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSubHeader.xml"
+      },
+      {
+        "name": "RcDropdownMenuSubTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSubTitle.xml"
+      },
+      {
+        "name": "RcDropdownMenuSubTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuSubTrigger.xml"
+      },
+      {
+        "name": "RcDropdownMenuTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuTitle.xml"
+      },
+      {
+        "name": "RcDropdownMenuTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/dropdown-menu/RcDropdownMenuTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "empty",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcEmpty",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/empty/RcEmpty.xml"
+      },
+      {
+        "name": "RcEmptyActions",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/empty/RcEmptyActions.xml"
+      },
+      {
+        "name": "RcEmptyContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/empty/RcEmptyContent.xml"
+      },
+      {
+        "name": "RcEmptyDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/empty/RcEmptyDescription.xml"
+      },
+      {
+        "name": "RcEmptyFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/empty/RcEmptyFooter.xml"
+      },
+      {
+        "name": "RcEmptyHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/empty/RcEmptyHeader.xml"
+      },
+      {
+        "name": "RcEmptyMedia",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/empty/RcEmptyMedia.xml"
+      },
+      {
+        "name": "RcEmptyTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/empty/RcEmptyTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "field",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcField",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/field/RcField.xml"
+      },
+      {
+        "name": "RcFieldContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/field/RcFieldContent.xml"
+      },
+      {
+        "name": "RcFieldDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/field/RcFieldDescription.xml"
+      },
+      {
+        "name": "RcFieldError",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/field/RcFieldError.xml"
+      },
+      {
+        "name": "RcFieldGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/field/RcFieldGroup.xml"
+      },
+      {
+        "name": "RcFieldLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/field/RcFieldLabel.xml"
+      },
+      {
+        "name": "RcFieldLegend",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/field/RcFieldLegend.xml"
+      },
+      {
+        "name": "RcFieldSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/field/RcFieldSeparator.xml"
+      },
+      {
+        "name": "RcFieldSet",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/field/RcFieldSet.xml"
+      },
+      {
+        "name": "RcFieldTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/field/RcFieldTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "form",
+    "dependencies": [
+      "field",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcForm",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/form/RcForm.xml"
+      },
+      {
+        "name": "RcFormSubmit",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/form/RcFormSubmit.xml"
+      }
+    ]
+  },
+  {
+    "family": "input",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcInput",
+        "props": "value='', label='', placeholder='', enabled=true, validationMessage=null, autocorrect=true, secure=false, keyboard='default', contentType='none'",
+        "events": [
+          "change",
+          "submit"
+        ],
+        "slots": [],
+        "source": "components/xml/input/RcInput.xml"
+      }
+    ]
+  },
+  {
+    "family": "input-group",
+    "dependencies": [
+      "input",
+      "textarea",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcInputGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/input-group/RcInputGroup.xml"
+      },
+      {
+        "name": "RcInputGroupAddon",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/input-group/RcInputGroupAddon.xml"
+      },
+      {
+        "name": "RcInputGroupButton",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/input-group/RcInputGroupButton.xml"
+      },
+      {
+        "name": "RcInputGroupInput",
+        "props": "value='', label='', placeholder='', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/input-group/RcInputGroupInput.xml"
+      },
+      {
+        "name": "RcInputGroupText",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/input-group/RcInputGroupText.xml"
+      },
+      {
+        "name": "RcInputGroupTextarea",
+        "props": "value='', label='', placeholder='', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/input-group/RcInputGroupTextarea.xml"
+      }
+    ]
+  },
+  {
+    "family": "input-otp",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcInputOTP",
+        "props": "value='', label='Verification code', length=6, pattern='numeric', enabled=true, gap=8, radius=6, validationMessage=null, cells=null",
+        "events": [
+          "change",
+          "complete"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/input-otp/RcInputOTP.xml"
+      },
+      {
+        "name": "RcInputOTPGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/input-otp/RcInputOTPGroup.xml"
+      },
+      {
+        "name": "RcInputOTPSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/input-otp/RcInputOTPSeparator.xml"
+      },
+      {
+        "name": "RcInputOTPSlot",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/input-otp/RcInputOTPSlot.xml"
+      }
+    ]
+  },
+  {
+    "family": "item",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcItem",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/item/RcItem.xml"
+      },
+      {
+        "name": "RcItemActions",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/item/RcItemActions.xml"
+      },
+      {
+        "name": "RcItemContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/item/RcItemContent.xml"
+      },
+      {
+        "name": "RcItemDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/item/RcItemDescription.xml"
+      },
+      {
+        "name": "RcItemFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/item/RcItemFooter.xml"
+      },
+      {
+        "name": "RcItemGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/item/RcItemGroup.xml"
+      },
+      {
+        "name": "RcItemHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/item/RcItemHeader.xml"
+      },
+      {
+        "name": "RcItemMedia",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/item/RcItemMedia.xml"
+      },
+      {
+        "name": "RcItemSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/item/RcItemSeparator.xml"
+      },
+      {
+        "name": "RcItemTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/item/RcItemTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "label",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcLabel",
+        "props": "text='', target=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/label/RcLabel.xml"
+      }
+    ]
+  },
+  {
+    "family": "marker",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcMarker",
+        "props": "variant='default'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/marker/RcMarker.xml"
+      },
+      {
+        "name": "RcMarkerActions",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/marker/RcMarkerActions.xml"
+      },
+      {
+        "name": "RcMarkerContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/marker/RcMarkerContent.xml"
+      },
+      {
+        "name": "RcMarkerDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/marker/RcMarkerDescription.xml"
+      },
+      {
+        "name": "RcMarkerFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/marker/RcMarkerFooter.xml"
+      },
+      {
+        "name": "RcMarkerHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/marker/RcMarkerHeader.xml"
+      },
+      {
+        "name": "RcMarkerIcon",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/marker/RcMarkerIcon.xml"
+      },
+      {
+        "name": "RcMarkerMedia",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/marker/RcMarkerMedia.xml"
+      },
+      {
+        "name": "RcMarkerTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/marker/RcMarkerTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "message",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcMessage",
+        "props": "align='start'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessage.xml"
+      },
+      {
+        "name": "RcMessageAction",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessageAction.xml"
+      },
+      {
+        "name": "RcMessageActions",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessageActions.xml"
+      },
+      {
+        "name": "RcMessageAvatar",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessageAvatar.xml"
+      },
+      {
+        "name": "RcMessageContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessageContent.xml"
+      },
+      {
+        "name": "RcMessageDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/message/RcMessageDescription.xml"
+      },
+      {
+        "name": "RcMessageFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessageFooter.xml"
+      },
+      {
+        "name": "RcMessageGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessageGroup.xml"
+      },
+      {
+        "name": "RcMessageHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessageHeader.xml"
+      },
+      {
+        "name": "RcMessageMedia",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message/RcMessageMedia.xml"
+      },
+      {
+        "name": "RcMessageText",
+        "props": "text='', runs=[]",
+        "events": [
+          "link"
+        ],
+        "slots": [],
+        "source": "components/xml/message/RcMessageText.xml"
+      },
+      {
+        "name": "RcMessageTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/message/RcMessageTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "message-scroller",
+    "dependencies": [
+      "button",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcMessageScroller",
+        "props": "label='Messages', follow='end'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message-scroller/RcMessageScroller.xml"
+      },
+      {
+        "name": "RcMessageScrollerButton",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message-scroller/RcMessageScrollerButton.xml"
+      },
+      {
+        "name": "RcMessageScrollerContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message-scroller/RcMessageScrollerContent.xml"
+      },
+      {
+        "name": "RcMessageScrollerItem",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message-scroller/RcMessageScrollerItem.xml"
+      },
+      {
+        "name": "RcMessageScrollerProvider",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message-scroller/RcMessageScrollerProvider.xml"
+      },
+      {
+        "name": "RcMessageScrollerScrollToBottom",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message-scroller/RcMessageScrollerScrollToBottom.xml"
+      },
+      {
+        "name": "RcMessageScrollerViewport",
+        "props": "label='Messages'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/message-scroller/RcMessageScrollerViewport.xml"
+      }
+    ]
+  },
+  {
+    "family": "navigation-menu",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcNavigationMenu",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true, anchor='trigger', closeOnSelect=true",
+        "events": [
+          "change",
+          "selected"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenu.xml"
+      },
+      {
+        "name": "RcNavigationMenuClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuClose.xml"
+      },
+      {
+        "name": "RcNavigationMenuContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuContent.xml"
+      },
+      {
+        "name": "RcNavigationMenuDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/navigation-menu/RcNavigationMenuDescription.xml"
+      },
+      {
+        "name": "RcNavigationMenuFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuFooter.xml"
+      },
+      {
+        "name": "RcNavigationMenuGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuGroup.xml"
+      },
+      {
+        "name": "RcNavigationMenuHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuHeader.xml"
+      },
+      {
+        "name": "RcNavigationMenuIndicator",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuIndicator.xml"
+      },
+      {
+        "name": "RcNavigationMenuItem",
+        "props": "label='', value=null, selected=false, enabled=true, variant='default'",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuItem.xml"
+      },
+      {
+        "name": "RcNavigationMenuLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/navigation-menu/RcNavigationMenuLabel.xml"
+      },
+      {
+        "name": "RcNavigationMenuLink",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuLink.xml"
+      },
+      {
+        "name": "RcNavigationMenuList",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuList.xml"
+      },
+      {
+        "name": "RcNavigationMenuPositioner",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuPositioner.xml"
+      },
+      {
+        "name": "RcNavigationMenuSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSeparator.xml"
+      },
+      {
+        "name": "RcNavigationMenuShortcut",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/navigation-menu/RcNavigationMenuShortcut.xml"
+      },
+      {
+        "name": "RcNavigationMenuSub",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true, anchor='trigger', closeOnSelect=true",
+        "events": [
+          "change",
+          "selected"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSub.xml"
+      },
+      {
+        "name": "RcNavigationMenuSubClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSubClose.xml"
+      },
+      {
+        "name": "RcNavigationMenuSubContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSubContent.xml"
+      },
+      {
+        "name": "RcNavigationMenuSubDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSubDescription.xml"
+      },
+      {
+        "name": "RcNavigationMenuSubFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSubFooter.xml"
+      },
+      {
+        "name": "RcNavigationMenuSubHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSubHeader.xml"
+      },
+      {
+        "name": "RcNavigationMenuSubTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSubTitle.xml"
+      },
+      {
+        "name": "RcNavigationMenuSubTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuSubTrigger.xml"
+      },
+      {
+        "name": "RcNavigationMenuTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/navigation-menu/RcNavigationMenuTitle.xml"
+      },
+      {
+        "name": "RcNavigationMenuTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/navigation-menu/RcNavigationMenuTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "pagination",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcPagination",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/pagination/RcPagination.xml"
+      },
+      {
+        "name": "RcPaginationContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/pagination/RcPaginationContent.xml"
+      },
+      {
+        "name": "RcPaginationEllipsis",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/pagination/RcPaginationEllipsis.xml"
+      },
+      {
+        "name": "RcPaginationItem",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/pagination/RcPaginationItem.xml"
+      },
+      {
+        "name": "RcPaginationLink",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/pagination/RcPaginationLink.xml"
+      },
+      {
+        "name": "RcPaginationNext",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/pagination/RcPaginationNext.xml"
+      },
+      {
+        "name": "RcPaginationPrevious",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/pagination/RcPaginationPrevious.xml"
+      }
+    ]
+  },
+  {
+    "family": "popover",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcPopover",
+        "props": "value=false, title='', description='', side='bottom', dismissible=true, anchor='trigger'",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default",
+          "footer"
+        ],
+        "source": "components/xml/popover/RcPopover.xml"
+      },
+      {
+        "name": "RcPopoverClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/popover/RcPopoverClose.xml"
+      },
+      {
+        "name": "RcPopoverContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/popover/RcPopoverContent.xml"
+      },
+      {
+        "name": "RcPopoverDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/popover/RcPopoverDescription.xml"
+      },
+      {
+        "name": "RcPopoverFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/popover/RcPopoverFooter.xml"
+      },
+      {
+        "name": "RcPopoverHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/popover/RcPopoverHeader.xml"
+      },
+      {
+        "name": "RcPopoverTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/popover/RcPopoverTitle.xml"
+      },
+      {
+        "name": "RcPopoverTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/popover/RcPopoverTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "progress",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcProgress",
+        "props": "value=null, min=0, max=100, label='Progress'",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/progress/RcProgress.xml"
+      },
+      {
+        "name": "RcProgressIndicator",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/progress/RcProgressIndicator.xml"
+      },
+      {
+        "name": "RcProgressLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/progress/RcProgressLabel.xml"
+      },
+      {
+        "name": "RcProgressTrack",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/progress/RcProgressTrack.xml"
+      },
+      {
+        "name": "RcProgressValue",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/progress/RcProgressValue.xml"
+      }
+    ]
+  },
+  {
+    "family": "questionnaire",
+    "dependencies": [
+      "checkbox",
+      "input",
+      "progress",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcQuestionnaire",
+        "props": "title='', description='', value=null",
+        "events": [],
+        "slots": [
+          "actions",
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnaire.xml"
+      },
+      {
+        "name": "RcQuestionnaireActions",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnaireActions.xml"
+      },
+      {
+        "name": "RcQuestionnaireChoice",
+        "props": "value=false, label='', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/questionnaire/RcQuestionnaireChoice.xml"
+      },
+      {
+        "name": "RcQuestionnaireChoiceDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/questionnaire/RcQuestionnaireChoiceDescription.xml"
+      },
+      {
+        "name": "RcQuestionnaireChoices",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnaireChoices.xml"
+      },
+      {
+        "name": "RcQuestionnaireDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/questionnaire/RcQuestionnaireDescription.xml"
+      },
+      {
+        "name": "RcQuestionnaireError",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/questionnaire/RcQuestionnaireError.xml"
+      },
+      {
+        "name": "RcQuestionnaireInput",
+        "props": "value='', label='', placeholder='', enabled=true",
+        "events": [
+          "change",
+          "submit"
+        ],
+        "slots": [],
+        "source": "components/xml/questionnaire/RcQuestionnaireInput.xml"
+      },
+      {
+        "name": "RcQuestionnaireItem",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnaireItem.xml"
+      },
+      {
+        "name": "RcQuestionnaireNext",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnaireNext.xml"
+      },
+      {
+        "name": "RcQuestionnairePrevious",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnairePrevious.xml"
+      },
+      {
+        "name": "RcQuestionnaireProgress",
+        "props": "value=0",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/questionnaire/RcQuestionnaireProgress.xml"
+      },
+      {
+        "name": "RcQuestionnaireQuestion",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnaireQuestion.xml"
+      },
+      {
+        "name": "RcQuestionnaireSkip",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnaireSkip.xml"
+      },
+      {
+        "name": "RcQuestionnaireSubmit",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/questionnaire/RcQuestionnaireSubmit.xml"
+      },
+      {
+        "name": "RcQuestionnaireTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/questionnaire/RcQuestionnaireTitle.xml"
+      }
+    ]
+  },
+  {
+    "family": "radio-group",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcRadioGroup",
+        "props": "value=null, mode='single', orientation='horizontal', label='', activation='automatic'",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/radio-group/RcRadioGroup.xml"
+      },
+      {
+        "name": "RcRadioGroupItem",
+        "props": "value, selected=false, label='', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [],
+        "source": "components/xml/radio-group/RcRadioGroupItem.xml"
+      }
+    ]
+  },
+  {
+    "family": "resizable",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcResizable",
+        "props": "value=50, label='Panel size', min=10, max=90, orientation='horizontal'",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "first",
+          "handle",
+          "second"
+        ],
+        "source": "components/xml/resizable/RcResizable.xml"
+      },
+      {
+        "name": "RcResizableHandle",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/resizable/RcResizableHandle.xml"
+      },
+      {
+        "name": "RcResizablePanel",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/resizable/RcResizablePanel.xml"
+      },
+      {
+        "name": "RcResizablePanelGroup",
+        "props": "value=50, label='Panel size', min=10, max=90, orientation='horizontal'",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "first",
+          "handle",
+          "second"
+        ],
+        "source": "components/xml/resizable/RcResizablePanelGroup.xml"
+      }
+    ]
+  },
+  {
+    "family": "scroll-area",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcScrollArea",
+        "props": "axis='vertical', label='Scroll area'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/scroll-area/RcScrollArea.xml"
+      },
+      {
+        "name": "RcScrollBar",
+        "props": "axis='vertical', value=0, thumbFraction=1, label='Scroll position'",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/scroll-area/RcScrollBar.xml"
+      }
+    ]
+  },
+  {
+    "family": "select",
+    "dependencies": [
+      "command",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcSelect",
+        "props": "value=null, valueLabel=null, items=[], label='Choose', placeholder='Select an option', enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/select/RcSelect.xml"
+      },
+      {
+        "name": "RcSelectContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/select/RcSelectContent.xml"
+      },
+      {
+        "name": "RcSelectEmpty",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/select/RcSelectEmpty.xml"
+      },
+      {
+        "name": "RcSelectGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/select/RcSelectGroup.xml"
+      },
+      {
+        "name": "RcSelectItem",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/select/RcSelectItem.xml"
+      },
+      {
+        "name": "RcSelectLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/select/RcSelectLabel.xml"
+      },
+      {
+        "name": "RcSelectList",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/select/RcSelectList.xml"
+      },
+      {
+        "name": "RcSelectScrollDownButton",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/select/RcSelectScrollDownButton.xml"
+      },
+      {
+        "name": "RcSelectScrollUpButton",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/select/RcSelectScrollUpButton.xml"
+      },
+      {
+        "name": "RcSelectSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/select/RcSelectSeparator.xml"
+      },
+      {
+        "name": "RcSelectTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/select/RcSelectTrigger.xml"
+      },
+      {
+        "name": "RcSelectValue",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/select/RcSelectValue.xml"
+      }
+    ]
+  },
+  {
+    "family": "separator",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcSeparator",
+        "props": "orientation='horizontal', decorative=true",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/separator/RcSeparator.xml"
+      }
+    ]
+  },
+  {
+    "family": "sheet",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcSheet",
+        "props": "value=false, title='', description='', side='right', dismissible=true",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default",
+          "footer"
+        ],
+        "source": "components/xml/sheet/RcSheet.xml"
+      },
+      {
+        "name": "RcSheetClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sheet/RcSheetClose.xml"
+      },
+      {
+        "name": "RcSheetContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sheet/RcSheetContent.xml"
+      },
+      {
+        "name": "RcSheetDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/sheet/RcSheetDescription.xml"
+      },
+      {
+        "name": "RcSheetFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sheet/RcSheetFooter.xml"
+      },
+      {
+        "name": "RcSheetHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sheet/RcSheetHeader.xml"
+      },
+      {
+        "name": "RcSheetTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/sheet/RcSheetTitle.xml"
+      },
+      {
+        "name": "RcSheetTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sheet/RcSheetTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "sidebar",
+    "dependencies": [
+      "input",
+      "skeleton",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcSidebar",
+        "props": "value='expanded', label='Sidebar'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebar.xml"
+      },
+      {
+        "name": "RcSidebarContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarContent.xml"
+      },
+      {
+        "name": "RcSidebarFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarFooter.xml"
+      },
+      {
+        "name": "RcSidebarGroup",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarGroup.xml"
+      },
+      {
+        "name": "RcSidebarGroupAction",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarGroupAction.xml"
+      },
+      {
+        "name": "RcSidebarGroupContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarGroupContent.xml"
+      },
+      {
+        "name": "RcSidebarGroupLabel",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/sidebar/RcSidebarGroupLabel.xml"
+      },
+      {
+        "name": "RcSidebarHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarHeader.xml"
+      },
+      {
+        "name": "RcSidebarInput",
+        "props": "value='', label='', placeholder='', enabled=true",
+        "events": [
+          "change",
+          "submit"
+        ],
+        "slots": [],
+        "source": "components/xml/sidebar/RcSidebarInput.xml"
+      },
+      {
+        "name": "RcSidebarInset",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarInset.xml"
+      },
+      {
+        "name": "RcSidebarMenu",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarMenu.xml"
+      },
+      {
+        "name": "RcSidebarMenuAction",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarMenuAction.xml"
+      },
+      {
+        "name": "RcSidebarMenuBadge",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/sidebar/RcSidebarMenuBadge.xml"
+      },
+      {
+        "name": "RcSidebarMenuButton",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarMenuButton.xml"
+      },
+      {
+        "name": "RcSidebarMenuItem",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarMenuItem.xml"
+      },
+      {
+        "name": "RcSidebarMenuSkeleton",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/sidebar/RcSidebarMenuSkeleton.xml"
+      },
+      {
+        "name": "RcSidebarMenuSub",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarMenuSub.xml"
+      },
+      {
+        "name": "RcSidebarMenuSubButton",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarMenuSubButton.xml"
+      },
+      {
+        "name": "RcSidebarMenuSubItem",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarMenuSubItem.xml"
+      },
+      {
+        "name": "RcSidebarProvider",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarProvider.xml"
+      },
+      {
+        "name": "RcSidebarRail",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarRail.xml"
+      },
+      {
+        "name": "RcSidebarSeparator",
+        "props": "",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/sidebar/RcSidebarSeparator.xml"
+      },
+      {
+        "name": "RcSidebarTrigger",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sidebar/RcSidebarTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "skeleton",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcSkeleton",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/skeleton/RcSkeleton.xml"
+      }
+    ]
+  },
+  {
+    "family": "slider",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcSlider",
+        "props": "value=0, label='Value', min=0, max=100, step=1, enabled=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/slider/RcSlider.xml"
+      }
+    ]
+  },
+  {
+    "family": "sonner",
+    "dependencies": [
+      "theme",
+      "toast"
+    ],
+    "exports": [
+      {
+        "name": "RcSonner",
+        "props": "value=false, title='', description='', duration=5000",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/sonner/RcSonner.xml"
+      }
+    ]
+  },
+  {
+    "family": "spinner",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcSpinner",
+        "props": "label='Loading'",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/spinner/RcSpinner.xml"
+      }
+    ]
+  },
+  {
+    "family": "switch",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcSwitch",
+        "props": "value=false, label='', enabled=true, validationMessage=null",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/switch/RcSwitch.xml"
+      }
+    ]
+  },
+  {
+    "family": "table",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcTable",
+        "props": "columns=3, label=''",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/table/RcTable.xml"
+      },
+      {
+        "name": "RcTableBody",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/table/RcTableBody.xml"
+      },
+      {
+        "name": "RcTableCaption",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/table/RcTableCaption.xml"
+      },
+      {
+        "name": "RcTableCell",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/table/RcTableCell.xml"
+      },
+      {
+        "name": "RcTableFooter",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/table/RcTableFooter.xml"
+      },
+      {
+        "name": "RcTableHead",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/table/RcTableHead.xml"
+      },
+      {
+        "name": "RcTableHeader",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/table/RcTableHeader.xml"
+      },
+      {
+        "name": "RcTableRow",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/table/RcTableRow.xml"
+      }
+    ]
+  },
+  {
+    "family": "tabs",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcTabs",
+        "props": "value=null, mode='single', orientation='horizontal', label='', activation='automatic'",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/tabs/RcTabs.xml"
+      },
+      {
+        "name": "RcTabsContent",
+        "props": "active=false",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/tabs/RcTabsContent.xml"
+      },
+      {
+        "name": "RcTabsList",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/tabs/RcTabsList.xml"
+      },
+      {
+        "name": "RcTabsTrigger",
+        "props": "value, selected=false, label='', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/tabs/RcTabsTrigger.xml"
+      }
+    ]
+  },
+  {
+    "family": "textarea",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcTextarea",
+        "props": "value='', label='', placeholder='', enabled=true, validationMessage=null, autocorrect=true",
+        "events": [
+          "change"
+        ],
+        "slots": [],
+        "source": "components/xml/textarea/RcTextarea.xml"
+      }
+    ]
+  },
+  {
+    "family": "theme",
+    "dependencies": [],
+    "exports": [
+      {
+        "name": "RcTheme",
+        "props": "motion='system'",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/theme/RcTheme.xml"
+      }
+    ]
+  },
+  {
+    "family": "toast",
+    "dependencies": [
+      "button",
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcToast",
+        "props": "value=false, title='', description='', duration=5000, paused=false",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toast/RcToast.xml"
+      },
+      {
+        "name": "RcToastAction",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toast/RcToastAction.xml"
+      },
+      {
+        "name": "RcToastClose",
+        "props": "label='', variant='default', size='default', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toast/RcToastClose.xml"
+      },
+      {
+        "name": "RcToastContent",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toast/RcToastContent.xml"
+      },
+      {
+        "name": "RcToastDescription",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/toast/RcToastDescription.xml"
+      },
+      {
+        "name": "RcToastProvider",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toast/RcToastProvider.xml"
+      },
+      {
+        "name": "RcToastTitle",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/toast/RcToastTitle.xml"
+      },
+      {
+        "name": "RcToastViewport",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toast/RcToastViewport.xml"
+      },
+      {
+        "name": "RcToaster",
+        "props": "value=[], paused=false, label='Notifications'",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toast/RcToaster.xml"
+      }
+    ]
+  },
+  {
+    "family": "toggle",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcToggle",
+        "props": "value=false, label='', enabled=true, validationMessage=null",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toggle/RcToggle.xml"
+      }
+    ]
+  },
+  {
+    "family": "toggle-group",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcToggleGroup",
+        "props": "value=null, mode='single', orientation='horizontal', label='', activation='automatic'",
+        "events": [
+          "change"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toggle-group/RcToggleGroup.xml"
+      },
+      {
+        "name": "RcToggleGroupItem",
+        "props": "value, selected=false, label='', enabled=true",
+        "events": [
+          "press"
+        ],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/toggle-group/RcToggleGroupItem.xml"
+      }
+    ]
+  },
+  {
+    "family": "typography",
+    "dependencies": [
+      "theme"
+    ],
+    "exports": [
+      {
+        "name": "RcTypographyBlockquote",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyBlockquote.xml"
+      },
+      {
+        "name": "RcTypographyCode",
+        "props": "text=''",
+        "events": [
+          "link"
+        ],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyCode.xml"
+      },
+      {
+        "name": "RcTypographyH1",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyH1.xml"
+      },
+      {
+        "name": "RcTypographyH2",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyH2.xml"
+      },
+      {
+        "name": "RcTypographyH3",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyH3.xml"
+      },
+      {
+        "name": "RcTypographyH4",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyH4.xml"
+      },
+      {
+        "name": "RcTypographyInlineCode",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyInlineCode.xml"
+      },
+      {
+        "name": "RcTypographyLarge",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyLarge.xml"
+      },
+      {
+        "name": "RcTypographyLead",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyLead.xml"
+      },
+      {
+        "name": "RcTypographyList",
+        "props": "",
+        "events": [],
+        "slots": [
+          "default"
+        ],
+        "source": "components/xml/typography/RcTypographyList.xml"
+      },
+      {
+        "name": "RcTypographyMuted",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyMuted.xml"
+      },
+      {
+        "name": "RcTypographyP",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographyP.xml"
+      },
+      {
+        "name": "RcTypographySmall",
+        "props": "text=''",
+        "events": [],
+        "slots": [],
+        "source": "components/xml/typography/RcTypographySmall.xml"
+      }
+    ]
+  }
+]

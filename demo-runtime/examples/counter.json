@@ -1,0 +1,4 @@
+{
+  "source": "<Column state=\"{clicked:false}\" class=\"p-4 gap-3\">\n  <Text text=\"Hello, ReloUI\" class=\"font-title\"/>\n  <Text bind-text=\"clicked ? 'You changed local state.' : 'Ready when you are.'\"/>\n  <Button title=\"Try it\" on-press=\"set clicked to not clicked\"/>\n</Column>\n",
+  "data": {}
+}

@@ -1,0 +1,7 @@
+{
+  "source": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <View bind-class=\"'w-16 h-16 transition-opacity ' + (changed ? 'bg-danger opacity-25' : 'bg-accent opacity-100')\" />\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>\n",
+  "editorSource": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <View bind-class=\"'w-16 h-16 transition-opacity ' + (changed ? 'bg-danger opacity-25' : 'bg-accent opacity-100')\" />\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>",
+  "definitions": "",
+  "data": {},
+  "origin": "examples/docs/select-channel.xml"
+}

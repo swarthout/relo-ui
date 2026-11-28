@@ -1,0 +1,4 @@
+{
+  "source": "<Column state=\"{name:host.name}\" class=\"p-4 gap-3\">\n  <Text text=\"Host-owned state\" class=\"font-title\"/>\n  <TextField label=\"Name\" model=\"name\"/>\n  <Button title=\"Update host binding\" on-press=\"set host.name to name\"/>\n  <Text bind-text=\"host.name\"/>\n</Column>\n",
+  "data": {}
+}

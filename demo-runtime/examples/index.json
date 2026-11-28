@@ -1,0 +1,471 @@
+[
+  {
+    "id": "counter",
+    "title": "Local state",
+    "document": "counter.json"
+  },
+  {
+    "id": "settings",
+    "title": "Settings \u00b7 bundled API",
+    "document": "settings.json"
+  },
+  {
+    "id": "bindings",
+    "title": "Host binding",
+    "document": "bindings.json"
+  },
+  {
+    "id": "custom",
+    "title": "Custom DOM component",
+    "document": "custom.json"
+  },
+  {
+    "id": "components",
+    "title": "Shared XML components",
+    "document": "components.json"
+  },
+  {
+    "id": "components-controls",
+    "title": "Components gallery",
+    "document": "components-controls.json"
+  },
+  {
+    "id": "motion-transforms",
+    "title": "Motion \u00b7 transforms",
+    "document": "motion-transforms.json"
+  },
+  {
+    "id": "motion-presence",
+    "title": "Motion \u00b7 presence",
+    "document": "motion-presence.json"
+  },
+  {
+    "id": "motion-layout",
+    "title": "Motion \u00b7 layout",
+    "document": "motion-layout.json"
+  },
+  {
+    "id": "components-fieldtrip",
+    "title": "Fieldtrip \u00b7 slow travel",
+    "document": "components-fieldtrip.json"
+  },
+  {
+    "id": "components-sidequest",
+    "title": "Sidequest \u00b7 independent games",
+    "document": "components-sidequest.json"
+  },
+  {
+    "id": "hello",
+    "title": "Your first screen",
+    "topic": "Getting started",
+    "guide": "/docs/first-screen",
+    "reference": "/docs/reference/native/text",
+    "document": "hello.json",
+    "origin": "examples/docs/hello.xml"
+  },
+  {
+    "id": "arrange",
+    "title": "Rows and columns",
+    "topic": "Getting started",
+    "guide": "/docs/learn/layout",
+    "reference": "/docs/reference/styles/flex",
+    "document": "arrange.json",
+    "origin": "examples/docs/arrange.xml"
+  },
+  {
+    "id": "style-panel",
+    "title": "Style one panel",
+    "topic": "Styling",
+    "guide": "/docs/learn/styles",
+    "reference": "/docs/reference/styles/colors",
+    "document": "style-panel.json",
+    "origin": "examples/docs/style-panel.xml"
+  },
+  {
+    "id": "data-greeting",
+    "title": "Display server data",
+    "topic": "Data and state",
+    "guide": "/docs/learn/data",
+    "reference": "/docs/reference/attributes/bind",
+    "document": "data-greeting.json",
+    "origin": "examples/docs/data-greeting.xml"
+  },
+  {
+    "id": "press-counter",
+    "title": "Respond to a press",
+    "topic": "Data and state",
+    "guide": "/docs/learn/interaction",
+    "reference": "/docs/reference/commands/set",
+    "document": "press-counter.json",
+    "origin": "examples/docs/press-counter.xml"
+  },
+  {
+    "id": "edit-value",
+    "title": "Edit one value",
+    "topic": "Data and state",
+    "guide": "/docs/learn/input",
+    "reference": "/docs/reference/attributes/model",
+    "document": "edit-value.json",
+    "origin": "examples/docs/edit-value.xml"
+  },
+  {
+    "id": "visibility",
+    "title": "Show retained content",
+    "topic": "Data and state",
+    "guide": "/docs/learn/conditional",
+    "reference": "/docs/reference/attributes/show",
+    "document": "visibility.json",
+    "origin": "examples/docs/visibility.xml"
+  },
+  {
+    "id": "visibility-lifetime",
+    "title": "Compare show and if",
+    "topic": "Data and state",
+    "guide": "/docs/learn/conditional",
+    "reference": "/docs/reference/attributes/if",
+    "document": "visibility-lifetime.json",
+    "origin": "examples/docs/visibility-lifetime.xml"
+  },
+  {
+    "id": "three-rows",
+    "title": "Render a collection",
+    "topic": "Collections",
+    "guide": "/docs/learn/collections",
+    "reference": "/docs/reference/attributes/for",
+    "document": "three-rows.json",
+    "origin": "examples/docs/three-rows.xml"
+  },
+  {
+    "id": "component-props",
+    "title": "Reuse a definition",
+    "topic": "Components",
+    "guide": "/docs/learn/components",
+    "reference": "/docs/reference/component-definitions",
+    "document": "component-props.json",
+    "origin": "examples/docs/component-props.xml"
+  },
+  {
+    "id": "component-slot",
+    "title": "Compose with a slot",
+    "topic": "Components",
+    "guide": "/docs/learn/composition",
+    "reference": "/docs/reference/component-definitions",
+    "document": "component-slot.json",
+    "origin": "examples/docs/component-slot.xml"
+  },
+  {
+    "id": "component-event",
+    "title": "Forward one event",
+    "topic": "Components",
+    "guide": "/docs/learn/composition",
+    "reference": "/docs/reference/events",
+    "document": "component-event.json",
+    "origin": "examples/docs/component-event.xml"
+  },
+  {
+    "id": "save-action",
+    "title": "Call one host action",
+    "topic": "Host integration",
+    "guide": "/docs/learn/actions",
+    "reference": "/docs/reference/commands/call",
+    "document": "save-action.json",
+    "origin": "examples/docs/save-action.xml"
+  },
+  {
+    "id": "save-error",
+    "title": "Handle an action error",
+    "topic": "Host integration",
+    "guide": "/docs/learn/actions",
+    "reference": "/docs/reference/commands/try",
+    "document": "save-error.json",
+    "origin": "examples/docs/save-error.xml"
+  },
+  {
+    "id": "data-retention",
+    "title": "Update data, keep state",
+    "topic": "Data and state",
+    "guide": "/docs/concepts/state",
+    "reference": "/docs/reference/document",
+    "document": "data-retention.json",
+    "origin": "examples/docs/data-retention.xml"
+  },
+  {
+    "id": "bounded-scroll",
+    "title": "A bounded scroll area",
+    "topic": "Layout",
+    "guide": "/docs/concepts/layout",
+    "reference": "/docs/reference/native/scroll",
+    "document": "bounded-scroll.json",
+    "origin": "examples/docs/bounded-scroll.xml"
+  },
+  {
+    "id": "button-variants",
+    "title": "Button variants",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/buttons",
+    "reference": "/docs/reference/components/button",
+    "document": "button-variants.json",
+    "origin": "examples/docs/button-variants.xml"
+  },
+  {
+    "id": "component-input",
+    "title": "A controlled input",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/forms",
+    "reference": "/docs/reference/components/input",
+    "document": "component-input.json",
+    "origin": "examples/docs/component-input.xml"
+  },
+  {
+    "id": "input-validation",
+    "title": "Input validation",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/forms",
+    "reference": "/docs/reference/components/input",
+    "document": "input-validation.json",
+    "origin": "examples/docs/input-validation.xml"
+  },
+  {
+    "id": "progress-value",
+    "title": "A progress value",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/feedback",
+    "reference": "/docs/reference/components/progress",
+    "document": "progress-value.json",
+    "origin": "examples/docs/progress-value.xml"
+  },
+  {
+    "id": "three-cards",
+    "title": "Select a card",
+    "topic": "Components",
+    "guide": "/docs/components/catalog/collections",
+    "reference": "/docs/reference/components/card",
+    "document": "three-cards.json",
+    "origin": "examples/docs/three-cards.xml"
+  },
+  {
+    "id": "dialog",
+    "title": "Open a dialog",
+    "topic": "Motion",
+    "guide": "/docs/motion/surfaces",
+    "reference": "/docs/reference/components/dialog",
+    "document": "dialog.json",
+    "origin": "examples/docs/dialog.xml"
+  },
+  {
+    "id": "sheet",
+    "title": "Open a sheet",
+    "topic": "Motion",
+    "guide": "/docs/motion/surfaces",
+    "reference": "/docs/reference/components/sheet",
+    "document": "sheet.json",
+    "origin": "examples/docs/sheet.xml"
+  },
+  {
+    "id": "opacity",
+    "title": "Your first transition",
+    "topic": "Motion",
+    "guide": "/docs/motion",
+    "reference": "/docs/reference/motion/transition",
+    "document": "opacity.json",
+    "origin": "examples/docs/opacity.xml"
+  },
+  {
+    "id": "opacity-instant",
+    "title": "An immediate target change",
+    "topic": "Motion",
+    "guide": "/docs/motion",
+    "reference": "/docs/reference/motion/transition",
+    "document": "opacity-instant.json",
+    "origin": "examples/docs/opacity-instant.xml"
+  },
+  {
+    "id": "select-channel",
+    "title": "Select transition properties",
+    "topic": "Motion",
+    "guide": "/docs/motion/properties",
+    "reference": "/docs/reference/motion/transition",
+    "document": "select-channel.json",
+    "origin": "examples/docs/select-channel.xml"
+  },
+  {
+    "id": "tween-opacity",
+    "title": "Fixed transition timing",
+    "topic": "Motion",
+    "guide": "/docs/motion/timing",
+    "reference": "/docs/reference/motion/tween",
+    "document": "tween-opacity.json",
+    "origin": "examples/docs/tween-opacity.xml"
+  },
+  {
+    "id": "spring-target",
+    "title": "Tune and interrupt a spring",
+    "topic": "Motion",
+    "guide": "/docs/motion/springs",
+    "reference": "/docs/reference/motion/spring",
+    "document": "spring-target.json",
+    "origin": "examples/docs/spring-target.xml"
+  },
+  {
+    "id": "motion-color",
+    "title": "Transition color",
+    "topic": "Motion",
+    "guide": "/docs/motion/appearance",
+    "reference": "/docs/reference/motion/transition",
+    "document": "motion-color.json",
+    "origin": "examples/docs/motion-color.xml"
+  },
+  {
+    "id": "motion-radius",
+    "title": "Transition radius",
+    "topic": "Motion",
+    "guide": "/docs/motion/appearance",
+    "reference": "/docs/reference/motion/transition",
+    "document": "motion-radius.json",
+    "origin": "examples/docs/motion-radius.xml"
+  },
+  {
+    "id": "motion-border",
+    "title": "Transition border",
+    "topic": "Motion",
+    "guide": "/docs/motion/appearance",
+    "reference": "/docs/reference/motion/transition",
+    "document": "motion-border.json",
+    "origin": "examples/docs/motion-border.xml"
+  },
+  {
+    "id": "motion-shadow",
+    "title": "Transition shadow",
+    "topic": "Motion",
+    "guide": "/docs/motion/appearance",
+    "reference": "/docs/reference/motion/transition",
+    "document": "motion-shadow.json",
+    "origin": "examples/docs/motion-shadow.xml"
+  },
+  {
+    "id": "motion-translate",
+    "title": "Translate on one axis",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "document": "motion-translate.json",
+    "origin": "examples/docs/motion-translate.xml"
+  },
+  {
+    "id": "motion-scale",
+    "title": "Scale a box",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "document": "motion-scale.json",
+    "origin": "examples/docs/motion-scale.xml"
+  },
+  {
+    "id": "motion-rotate",
+    "title": "Rotate a box",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "document": "motion-rotate.json",
+    "origin": "examples/docs/motion-rotate.xml"
+  },
+  {
+    "id": "motion-origin",
+    "title": "Change the pivot",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "document": "motion-origin.json",
+    "origin": "examples/docs/motion-origin.xml"
+  },
+  {
+    "id": "motion-logical",
+    "title": "Logical translation",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "document": "motion-logical.json",
+    "origin": "examples/docs/motion-logical.xml"
+  },
+  {
+    "id": "motion-measured",
+    "title": "Translate by measured width",
+    "topic": "Motion",
+    "guide": "/docs/motion/transforms",
+    "reference": "/docs/reference/motion/transforms",
+    "document": "motion-measured.json",
+    "origin": "examples/docs/motion-measured.xml"
+  },
+  {
+    "id": "motion-size",
+    "title": "Animate explicit width",
+    "topic": "Motion",
+    "guide": "/docs/motion/layout",
+    "reference": "/docs/reference/motion/size",
+    "document": "motion-size.json",
+    "origin": "examples/docs/motion-size.xml"
+  },
+  {
+    "id": "motion-spacing",
+    "title": "Animate a gap",
+    "topic": "Motion",
+    "guide": "/docs/motion/layout",
+    "reference": "/docs/reference/motion/spacing",
+    "document": "motion-spacing.json",
+    "origin": "examples/docs/motion-spacing.xml"
+  },
+  {
+    "id": "motion-expand",
+    "title": "Expand retained content",
+    "topic": "Motion",
+    "guide": "/docs/motion/layout",
+    "reference": "/docs/reference/motion/size",
+    "document": "motion-expand.json",
+    "origin": "examples/docs/motion-expand.xml"
+  },
+  {
+    "id": "motion-reorder",
+    "title": "Move keyed rows",
+    "topic": "Motion",
+    "guide": "/docs/motion/reorder",
+    "reference": "/docs/reference/motion/layout",
+    "document": "motion-reorder.json",
+    "origin": "examples/docs/motion-reorder.xml"
+  },
+  {
+    "id": "motion-fade",
+    "title": "Enter and exit with show",
+    "topic": "Motion",
+    "guide": "/docs/motion/presence",
+    "reference": "/docs/reference/motion/presence",
+    "document": "motion-fade.json",
+    "origin": "examples/docs/motion-fade.xml"
+  },
+  {
+    "id": "motion-value",
+    "title": "Animate a numeric value",
+    "topic": "Motion",
+    "guide": "/docs/motion/values",
+    "reference": "/docs/reference/motion/value",
+    "document": "motion-value.json",
+    "origin": "examples/docs/motion-value.xml"
+  },
+  {
+    "id": "loading-spin",
+    "title": "Loading: spin",
+    "topic": "Motion",
+    "guide": "/docs/motion/loading",
+    "reference": "/docs/reference/motion/animation",
+    "document": "loading-spin.json",
+    "origin": "examples/docs/loading-spin.xml"
+  },
+  {
+    "id": "loading-pulse",
+    "title": "Loading: pulse",
+    "topic": "Motion",
+    "guide": "/docs/motion/loading",
+    "reference": "/docs/reference/motion/animation",
+    "document": "loading-pulse.json",
+    "origin": "examples/docs/loading-pulse.xml"
+  }
+]

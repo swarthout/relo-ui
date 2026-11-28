@@ -1,0 +1,7 @@
+{
+  "source": "<Column state=\"{open:true}\" class=\"p-4 gap-3\">\n  <Button title=\"Show or hide\" on-press=\"toggle open\" />\n  <Column show=\"open\" class=\"enter:opacity-0 exit:opacity-0 spring-soft\">\n    <Text text=\"A retained message\" />\n  </Column>\n</Column>\n",
+  "editorSource": "<Column state=\"{open:true}\" class=\"p-4 gap-3\">\n  <Button title=\"Show or hide\" on-press=\"toggle open\" />\n  <Column show=\"open\" class=\"enter:opacity-0 exit:opacity-0 spring-soft\">\n    <Text text=\"A retained message\" />\n  </Column>\n</Column>",
+  "definitions": "",
+  "data": {},
+  "origin": "examples/docs/motion-fade.xml"
+}

@@ -1,0 +1,4 @@
+{
+  "source": "<Column class=\"p-4 bg-background\">\n  <Column class=\"p-4 gap-2 bg-card rounded-xl border border-border\">\n    <Text text=\"A quiet place to read\" class=\"font-headline text-card-foreground\" />\n    <Text text=\"Padding, color, and shape are utilities.\" class=\"text-muted-foreground\" />\n  </Column>\n</Column>\n",
+  "data": {}
+}

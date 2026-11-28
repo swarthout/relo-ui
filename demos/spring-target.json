@@ -1,0 +1,7 @@
+{
+  "source": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <View bind-class=\"'w-12 h-12 bg-accent transition-transform spring-soft ' + (changed ? 'translate-x-36' : 'translate-x-0')\" />\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>\n",
+  "editorSource": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <View bind-class=\"'w-12 h-12 bg-accent transition-transform spring-soft ' + (changed ? 'translate-x-36' : 'translate-x-0')\" />\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>",
+  "definitions": "",
+  "data": {},
+  "origin": "examples/docs/spring-target.xml"
+}

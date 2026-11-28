@@ -1,0 +1,6 @@
+{
+  "source": "<Column state=\"{saved:false}\" class=\"p-4 gap-3\">\n  <Text bind-text=\"data.message\" />\n  <Button title=\"Save locally\" on-press=\"set saved to true\" />\n  <Text bind-text=\"saved ? 'Saved' : 'Not saved'\" />\n</Column>\n",
+  "data": {
+    "message": "Edit this message in Data.json"
+  }
+}

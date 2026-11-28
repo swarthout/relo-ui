@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Relo UI logo">
+  <rect width="40" height="40" rx="12" fill="#315cf5"/>
+  <g transform="translate(-0.85 -0.1)" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="butt">
+    <path d="M11 29V11h11c3.6 0 6 2.4 6 6v1c0 3.6-2.4 6-6 6"/>
+    <path d="M22 24h-6v-8h2c2.4 0 4 1.6 4 4z"/>
+    <path d="M22 24C22 27.5 27 29.2 32 29.2"/>
+  </g>
+</svg>

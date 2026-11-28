@@ -1,0 +1,7 @@
+{
+  "source": "<Column state=\"{done:false}\" class=\"p-4 gap-3\">\n  <Meter bind-value=\"done ? 100 : 20\" label=\"Upload\" class=\"transition-value spring-soft\" />\n  <Button title=\"Change progress\" on-press=\"toggle done\" />\n</Column>\n",
+  "editorSource": "<Column state=\"{done:false}\" class=\"p-4 gap-3\">\n  <Meter bind-value=\"done ? 100 : 20\" label=\"Upload\" class=\"transition-value spring-soft\" />\n  <Button title=\"Change progress\" on-press=\"toggle done\" />\n</Column>",
+  "definitions": "",
+  "data": {},
+  "origin": "examples/docs/motion-value.xml"
+}

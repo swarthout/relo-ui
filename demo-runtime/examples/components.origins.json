@@ -1,0 +1,7 @@
+{
+  "RcTheme": "components/xml/theme/RcTheme.xml",
+  "RcCard": "components/xml/card/RcCard.xml",
+  "RcCardTitle": "components/xml/card/RcCardTitle.xml",
+  "RcInput": "components/xml/input/RcInput.xml",
+  "RcButton": "components/xml/button/RcButton.xml"
+}

@@ -1,0 +1,340 @@
+[
+  {
+    "package": "archery",
+    "version": "1.2.3",
+    "declaredLicense": "MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/archery/1.2.3/download",
+    "repository": "https://github.com/orium/archery",
+    "files": [
+      "LICENSE.md"
+    ]
+  },
+  {
+    "package": "bytemuck",
+    "version": "1.25.2",
+    "declaredLicense": "Zlib OR Apache-2.0 OR MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/bytemuck/1.25.2/download",
+    "repository": "https://github.com/Lokathor/bytemuck",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT",
+      "LICENSE-ZLIB"
+    ]
+  },
+  {
+    "package": "cfg-if",
+    "version": "1.0.5",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/cfg-if/1.0.5/download",
+    "repository": "https://github.com/rust-lang/cfg-if",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "equivalent",
+    "version": "1.0.2",
+    "declaredLicense": "Apache-2.0 OR MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/equivalent/1.0.2/download",
+    "repository": "https://github.com/indexmap-rs/equivalent",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "futures-core",
+    "version": "0.3.34",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/futures-core/0.3.34/download",
+    "repository": "https://github.com/rust-lang/futures-rs",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "futures-task",
+    "version": "0.3.34",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/futures-task/0.3.34/download",
+    "repository": "https://github.com/rust-lang/futures-rs",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "futures-util",
+    "version": "0.3.34",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/futures-util/0.3.34/download",
+    "repository": "https://github.com/rust-lang/futures-rs",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "imbl",
+    "version": "7.0.2",
+    "declaredLicense": "MPL-2.0+",
+    "sourceArchive": "https://crates.io/api/v1/crates/imbl/7.0.2/download",
+    "repository": "https://github.com/jneem/imbl",
+    "files": [
+      "LICENCE.md"
+    ]
+  },
+  {
+    "package": "imbl-sized-chunks",
+    "version": "0.2.0",
+    "declaredLicense": "MPL-2.0+",
+    "sourceArchive": "https://crates.io/api/v1/crates/imbl-sized-chunks/0.2.0/download",
+    "repository": "https://github.com/jneem/imbl-sized-chunks",
+    "files": [
+      "LICENCE.md"
+    ]
+  },
+  {
+    "package": "itoa",
+    "version": "1.0.18",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/itoa/1.0.18/download",
+    "repository": "https://github.com/dtolnay/itoa",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "js-sys",
+    "version": "0.3.106",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/js-sys/0.3.106/download",
+    "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "memchr",
+    "version": "2.8.3",
+    "declaredLicense": "Unlicense OR MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/memchr/2.8.3/download",
+    "repository": "https://github.com/BurntSushi/memchr",
+    "files": [
+      "COPYING",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "once_cell",
+    "version": "1.21.4",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/once_cell/1.21.4/download",
+    "repository": "https://github.com/matklad/once_cell",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "pin-project-lite",
+    "version": "0.2.17",
+    "declaredLicense": "Apache-2.0 OR MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/pin-project-lite/0.2.17/download",
+    "repository": "https://github.com/taiki-e/pin-project-lite",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "rand_core",
+    "version": "0.9.5",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/rand_core/0.9.5/download",
+    "repository": "https://github.com/rust-random/rand",
+    "files": [
+      "COPYRIGHT",
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "rand_xoshiro",
+    "version": "0.7.0",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/rand_xoshiro/0.7.0/download",
+    "repository": "https://github.com/rust-random/rngs",
+    "files": [
+      "COPYRIGHT",
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "roxmltree",
+    "version": "0.21.1",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/roxmltree/0.21.1/download",
+    "repository": "https://github.com/RazrFalcon/roxmltree",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "safe_arch",
+    "version": "0.7.4",
+    "declaredLicense": "Zlib OR Apache-2.0 OR MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/safe_arch/0.7.4/download",
+    "repository": "https://github.com/Lokathor/safe_arch",
+    "files": [
+      "LICENSE-APACHE.md",
+      "LICENSE-MIT.md",
+      "LICENSE-ZLIB.md"
+    ]
+  },
+  {
+    "package": "serde",
+    "version": "1.0.229",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/serde/1.0.229/download",
+    "repository": "https://github.com/serde-rs/serde",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "serde_core",
+    "version": "1.0.229",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/serde_core/1.0.229/download",
+    "repository": "https://github.com/serde-rs/serde",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "serde_json",
+    "version": "1.0.151",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/serde_json/1.0.151/download",
+    "repository": "https://github.com/serde-rs/json",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "slab",
+    "version": "0.4.12",
+    "declaredLicense": "MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/slab/0.4.12/download",
+    "repository": "https://github.com/tokio-rs/slab",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "package": "slotmap",
+    "version": "1.1.1",
+    "declaredLicense": "Zlib",
+    "sourceArchive": "https://crates.io/api/v1/crates/slotmap/1.1.1/download",
+    "repository": "https://github.com/orlp/slotmap",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "package": "smallvec",
+    "version": "1.16.3",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/smallvec/1.16.3/download",
+    "repository": "https://github.com/servo/rust-smallvec",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "taffy",
+    "version": "0.15.0",
+    "declaredLicense": "MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/taffy/0.15.0/download",
+    "repository": "https://github.com/DioxusLabs/taffy",
+    "files": [
+      "taffy-0.15.0-LICENSE"
+    ]
+  },
+  {
+    "package": "unicode-ident",
+    "version": "1.0.26",
+    "declaredLicense": "(MIT OR Apache-2.0) AND Unicode-3.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/unicode-ident/1.0.26/download",
+    "repository": "https://github.com/dtolnay/unicode-ident",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT",
+      "LICENSE-UNICODE"
+    ]
+  },
+  {
+    "package": "wasm-bindgen",
+    "version": "0.2.129",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/wasm-bindgen/0.2.129/download",
+    "repository": "https://github.com/wasm-bindgen/wasm-bindgen",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "wasm-bindgen-shared",
+    "version": "0.2.129",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/wasm-bindgen-shared/0.2.129/download",
+    "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "web-time",
+    "version": "1.1.0",
+    "declaredLicense": "MIT OR Apache-2.0",
+    "sourceArchive": "https://crates.io/api/v1/crates/web-time/1.1.0/download",
+    "repository": "https://github.com/daxpedda/web-time",
+    "files": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ]
+  },
+  {
+    "package": "wide",
+    "version": "0.7.33",
+    "declaredLicense": "Zlib OR Apache-2.0 OR MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/wide/0.7.33/download",
+    "repository": "https://github.com/Lokathor/wide",
+    "files": [
+      "LICENSE-ZLIB.md"
+    ]
+  },
+  {
+    "package": "zmij",
+    "version": "1.0.23",
+    "declaredLicense": "MIT",
+    "sourceArchive": "https://crates.io/api/v1/crates/zmij/1.0.23/download",
+    "repository": "https://github.com/dtolnay/zmij",
+    "files": [
+      "LICENSE-MIT"
+    ]
+  }
+]

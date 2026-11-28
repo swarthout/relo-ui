@@ -1,0 +1,4 @@
+{
+  "source": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <View bind-class=\"'w-16 h-16 bg-accent transition-opacity tween duration-300 ease-out ' + (changed ? 'opacity-25' : 'opacity-100')\" />\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>\n",
+  "data": {}
+}

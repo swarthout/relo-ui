@@ -1,0 +1,4 @@
+{
+  "source": "<UI>\n  <Component name=\"Greeting\" props=\"name\">\n    <Text bind-text=\"'Hello, ' + props.name\" />\n  </Component>\n  <Column class=\"p-4 gap-3\">\n    <Greeting name=\"Sam\" />\n    <Greeting name=\"Jo\" />\n  </Column>\n</UI>\n",
+  "data": {}
+}

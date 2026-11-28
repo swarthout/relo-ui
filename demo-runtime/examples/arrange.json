@@ -1,0 +1,4 @@
+{
+  "source": "<Column class=\"p-4 gap-3\">\n  <Text text=\"A column stacks its children\" />\n  <Row class=\"gap-2\">\n    <View class=\"w-12 h-12 bg-accent\" />\n    <View class=\"w-12 h-12 bg-muted\" />\n  </Row>\n</Column>\n",
+  "data": {}
+}

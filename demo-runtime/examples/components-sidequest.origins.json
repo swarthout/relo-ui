@@ -1,0 +1,11 @@
+{
+  "documentation/SidequestTheme": "backend/app/ui/components/documentation/SidequestTheme.xml",
+  "documentation/DemoIcon": "backend/app/ui/components/documentation/DemoIcon.xml",
+  "relo-components/RcButton": "backend/app/ui/components/relo-components/RcButton.xml",
+  "relo-components/RcInput": "backend/app/ui/components/relo-components/RcInput.xml",
+  "relo-components/RcIconChevronDown": "backend/app/ui/components/relo-components/RcIconChevronDown.xml",
+  "relo-components/RcIconCheck": "backend/app/ui/components/relo-components/RcIconCheck.xml",
+  "relo-components/RcCommand": "backend/app/ui/components/relo-components/RcCommand.xml",
+  "relo-components/RcSelect": "backend/app/ui/components/relo-components/RcSelect.xml",
+  "documentation/SidequestGameCard": "backend/app/ui/components/documentation/SidequestGameCard.xml"
+}
