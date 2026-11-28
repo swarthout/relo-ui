@@ -143,8 +143,14 @@ to `http://localhost:3000`. Hosting identities belong in deployment configuratio
 or the ignored `website/.openai/hosting.json` file. For a path-mounted deployment, configure
 `RELO_DOCS_BASE_URL` and equivalent host path routing and sandbox asset headers.
 
-`static/_headers` describes the CORS/CSP required for the opaque preview realm.
-Hosts that do not consume that format need equivalent configuration. Serve Wasm
+The sandbox preview embeds a content security policy. Serve its resources with
+`Access-Control-Allow-Origin: *` so the opaque iframe can load modules and Wasm.
+Hosts that support `static/_headers` can also apply the equivalent HTTP policy.
+GitHub Pages supplies cross-origin headers for static assets and publishes a
+locally built site from the `gh-pages` branch. Build with
+`RELO_DOCS_URL=https://relo-ui.com scripts/docs build` and publish only the contents
+of `website/build/` with `.nojekyll` and a `CNAME` containing `relo-ui.com`.
+Serve Wasm
 as `application/wasm`, compress it or negotiate the generated sidecars, and cache
 hashed assets immutably. Uploading `.br`/`.gz` files alone does not enable compression.
 The static source and build remain usable on another host; no live AI service or
