@@ -15,30 +15,57 @@ subprojects {
     }
 }
 allprojects {
-    group = "com.relo_ui"
-    version = "0.1.0-dev"
+    group = "com.relo-ui"
+    version = providers.gradleProperty("reloReleaseVersion").orElse("0.1.0-dev").get()
 }
 
 
+val repositoryRoot = rootProject.layout.projectDirectory.dir("..")
+val licenseFiles = listOf("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
+    .map { repositoryRoot.file(it) }
+
 subprojects {
     pluginManager.withPlugin("maven-publish") {
+        val referenceJar = tasks.register<Jar>("referenceJar") {
+            archiveClassifier.set("javadoc")
+            from(repositoryRoot.file("website/docs/reference/host/android.mdx"))
+            from(repositoryRoot.file("docs/development/android.md")) {
+                rename { "android-development.md" }
+            }
+        }
         extensions.configure<PublishingExtension> {
             publications.withType<MavenPublication>().configureEach {
-                pom.licenses {
-                    license {
-                        name.set("The Apache License, Version 2.0")
-                        url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                        distribution.set("repo")
+                artifact(referenceJar)
+                pom {
+                    name.set("Relo UI " + project.name)
+                    description.set("Server-driven native UI for Android")
+                    url.set("https://relo-ui.com")
+                    licenses {
+                        license {
+                            name.set("Apache License, Version 2.0")
+                            url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                            distribution.set("repo")
+                        }
+                    }
+                    developers {
+                        developer {
+                            id.set("swarthout")
+                            name.set("Scott Swarthout")
+                        }
+                    }
+                    scm {
+                        url.set("https://github.com/swarthout/relo-ui")
+                        connection.set("scm:git:https://github.com/swarthout/relo-ui.git")
+                        developerConnection.set("scm:git:ssh://git@github.com/swarthout/relo-ui.git")
                     }
                 }
             }
         }
-        val licenseFiles = listOf(rootProject.file("../LICENSE"), rootProject.file("../NOTICE"))
         tasks.withType<Jar>().configureEach {
             from(licenseFiles) { into("META-INF/${project.name}") }
         }
         pluginManager.withPlugin("com.android.library") {
-            val stageLicenses by tasks.registering(Copy::class) {
+            val stageLicenses by tasks.registering(Sync::class) {
                 from(licenseFiles)
                 into(layout.buildDirectory.dir("relo-licenses/licenses/${project.name}"))
             }

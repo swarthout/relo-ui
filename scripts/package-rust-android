@@ -18,4 +18,4 @@ cp "$repo_root/artifacts/motion/host/release/${library/relo_ffi/relo_motion}" "$
 # Resolve the JVM dependency so its license is available on a clean build.
 "$repo_root/scripts/android" gradle :relo-rust:compileKotlin
 "$repo_root/scripts/rust-license-inventory"
-"$repo_root/scripts/android" gradle :relo-rust:publishReleasePublicationToLocalRepository :relo-rust-android:publishReleasePublicationToLocalRepository
+"$repo_root/scripts/android" gradle :relo-rust:publishReleasePublicationToLocalRepository :relo-rust-android:publishReleasePublicationToLocalRepository "$@"
