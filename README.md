@@ -23,7 +23,7 @@ Relo view in Compose and embedding UIKit in SwiftUI.
 | [scripts/](scripts/README.md) | Supported development commands |
 
 Start with the [examples](examples/README.md), [Android setup](docs/development/android.md),
-or [iOS setup](ios/README.md). The [document reference](website/docs/reference/document.mdx)
+or [Swift package installation and iOS setup](ios/README.md). The [document reference](website/docs/reference/document.mdx)
 describes the protocol. The [Rust README](rust/README.md) describes what the shared engine owns.
 
 The [documentation website](website/README.md) uses Docusaurus with editable,

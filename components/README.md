@@ -47,8 +47,8 @@ For existing application-owned copies without CLI configuration, use
 tracking metadata unchanged. Its deletion scope is still only the supplied
 component directory; `--include` and `--keep` work in this mode too.
 
-Install the `ReloUIComponents` Swift package at this directory once, alongside
-Relo UI. Register its functionality before creating any sessions:
+Add the `ReloUIComponents` product from the [Relo UI Swift package](../ios/README.md).
+Register its functionality before creating any sessions.
 
 ```swift
 import ReloUI

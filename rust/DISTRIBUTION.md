@@ -26,7 +26,11 @@ include a complete Swift package with generated private sources and XCFramework
 (device arm64, simulator arm64/x86_64, macOS arm64/x86_64). Add its extracted
 `ReloUI` folder as a local package; consume the existing public products. Source
 checkouts are maintainer builds and require staging these ignored prebuilts first.
-No remote SwiftPM binary URL is invented before a release is published.
+For SwiftPM releases, run `scripts/package-swiftpm`. It builds the two binary
+targets and writes ZIPs and SwiftPM checksums under `artifacts/ios/swiftpm/`.
+Update the root `Package.swift` with the release tag and both checksums. Attach
+the unchanged ZIPs to the matching GitHub release. The root package includes
+`ReloUIComponents` alongside the core, UIKit and hosting products.
 
 Android archives contain a Maven repository. Add its extracted `maven` directory
 as a repository and retain existing public artifact dependencies.
