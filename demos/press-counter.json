@@ -2,6 +2,7 @@
   "source": "<Column state=\"{message:'Ready'}\" class=\"p-4 gap-3\">\n  <Text bind-text=\"message\" />\n  <Button title=\"Press me\" on-press=\"set message to 'You pressed the button'\" />\n</Column>\n",
   "editorSource": "<Column state=\"{message:'Ready'}\" class=\"p-4 gap-3\">\n  <Text bind-text=\"message\" />\n  <Button title=\"Press me\" on-press=\"set message to 'You pressed the button'\" />\n</Column>",
   "definitions": "",
+  "imports": [],
   "data": {},
   "origin": "examples/docs/press-counter.xml"
 }

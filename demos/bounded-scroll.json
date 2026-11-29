@@ -2,6 +2,7 @@
   "source": "<Column class=\"p-4 gap-3 h-60\">\n  <Text text=\"This heading stays in place\" />\n  <Scroll class=\"flex-1\">\n    <Column class=\"gap-2\">\n      <For each=\"item\" in=\"data.rows\" key=\"item\">\n        <Text bind-text=\"item\" class=\"p-3 bg-card\" />\n      </For>\n    </Column>\n  </Scroll>\n</Column>\n",
   "editorSource": "<Column class=\"p-4 gap-3 h-60\">\n  <Text text=\"This heading stays in place\" />\n  <Scroll class=\"flex-1\">\n    <Column class=\"gap-2\">\n      <For each=\"item\" in=\"data.rows\" key=\"item\">\n        <Text bind-text=\"item\" class=\"p-3 bg-card\" />\n      </For>\n    </Column>\n  </Scroll>\n</Column>",
   "definitions": "",
+  "imports": [],
   "data": {
     "rows": [
       "One",

@@ -1,1 +1,37 @@
-{}
+{
+  "ReloUi_Theme": {
+    "path": "components/xml/theme/Theme.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Theme"
+  },
+  "ReloUi_Button": {
+    "path": "components/xml/button/Button.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Button"
+  },
+  "DemoSection": {
+    "path": "examples/motion/DemoSection.xml",
+    "namespace": "",
+    "export": "DemoSection"
+  },
+  "ReloUi_Input": {
+    "path": "components/xml/input/Input.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Input"
+  },
+  "ReloUi_Dialog": {
+    "path": "components/xml/dialog/Dialog.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Dialog"
+  },
+  "ReloUi_Switch": {
+    "path": "components/xml/switch/Switch.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Switch"
+  },
+  "ReloUi_Sheet": {
+    "path": "components/xml/sheet/Sheet.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Sheet"
+  }
+}

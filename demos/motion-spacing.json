@@ -1,7 +1,8 @@
 {
-  "source": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <Column bind-class=\"'p-2 bg-card transition-spacing ' + (changed ? 'gap-6' : 'gap-1')\">\n    <Text text=\"First row\" />\n    <Text text=\"Second row\" />\n  </Column>\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>\n",
-  "editorSource": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <Column bind-class=\"'p-2 bg-card transition-spacing ' + (changed ? 'gap-6' : 'gap-1')\">\n    <Text text=\"First row\" />\n    <Text text=\"Second row\" />\n  </Column>\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>",
+  "source": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <Column bind-class=\"'p-2 bg-card transition-spacing ' + (changed ? 'gap-6' : 'gap-1')\">\n    <Text text=\"First row\" /><Text text=\"Second row\" />\n  </Column>\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>\n",
+  "editorSource": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <Column bind-class=\"'p-2 bg-card transition-spacing ' + (changed ? 'gap-6' : 'gap-1')\">\n    <Text text=\"First row\" /><Text text=\"Second row\" />\n  </Column>\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>",
   "definitions": "",
+  "imports": [],
   "data": {},
   "origin": "examples/docs/motion-spacing.xml"
 }

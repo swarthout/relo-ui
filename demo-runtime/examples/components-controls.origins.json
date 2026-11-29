@@ -1,40 +1,192 @@
 {
-  "relo-components/RcTheme": "backend/app/ui/components/relo-components/RcTheme.xml",
-  "relo-components/RcTypographyH2": "backend/app/ui/components/relo-components/RcTypographyH2.xml",
-  "relo-components/RcTypographyMuted": "backend/app/ui/components/relo-components/RcTypographyMuted.xml",
-  "relo-components/RcCard": "backend/app/ui/components/relo-components/RcCard.xml",
-  "relo-components/RcCardHeader": "backend/app/ui/components/relo-components/RcCardHeader.xml",
-  "relo-components/RcCardTitle": "backend/app/ui/components/relo-components/RcCardTitle.xml",
-  "relo-components/RcCardDescription": "backend/app/ui/components/relo-components/RcCardDescription.xml",
-  "relo-components/RcField": "backend/app/ui/components/relo-components/RcField.xml",
-  "relo-components/RcFieldLabel": "backend/app/ui/components/relo-components/RcFieldLabel.xml",
-  "relo-components/RcInput": "backend/app/ui/components/relo-components/RcInput.xml",
-  "relo-components/RcIconCheck": "backend/app/ui/components/relo-components/RcIconCheck.xml",
-  "relo-components/RcIconMinus": "backend/app/ui/components/relo-components/RcIconMinus.xml",
-  "relo-components/RcCheckbox": "backend/app/ui/components/relo-components/RcCheckbox.xml",
-  "relo-components/RcLabel": "backend/app/ui/components/relo-components/RcLabel.xml",
-  "relo-components/RcSwitch": "backend/app/ui/components/relo-components/RcSwitch.xml",
-  "relo-components/RcSlider": "backend/app/ui/components/relo-components/RcSlider.xml",
-  "relo-components/RcButton": "backend/app/ui/components/relo-components/RcButton.xml",
-  "relo-components/RcIconChevronDown": "backend/app/ui/components/relo-components/RcIconChevronDown.xml",
-  "relo-components/RcCollapsible": "backend/app/ui/components/relo-components/RcCollapsible.xml",
-  "relo-components/RcTypographyP": "backend/app/ui/components/relo-components/RcTypographyP.xml",
-  "relo-components/RcToast": "backend/app/ui/components/relo-components/RcToast.xml",
-  "relo-components/RcDialog": "backend/app/ui/components/relo-components/RcDialog.xml",
-  "relo-components/RcCommand": "backend/app/ui/components/relo-components/RcCommand.xml",
-  "relo-components/RcSelect": "backend/app/ui/components/relo-components/RcSelect.xml",
-  "relo-components/RcInputOTP": "backend/app/ui/components/relo-components/RcInputOTP.xml",
-  "relo-components/RcTable": "backend/app/ui/components/relo-components/RcTable.xml",
-  "relo-components/RcTableHeader": "backend/app/ui/components/relo-components/RcTableHeader.xml",
-  "relo-components/RcTableRow": "backend/app/ui/components/relo-components/RcTableRow.xml",
-  "relo-components/RcTableHead": "backend/app/ui/components/relo-components/RcTableHead.xml",
-  "relo-components/RcTableBody": "backend/app/ui/components/relo-components/RcTableBody.xml",
-  "relo-components/RcTableCell": "backend/app/ui/components/relo-components/RcTableCell.xml",
-  "relo-components/RcIconChevronLeft": "backend/app/ui/components/relo-components/RcIconChevronLeft.xml",
-  "relo-components/RcIconChevronRight": "backend/app/ui/components/relo-components/RcIconChevronRight.xml",
-  "relo-components/RcCalendar": "backend/app/ui/components/relo-components/RcCalendar.xml",
-  "relo-components/RcScrollBar": "backend/app/ui/components/relo-components/RcScrollBar.xml",
-  "relo-components/RcScrollArea": "backend/app/ui/components/relo-components/RcScrollArea.xml",
-  "relo-components/RcResizable": "backend/app/ui/components/relo-components/RcResizable.xml",
-  "relo-components/RcResizablePanelGroup": "backend/app/ui/components/relo-components/RcResizablePanelGroup.xml"
+  "ReloLocal_96f7e7496d6d3be4_Theme": {
+    "path": "backend/app/ui/components/relo-components/Theme.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Theme"
+  },
+  "ReloLocal_96f7e7496d6d3be4_TypographyH2": {
+    "path": "backend/app/ui/components/relo-components/TypographyH2.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "TypographyH2"
+  },
+  "ReloLocal_96f7e7496d6d3be4_TypographyMuted": {
+    "path": "backend/app/ui/components/relo-components/TypographyMuted.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "TypographyMuted"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Card": {
+    "path": "backend/app/ui/components/relo-components/Card.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Card"
+  },
+  "ReloLocal_96f7e7496d6d3be4_CardHeader": {
+    "path": "backend/app/ui/components/relo-components/CardHeader.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "CardHeader"
+  },
+  "ReloLocal_96f7e7496d6d3be4_CardTitle": {
+    "path": "backend/app/ui/components/relo-components/CardTitle.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "CardTitle"
+  },
+  "ReloLocal_96f7e7496d6d3be4_CardDescription": {
+    "path": "backend/app/ui/components/relo-components/CardDescription.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "CardDescription"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Field": {
+    "path": "backend/app/ui/components/relo-components/Field.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Field"
+  },
+  "ReloLocal_96f7e7496d6d3be4_FieldLabel": {
+    "path": "backend/app/ui/components/relo-components/FieldLabel.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "FieldLabel"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Input": {
+    "path": "backend/app/ui/components/relo-components/Input.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Input"
+  },
+  "ReloLocal_96f7e7496d6d3be4_IconCheck": {
+    "path": "backend/app/ui/components/relo-components/IconCheck.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "IconCheck"
+  },
+  "ReloLocal_96f7e7496d6d3be4_IconMinus": {
+    "path": "backend/app/ui/components/relo-components/IconMinus.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "IconMinus"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Checkbox": {
+    "path": "backend/app/ui/components/relo-components/Checkbox.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Checkbox"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Label": {
+    "path": "backend/app/ui/components/relo-components/Label.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Label"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Switch": {
+    "path": "backend/app/ui/components/relo-components/Switch.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Switch"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Slider": {
+    "path": "backend/app/ui/components/relo-components/Slider.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Slider"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Button": {
+    "path": "backend/app/ui/components/relo-components/Button.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Button"
+  },
+  "ReloLocal_96f7e7496d6d3be4_IconChevronDown": {
+    "path": "backend/app/ui/components/relo-components/IconChevronDown.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "IconChevronDown"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Collapsible": {
+    "path": "backend/app/ui/components/relo-components/Collapsible.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Collapsible"
+  },
+  "ReloLocal_96f7e7496d6d3be4_TypographyP": {
+    "path": "backend/app/ui/components/relo-components/TypographyP.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "TypographyP"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Toast": {
+    "path": "backend/app/ui/components/relo-components/Toast.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Toast"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Dialog": {
+    "path": "backend/app/ui/components/relo-components/Dialog.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Dialog"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Command": {
+    "path": "backend/app/ui/components/relo-components/Command.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Command"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Select": {
+    "path": "backend/app/ui/components/relo-components/Select.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Select"
+  },
+  "ReloLocal_96f7e7496d6d3be4_InputOTP": {
+    "path": "backend/app/ui/components/relo-components/InputOTP.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "InputOTP"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Table": {
+    "path": "backend/app/ui/components/relo-components/Table.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Table"
+  },
+  "ReloLocal_96f7e7496d6d3be4_TableHeader": {
+    "path": "backend/app/ui/components/relo-components/TableHeader.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "TableHeader"
+  },
+  "ReloLocal_96f7e7496d6d3be4_TableRow": {
+    "path": "backend/app/ui/components/relo-components/TableRow.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "TableRow"
+  },
+  "ReloLocal_96f7e7496d6d3be4_TableHead": {
+    "path": "backend/app/ui/components/relo-components/TableHead.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "TableHead"
+  },
+  "ReloLocal_96f7e7496d6d3be4_TableBody": {
+    "path": "backend/app/ui/components/relo-components/TableBody.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "TableBody"
+  },
+  "ReloLocal_96f7e7496d6d3be4_TableCell": {
+    "path": "backend/app/ui/components/relo-components/TableCell.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "TableCell"
+  },
+  "ReloLocal_96f7e7496d6d3be4_IconChevronLeft": {
+    "path": "backend/app/ui/components/relo-components/IconChevronLeft.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "IconChevronLeft"
+  },
+  "ReloLocal_96f7e7496d6d3be4_IconChevronRight": {
+    "path": "backend/app/ui/components/relo-components/IconChevronRight.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "IconChevronRight"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Calendar": {
+    "path": "backend/app/ui/components/relo-components/Calendar.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Calendar"
+  },
+  "ReloLocal_96f7e7496d6d3be4_ScrollBar": {
+    "path": "backend/app/ui/components/relo-components/ScrollBar.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "ScrollBar"
+  },
+  "ReloLocal_96f7e7496d6d3be4_ScrollArea": {
+    "path": "backend/app/ui/components/relo-components/ScrollArea.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "ScrollArea"
+  },
+  "ReloLocal_96f7e7496d6d3be4_Resizable": {
+    "path": "backend/app/ui/components/relo-components/Resizable.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "Resizable"
+  },
+  "ReloLocal_96f7e7496d6d3be4_ResizablePanelGroup": {
+    "path": "backend/app/ui/components/relo-components/ResizablePanelGroup.xml",
+    "namespace": "urn:relo:local:components/relo-components",
+    "export": "ResizablePanelGroup"
+  }
 }

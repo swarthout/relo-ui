@@ -1,7 +1,8 @@
 {
-  "source": "<Column class=\"p-4\">\n  <Text bind-text=\"data.message\" />\n</Column>\n",
-  "editorSource": "<Column class=\"p-4\">\n  <Text bind-text=\"data.message\" />\n</Column>",
+  "source": "<Column class=\"p-4\"><Text bind-text=\"data.message\" /></Column>\n",
+  "editorSource": "<Column class=\"p-4\"><Text bind-text=\"data.message\" /></Column>",
   "definitions": "",
+  "imports": [],
   "data": {
     "message": "Hello from data"
   },

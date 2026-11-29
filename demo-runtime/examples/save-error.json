@@ -1,4 +1,7 @@
 {
   "source": "<Column state=\"{status:'Ready'}\" class=\"p-4 gap-3\">\n  <Button title=\"Save name\" on-press=\"try call account.save with {name:'Sam'} into result; set status to 'Saved ' + result.name catch failure set status to failure.message end\" />\n  <Text bind-text=\"status\" />\n</Column>\n",
+  "editorSource": "<Column state=\"{status:'Ready'}\" class=\"p-4 gap-3\">\n  <Button title=\"Save name\" on-press=\"try call account.save with {name:'Sam'} into result; set status to 'Saved ' + result.name catch failure set status to failure.message end\" />\n  <Text bind-text=\"status\" />\n</Column>",
+  "definitions": "",
+  "imports": [],
   "data": {}
 }

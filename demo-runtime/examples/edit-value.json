@@ -1,4 +1,7 @@
 {
   "source": "<Column state=\"{name:''}\" class=\"p-4 gap-3\">\n  <TextField label=\"Your name\" model=\"name\" />\n  <Text bind-text=\"'Hello, ' + name\" />\n</Column>\n",
+  "editorSource": "<Column state=\"{name:''}\" class=\"p-4 gap-3\">\n  <TextField label=\"Your name\" model=\"name\" />\n  <Text bind-text=\"'Hello, ' + name\" />\n</Column>",
+  "definitions": "",
+  "imports": [],
   "data": {}
 }
