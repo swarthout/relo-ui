@@ -69,8 +69,8 @@ Product/place lookup and cart tools supply stable HTTPS photos from
 [Lorem Picsum](https://picsum.photos/), with accessible image descriptions. They
 are illustrative placeholders rather than photographs of the actual demo records.
 The image loader fetches them normally and caches them; generated responses may
-use only supplied catalog image URLs. Shared `RcPhotoOption`, `RcResponseHeader`,
-`RcCartReview` and `RcTaskList` components provide consistent photos, hierarchy,
+use only supplied catalog image URLs. Shared `ui:PhotoOption`, `ui:ResponseHeader`,
+`ui:CartReview` and `ui:TaskList` components provide consistent photos, hierarchy,
 checkout and list interactions without generating those scripts repeatedly.
 
 ## Implementation
@@ -129,7 +129,7 @@ and [latency optimization](https://developers.openai.com/api/docs/guides/latency
 - Close missing final JSON delimiters when the existing values/strings are
   complete and strict decoding succeeds, and wrap a flat mock action result in
   its required `result` envelope. Never fill a missing value or unfinished string.
-- Add the known `RcCartReview` app wrapper when a complete demo cart was placed
+- Add the known `ui:CartReview` app wrapper when a complete demo cart was placed
   directly in app and explicit receipt/confirmation fields were supplied beside it.
   Preserve existing fields and never infer confirmation or cart values.
 

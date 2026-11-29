@@ -21,7 +21,7 @@ published by these changes.
 | Table / labels | Shared equal tracks, rows/cells/headers, native table relationships, local editor-label refs | UIKit and Android device track, header, label and viewport tests |
 | OTP | One buffer, paste/autofill, selection caret, XML slot chrome; bounded generic layout-part markers align glyphs with actual slots | UIKit and Android single-buffer/paste/timing tests, slot-marker checks |
 | Message / questionnaire / sidebar | XML anatomy, controlled choices, safe rich runs and link intent, explicit sidebar expanded/icon/hidden modes | Catalog preflight and native rich-text fallback test |
-| Copy / packaging | Editable XML/theme/assets/licenses, dependency assembly, custom prefix, hashes, safe paths, edit-preserving updates, reviewable diffs, wheel and one native package per platform | CLI integration tests, isolated installed-wheel smoke check, SPM checks, Android AAR publication and lint |
+| Copy / packaging | Editable XML/theme/assets/licenses, dependency assembly, namespace resolution, hashes, safe paths, edit-preserving updates, reviewable diffs, wheel and one native package per platform | CLI integration tests, isolated installed-wheel smoke check, SPM checks, Android AAR publication and lint |
 
 Native adaptations are explicit: React context is replaced by controlled props,
 slots and events; portal/backdrop parts are owned by `Popup`; carousel and table

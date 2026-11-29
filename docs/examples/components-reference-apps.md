@@ -125,7 +125,7 @@ search submission, media paging, favorites, booking, trips, cart, and library.
 Geometry checks at 320, 402, and 768 points verify photo-contained heart/badge
 overlays and centered tab icons/labels. UIKit preserves explicit cross-axis
 dimensions under stretch, matching Android; tab content centers in the shared
-`RcTabsTrigger` recipe. Photo cards keep their content anchored to the photo's
+`ui:TabsTrigger` recipe. Photo cards keep their content anchored to the photo's
 top edge, so overlay coordinates do not drift with caption height.
 A core regression also ensures slow native commit callbacks do not consume the
 100 ms active interpreter deadline; preparation/work limits remain enforced.

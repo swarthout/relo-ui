@@ -31,7 +31,10 @@ Supply `{"name":"Relo"}` as the document’s `data`.
 Source without definitions can use its rendered root directly. A standalone definition is not mountable.
 Definitions are direct `UI` children and cannot shadow installed components. Duplicate names, unknown
 syntax/props, malformed XML, and reachable missing registrations fail preparation. Unused definitions
-are syntax-checked. There are no client XML imports or runtime package downloads.
+are syntax-checked. Component namespaces are authoring syntax. Run
+`relo-components build` before passing that source to a client. The resulting
+document includes the component definitions needed to mount.
+[Component authoring and assembly](/docs/components/customization).
 
 Unknown envelope metadata is ignored, but removed `entry`, `requires`, and envelope `props` fields
 are rejected. Explicit source replacement resets document state; a compatible data update preserves

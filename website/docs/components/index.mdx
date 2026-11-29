@@ -27,9 +27,12 @@ slots, and events. Focused guides cover [buttons](/docs/components/catalog/butto
 
 ## Use the shared definitions
 
-Assemble the XML definitions with your screen. If you use components that depend on
-library-provided adapters or services, install that host support before session creation. See [customization and assembly](/docs/components/customization).
-The client does not download XML packages at runtime.
+Declare `xmlns:ui="urn:relo:registry:relo"` to use the project’s pinned catalog.
+Use `<ui:Button label="Continue" />` for the catalog recipe or
+`<Button title="Continue" />` for the built-in primitive. Run `relo-components build`
+to bundle the source for delivery. Install Components host support before creating
+a session that needs its adapters or services.
+[Customize and build your components](/docs/components/customization).
 
 [Fieldtrip and Sidequest](/examples) show complete compositions after you have learned
 the individual APIs.

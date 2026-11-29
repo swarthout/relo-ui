@@ -7,12 +7,12 @@ The runnable backend owns one set of templates for Android and iOS. Start with
 They share Card, Rating, SaveHotel and other definitions under
 [components/](../../backend/app/ui/components/).
 
-Each catalog entry explicitly selects its component files. The assembler includes
-those definitions once, followed by the screen root, in a self-contained `source`
-string. The JSON envelope also contains initial `data`. XML has no import directive;
-the client never resolves server paths. Changing server framework does not change
-this delivery contract. Duplicate component names fail assembly; native registrations
-and missing template references remain client preflight concerns.
+The catalog selects unqualified application templates. Catalog and editable
+components use XML namespace declarations in the screen. The shared builder
+resolves their references and emits one self-contained `source` with the
+reachable definitions and the screen root. The JSON envelope also contains
+initial `data`. The client validates the bundled source and native registrations.
+[Component authoring and assembly](../../website/docs/components/customization.mdx)
 
 For example, from the repository root:
 

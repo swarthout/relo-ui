@@ -7,21 +7,54 @@ title: Customize components
 
 The CLI copies component XML, themes, assets, and licenses into your project. Edit the layout and styles in those files. Template components and icons use the existing renderer, so they do not need individual native registrations.
 
-## Add only what you need
+## Use the pinned catalog
 
-Install the CLI from the repository root with `python3 -m pip install ./components`.
-Then run these commands from your backend application directory. Supply your
-screen at `screens/home.xml`.
+Install the authoring tool with `python3 -m pip install ./components` from the
+Relo UI repository. In your application directory, run `relo-components init
+--path server/ui` to record the installed catalog release in `relo-components.json`.
+
+Use the catalog namespace in `screens/home.xml`:
+
+```xml
+<ui:Theme xmlns:ui="urn:relo:registry:relo">
+  <Column>
+    <Button title="Cancel" />
+    <ui:Button label="Continue" />
+  </Column>
+</ui:Theme>
+```
 
 ```bash
-relo-components init --path server/ui
-relo-components add button card input dialog
-relo-components icon add heart arrow-right
 relo-components check --entry screens/home.xml
 relo-components build --entry screens/home.xml --out build/home.xml
 ```
 
-The CLI copies dependencies and assembles a complete document. The runtime still validates expressions, registrations, and dynamic values.
+The build resolves used catalog components and their dependencies. Send the
+output XML as the document’s `source`. The runtime validates expressions,
+registrations, and evaluated values.
+
+## Copy a component to edit it
+
+```bash
+relo-components add button card input dialog
+relo-components icon add heart arrow-right
+```
+
+The CLI copies definitions and dependencies under `server/ui`. Point a prefix
+at that project-relative directory to use the editable copies:
+
+```xml
+<ui:Theme xmlns:ui="urn:relo:local:server/ui">
+  <ui:Button label="Continue">
+    <ui:IconArrowRight />
+  </ui:Button>
+</ui:Theme>
+```
+
+The prefix is local to the XML file. Bind one prefix to the catalog and another
+to your copy directory to use both libraries on a screen. A copy keeps the
+component’s short export name, such as `Button` from
+`server/ui/xml/button/Button.xml`.
 
 ## Change the theme
 
@@ -37,6 +70,9 @@ relo-components update button --dry-run
 relo-components update button
 ```
 
-Updates preserve edited and unmanaged files. Review differences and merge local edits deliberately. Custom prefixes rename definitions and references while fixed native support registrations retain their names.
+Install the new catalog release and update the `registry` pin in
+`relo-components.json` together. Package references keep their namespace and tag
+names. Editable files remain application-owned. Review the diff and merge local edits
+before replacing any copied definition.
 
 Prune unused definitions with all application entry points included. Use `--dry-run` to inspect candidates first. See the [Components guide](https://github.com/swarthout/relo-ui/blob/main/components/README.md) for installed paths, pruning, icons, licensing, and packaging.
