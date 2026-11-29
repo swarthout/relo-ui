@@ -18,6 +18,8 @@ mod evaluation;
 mod instances;
 mod materialization;
 mod state;
+#[cfg(test)]
+mod tests;
 use imbl::{HashMap, OrdMap};
 pub use state::{StateEdit, StateRecord};
 

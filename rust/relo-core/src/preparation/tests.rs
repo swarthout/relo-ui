@@ -1,4 +1,4 @@
-use relo_core::{
+use crate::{
     document::{CompiledDocument, Registrations},
     preparation::{PreparedSession, prepare},
 };
@@ -267,7 +267,7 @@ fn native_input_and_source_costs_follow_replacement_and_retirement() {
     let mut registrations = Registrations::default();
     registrations
         .components
-        .insert("Map".into(), relo_core::document::NativeContract::default());
+        .insert("Map".into(), crate::document::NativeContract::default());
     let mut session = PreparedSession::new(document, registrations, Default::default()).unwrap();
     update(
         &mut session,
@@ -323,33 +323,35 @@ fn unrelated_backend_fields_retain_branches_without_freezing_event_data() {
 
 #[test]
 fn subscriptions_check_only_the_changed_field_and_preserve_initializer_charges() {
-    let mut data = serde_json::Map::new();
-    let mut branches = String::new();
-    for index in 0..100 {
-        data.insert(format!("field{index}"), json!("Unchanged"));
-        branches.push_str(&format!(
-            "<Column>{}</Column>",
-            format!("<Text bind-text='data.field{index}'/>").repeat(8)
-        ));
-    }
-    data.insert("changed".into(), json!("Before"));
-    data.insert("initial".into(), json!("Draft"));
-    let source = format!(
-        "<Column state=\"{{draft:data.initial}}\">{branches}<Text bind-text='data.changed'/><Text bind-text='draft'/></Column>"
-    );
-    let mut session = session(&source, Value::Object(data.clone()), json!({}));
-    data.insert("changed".into(), json!("After"));
-    update(&mut session, Value::Object(data.clone()));
-    assert_eq!(session.stage.work.dependency_checks, 1);
-    assert!(session.stage.work.visited_elements <= 3);
-    data.insert("initial".into(), json!("Does not reset the draft"));
-    update(&mut session, Value::Object(data));
-    assert_eq!(session.stage.work.dependency_checks, 0);
-    assert_eq!(session.stage.work.visited_elements, 0);
-    assert_eq!(
-        session.stage.graph.children.last().unwrap().props["text"],
-        "Draft"
-    );
+    crate::language::with_work_only_budget(|| {
+        let mut data = serde_json::Map::new();
+        let mut branches = String::new();
+        for index in 0..100 {
+            data.insert(format!("field{index}"), json!("Unchanged"));
+            branches.push_str(&format!(
+                "<Column>{}</Column>",
+                format!("<Text bind-text='data.field{index}'/>").repeat(8)
+            ));
+        }
+        data.insert("changed".into(), json!("Before"));
+        data.insert("initial".into(), json!("Draft"));
+        let source = format!(
+            "<Column state=\"{{draft:data.initial}}\">{branches}<Text bind-text='data.changed'/><Text bind-text='draft'/></Column>"
+        );
+        let mut session = session(&source, Value::Object(data.clone()), json!({}));
+        data.insert("changed".into(), json!("After"));
+        update(&mut session, Value::Object(data.clone()));
+        assert_eq!(session.stage.work.dependency_checks, 1);
+        assert!(session.stage.work.visited_elements <= 3);
+        data.insert("initial".into(), json!("Does not reset the draft"));
+        update(&mut session, Value::Object(data));
+        assert_eq!(session.stage.work.dependency_checks, 0);
+        assert_eq!(session.stage.work.visited_elements, 0);
+        assert_eq!(
+            session.stage.graph.children.last().unwrap().props["text"],
+            "Draft"
+        );
+    });
 }
 
 #[test]

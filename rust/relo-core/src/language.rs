@@ -88,18 +88,43 @@ impl Budget {
 
     pub fn tick(&mut self, amount: usize) -> Result<()> {
         self.work = self.work.saturating_add(amount);
-        if self.work > 100_000
-            || (self.active
-                + self
-                    .start
-                    .map_or(std::time::Duration::ZERO, |start| start.elapsed()))
-            .as_millis()
-                >= 100
-        {
+        if self.work > 100_000 || self.time_exhausted() {
             return Err(error("limitExceeded", "Evaluation budget exceeded"));
         }
         Ok(())
     }
+
+    fn time_exhausted(&self) -> bool {
+        #[cfg(test)]
+        if WORK_ONLY_BUDGET.get() {
+            return false;
+        }
+        (self.active
+            + self
+                .start
+                .map_or(std::time::Duration::ZERO, |start| start.elapsed()))
+        .as_millis()
+            >= 100
+    }
+}
+
+#[cfg(test)]
+std::thread_local! {
+    static WORK_ONLY_BUDGET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Work-accounting tests use the normal operation limit without depending on scheduling.
+#[cfg(test)]
+pub(crate) fn with_work_only_budget(test: impl FnOnce()) {
+    struct Reset(bool);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            WORK_ONLY_BUDGET.set(self.0);
+        }
+    }
+
+    let _reset = Reset(WORK_ONLY_BUDGET.replace(true));
+    test();
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
