@@ -18,6 +18,8 @@ def export():
     target = ROOT / "web/playground/build/examples"
     target.mkdir(parents=True, exist_ok=True)
     catalog = []
+    motion_origins = {}
+    motion_directory = runpy.run_path(str(ROOT / "examples/motion/bundle.py"))["build"](motion_origins)
     for name, title in [("counter", "Local state"), ("settings", "Settings · bundled API"),
                         ("bindings", "Host binding"), ("custom", "Custom DOM component"),
                         ("components", "Shared XML components"), ("components-controls", "Components gallery"),
@@ -31,10 +33,9 @@ def export():
             entry = UI_ROOT / f"screens/{name}/screen.xml"
             data = json.loads((UI_ROOT / f"screens/{name}/data.json").read_text())
         elif name.startswith("motion-"):
-            bundled = runpy.run_path(str(ROOT / "examples/motion/bundle.py"))["build"]()
             motion_name = name.removeprefix('motion-')
-            source = (bundled / f"{motion_name}.xml").read_text()
-            origins = json.loads((bundled / f"{motion_name}.origins.json").read_text())
+            source = (motion_directory / f"{motion_name}.xml").read_text()
+            origins = motion_origins[motion_name]
             entry = ROOT / f"examples/motion/{motion_name}.xml"
             data = {}
         else:
