@@ -1,7 +1,8 @@
 {
   "source": "<UI>\n  <Component name=\"SaveButton\">\n    <Button title=\"Save\" on-press=\"emit saved with {message:'Saved locally'}\" />\n  </Component>\n  <Column state=\"{message:'Ready'}\" class=\"p-4 gap-3\">\n    <SaveButton on-saved=\"set message to event.message\" />\n    <Text bind-text=\"message\" />\n  </Column>\n</UI>\n",
-  "editorSource": "<Column state=\"{message:'Ready'}\" class=\"p-4 gap-3\">\n  <SaveButton on-saved=\"set message to event.message\" />\n  <Text bind-text=\"message\" />\n</Column>",
+  "editorSource": "<Column state=\"{message:'Ready'}\" class=\"p-4 gap-3\">\n    <SaveButton on-saved=\"set message to event.message\" />\n    <Text bind-text=\"message\" />\n  </Column>",
   "definitions": "<Component name=\"SaveButton\">\n    <Button title=\"Save\" on-press=\"emit saved with {message:'Saved locally'}\" />\n  </Component>\n  ",
+  "imports": [],
   "data": {},
   "origin": "examples/docs/component-event.xml"
 }

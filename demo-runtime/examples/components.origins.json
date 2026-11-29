@@ -1,7 +1,27 @@
 {
-  "RcTheme": "components/xml/theme/RcTheme.xml",
-  "RcCard": "components/xml/card/RcCard.xml",
-  "RcCardTitle": "components/xml/card/RcCardTitle.xml",
-  "RcInput": "components/xml/input/RcInput.xml",
-  "RcButton": "components/xml/button/RcButton.xml"
+  "ReloUi_Theme": {
+    "path": "components/xml/theme/Theme.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Theme"
+  },
+  "ReloUi_Card": {
+    "path": "components/xml/card/Card.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Card"
+  },
+  "ReloUi_CardTitle": {
+    "path": "components/xml/card/CardTitle.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "CardTitle"
+  },
+  "ReloUi_Input": {
+    "path": "components/xml/input/Input.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Input"
+  },
+  "ReloUi_Button": {
+    "path": "components/xml/button/Button.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Button"
+  }
 }

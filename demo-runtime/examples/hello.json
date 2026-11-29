@@ -1,4 +1,7 @@
 {
   "source": "<Column>\n  <Text text=\"Hello, Relo UI\" />\n</Column>\n",
+  "editorSource": "<Column>\n  <Text text=\"Hello, Relo UI\" />\n</Column>",
+  "definitions": "",
+  "imports": [],
   "data": {}
 }

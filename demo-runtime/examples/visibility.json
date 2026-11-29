@@ -1,4 +1,7 @@
 {
   "source": "<Column state=\"{open:true}\" class=\"p-4 gap-3\">\n  <Button title=\"Show or hide\" on-press=\"toggle open\" />\n  <Column show=\"open\" state=\"{draft:''}\">\n    <TextField label=\"Retained draft\" model=\"draft\" />\n  </Column>\n</Column>\n",
+  "editorSource": "<Column state=\"{open:true}\" class=\"p-4 gap-3\">\n  <Button title=\"Show or hide\" on-press=\"toggle open\" />\n  <Column show=\"open\" state=\"{draft:''}\">\n    <TextField label=\"Retained draft\" model=\"draft\" />\n  </Column>\n</Column>",
+  "definitions": "",
+  "imports": [],
   "data": {}
 }

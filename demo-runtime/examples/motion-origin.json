@@ -1,4 +1,7 @@
 {
   "source": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <View bind-class=\"'w-16 h-12 bg-accent transition-transform origin-left ' + (changed ? 'rotate-45' : 'rotate-0')\" />\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>\n",
+  "editorSource": "<Column state=\"{changed:false}\" class=\"p-4 gap-3\">\n  <View bind-class=\"'w-16 h-12 bg-accent transition-transform origin-left ' + (changed ? 'rotate-45' : 'rotate-0')\" />\n  <Button title=\"Change target\" on-press=\"toggle changed\" />\n</Column>",
+  "definitions": "",
+  "imports": [],
   "data": {}
 }

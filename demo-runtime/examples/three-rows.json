@@ -1,4 +1,7 @@
 {
   "source": "<Column state=\"{rows:[{id:'a',title:'Sketch'},{id:'b',title:'Build'},{id:'c',title:'Ship'}]}\" class=\"p-4 gap-3\">\n  <For each=\"item\" in=\"rows\" key=\"item.id\">\n    <Text bind-text=\"item.title\" class=\"p-2 bg-card\" />\n  </For>\n</Column>\n",
+  "editorSource": "<Column state=\"{rows:[{id:'a',title:'Sketch'},{id:'b',title:'Build'},{id:'c',title:'Ship'}]}\" class=\"p-4 gap-3\">\n  <For each=\"item\" in=\"rows\" key=\"item.id\">\n    <Text bind-text=\"item.title\" class=\"p-2 bg-card\" />\n  </For>\n</Column>",
+  "definitions": "",
+  "imports": [],
   "data": {}
 }

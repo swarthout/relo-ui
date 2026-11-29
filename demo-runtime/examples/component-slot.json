@@ -1,4 +1,7 @@
 {
   "source": "<UI>\n  <Component name=\"Panel\" props=\"title\">\n    <Column class=\"p-4 gap-2 bg-card rounded-xl\">\n      <Text bind-text=\"props.title\" class=\"font-headline\" />\n      <Slot />\n    </Column>\n  </Component>\n  <Panel title=\"Reading list\">\n    <Text text=\"This content belongs to the caller.\" />\n  </Panel>\n</UI>\n",
+  "editorSource": "<Panel title=\"Reading list\">\n    <Text text=\"This content belongs to the caller.\" />\n  </Panel>",
+  "definitions": "<Component name=\"Panel\" props=\"title\">\n    <Column class=\"p-4 gap-2 bg-card rounded-xl\">\n      <Text bind-text=\"props.title\" class=\"font-headline\" />\n      <Slot />\n    </Column>\n  </Component>\n  ",
+  "imports": [],
   "data": {}
 }

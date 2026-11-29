@@ -1,3 +1,7 @@
 {
-  "settings/SettingsPanel": "backend/app/ui/components/settings/SettingsPanel.xml"
+  "SettingsPanel": {
+    "path": "backend/app/ui/components/settings/SettingsPanel.xml",
+    "namespace": "",
+    "export": "SettingsPanel"
+  }
 }

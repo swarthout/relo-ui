@@ -2,6 +2,7 @@
   "source": "<Row class=\"p-4 gap-3 items-center\">\n  <View class=\"w-6 h-6 bg-accent rounded-sm animate-spin\" />\n  <Text text=\"Loading your files\" />\n</Row>\n",
   "editorSource": "<Row class=\"p-4 gap-3 items-center\">\n  <View class=\"w-6 h-6 bg-accent rounded-sm animate-spin\" />\n  <Text text=\"Loading your files\" />\n</Row>",
   "definitions": "",
+  "imports": [],
   "data": {},
   "origin": "examples/docs/loading-spin.xml"
 }

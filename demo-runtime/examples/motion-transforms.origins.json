@@ -1,1 +1,17 @@
-{}
+{
+  "ReloUi_Theme": {
+    "path": "components/xml/theme/Theme.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Theme"
+  },
+  "ReloUi_Button": {
+    "path": "components/xml/button/Button.xml",
+    "namespace": "urn:relo:registry:relo",
+    "export": "Button"
+  },
+  "DemoSection": {
+    "path": "examples/motion/DemoSection.xml",
+    "namespace": "",
+    "export": "DemoSection"
+  }
+}

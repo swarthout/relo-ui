@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Document format | Relo UI</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://relo-ui.com/img/relo-social.svg"><meta data-rh="true" name="twitter:image" content="https://relo-ui.com/img/relo-social.svg"><meta data-rh="true" property="og:url" content="https://relo-ui.com/docs/reference/document/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Document format | Relo UI"><meta data-rh="true" name="description" content="Document format syntax, values, and behavior in Relo UI."><meta data-rh="true" property="og:description" content="Document format syntax, values, and behavior in Relo UI."><link data-rh="true" rel="icon" href="/img/relo.svg"><link data-rh="true" rel="canonical" href="https://relo-ui.com/docs/reference/document/"><link data-rh="true" rel="alternate" href="https://relo-ui.com/docs/reference/document/" hreflang="en"><link data-rh="true" rel="alternate" href="https://relo-ui.com/docs/reference/document/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Document format","item":"https://relo-ui.com/docs/reference/document"}]}</script><link rel="stylesheet" href="/assets/css/styles.ab99e2f3.css">
-<script src="/assets/js/runtime~main.ddd7452c.js" defer="defer"></script>
-<script src="/assets/js/main.adb4342c.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.3db56c7d.js" defer="defer"></script>
+<script src="/assets/js/main.ba4e4819.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -21,7 +21,10 @@
 <p>Source without definitions can use its rendered root directly. A standalone definition is not mountable.
 Definitions are direct <code>UI</code> children and cannot shadow installed components. Duplicate names, unknown
 syntax/props, malformed XML, and reachable missing registrations fail preparation. Unused definitions
-are syntax-checked. There are no client XML imports or runtime package downloads.</p>
+are syntax-checked. Component namespaces are authoring syntax. Run
+<code>relo-components build</code> before passing that source to a client. The resulting
+document includes the component definitions needed to mount.
+<a class="" href="/docs/components/customization/">Component authoring and assembly</a>.</p>
 <p>Unknown envelope metadata is ignored, but removed <code>entry</code>, <code>requires</code>, and envelope <code>props</code> fields
 are rejected. Explicit source replacement resets document state; a compatible data update preserves
 instances. JSON data must be a record. Bindings preserve evaluated JSON types.</p>

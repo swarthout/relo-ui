@@ -1,7 +1,8 @@
 {
   "source": "<UI>\n  <Component name=\"Greeting\" props=\"name\">\n    <Text bind-text=\"'Hello, ' + props.name\" />\n  </Component>\n  <Column class=\"p-4 gap-3\">\n    <Greeting name=\"Sam\" />\n    <Greeting name=\"Jo\" />\n  </Column>\n</UI>\n",
-  "editorSource": "<Column class=\"p-4 gap-3\">\n  <Greeting name=\"Sam\" />\n  <Greeting name=\"Jo\" />\n</Column>",
+  "editorSource": "<Column class=\"p-4 gap-3\">\n    <Greeting name=\"Sam\" />\n    <Greeting name=\"Jo\" />\n  </Column>",
   "definitions": "<Component name=\"Greeting\" props=\"name\">\n    <Text bind-text=\"'Hello, ' + props.name\" />\n  </Component>\n  ",
+  "imports": [],
   "data": {},
   "origin": "examples/docs/component-props.xml"
 }
