@@ -68,19 +68,19 @@ The second path goes straight to the backend. Checking a box doesn't regenerate 
 
 ## 3. Compose the response
 
-The assistant's `mini-apps` skill recommends the app's shared `RcTaskList` component:
+The assistant's `mini-apps` skill recommends the app's shared `ui:TaskList` component:
 
 ```xml
-<RcTaskList bind-list="data.app" />
+<ui:TaskList xmlns:ui="urn:relo:local:components/relo-components" bind-list="data.app" />
 ```
 
-The backend puts the returned list record in `data.app`. `RcTaskList` supplies labeled checkboxes, an add field, remove buttons, loading state, and error handling. For the grouped version, the model can return:
+The backend puts the returned list record in `data.app`. `ui:TaskList` supplies labeled checkboxes, an add field, remove buttons, loading state, and error handling. For the grouped version, the model can return:
 
 ```xml
-<RcTaskList bind-list="data.app" bind-groupCompleted="true" />
+<ui:TaskList xmlns:ui="urn:relo:local:components/relo-components" bind-list="data.app" bind-groupCompleted="true" />
 ```
 
-These are subtrees, not complete network documents. The assistant assembler adds `RcTheme` and the required component definitions. The model doesn't need to repeat those definitions in each response.
+These are subtrees, not complete network documents. The assistant assembler adds `ui:Theme` and the required component definitions. The model doesn't need to repeat those definitions in each response.
 
 The model's final output has five fields, defined in `OUTPUT_SCHEMA` in `graph.py`:
 
@@ -102,7 +102,7 @@ For the one-item list above, a useful trace checks that toggling **Pack my bag**
 PYTHONPATH=backend python3 - <<'PY'
 from app.assistant.ui import verify
 
-source = '<RcTaskList bind-list="data.app" />'
+source = '<ui:TaskList xmlns:ui="urn:relo:local:components/relo-components" bind-list="data.app" />'
 item = {"id": "task-1", "text": "Pack my bag", "checked": False}
 app = {
     "listId": "list-1",
@@ -136,7 +136,7 @@ During live generation, the graph performs these checks automatically. It applie
 
 ## 5. Save changes through the app
 
-`RcTaskRow` calls the registered `assistant.list` action with a payload such as:
+`ui:TaskRow` calls the registered `assistant.list` action with a payload such as:
 
 ```json
 {
@@ -170,7 +170,7 @@ Start with these files:
 | [skills/](https://github.com/swarthout/relo-ui/tree/main/backend/app/assistant/skills) | Teach the agent your layouts and action patterns |
 | [domain.py](https://github.com/swarthout/relo-ui/blob/main/backend/app/assistant/domain.py) | Implement application operations and validate their inputs |
 | [storage.py](https://github.com/swarthout/relo-ui/blob/main/backend/app/assistant/storage.py) | Inspect conversation, card, and list persistence |
-| [RcTaskList.xml](https://github.com/swarthout/relo-ui/blob/main/backend/app/ui/components/relo-components/RcTaskList.xml) | Change the list's layout while reusing its action flow |
+| [TaskList.xml](https://github.com/swarthout/relo-ui/blob/main/backend/app/ui/components/relo-components/TaskList.xml) | Change the list's layout while reusing its action flow |
 
 For another kind of app, follow the same sequence: expose a service, give the agent a component that uses it, and verify an interaction against the service's result shape. Add custom layouts where the existing components don't cover the task.
 

@@ -2,14 +2,13 @@
 """Bundle the shared demo XML with the actual transitive component definitions."""
 from pathlib import Path
 import sys
-import json
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'components/cli'))
 from relo_components.authoring import Resolver, definition_map
 
 
-def build():
+def build(origins_by_screen=None):
     source = ROOT / 'examples/motion'
     destination = ROOT / 'artifacts/motion/demo/motion'
     destination.mkdir(parents=True, exist_ok=True)
@@ -23,7 +22,8 @@ def build():
         target = destination / path.name
         if not target.exists() or target.read_text() != content:
             target.write_text(content)
-        target.with_suffix(".origins.json").write_text(json.dumps(origins, indent=2) + "\n")
+        if origins_by_screen is not None:
+            origins_by_screen[path.stem] = origins
     return destination
 
 

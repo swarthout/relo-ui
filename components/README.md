@@ -85,25 +85,26 @@ support package also registers one-buffer OTP editing and notification timing.
 Generic layout, geometry, controls, motion and presentation belong to Relo UI.
 Applications do not register individual components or icons in native code.
 
-Author a screen using copied definitions:
+Author a screen using the pinned catalog, or bind the same prefix to
+`urn:relo:local:server/ui` to use the copies installed by `add`:
 
 ```xml
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{name:'', agreed:false, open:false}" class="p-4 gap-4">
-    <RcCard>
-      <RcCardTitle text="Create account" />
-      <RcInput label="Name" placeholder="Your name" model="name" />
-      <RcCheckbox label="Accept terms" model="agreed" />
-      <RcButton label="Continue" on-press="set open to true" />
-    </RcCard>
-    <RcDialog model="open" title="Welcome">
+    <ui:Card>
+      <ui:CardTitle text="Create account" />
+      <ui:Input label="Name" placeholder="Your name" model="name" />
+      <ui:Checkbox label="Accept terms" model="agreed" />
+      <ui:Button label="Continue" on-press="set open to true" />
+    </ui:Card>
+    <ui:Dialog model="open" title="Welcome">
       <Text bind-text="name" />
       <Fill slot="footer">
-        <RcButton label="Done" on-press="set open to false" />
+        <ui:Button label="Done" on-press="set open to false" />
       </Fill>
-    </RcDialog>
+    </ui:Dialog>
   </Column>
-</RcTheme>
+</ui:Theme>
 ```
 
 Template literal props are strings. Pass booleans/numbers/records with `bind-*`:
@@ -115,7 +116,7 @@ default, xs, sm, lg, icon, iconXs, iconSm, iconLg.
 
 Controlled composition uses explicit props rather than React context:
 
-- `RcTabsContent active`, accordion item `expanded`, and submenu `anchor`/`value`
+- `ui:TabsContent active`, accordion item `expanded`, and submenu `anchor`/`value`
   are explicit when composing parts yourself. Root accordion recipes can render
   controlled `items` directly. Triggers emit intent; application state handles
   navigation and custom composition.
@@ -128,26 +129,26 @@ Controlled composition uses explicit props rather than React context:
   ISO `YYYY-MM-DD`; range values are `{start,end}` with a nullable end. DatePicker
   stays open until a range has both endpoints. Supply `today`, locale, week start,
   min/max explicitly; the component has no hidden fixed date or system timezone.
-- `RcTable columns` sets shared tracks for every row. Basic Table supports equal
+- `ui:Table columns` sets shared tracks for every row. Basic Table supports equal
   tracks and native header/cell relationships; arbitrary content can be composed
   directly with Grid and semantic cell containers.
-- `RcResizablePanelGroup model` uses `first`, `handle`, and `second` slots. The
+- `ui:ResizablePanelGroup model` uses `first`, `handle`, and `second` slots. The
   application owns the percentage and its persistence.
-- `RcSidebar value` is `expanded`, `icon`, or `hidden`. The trigger's press event
+- `ui:Sidebar value` is `expanded`, `icon`, or `hidden`. The trigger's press event
   changes application state. Use `show` inside custom slot contents to adapt
   labels to the same state.
 
 A notification queue uses caller-owned IDs and the shared reducer:
 
 ```xml
-<Column state="{notifications:[]}">
-  <RcButton label="Save"
+<Column xmlns:ui="urn:relo:registry:relo" state="{notifications:[]}">
+  <ui:Button label="Save"
     on-press="call uiToast.push with {value:notifications,item:{id:'saved',title:'Saved',description:'Your changes were saved.',duration:5000}} into next; set notifications to next" />
-  <RcToaster model="notifications" />
+  <ui:Toaster model="notifications" />
 </Column>
 ```
 
-Import `toast` (or `sonner`, which depends on it) for `RcToaster`. Queue projection
+Import `toast` (or `sonner`, which depends on it) for `ui:Toaster`. Queue projection
 shows three active notifications and pauses waiting timers. Concurrent removals
 are coalesced in XML; stale reducer results are discarded. Set `paused` while
 interacting with notification content. Native timers also pause when hidden or
@@ -157,11 +158,11 @@ a duration change resets its timer.
 OTP slot chrome is XML, including custom groups:
 
 ```xml
-<RcInputOTP model="code" label="Verification code" bind-length="4">
-  <RcInputOTPGroup><RcInputOTPSlot/><RcInputOTPSlot/></RcInputOTPGroup>
-  <RcInputOTPSeparator/>
-  <RcInputOTPGroup><RcInputOTPSlot/><RcInputOTPSlot/></RcInputOTPGroup>
-</RcInputOTP>
+<ui:InputOTP xmlns:ui="urn:relo:registry:relo" model="code" label="Verification code" bind-length="4">
+  <ui:InputOTPGroup><ui:InputOTPSlot/><ui:InputOTPSlot/></ui:InputOTPGroup>
+  <ui:InputOTPSeparator/>
+  <ui:InputOTPGroup><ui:InputOTPSlot/><ui:InputOTPSlot/></ui:InputOTPGroup>
+</ui:InputOTP>
 ```
 
 The slot parts carry a bounded, inert `part="otp-slot"` geometry marker. Native
@@ -191,8 +192,9 @@ relo-components icon update heart --dry-run
 
 Updates preserve locally edited and unmanaged files. Review the diff and merge
 edits yourself, or use explicit `--force` to replace them. `.relo-components/bases`
-and `relo-components.lock.json` record copied originals. Prefix customization
-renames XML definitions and references; fixed native registrations keep their names.
+and `relo-components.lock.json` record copied originals. Definitions export a short name. The XML namespace selects the installed
+catalog or the directory containing editable copies. Install the new catalog
+and update the exact `registry` pin together when upgrading.
 All configured paths remain inside the application directory. Registry files are
 content hashed. No registry-provided installer, shell command or arbitrary URL runs.
 

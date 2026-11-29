@@ -4,7 +4,7 @@ The optional [interactive AI chat extension](../docs/examples/ai-chat.md) uses L
 GPT-6 Luna with low reasoning, SQLite persistence and a real ReloCore UI/script
 verifier. Run `scripts/backend setup` to install its optional dependencies and check
 the configured verifier.
-The rest of the example server remains usable with the standard library.
+The regular example server uses the shared standard-library XML tools.
 
 From the repository root, with Python 3.12 or newer:
 
@@ -12,9 +12,9 @@ From the repository root, with Python 3.12 or newer:
 scripts/backend serve --host 127.0.0.1 --port 8080
 ```
 
-The server uses the Python standard library. It can be copied out of this
-repository and launched with `python3 /path/to/backend/server.py` from any working
-directory. It never loads Markdown or imports code from
+The server can run from any working directory. Inside this repository it uses
+the shared Python authoring tools directly. When copying the backend to another
+environment, install the matching `relo-ui-components` Python package alongside it. It never loads Markdown or imports code from
 `examples/`. The shared helper can start it as a persistent local
 user service with `scripts/backend start`. The Android and iOS `backend-*` commands
 delegate to this shared helper.
@@ -49,9 +49,9 @@ and mutations. Replacing that store with database-backed repositories would not
 change the document contract or Android bindings. Demo state is isolated by
 `X-Demo-Session` and lasts until the backend process exits.
 
-`catalog.json` selects each screen's reusable XML components explicitly. The
-assembler produces a single `<UI>` source containing those definitions and the
-screen root. Components have no runtime file imports. Source files keep multiline
+`catalog.json` selects unqualified application templates. The shared resolver
+reads a screen’s XML namespaces, resolves its component dependencies, and
+embeds them in a single mountable `<UI>` document. Source files keep multiline
 handlers readable, even though XML serialization normalizes attribute whitespace
 in the HTTP response.
 

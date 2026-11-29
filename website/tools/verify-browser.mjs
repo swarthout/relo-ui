@@ -186,7 +186,7 @@ try {
     `http://127.0.0.1:${port}/docs/components/reference?component=button`,
   );
   await expect(page).toHaveURL(/\/docs\/reference\/components\/button\/?$/);
-  await expect(page.locator("#rcbutton-prop-label")).toBeVisible();
+  await expect(page.locator("#button-prop-label")).toBeVisible();
   await page.goto(`http://127.0.0.1:${port}/docs/reference/`);
   await page.getByRole("searchbox", { name: "Find an API" }).fill("model");
   await expect(

@@ -27,7 +27,7 @@
             <Text text="Authored entrance / exit" class="font-rc-small" />
           </Column>
         </DemoSection>
-        <DemoSection title="Native surfaces" detail="A dialog fades and scales; an edge sheet travels by its own measured width. Reopen while closing." code="RcDialog · RcSheet · full-size translation">
+        <DemoSection title="Native surfaces" detail="A dialog fades and scales; an edge sheet travels by its own measured width. Reopen while closing." code="ui:Dialog · ui:Sheet · full-size translation">
           <ui:Button label="Open motion dialog" on-press="set dialog to true" variant="outline" />
           <ui:Button label="Open motion sheet" on-press="set sheet to true" variant="outline" />
           <ui:Dialog model="dialog" title="Motion dialog" description="A native presentation, animated by Rust.">
