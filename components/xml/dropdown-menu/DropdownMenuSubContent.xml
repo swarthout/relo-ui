@@ -1,0 +1,5 @@
+<Component name="DropdownMenuSubContent">
+  <Column class="gap-1">
+    <Slot />
+  </Column>
+</Component>

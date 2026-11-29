@@ -16,7 +16,7 @@ class DocumentationExamplesTest {
             val name = example.getValue("id").string()
             val source = File(root, "examples/docs/$name.xml").readText()
             // Library XML is assembled/exported separately and covered by browser checks.
-            if (source.contains("<Rc")) continue
+            if (source.contains("urn:relo:registry:relo")) continue
             val runtime = ReloRuntime().action("account.save") { payload: JsonElement -> payload }
             val session = runtime.session(RemoteDocument(source, example.getValue("data").jsonObject))
             val errors = mutableListOf<ReloError>()

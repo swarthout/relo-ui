@@ -1,15 +1,15 @@
-<Component name="SteamSearch" props="value=false,ui,categories, results=[], searched=false, busy=false, error=null">
-  <RcSheet bind-value="props.value" bind-title="props.ui.searchTitle" side="bottom" on-change="emit change with event">
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="SteamSearch" props="value=false,ui,categories, results=[], searched=false, busy=false, error=null">
+  <ui:Sheet bind-value="props.value" bind-title="props.ui.searchTitle" side="bottom" on-change="emit change with event">
     <Column state="{query:'',kind:'all'}" class="gap-3">
-      <RcInput model="query" bind-label="props.ui.search" bind-placeholder="props.ui.searchPlaceholder" class="h-11" on-submit="emit search with {brand:'steam',query:query,kind:kind,mode:'all'}" />
-      <RcSelect model="kind" bind-items="props.categories" bind-label="props.ui.filter" />
+      <ui:Input model="query" bind-label="props.ui.search" bind-placeholder="props.ui.searchPlaceholder" class="h-11" on-submit="emit search with {brand:'steam',query:query,kind:kind,mode:'all'}" />
+      <ui:Select model="kind" bind-items="props.categories" bind-label="props.ui.filter" />
       <Text if="props.error != null" bind-text="props.ui.error" class="text-rc-destructive" />
-      <RcButton bind-label="props.ui.searchSubmit" bind-enabled="not props.busy" class="h-11" on-press="emit search with {brand:'steam',query:query,kind:kind,mode:'all'}" />
+      <ui:Button bind-label="props.ui.searchSubmit" bind-enabled="not props.busy" class="h-11" on-press="emit search with {brand:'steam',query:query,kind:kind,mode:'all'}" />
       <Scroll class="h-64">
         <Column class="gap-3">
           <Text if="props.searched and props.results == []" bind-text="props.ui.emptyResults" />
           <For each="game" in="props.results" key="game.id">
-            <RcButton bind-label="props.ui.resultPrefix + game.title" variant="ghost" class="h-20 p-0" on-press="emit change with {value:false}; navigate 'game' with {id:game.id}">
+            <ui:Button bind-label="props.ui.resultPrefix + game.title" variant="ghost" class="h-20 p-0" on-press="emit change with {value:false}; navigate 'game' with {id:game.id}">
               <Row class="gap-3 items-center">
                 <Image bind-source="game.image" bind-label="props.ui.resultPrefix + game.title" fit="cover" class="w-24 h-20" />
                 <Column class="flex-1 gap-1">
@@ -17,11 +17,11 @@
                   <Text bind-text="game.price" class="text-rc-accent-foreground" />
                 </Column>
               </Row>
-            </RcButton>
+            </ui:Button>
           </For>
         </Column>
       </Scroll>
-      <RcButton bind-label="props.ui.close" variant="outline" on-press="emit change with {value:false}" />
+      <ui:Button bind-label="props.ui.close" variant="outline" on-press="emit change with {value:false}" />
     </Column>
-  </RcSheet>
+  </ui:Sheet>
 </Component>

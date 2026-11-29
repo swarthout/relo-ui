@@ -1,0 +1,7 @@
+<Component name="MessageScrollerViewport" props="label='Messages'">
+  <Scroll axis="vertical" bind-label="props.label" follow="end" class="flex-1">
+    <Column class="gap-4">
+      <Slot />
+    </Column>
+  </Scroll>
+</Component>

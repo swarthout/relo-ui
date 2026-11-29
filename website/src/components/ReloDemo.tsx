@@ -1,3 +1,4 @@
+import { compileScreen, type ComponentImport } from "../../../web/playground/authoring";
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 
@@ -5,6 +6,7 @@ type DemoDocument = {
   source: string;
   editorSource: string;
   definitions: string;
+  imports?: ComponentImport[];
   data: Record<string, unknown>;
   origin?: string;
 };
@@ -54,11 +56,12 @@ export default function ReloDemo({
     source,
     data,
     definitions,
+    imports: original?.imports ?? [],
     theme,
     motion,
     direction,
   });
-  current.current = { source, data, definitions, theme, motion, direction };
+  current.current = { source, data, definitions, imports: original?.imports ?? [], theme, motion, direction };
 
   useEffect(() => {
     if (!host.current) return;
@@ -111,9 +114,6 @@ export default function ReloDemo({
     const state = channel.current;
     if (!state.ready || !frame.current?.contentWindow) return;
     const draft = current.current;
-    const assembled = draft.definitions
-      ? `<UI>\n${draft.definitions}\n${draft.source}\n</UI>`
-      : draft.source;
     state.generation++;
     setStatus("Checking…");
     frame.current.contentWindow.postMessage(
@@ -123,7 +123,9 @@ export default function ReloDemo({
         nonce: state.nonce,
         type: "update",
         generation: state.generation,
-        source: assembled,
+        source: draft.source,
+        definitions: draft.definitions,
+        imports: draft.imports,
         dataText: draft.data,
         reset,
         theme: draft.theme,
@@ -240,9 +242,7 @@ export default function ReloDemo({
   }
   function download() {
     try {
-      const compiled = definitions
-        ? `<UI>\n${definitions}\n${source}\n</UI>`
-        : source;
+      const compiled = compileScreen(source, definitions, original?.imports ?? []);
       JSON.parse(data);
       const url = URL.createObjectURL(
         new Blob(
@@ -255,8 +255,8 @@ export default function ReloDemo({
       link.download = `${example}.json`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch {
-      setError("Fix the JSON data before downloading this document.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Document could not be downloaded.");
     }
   }
 

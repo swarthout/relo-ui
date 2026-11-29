@@ -1,7 +1,0 @@
-<Component name="RcContextMenu" props="value=false, title='', description='', side='bottom', dismissible=true, anchor='trigger', closeOnSelect=true">
-  <Popup mode="anchored" bind-value="props.value" bind-label="props.title" bind-description="props.description" bind-side="props.side" bind-dismissible="props.dismissible" on-change="emit change with event" bind-anchor="props.anchor" class=" enter:opacity-0 exit:opacity-0 enter:scale-95 exit:scale-95 spring-fast">
-    <SelectionGroup bind-value="null" mode="focus" orientation="vertical" activation="manual" class="rc-surface p-1 gap-0" on-activate="emit selected with event; if props.closeOnSelect then emit change with {value:false} end">
-      <Slot />
-    </SelectionGroup>
-  </Popup>
-</Component>

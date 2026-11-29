@@ -1,0 +1,5 @@
+<Component name="SidebarGroup">
+  <Column class="gap-1">
+    <Slot />
+  </Column>
+</Component>

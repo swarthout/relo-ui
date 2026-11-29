@@ -1,3 +1,4 @@
+import { compileScreen } from './authoring';
 import {
   ReloUI,
   RemoteDocument,
@@ -147,8 +148,9 @@ window.addEventListener('message', (event) => {
       value.source.length + value.dataText.length > 8 * 1024 * 1024
     )
       throw new Error('Editor input limit');
+    const compiled = compileScreen(value.source, value.definitions ?? '', value.imports ?? []);
     const document = RemoteDocument.decode(
-      `{"source":${JSON.stringify(value.source)},"data":${value.dataText}}`,
+      `{"source":${JSON.stringify(compiled)},"data":${value.dataText}}`,
     );
     if (!session) {
       session = runtime.session(document);
@@ -164,9 +166,9 @@ window.addEventListener('message', (event) => {
         sizing: 'viewport',
         imageBaseUrl: new URL(import.meta.env.BASE_URL, window.document.baseURI),
       });
-    } else if (value.reset || source !== value.source) session.replace(document);
+    } else if (value.reset || source !== compiled) session.replace(document);
     else session.updateData(document.data);
-    source = value.source;
+    source = compiled;
     session.motionPolicy = ['system', 'reduced', 'off'].includes(value.motion)
       ? value.motion
       : 'system';

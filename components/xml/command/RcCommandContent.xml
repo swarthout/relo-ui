@@ -1,5 +1,0 @@
-<Component name="RcCommandContent">
-  <Column class="gap-1">
-    <Slot />
-  </Column>
-</Component>

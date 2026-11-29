@@ -1,19 +1,19 @@
-<Component name="AirbnbTrips" props="value=false,ui,items=[]">
-  <RcSheet bind-value="props.value" bind-title="props.ui.trips" side="bottom" on-change="emit change with event">
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="AirbnbTrips" props="value=false,ui,items=[]">
+  <ui:Sheet bind-value="props.value" bind-title="props.ui.trips" side="bottom" on-change="emit change with event">
     <Column state="{error:null}" class="gap-3">
       <Scroll class="h-96"><Column class="gap-3">
         <Text if="props.items == []" bind-text="props.ui.emptyTrips" />
         <Text if="error != null" bind-text="props.ui.error" class="text-rc-destructive" />
         <For each="booking" in="props.items" key="booking.id">
-          <RcCard class="gap-2">
+          <ui:Card class="gap-2">
             <Text bind-text="booking.title" class="font-rc-title font-semibold" />
             <Text bind-text="booking.summary" class="font-rc-small" />
             <Text bind-text="props.ui.reference + ': ' + booking.id" class="font-caption text-rc-muted-foreground" />
-            <RcButton bind-label="props.ui.cancelBooking" variant="outline" on-press="try call demo.cancel with {id:booking.id} into result; emit updated with result catch failure set error to failure end" />
-          </RcCard>
+            <ui:Button bind-label="props.ui.cancelBooking" variant="outline" on-press="try call demo.cancel with {id:booking.id} into result; emit updated with result catch failure set error to failure end" />
+          </ui:Card>
         </For>
       </Column></Scroll>
-      <RcButton bind-label="props.ui.close" on-press="emit change with {value:false}" />
+      <ui:Button bind-label="props.ui.close" on-press="emit change with {value:false}" />
     </Column>
-  </RcSheet>
+  </ui:Sheet>
 </Component>

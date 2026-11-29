@@ -1,0 +1,5 @@
+<Component name="CardAction">
+  <Row class="items-center">
+    <Slot />
+  </Row>
+</Component>

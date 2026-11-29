@@ -1,5 +1,0 @@
-<Component name="RcSkeleton">
-  <View class="bg-rc-muted rounded-rc-md h-4 animate-pulse">
-    <Slot />
-  </View>
-</Component>

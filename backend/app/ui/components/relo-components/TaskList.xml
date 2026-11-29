@@ -1,0 +1,26 @@
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="TaskList" props="list, groupCompleted=false">
+  <ui:Card state="{value:props.list,draft:'',error:null,adding:false}">
+    <ui:ResponseHeader bind-title="value.title" bind-subtitle="value.summary" />
+    <Column if="not props.groupCompleted" class="gap-2">
+      <For each="item" in="value.items" key="item.id">
+        <ui:TaskRow bind-item="item" bind-listId="value.listId" on-changed="set value to event" />
+      </For>
+    </Column>
+    <Column if="props.groupCompleted" class="gap-2">
+      <Text text="To do" class="font-caption font-semibold text-rc-muted-foreground" />
+      <For each="item" in="value.items" key="item.id">
+        <ui:TaskRow if="not item.checked" bind-item="item" bind-listId="value.listId" on-changed="set value to event" />
+      </For>
+      <Text text="Completed" class="font-caption font-semibold text-rc-muted-foreground" />
+      <For each="item" in="value.items" key="item.id">
+        <ui:TaskRow if="item.checked" bind-item="item" bind-listId="value.listId" on-changed="set value to event" />
+      </For>
+    </Column>
+    <Text if="value.items == []" text="All clear. Add something below." class="font-callout text-rc-muted-foreground" />
+    <ui:Separator />
+    <ui:Input label="New item" placeholder="Add an item…" model="draft" class="h-12" />
+    <ui:Button label="Add item" size="lg" class="h-auto min-h-12 py-2" bind-enabled="draft != '' and not adding" on-press.busy="adding"
+      on-press="try call assistant.list with {listId:value.listId,operation:'add',text:draft} into updated; set value to updated; set draft to '' catch failure set error to failure.message end" />
+    <Text if="error != null" bind-text="error" class="font-callout text-danger" live="polite" />
+  </ui:Card>
+</Component>

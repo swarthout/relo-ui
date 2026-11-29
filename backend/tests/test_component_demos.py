@@ -2,7 +2,8 @@ import copy
 import json
 import unittest
 import xml.etree.ElementTree as ET
-from app.documents import UI_ROOT
+from app.component_source import COPIED_COMPONENTS
+from app.documents import CATALOG, screen_bundle
 from app.errors import ServiceError
 from app.demos.store import DemoStore
 
@@ -64,9 +65,12 @@ class ComponentDemoTests(unittest.TestCase):
             document = self.store.document(slug, 'a')
             root = ET.fromstring(document['source'])
             self.assertNotIn('SteamChromeAdapter', document['source'])
+            screen = next(screen for screen in CATALOG if screen["id"] == slug)
+            _, origins = screen_bundle(screen)
+            library = {name for name, source in origins.items() if source["namespace"] == COPIED_COMPONENTS}
             for definition in list(root):
                 # Standard library chrome retains its defaults. App recipes bind copy.
-                if definition.get('name', '').startswith('Rc'): continue
+                if definition.get('name') in library: continue
                 for node in definition.iter():
                     for attr in ('text', 'label', 'title', 'description', 'placeholder'):
                         self.assertNotIn(attr, node.attrib, (slug, node.tag, attr))

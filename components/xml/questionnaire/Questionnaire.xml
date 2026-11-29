@@ -1,0 +1,10 @@
+<Component name="Questionnaire" props="title='', description='', value=null">
+  <Column class="gap-6">
+    <Text bind-text="props.title" class="font-rc-title font-semibold" />
+    <Text bind-text="props.description" class="font-rc-small text-rc-muted-foreground" />
+    <Slot />
+    <Row class="justify-end gap-2">
+      <Slot name="actions" />
+    </Row>
+  </Column>
+</Component>

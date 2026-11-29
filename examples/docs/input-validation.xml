@@ -1,5 +1,5 @@
-<RcTheme>
+<ui:Theme xmlns:ui="urn:relo:registry:relo">
   <Column state="{name:''}" class="p-4 gap-3">
-    <RcInput label="Name" model="name" bind-validationMessage="name == '' ? 'Enter your name' : null" />
+    <ui:Input label="Name" model="name" bind-validationMessage="name == '' ? 'Enter your name' : null" />
   </Column>
-</RcTheme>
+</ui:Theme>

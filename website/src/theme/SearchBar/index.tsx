@@ -105,7 +105,7 @@ export default function SearchBar() {
         ) : (
           <p className="search-empty">
             No results. Try an API name such as “model”, “duration-300”, or
-            “RcButton”.
+            “ui:Button”.
           </p>
         )}
       </dialog>

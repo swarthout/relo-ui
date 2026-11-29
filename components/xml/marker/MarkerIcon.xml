@@ -1,0 +1,5 @@
+<Component name="MarkerIcon">
+  <Row class="w-4 h-4">
+    <Slot />
+  </Row>
+</Component>

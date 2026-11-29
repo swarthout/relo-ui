@@ -1,0 +1,5 @@
+<Component name="Form">
+  <Column class="gap-6">
+    <Slot />
+  </Column>
+</Component>

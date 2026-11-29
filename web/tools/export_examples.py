@@ -5,13 +5,13 @@ from pathlib import Path
 import sys
 import shutil
 import runpy
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "components/cli"))
-from app.documents import CATALOG, UI_ROOT, assemble_screen
+from app.documents import CATALOG, UI_ROOT, screen_bundle
 from relo_components.cli import assemble
+from editor import preview_inputs
 
 
 def export():
@@ -27,17 +27,19 @@ def export():
         origins = {}
         if name in {"settings", "components-controls", "airbnb-explore", "steam-home", "components-fieldtrip", "components-sidequest"}:
             item = next(item for item in CATALOG if item["id"] == name)
-            source = assemble_screen(item)
+            source, origins = screen_bundle(item)
+            entry = UI_ROOT / f"screens/{name}/screen.xml"
             data = json.loads((UI_ROOT / f"screens/{name}/data.json").read_text())
-            origins = {component: f"backend/app/ui/components/{component}.xml" for component in item["components"]}
         elif name.startswith("motion-"):
             bundled = runpy.run_path(str(ROOT / "examples/motion/bundle.py"))["build"]()
-            source = (bundled / f"{name.removeprefix('motion-')}.xml").read_text()
+            motion_name = name.removeprefix('motion-')
+            source = (bundled / f"{motion_name}.xml").read_text()
+            origins = json.loads((bundled / f"{motion_name}.origins.json").read_text())
+            entry = ROOT / f"examples/motion/{motion_name}.xml"
             data = {}
         else:
             entry = ROOT / f"examples/playground/{name}.xml"
-            source, origins = assemble(ROOT / "components/xml", entry) if name == "components" else (entry.read_text(), {})
-            origins = {key: f"components/xml/{value}" for key, value in origins.items()}
+            source, origins = assemble(ROOT, entry, native=("CounterBadge",)) if "xmlns:" in entry.read_text() else (entry.read_text(), {})
             data = {}
         def assets(value):
             if isinstance(value, dict):
@@ -55,14 +57,16 @@ def export():
                 shutil.copyfile(original, destination)
                 return f"images/{path.as_posix()}"
             return value
-        (target / f"{name}.json").write_text(json.dumps({"source": source, "data": assets(data)}, ensure_ascii=False, indent=2) + "\n")
+        (target / f"{name}.json").write_text(json.dumps({**preview_inputs(source, entry.read_text(), origins), "data": assets(data)}, ensure_ascii=False, indent=2) + "\n")
+        for record in origins.values():
+            record["path"] = str(Path(record["path"]).relative_to(ROOT))
         (target / f"{name}.origins.json").write_text(json.dumps(origins, indent=2) + "\n")
         catalog.append({"id": name, "title": title, "document": f"{name}.json"})
     for item in json.loads((ROOT / "examples/docs/catalog.json").read_text()):
         entry = ROOT / f"examples/docs/{item['id']}.xml"
-        # The definition lessons are already self-contained UI documents.
-        source, origins = (entry.read_text(), {}) if ET.parse(entry).getroot().tag == "UI" else assemble(ROOT / "components/xml", entry)
-        (target / f"{item['id']}.json").write_text(json.dumps({"source": source, "data": item['data']}, ensure_ascii=False, indent=2) + "\n")
+        authored = entry.read_text()
+        source, origins = assemble(ROOT, entry) if "xmlns:" in authored else (authored, {})
+        (target / f"{item['id']}.json").write_text(json.dumps({**preview_inputs(source, authored, origins), "data": item['data']}, ensure_ascii=False, indent=2) + "\n")
         catalog.append({**{key: item[key] for key in ('id', 'title', 'topic', 'guide', 'reference')},
                         "document": item['id'] + '.json', "origin": str(entry.relative_to(ROOT))})
     (target / "index.json").write_text(json.dumps(catalog, indent=2) + "\n")

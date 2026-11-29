@@ -1,0 +1,15 @@
+<Component name="Resizable" props="value=50, label='Panel size', min=10, max=90, orientation='horizontal'">
+  <Split bind-value="props.value" bind-label="props.label" bind-min="props.min" bind-max="props.max" bind-orientation="props.orientation" class="h-64" on-change="emit change with event">
+    <Column class="overflow-hidden">
+      <Slot name="first" />
+    </Column>
+    <Column class="items-center justify-center">
+      <Slot name="handle">
+        <View class="bg-rc-border w-0.5 h-8 rounded-full" />
+      </Slot>
+    </Column>
+    <Column class="overflow-hidden">
+      <Slot name="second" />
+    </Column>
+  </Split>
+</Component>

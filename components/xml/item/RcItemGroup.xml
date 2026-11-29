@@ -1,5 +1,0 @@
-<Component name="RcItemGroup">
-  <Column class="gap-2">
-    <Slot />
-  </Column>
-</Component>

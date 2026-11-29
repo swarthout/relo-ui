@@ -1,0 +1,3 @@
+<Component name="ContextMenuCheckboxItem" props="value=false, label='', enabled=true" xmlns:ui="urn:relo:registry:relo">
+  <ui:Checkbox bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" on-change="emit change with event" />
+</Component>

@@ -1,0 +1,5 @@
+<Component name="FieldGroup">
+  <Column class="gap-6">
+    <Slot />
+  </Column>
+</Component>

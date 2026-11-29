@@ -1,5 +1,0 @@
-<Component name="RcComboboxGroup">
-  <Column class="gap-1">
-    <Slot />
-  </Column>
-</Component>

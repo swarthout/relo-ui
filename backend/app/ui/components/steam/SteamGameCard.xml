@@ -1,13 +1,13 @@
-<Component name="SteamGameCard" props="game,featured=false">
-  <RcButton bind-label="props.game.title" variant="ghost" class="p-0 w-58 h-52 rounded-rc-md" on-press="emit selected with {id:props.game.id}">
-    <RcCard class="p-0 gap-0 border-0 rounded-rc-md">
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="SteamGameCard" props="game,featured=false">
+  <ui:Button bind-label="props.game.title" variant="ghost" class="p-0 w-58 h-52 rounded-rc-md" on-press="emit selected with {id:props.game.id}">
+    <ui:Card class="p-0 gap-0 border-0 rounded-rc-md">
       <Image bind-source="props.game.image" bind-label="props.game.title" fit="cover" class="w-58 h-36" />
       <Text bind-text="props.game.title" class="font-rc-small font-bold px-2 py-1" maxLines="1" />
       <Row class="gap-2 items-center bg-rc-photo-counter">
-        <RcBadge bind-label="props.game.discount" class="rounded-none" />
+        <ui:Badge bind-label="props.game.discount" class="rounded-none" />
         <Text bind-text="props.game.oldPrice" class="text-rc-muted-foreground line-through font-caption" />
         <Text bind-text="props.game.price" class="text-rc-on-photo font-rc-small" />
       </Row>
-    </RcCard>
-  </RcButton>
+    </ui:Card>
+  </ui:Button>
 </Component>

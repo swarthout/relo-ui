@@ -1,3 +1,0 @@
-<Component name="RcContextMenuCheckboxItem" props="value=false, label='', enabled=true">
-  <RcCheckbox bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" on-change="emit change with event" />
-</Component>

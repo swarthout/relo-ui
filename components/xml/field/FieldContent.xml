@@ -1,0 +1,5 @@
+<Component name="FieldContent">
+  <Column class="gap-1">
+    <Slot />
+  </Column>
+</Component>

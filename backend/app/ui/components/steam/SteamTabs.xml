@@ -1,9 +1,9 @@
-<Component name="SteamTabs" props="ui,value='store'">
-  <RcTabs class="w-full" bind-value="props.value" bind-label="props.ui.store" on-change="emit change with event">
-    <RcTabsList class="w-full bg-rc-background rounded-none justify-around">
-      <RcTabsTrigger value="store" bind-selected="props.value == 'store'" bind-label="props.ui.store" class="flex-1"><Column class="items-center gap-1"><RcIconTag class="w-6 h-6" /><Text bind-text="props.ui.store" class="font-caption" /></Column></RcTabsTrigger>
-      <RcTabsTrigger value="wishlist" bind-selected="props.value == 'wishlist'" bind-label="props.ui.wishlists" class="flex-1"><Column class="items-center gap-1"><RcIconHeart class="w-6 h-6" /><Text bind-text="props.ui.wishlists" class="font-caption" /></Column></RcTabsTrigger>
-      <RcTabsTrigger value="library" bind-selected="props.value == 'library'" bind-label="props.ui.library" class="flex-1"><Column class="items-center gap-1"><RcIconLibrary class="w-6 h-6" /><Text bind-text="props.ui.library" class="font-caption" /></Column></RcTabsTrigger>
-    </RcTabsList>
-  </RcTabs>
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="SteamTabs" props="ui,value='store'">
+  <ui:Tabs class="w-full" bind-value="props.value" bind-label="props.ui.store" on-change="emit change with event">
+    <ui:TabsList class="w-full bg-rc-background rounded-none justify-around">
+      <ui:TabsTrigger value="store" bind-selected="props.value == 'store'" bind-label="props.ui.store" class="flex-1"><Column class="items-center gap-1"><ui:IconTag class="w-6 h-6" /><Text bind-text="props.ui.store" class="font-caption" /></Column></ui:TabsTrigger>
+      <ui:TabsTrigger value="wishlist" bind-selected="props.value == 'wishlist'" bind-label="props.ui.wishlists" class="flex-1"><Column class="items-center gap-1"><ui:IconHeart class="w-6 h-6" /><Text bind-text="props.ui.wishlists" class="font-caption" /></Column></ui:TabsTrigger>
+      <ui:TabsTrigger value="library" bind-selected="props.value == 'library'" bind-label="props.ui.library" class="flex-1"><Column class="items-center gap-1"><ui:IconLibrary class="w-6 h-6" /><Text bind-text="props.ui.library" class="font-caption" /></Column></ui:TabsTrigger>
+    </ui:TabsList>
+  </ui:Tabs>
 </Component>

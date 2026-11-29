@@ -1,5 +1,0 @@
-<Component name="RcItem">
-  <Column class="border border-rc-border rounded-rc-lg p-4 gap-3">
-    <Slot />
-  </Column>
-</Component>

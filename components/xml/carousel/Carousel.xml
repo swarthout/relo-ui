@@ -1,0 +1,7 @@
+<Component name="Carousel" props="value=0, label='Carousel'">
+  <Scroll axis="horizontal" paging="true" pageExtent="viewport" bind-page="props.value" bind-label="props.label" class="h-64" on-pageChange="emit change with {value: event.index, count:event.count}">
+    <Row class="gap-0">
+      <Slot />
+    </Row>
+  </Scroll>
+</Component>

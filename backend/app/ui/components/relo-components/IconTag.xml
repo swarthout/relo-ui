@@ -1,0 +1,6 @@
+<Component name="IconTag" props="label=null, strokeWidth=2">
+  <Overlay class="w-6 h-6">
+    <Icon bind-paths="[&quot;M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z&quot;]" bind-viewBox="[0,0,24,24]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6" />
+    <Icon bind-paths="[&quot;M8 7.5A0.5 0.5 0 1 0 7 7.5A0.5 0.5 0 1 0 8 7.5Z&quot;]" bind-viewBox="[0,0,24,24]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="currentColor" stroke="currentColor" lineCap="round" lineJoin="round" class="w-6 h-6" />
+  </Overlay>
+</Component>

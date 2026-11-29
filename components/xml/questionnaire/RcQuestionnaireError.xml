@@ -1,3 +1,0 @@
-<Component name="RcQuestionnaireError" props="text=''">
-  <Text bind-text="props.text" class="font-rc-small text-rc-destructive" />
-</Component>

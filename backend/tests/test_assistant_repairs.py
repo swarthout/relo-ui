@@ -28,10 +28,10 @@ class LocalRepairTests(unittest.TestCase):
             with self.assertRaises(ValueError): decode_json(source, "data_json")
 
     def test_source_repairs_are_idempotent_and_preserve_quoted_copy(self):
-        source = '''<Column state="{app:data.app}"><Image source="{data.photo.image}" label="{data.photo.imageLabel}"/>
-          <RcPhotoOption item="{data.photo}"/>
+        source = '''<Column xmlns:ui="urn:relo:local:components/relo-components" state="{app:data.app}"><Image source="{data.photo.image}" label="{data.photo.imageLabel}"/>
+          <ui:PhotoOption item="{data.photo}"/>
           <Text>Coffee &amp; walks</Text>
-          <RcButton label="A && B !" on-press="if !app.done &amp;&amp; app.ready || false then call assistant.save {value:app,caption:'A &amp;&amp; B ! call assistant.save {'} end"/>
+          <ui:Button label="A && B !" on-press="if !app.done &amp;&amp; app.ready || false then call assistant.save {value:app,caption:'A &amp;&amp; B ! call assistant.save {'} end"/>
           <Text if="app.count != 1" text="Not equal"/></Column>'''
         repaired, rules = repair_source(source)
         self.assertIn('bind-source="data.photo.image"', repaired)
@@ -45,7 +45,7 @@ class LocalRepairTests(unittest.TestCase):
 
     def test_structural_errors_and_missing_state_are_not_invented(self):
         with self.assertRaises(Exception): repair_source('<Column><Text text="Open"/></Wrong>')
-        source = '<RcButton label="Choose" on-press="set missing to true"/>'
+        source = '<ui:Button xmlns:ui="urn:relo:local:components/relo-components" label="Choose" on-press="set missing to true"/>'
         self.assertEqual((source, []), repair_source(source))
         for source in ['<Column><Text id="detail" bind-text="true ? \'Yes\' : \'No\'"/></Column>',
                        '<Column><Text bind-text="true ? (false ? \'Yes\' : \'No\') : \'Maybe\'"/></Column>']:

@@ -13,9 +13,13 @@ class ServicesTest {
         val runtime=ReloRuntime()
         runtime.action("uiToast.remove") {input:JsonElement->val index=calls++;val result=ComponentServices.toastRemove(input);gates[index].await();result}
         runtime.component("RcNativeTimer"){Unit}.event("change")
-        val definitions=File("../xml").walkTopDown().filter {it.extension=="xml"}.joinToString("") {it.readText()}
-        val source="""<RcTheme><Column state="{queue:[{id:'a',title:'Alpha',description:'',duration:5000,active:true},{id:'b',title:'Beta',description:'',duration:5000,active:true},{id:'c',title:'Gamma',description:'',duration:5000,active:true}]}"><RcToaster model="queue"/></Column></RcTheme>"""
-        val session=runtime.session(RemoteDocument("<UI>$definitions$source</UI>"))
+        val source="""<ui:Theme xmlns:ui="urn:relo:registry:relo"><Column state="{queue:[{id:'a',title:'Alpha',description:'',duration:5000,active:true},{id:'b',title:'Beta',description:'',duration:5000,active:true},{id:'c',title:'Gamma',description:'',duration:5000,active:true}]}"><ui:Toaster model="queue"/></Column></ui:Theme>"""
+        val compiler = ProcessBuilder("python3", File("../tools/test_documents.py").absolutePath, "source")
+            .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        compiler.outputStream.bufferedWriter().use { it.write(source) }
+        val document = compiler.inputStream.bufferedReader().use { it.readText() }
+        assertEquals(0, compiler.waitFor())
+        val session = runtime.session(RemoteDocument(document))
         fun nodes(node:RenderNode):List<RenderNode> = listOf(node)+node.children.flatMap(::nodes)
         val timers=nodes(session.graph).filter {it.type=="RcNativeTimer"}
         assertEquals(3,timers.size)

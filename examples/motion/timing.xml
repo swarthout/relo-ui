@@ -1,10 +1,10 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{active:false, loops:true, selected:false, expanded:false, disabled:false, scoped:'system'}" class="fill p-4 gap-3">
     <Text text="Choose the timing" class="font-title font-semibold" />
     <Text text="Springs are the default. Choose a tween for a fixed duration, or turn motion off at the node, theme or host." class="font-rc-small text-rc-muted-foreground" />
     <Row class="gap-2 flex-wrap">
-      <RcButton label="Retarget timing" on-press="set active to not active" variant="default" />
-      <RcButton label="Pause loops" on-press="set loops to not loops" variant="outline" />
+      <ui:Button label="Retarget timing" on-press="set active to not active" variant="default" />
+      <ui:Button label="Pause loops" on-press="set loops to not loops" variant="outline" />
     </Row>
     <Scroll indicators="false" class="flex-1">
       <Column class="gap-4 pb-4">
@@ -28,18 +28,18 @@
           <View bind-class="'w-10 h-10 rounded-lg bg-accent transition-transform motion-none ' + (active ? 'translate-x-24' : 'translate-x-0')" />
         </DemoSection>
         <DemoSection title="State-driven targets" detail="Selected, expanded, disabled and invalid are discrete state; their resulting appearance can spring. Press or focus native controls on Components for those variants." code="selected: · expanded: · pressed: · focused: · invalid: · disabled:">
-          <RcButton label="Select state" on-press="set selected to not selected" variant="outline" />
-          <RcButton label="Expand state" on-press="set expanded to not expanded" variant="outline" />
-          <RcButton label="Disable state" on-press="set disabled to not disabled" variant="outline" />
+          <ui:Button label="Select state" on-press="set selected to not selected" variant="outline" />
+          <ui:Button label="Expand state" on-press="set expanded to not expanded" variant="outline" />
+          <ui:Button label="Disable state" on-press="set disabled to not disabled" variant="outline" />
           <Pressable label="Variant sample" bind-selected="selected" bind-expanded="expanded" bind-enabled="not disabled" bind-validationMessage="selected ? 'Example invalid state' : null" class="p-4 rounded-lg bg-rc-muted transition text-rc-foreground selected:bg-accent selected:text-on-accent expanded:scale-105 pressed:opacity-50 focused:border-2 invalid:border-2 invalid:border-danger disabled:opacity-25">
             <Text text="Press, select, expand or disable" />
           </Pressable>
         </DemoSection>
         <DemoSection title="Scoped policy and environment variants" detail="The host Motion menu applies to the whole page. A nested scope can only further restrict motion." code="Theme motion=system/reduced/off · motion-safe: · motion-reduce:">
           <Row class="gap-2 flex-wrap">
-            <RcButton label="System" on-press="set scoped to 'system'" variant="outline" />
-            <RcButton label="Reduced" on-press="set scoped to 'reduced'" variant="outline" />
-            <RcButton label="Off" on-press="set scoped to 'off'" variant="outline" />
+            <ui:Button label="System" on-press="set scoped to 'system'" variant="outline" />
+            <ui:Button label="Reduced" on-press="set scoped to 'reduced'" variant="outline" />
+            <ui:Button label="Off" on-press="set scoped to 'off'" variant="outline" />
           </Row>
           <Theme bind-motion="scoped" bind-tokens="{}">
             <MotionLane title="Scoped spring" settings="spring-soft" bind-active="active" />
@@ -49,4 +49,4 @@
       </Column>
     </Scroll>
   </Column>
-</RcTheme>
+</ui:Theme>

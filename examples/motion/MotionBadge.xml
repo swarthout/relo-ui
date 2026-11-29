@@ -1,7 +1,7 @@
-<Component name="MotionBadge" props="active=false, label='Custom XML badge'">
+<Component xmlns:ui="urn:relo:registry:relo" name="MotionBadge" props="active=false, label='Custom XML badge'">
   <Column bind-class="'p-4 border rounded-rc-xl transition spring-soft ' + (props.active ? 'bg-accent text-on-accent border-accent scale-105 rotate-3' : 'bg-rc-muted text-rc-foreground border-rc-border scale-100 rotate-0')">
     <Row class="gap-3 items-center">
-      <RcIconCheck class="w-6 h-6" />
+      <ui:IconCheck class="w-6 h-6" />
       <Column class="gap-1 flex-1">
         <Text bind-text="props.label" class="font-rc-body font-semibold" />
         <Text text="A reusable template; no animation code." class="font-rc-small" />

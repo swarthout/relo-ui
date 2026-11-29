@@ -1,5 +1,0 @@
-<Component name="RcAlertDialogFooter">
-  <Row class="gap-2 justify-end">
-    <Slot />
-  </Row>
-</Component>

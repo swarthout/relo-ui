@@ -1,5 +1,0 @@
-<Component name="RcAccordionTrigger" props="value=false, label='', enabled=true">
-  <RcCollapsibleTrigger bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" on-change="emit change with event">
-    <Slot />
-  </RcCollapsibleTrigger>
-</Component>

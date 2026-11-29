@@ -1,10 +1,10 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{active:false, rtl:false}" class="fill p-4 gap-3">
     <Text text="Move, scale, rotate" class="font-title font-semibold" />
     <Text text="Transforms animate presentation without changing layout. The touch target stays at full size." class="font-rc-small text-rc-muted-foreground" />
     <Row class="gap-2 flex-wrap">
-      <RcButton label="Retarget transforms" on-press="set active to not active" variant="default" />
-      <RcButton label="Toggle RTL" on-press="set rtl to not rtl" variant="outline" />
+      <ui:Button label="Retarget transforms" on-press="set active to not active" variant="default" />
+      <ui:Button label="Toggle RTL" on-press="set rtl to not rtl" variant="outline" />
     </Row>
     <Scroll indicators="false" class="flex-1">
       <Column class="gap-4 pb-4">
@@ -69,4 +69,4 @@
       </Column>
     </Scroll>
   </Column>
-</RcTheme>
+</ui:Theme>

@@ -1,0 +1,3 @@
+<Component name="QuestionnaireInput" props="value='', label='', placeholder='', enabled=true" xmlns:ui="urn:relo:registry:relo">
+  <ui:Input bind-value="props.value" bind-label="props.label" bind-placeholder="props.placeholder" bind-enabled="props.enabled" on-change="emit change with event" on-submit="emit submit with event" />
+</Component>

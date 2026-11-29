@@ -1,0 +1,5 @@
+<Component name="Pagination">
+  <Row class="items-center justify-center gap-1">
+    <Slot />
+  </Row>
+</Component>

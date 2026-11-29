@@ -1,15 +1,15 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{right:false, bouncy:true}" class="p-6 gap-5">
-    <RcBadge label="SPRING DEMO" variant="secondary" />
+    <ui:Badge label="SPRING DEMO" variant="secondary" />
     <Text text="Interrupt a spring" class="font-title font-semibold" />
     <Text text="Tap again while the shape is moving. The spring keeps its momentum." class="text-rc-muted-foreground" />
     <View class="h-24 bg-rc-muted rounded-xl p-4">
       <View bind-class="'w-12 h-12 rounded-xl bg-accent transition-transform ' + (bouncy ? 'spring-bouncy ' : 'spring ') + (right ? 'translate-x-36 rotate-90' : 'translate-x-0 rotate-0')" />
     </View>
-    <RcButton label="Change direction" on-press="set right to not right" />
+    <ui:Button label="Change direction" on-press="set right to not right" />
     <Row class="items-center justify-between">
       <Text text="Allow overshoot" />
-      <RcSwitch label="Bouncy spring" model="bouncy" />
+      <ui:Switch label="Bouncy spring" model="bouncy" />
     </Row>
   </Column>
-</RcTheme>
+</ui:Theme>

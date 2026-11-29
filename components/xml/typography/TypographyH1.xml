@@ -1,0 +1,3 @@
+<Component name="TypographyH1" props="text=''">
+  <Text bind-text="props.text" class="font-rc-h1 font-bold" semantics="heading" />
+</Component>

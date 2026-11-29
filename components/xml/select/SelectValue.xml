@@ -1,0 +1,3 @@
+<Component name="SelectValue" props="text=''">
+  <Text bind-text="props.text" class="font-rc-small font-medium" />
+</Component>

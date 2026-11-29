@@ -1,0 +1,5 @@
+<Component name="MarkerActions">
+  <Row class="gap-2 items-center">
+    <Slot />
+  </Row>
+</Component>

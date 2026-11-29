@@ -7,7 +7,7 @@ lookup_places(city,kind) returns fictional San Francisco/Lisbon records includin
 image/imageLabel/summary/priceLabel. Use these placeholder photos in place cards.
 No live search: an unavailable city needs an honest answer, not fabricated results.
 
-Use RcResponseHeader, a Map, then 2–3 photo options or compact photo/text rows.
+Use ui:ResponseHeader, a Map, then 2–3 photo options or compact photo/text rows.
 Keep the map outside an enclosing padded card; give it h-56 rounded-xl. A selected
 place's details can appear inline or in one card. Avoid repeated big 'Explore'
 buttons under every detail. A photo/short choice action should do useful work.

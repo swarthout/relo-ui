@@ -1,0 +1,5 @@
+<Component name="ToastViewport">
+  <Column class="gap-2">
+    <Slot />
+  </Column>
+</Component>

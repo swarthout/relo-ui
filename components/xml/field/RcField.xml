@@ -1,5 +1,0 @@
-<Component name="RcField">
-  <Column class="gap-2">
-    <Slot />
-  </Column>
-</Component>

@@ -1,5 +1,0 @@
-<Component name="RcCarouselItem">
-  <Column class="w-full h-64">
-    <Slot />
-  </Column>
-</Component>

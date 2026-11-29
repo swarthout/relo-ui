@@ -1,0 +1,3 @@
+<Component name="SidebarSeparator">
+  <Divider class="bg-rc-border" />
+</Component>

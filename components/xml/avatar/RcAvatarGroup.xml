@@ -1,5 +1,0 @@
-<Component name="RcAvatarGroup">
-  <Row class="gap-0">
-    <Slot />
-  </Row>
-</Component>

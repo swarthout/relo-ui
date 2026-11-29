@@ -1,5 +1,0 @@
-<Component name="RcResizableHandle">
-  <Column class="items-center justify-center">
-    <View class="w-0.5 h-8 bg-rc-border" />
-  </Column>
-</Component>

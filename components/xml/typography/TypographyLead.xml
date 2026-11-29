@@ -1,0 +1,3 @@
+<Component name="TypographyLead" props="text=''">
+  <Text bind-text="props.text" class="font-rc-h4 text-rc-muted-foreground" />
+</Component>

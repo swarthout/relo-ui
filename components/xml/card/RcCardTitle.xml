@@ -1,3 +1,0 @@
-<Component name="RcCardTitle" props="text=''">
-  <Text bind-text="props.text" class="font-rc-body font-medium" />
-</Component>

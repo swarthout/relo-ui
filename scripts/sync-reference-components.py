@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
-"""Rebuild explicit backend dependencies from app-owned XML definitions."""
+"""Refresh the app-owned unqualified dependencies of reference screens."""
 import json
 from pathlib import Path
 import sys
-import tempfile
-import shutil
-import xml.etree.ElementTree as ET
+
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root / 'components/cli'))
-from relo_components.cli import assemble
-ui = root / 'backend/app/ui'
-paths = {ET.parse(p).getroot().get('name'): str(p.relative_to(ui / 'components').with_suffix('')) for p in (ui / 'components').rglob('*.xml')}
-catalog = json.loads((ui / 'catalog.json').read_text())
+sys.path.insert(0, str(root / "components/cli"))
+from relo_components.authoring import Resolver, definition_map
+
+ui = root / "backend/app/ui"
+catalog = json.loads((ui / "catalog.json").read_text())
+resolver = Resolver(ui)
+inline = {}
+for group in ("reference", "airbnb", "steam"):
+    for name, source in definition_map(ui / "components" / group, resolver.locations).items():
+        if name in inline:
+            raise ValueError(f"Duplicate reference export {name}: {source[0]}")
+        inline[name] = source
 for screen in catalog:
-    if not screen['id'].startswith(('airbnb-', 'steam-')):
+    if not screen["id"].startswith(("airbnb-", "steam-")):
         continue
-    with tempfile.TemporaryDirectory() as directory:
-        staging = Path(directory).resolve()
-        for group in ('relo-components', 'reference', 'airbnb', 'steam'):
-            shutil.copytree(ui / 'components' / group, staging / group)
-        source, _ = assemble(staging, ui / 'screens' / screen['id'] / 'screen.xml')
-    document = ET.fromstring(source)
-    screen['components'] = [paths[d.get('name')] for d in list(document)[:-1]]
-(ui / 'catalog.json').write_text(json.dumps(catalog, indent=2) + '\n')
+    entry = ui / "screens" / screen["id"] / "screen.xml"
+    _, origins = resolver.assemble(resolver.read(entry), inline)
+    screen["components"] = [
+        str(Path(record["path"]).relative_to(ui / "components").with_suffix(""))
+        for record in origins.values() if not record["namespace"]
+    ]
+(ui / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n")

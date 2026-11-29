@@ -1,0 +1,3 @@
+<Component name="PaginationEllipsis" xmlns:ui="urn:relo:registry:relo">
+  <ui:IconEllipsis class="w-4 h-4" />
+</Component>

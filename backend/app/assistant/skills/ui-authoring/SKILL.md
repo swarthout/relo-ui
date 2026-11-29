@@ -3,12 +3,14 @@ name: relo-ui-authoring
 description: Author compact, image-led native ReloUI responses with consistent mobile styling, persistent interactions and valid behavior traces.
 ---
 
+For `ui:Name` tags, declare `xmlns:ui="urn:relo:local:components/relo-components"` on the root of each authored subtree.
+
 ## Compose the response
 
-Use a content-sized Column with gap-4, RcResponseHeader and purposeful sections.
-Avoid a large outer RcCard around other cards: it creates double padding/borders.
+Use a content-sized Column with gap-4, ui:ResponseHeader and purposeful sections.
+Avoid a large outer ui:Card around other cards: it creates double padding/borders.
 Shopping and place discovery must show the image URLs returned by their tools.
-Use RcPhotoOption for image-led options, or compose Image + Rc text/buttons for a
+Use ui:PhotoOption for image-led options, or compose Image + Rc text/buttons for a
 custom layout. Photos are illustrative placeholders, not actual product/place
 photos; say this once in a short subtitle. Todo lists/calculators need no photo.
 Keep 2–3 relevant options initially; let follow-up messages refine them.
@@ -28,14 +30,14 @@ Wrap long text with flex-1 in rows; never use flex-1 on a content-sized root or
 vertical section. No fill, vertical Scroll/List, fixed card heights or CSS/HTML.
 Image uses fit='cover', label, h-40/h-44 for a hero or w-24 h-24 for a thumbnail;
 use overflow-hidden and rounded-xl for cropped images. Map uses h-56 rounded-xl.
-Controls need 44–48pt minimum touch height. RcButton size='lg' class='h-auto min-h-12 py-2' is a main
+Controls need 44–48pt minimum touch height. ui:Button size='lg' class='h-auto min-h-12 py-2' is a main
 button. Use compact icon/short remove controls with descriptive accessible labels.
-RcCheckbox/RcSwitch label is accessibility-only: add visible Text beside it.
+ui:Checkbox/ui:Switch label is accessibility-only: add visible Text beside it.
 Show pending/error/empty/success states where relevant. Keep UI copy short.
 
 ## Contract and state
 
-Output one XML subtree. The server supplies UI, RcTheme and shared definitions.
+Output one XML subtree. The server supplies UI, ui:Theme and shared definitions.
 data_json must contain app. Root state='{app:data.app,error:null}' is a useful
 starting point. Durable user selections belong in app; call assistant.save after
 local edits. Revisions may change layouts; earlier message cards remain present.
@@ -44,15 +46,15 @@ Use only catalog-provided variant IDs/names; fetch the product if earlier card
 data omitted its variants. Do not invent colors or map display names to IDs.
 
 Literal template props are strings. Use bind-enabled='false', bind-value='3',
-bind-items='app.items' for booleans/numbers/arrays. Text uses text; RcCardTitle
-uses text; RcButton uses label. For: <For each="item" in="data.options"
+bind-items='app.items' for booleans/numbers/arrays. Text uses text; ui:CardTitle
+uses text; ui:Button uses label. For: <For each="item" in="data.options"
 key="item.id">...</For>. Keys must be stable/unique. A For item is read-only.
 For accepts only each/in/key; put conditional if on a wrapping Column or its child.
 Arrays take numeric indexes, not record IDs. For selected details, iterate the
 records and render a child with if="item.id == app.selectedId". Do not invent
 filter/find methods or index an array with a string ID. Use an explicit keyed
 record only when the supplied JSON actually contains one.
-RcPhotoOption item is a tool product/place record (id,name,summary,priceLabel,
+ui:PhotoOption item is a tool product/place record (id,name,summary,priceLabel,
 image,imageLabel); select emits {id}. Set actionLabel to a unique short label,
 e.g. bind-actionLabel="'Choose ' + item.name". selected is a bound boolean.
 Repeated options MUST have distinct action labels: never give every photo option
@@ -67,7 +69,7 @@ are separate domain data. Keep eventful buttons mounted with a constant style
 preset; show selection using bind-selected on photo options, or a conditional
 badge/details. Hiding/replacing a sender during its async handler can cancel it.
 For custom choice controls, keep variant="outline" and render a sibling
-RcBadge if="choice.id == app.selectedId" with label="Selected". The button's
+ui:Badge if="choice.id == app.selectedId" with label="Selected". The button's
 handler updates/saves selectedId. This works for any choice collection without
 changing the sender's identity. Do not translate a diagnostic by merely moving
 `condition ? 'default' : 'outline'` from variant to bind-variant: the expression
@@ -77,10 +79,10 @@ Valid selection composition (data.app has selectedId:null; data.options comes
 from a catalog tool). Adapt this working syntax rather than inventing a DSL:
 
 ```xml
-<Column state="{app:data.app,error:null}" class="gap-4">
-  <RcResponseHeader title="Gift ideas" subtitle="Illustrative placeholder photos" />
+<Column xmlns:ui="urn:relo:local:components/relo-components" state="{app:data.app,error:null}" class="gap-4">
+  <ui:ResponseHeader title="Gift ideas" subtitle="Illustrative placeholder photos" />
   <For each="item" in="data.options" key="item.id">
-    <RcPhotoOption bind-item="item" bind-actionLabel="'Choose ' + item.name"
+    <ui:PhotoOption bind-item="item" bind-actionLabel="'Choose ' + item.name"
       bind-selected="app.selectedId == item.id"
       on-select="set app.selectedId to event.id; try call assistant.save with {value:app} catch failure set error to failure.message end" />
   </For>
@@ -114,13 +116,13 @@ assistant.cart {operation:'add'|'set'|'remove',productId,variantId,quantity} ret
 assistant.checkout {confirmed:true} returns {orderId,items,totalLabel,message,demo}.
 Require a visible confirmation checkbox and a press; no automatic checkout.
 All products/places/checkout are demo data. Never claim live search or payment.
-For a cart review, prefer <RcCartReview bind-app="data.app" />. Its app record
+For a cart review, prefer <ui:CartReview bind-app="data.app" />. Its app record
 must include cart (actual cart tool result), receipt:null and confirmed:false.
 This shared component already supplies photos, totals, confirmation, checkout and
 errors. Trace: [{"label":"Confirm simulated checkout","value":true},
 {"label":"Complete demo checkout","assertAction":"assistant.checkout"}].
 Mock checkout with {orderId,items,totalLabel,message,demo}; save has a default mock.
-Use RcTaskList for ordinary persistent list UIs; custom layouts remain available.
+Use ui:TaskList for ordinary persistent list UIs; custom layouts remain available.
 
 ## Verify efficiently
 

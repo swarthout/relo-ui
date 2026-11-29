@@ -1,0 +1,3 @@
+<Component name="Slider" props="value=0, label='Value', min=0, max=100, step=1, enabled=true">
+  <Range bind-value="props.value" bind-label="props.label" bind-min="props.min" bind-max="props.max" bind-step="props.step" bind-enabled="props.enabled" class="text-rc-primary transition-value spring-fast" on-change="emit change with event" />
+</Component>

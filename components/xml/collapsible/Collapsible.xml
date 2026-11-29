@@ -1,0 +1,15 @@
+<Component name="Collapsible" props="value=false, label=''" xmlns:ui="urn:relo:registry:relo">
+  <Column class="gap-0">
+    <Pressable bind-label="props.label" bind-expanded="props.value" class="transition spring-fast rc-item py-2.5" on-press="emit change with {value: not props.value}">
+      <Row class="h-full flex-1 items-center justify-between gap-2">
+        <Slot name="trigger">
+          <Text bind-text="props.label" class="font-rc-small font-medium" />
+        </Slot>
+        <ui:IconChevronDown bind-class="'w-4 h-4 transition-transform spring-fast ' + (props.value ? 'rotate-180' : 'rotate-0')" />
+      </Row>
+    </Pressable>
+    <Column show="props.value" class="gap-2 pt-2 pb-2.5 transition-size spring-fast overflow-hidden">
+      <Slot />
+    </Column>
+  </Column>
+</Component>

@@ -181,37 +181,37 @@ class AssistantService:
 
 
 def chrome_document():
-    source = """<Column state="{draft:'', sending:false, error:null}" class="p-3 gap-2">
+    source = """<Column xmlns:ui="urn:relo:local:components/relo-components" state="{draft:'', sending:false, error:null}" class="p-3 gap-2">
       <Text if="data.status != ''" bind-text="data.status" class="font-caption text-rc-muted-foreground" live="polite" />
       <Text if="error != null" bind-text="error" class="font-callout text-danger" live="polite" />
       <Row class="gap-2 items-center">
-        <RcInput label="Message" placeholder="Ask anything or build something…" model="draft" class="flex-1 h-12"
+        <ui:Input label="Message" placeholder="Ask anything or build something…" model="draft" class="flex-1 h-12"
           bind-enabled="not sending and not data.responding"
           on-submit="if draft != '' and not sending and not data.responding then set error to null; try call assistant.send with {text:draft}; set draft to '' catch failure set error to failure.message end end" />
-        <RcButton label="Send" size="lg" class="h-12"
+        <ui:Button label="Send" size="lg" class="h-12"
           bind-enabled="draft != '' and not sending and not data.responding" on-press.busy="sending"
           on-press="set error to null; try call assistant.send with {text:draft}; set draft to '' catch failure set error to failure.message end" />
       </Row>
       <Text text="Relo can make interactive tools. Shopping and places use demo data." class="font-caption text-rc-muted-foreground" />
     </Column>"""
     document = ui.assemble(source, {"app": {}, "responding": False, "status": ""})
-    document["messageSource"] = ui.assemble('''<Column class="gap-2 py-2">
+    document["messageSource"] = ui.assemble('''<Column xmlns:ui="urn:relo:local:components/relo-components" class="gap-2 py-2">
       <Text bind-text="data.role" class="font-caption font-semibold text-rc-muted-foreground" />
-      <RcCard if="data.role == 'You'" class="bg-rc-muted border-0 p-3">
+      <ui:Card if="data.role == 'You'" class="bg-rc-muted border-0 p-3">
         <Text bind-text="data.text" class="font-body" />
-      </RcCard>
+      </ui:Card>
       <Text if="data.role != 'You'" bind-text="data.text" class="font-body" />
     </Column>''', {})["source"]
-    document["welcomeSource"] = ui.assemble('''<Column class="gap-4 py-4">
-      <RcBadge label="CHAT + INTERACTIVE TOOLS" variant="secondary" />
+    document["welcomeSource"] = ui.assemble('''<Column xmlns:ui="urn:relo:local:components/relo-components" class="gap-4 py-4">
+      <ui:Badge label="CHAT + INTERACTIVE TOOLS" variant="secondary" />
       <Text text="What can we make together?" class="font-title font-semibold" />
       <Text text="Ask a question, compare options, or turn an idea into a small app you can use right here." class="font-body text-rc-muted-foreground" />
-      <RcCard>
-        <RcCardTitle text="A few ideas to get started" />
-        <RcButton label="Find a thoughtful gift" variant="outline" size="lg" on-press="call assistant.followup with {text:'Help me choose a thoughtful gift under $60. Show a few options I can compare.'}" />
-        <RcButton label="Build a shopping list" variant="outline" size="lg" on-press="call assistant.followup with {text:'Build an interactive grocery shopping list with milk, eggs, apples and coffee. Let me add and check off items.'}" />
-        <RcButton label="Explore restaurants on a map" variant="outline" size="lg" on-press="call assistant.followup with {text:'Show vegetarian-friendly demo restaurants in San Francisco on an interactive map with selectable cards.'}" />
-        <RcButton label="Plan a Lisbon weekend" variant="outline" size="lg" on-press="call assistant.followup with {text:'Plan a relaxed Lisbon weekend with demo stays and walking stops on a map.'}" />
-      </RcCard>
+      <ui:Card>
+        <ui:CardTitle text="A few ideas to get started" />
+        <ui:Button label="Find a thoughtful gift" variant="outline" size="lg" on-press="call assistant.followup with {text:'Help me choose a thoughtful gift under $60. Show a few options I can compare.'}" />
+        <ui:Button label="Build a shopping list" variant="outline" size="lg" on-press="call assistant.followup with {text:'Build an interactive grocery shopping list with milk, eggs, apples and coffee. Let me add and check off items.'}" />
+        <ui:Button label="Explore restaurants on a map" variant="outline" size="lg" on-press="call assistant.followup with {text:'Show vegetarian-friendly demo restaurants in San Francisco on an interactive map with selectable cards.'}" />
+        <ui:Button label="Plan a Lisbon weekend" variant="outline" size="lg" on-press="call assistant.followup with {text:'Plan a relaxed Lisbon weekend with demo stays and walking stops on a map.'}" />
+      </ui:Card>
     </Column>''', {})["source"]
     return document

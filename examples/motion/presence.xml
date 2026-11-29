@@ -1,25 +1,25 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{shown:true, exists:true, count:0, dialog:false, sheet:false, note:'', switchOn:false}" class="fill p-4 gap-3">
     <Text text="Arrive, leave, reverse" class="font-title font-semibold" />
     <Text text="Retained show reverses the same view. Conditional if destroys state and leaves only an inert snapshot." class="font-rc-small text-rc-muted-foreground" />
     <Row class="gap-2 flex-wrap">
-      <RcButton label="Toggle retained" on-press="set shown to not shown" variant="default" />
-      <RcButton label="Remove / reinsert" on-press="set exists to not exists" variant="outline" />
+      <ui:Button label="Toggle retained" on-press="set shown to not shown" variant="default" />
+      <ui:Button label="Remove / reinsert" on-press="set exists to not exists" variant="outline" />
     </Row>
     <Scroll indicators="false" class="flex-1">
       <Column class="gap-4 pb-4">
         <DemoSection title="Retained panel" detail="Hide and reveal quickly. The count and edit buffer survive." code="show · enter/exit:opacity/translate/scale · phase settings">
           <Column show="shown" class="p-3 gap-3 bg-rc-muted rounded-lg enter:opacity-0 enter:translate-y-4 enter:scale-90 enter:spring-soft exit:opacity-0 exit:-translate-y-4 exit:scale-90 exit:spring-fast">
             <Text text="I keep my state" class="font-rc-body font-medium" />
-            <RcInput label="Retained note" model="note" placeholder="Write, hide, then reveal" />
-            <RcButton label="Increment retained count" on-press="set count to count + 1" />
+            <ui:Input label="Retained note" model="note" placeholder="Write, hide, then reveal" />
+            <ui:Button label="Increment retained count" on-press="set count to count + 1" />
             <Text bind-text="count == 0 ? 'Count: zero' : 'Count: clicked'" />
           </Column>
         </DemoSection>
         <DemoSection title="Fresh logical instance" detail="Increment, remove, then reinsert. Local state resets; a departing snapshot cannot respond." code="if · inert exit capture · fresh state on reinsertion">
           <Column if="exists" state="{local:0}" class="p-3 gap-3 bg-accent text-on-accent rounded-lg enter:opacity-0 enter:scale-80 exit:opacity-0 exit:rotate-12 spring-soft">
             <Text bind-text="local == 0 ? 'Fresh count: zero' : 'Fresh count: clicked'" />
-            <RcButton label="Increment fresh count" variant="secondary" on-press="set local to local + 1" />
+            <ui:Button label="Increment fresh count" variant="secondary" on-press="set local to local + 1" />
           </Column>
         </DemoSection>
         <DemoSection title="Authored lifecycle endpoints" detail="Retained content supports appearance and fixed-size endpoints as well as transform/fade." code="enter/exit:bg/text/border/rounded/shadow/w/h · delay-N · tween">
@@ -28,20 +28,20 @@
           </Column>
         </DemoSection>
         <DemoSection title="Native surfaces" detail="A dialog fades and scales; an edge sheet travels by its own measured width. Reopen while closing." code="RcDialog · RcSheet · full-size translation">
-          <RcButton label="Open motion dialog" on-press="set dialog to true" variant="outline" />
-          <RcButton label="Open motion sheet" on-press="set sheet to true" variant="outline" />
-          <RcDialog model="dialog" title="Motion dialog" description="A native presentation, animated by Rust.">
-            <RcSwitch label="Interactive switch" model="switchOn" />
+          <ui:Button label="Open motion dialog" on-press="set dialog to true" variant="outline" />
+          <ui:Button label="Open motion sheet" on-press="set sheet to true" variant="outline" />
+          <ui:Dialog model="dialog" title="Motion dialog" description="A native presentation, animated by Rust.">
+            <ui:Switch label="Interactive switch" model="switchOn" />
             <Fill slot="footer">
-              <RcButton label="Close motion dialog" on-press="set dialog to false" />
+              <ui:Button label="Close motion dialog" on-press="set dialog to false" />
             </Fill>
-          </RcDialog>
-          <RcSheet model="sheet" title="Motion sheet" side="right" description="Own-size translation, no hard-coded screen width.">
+          </ui:Dialog>
+          <ui:Sheet model="sheet" title="Motion sheet" side="right" description="Own-size translation, no hard-coded screen width.">
             <Text text="Close, then reopen quickly to retarget." />
-            <RcButton label="Close motion sheet" on-press="set sheet to false" />
-          </RcSheet>
+            <ui:Button label="Close motion sheet" on-press="set sheet to false" />
+          </ui:Sheet>
         </DemoSection>
       </Column>
     </Scroll>
   </Column>
-</RcTheme>
+</ui:Theme>

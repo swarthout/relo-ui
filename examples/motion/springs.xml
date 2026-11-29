@@ -1,11 +1,11 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{active:false, relaxed:false}" class="fill p-4 gap-3">
     <Text text="Keep the momentum" class="font-title font-semibold" />
     <Text text="Tap again while the dots are moving. Every spring keeps its current position and velocity." class="font-rc-small text-rc-muted-foreground" />
     <Row class="gap-2 flex-wrap">
-      <RcButton label="Retarget springs" on-press="set active to not active" variant="default" />
-      <RcButton label="Change tuning" on-press="set relaxed to not relaxed" variant="outline" />
-      <RcButton label="Same target" on-press="set active to active" variant="outline" />
+      <ui:Button label="Retarget springs" on-press="set active to not active" variant="default" />
+      <ui:Button label="Change tuning" on-press="set relaxed to not relaxed" variant="outline" />
+      <ui:Button label="Same target" on-press="set active to active" variant="outline" />
     </Row>
     <Scroll indicators="false" class="flex-1">
       <Column class="gap-4 pb-4">
@@ -23,4 +23,4 @@
       </Column>
     </Scroll>
   </Column>
-</RcTheme>
+</ui:Theme>

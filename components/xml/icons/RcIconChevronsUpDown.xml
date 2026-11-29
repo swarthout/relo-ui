@@ -1,3 +1,0 @@
-<Component name="RcIconChevronsUpDown" props="label=null, strokeWidth=2">
-  <Icon bind-paths="[&quot;m7 15 5 5 5-5&quot;,&quot;m7 9 5-5 5 5&quot;]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" class="w-6 h-6" />
-</Component>

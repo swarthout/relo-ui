@@ -1,21 +1,21 @@
-"""Assemble trusted Rc definitions around an AI-authored mobile subtree."""
+"""Assemble trusted components around an AI-authored mobile subtree."""
 from functools import lru_cache
 import json
-from pathlib import Path
 import re
 import subprocess
 import time
 import xml.etree.ElementTree as ET
+from ..component_source import COPIED_COMPONENTS, Resolver, ui_tag
+from ..documents import UI_ROOT
 from .config import validator_path, validator_engine
 from .domain import CATALOG
 from .repairs import repair_source, repair_data
 
-COMPONENT_ROOT = Path(__file__).resolve().parents[1] / "ui/components/relo-components"
 ALLOWED_COMPONENTS = {
-    "RcCard", "RcCardHeader", "RcCardTitle", "RcCardDescription",
-    "RcButton", "RcInput", "RcCheckbox", "RcBadge", "RcSeparator", "RcSwitch",
-    "RcPhotoOption", "RcResponseHeader",
-    "RcCartReview", "RcTaskList", "RcTaskRow",
+    "Card", "CardHeader", "CardTitle", "CardDescription",
+    "Button", "Input", "Checkbox", "Badge", "Separator", "Switch",
+    "PhotoOption", "ResponseHeader",
+    "CartReview", "TaskList", "TaskRow",
 }
 ALLOWED_PRIMITIVES = {
     "Column", "Row", "Grid", "View", "Overlay", "Text", "RichText", "Image", "Icon",
@@ -35,12 +35,18 @@ def normalize_source(source):
 
 
 @lru_cache(maxsize=1)
+def resolver():
+    result = Resolver(UI_ROOT, native=ALLOWED_PRIMITIVES)
+    result.local(COPIED_COMPONENTS)
+    return result
+
+
 def definitions():
-    return {path.stem: ET.parse(path).getroot() for path in COMPONENT_ROOT.glob("*.xml")}
+    return {name: element for name, (_, element) in resolver().local(COPIED_COMPONENTS).items()}
 
 
 def signatures():
-    return "\n".join(f"{name}({definitions()[name].get('props', '')})" +
+    return "\n".join(f"ui:{name}({definitions()[name].get('props', '')})" +
                      "".join(f"; {prop}=" + "|".join(sorted(choices)) for prop, choices in enum_choices().get(name, {}).items())
                      for name in sorted(ALLOWED_COMPONENTS) if name in definitions())
 
@@ -77,35 +83,25 @@ def assemble(source, data):
     nodes = list(root.iter())
     if len(nodes) > 400:
         raise ValueError("Use at most 400 authored nodes")
+    allowed = {ui_tag(name): name for name in ALLOWED_COMPONENTS}
     for node in nodes:
-        if node.tag not in ALLOWED_COMPONENTS | ALLOWED_PRIMITIVES:
-            raise ValueError(f"Unsupported generated tag: {node.tag}. Supply one content-sized subtree; RcTheme is supplied by the host.")
-        for prop, choices in enum_choices().get(node.tag, {}).items():
+        if node.tag not in allowed and node.tag not in ALLOWED_PRIMITIVES:
+            raise ValueError(f"Unsupported generated tag: {node.tag}. Supply one content-sized subtree; ui:Theme is supplied by the host.")
+        name = allowed.get(node.tag)
+        for prop, choices in enum_choices().get(name, {}).items():
             if prop in node.attrib and node.get(prop) not in choices:
-                raise ValueError(f"{node.tag}.{prop} must be one of {', '.join(sorted(choices))}. Use a valid literal preset or bind-{prop} with a supported expression; ternaries and '{{...}}' literal interpolation are unsupported.")
+                raise ValueError(f"ui:{name}.{prop} must be one of {', '.join(sorted(choices))}. Use a valid literal preset or bind-{prop} with a supported expression; ternaries and '{{...}}' literal interpolation are unsupported.")
         if node.tag in {"Column", "Row", "Grid"} and "fill" in node.get("class", "").split():
             raise ValueError("Cards are content-sized: do not use fill or an internal vertical Scroll/List")
         if node.tag == "Image" and node.get("source") and not trusted_image(node.get("source")):
             if "{" in node.get("source"):
                 raise ValueError("Image source='{...}' is a literal, not a binding. Use bind-source='item.image' and bind-label='item.imageLabel'.")
             raise ValueError("Use image URLs from the supplied catalog")
-    available = definitions()
-    used = {"RcTheme"} | {node.tag for node in nodes if node.tag.startswith("Rc")}
-    pending = list(used)
-    while pending:
-        name = pending.pop()
-        if name not in available:
-            raise ValueError(f"Missing shared component: {name}")
-        for node in available[name].iter():
-            if node.tag.startswith("Rc") and node.tag not in used:
-                used.add(node.tag)
-                pending.append(node.tag)
-    document = ET.Element("UI")
-    for name in sorted(used):
-        document.append(available[name])
-    wrapper = ET.SubElement(document, "RcTheme")
+    wrapper = ET.Element(ui_tag("Theme"))
     wrapper.append(root)
-    return {"source": ET.tostring(document, encoding="unicode"), "data": data}
+    document, _ = resolver().assemble(wrapper)
+    return {"source": document, "data": data}
+
 
 
 def verify(source, data, steps=None, mocks=None):

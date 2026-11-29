@@ -1,9 +1,9 @@
-<RcTheme>
+<ui:Theme xmlns:ui="urn:relo:registry:relo">
   <Column state="{open:false, draft:''}" class="p-4 gap-3">
-    <RcButton label="Open sheet" on-press="set open to true" />
-    <RcSheet model="open" title="Your draft">
-      <RcInput label="Draft" model="draft" />
-      <Fill slot="footer"><RcButton label="Close" on-press="set open to false" /></Fill>
-    </RcSheet>
+    <ui:Button label="Open sheet" on-press="set open to true" />
+    <ui:Sheet model="open" title="Your draft">
+      <ui:Input label="Draft" model="draft" />
+      <Fill slot="footer"><ui:Button label="Close" on-press="set open to false" /></Fill>
+    </ui:Sheet>
   </Column>
-</RcTheme>
+</ui:Theme>

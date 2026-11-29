@@ -1,9 +1,9 @@
-<RcTheme>
+<ui:Theme xmlns:ui="urn:relo:registry:relo">
   <Column state="{name:''}" class="p-4 gap-4">
-    <RcCard>
-      <RcCardTitle text="Composed from shared XML"/>
-      <RcInput label="Your name" model="name" placeholder="Type here"/>
-      <RcButton label="Clear" on-press="set name to ''"/>
-    </RcCard>
+    <ui:Card>
+      <ui:CardTitle text="Composed from shared XML"/>
+      <ui:Input label="Your name" model="name" placeholder="Type here"/>
+      <ui:Button label="Clear" on-press="set name to ''"/>
+    </ui:Card>
   </Column>
-</RcTheme>
+</ui:Theme>

@@ -1,57 +1,57 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{active:false, checked:false, enabled:true, progress:20, interval:[20,60], position:0.2, open:false, accordion:null, choice:'one', tab:'first', name:''}" class="fill p-4 gap-3">
     <Text text="Components with character" class="font-title font-semibold" />
     <Text text="Relo UI defaults, a reusable XML badge and a registered UIKit drawing all share the Rust motion engine." class="font-rc-small text-rc-muted-foreground" />
     <Row class="gap-2 flex-wrap">
-      <RcButton label="Retarget components" on-press="set active to not active; set checked to active; set progress to active ? 85 : 20; set interval to active ? [40,90] : [20,60]; set position to active ? 0.8 : 0.2" variant="default" />
-      <RcButton label="Toggle disabled" on-press="set enabled to not enabled" variant="outline" />
+      <ui:Button label="Retarget components" on-press="set active to not active; set checked to active; set progress to active ? 85 : 20; set interval to active ? [40,90] : [20,60]; set position to active ? 0.8 : 0.2" variant="default" />
+      <ui:Button label="Toggle disabled" on-press="set enabled to not enabled" variant="outline" />
     </Row>
     <Scroll indicators="false" class="flex-1">
       <Column class="gap-4 pb-4">
         <DemoSection title="Built-in interaction polish" detail="Switch thumbs, checkbox glyphs, radio dots, inputs and selected tabs animate by default." code="RcSwitch · RcCheckbox · RcRadioGroup · RcTabs · RcInput · RcButton">
           <Row class="items-center justify-between">
             <Text text="Enabled" />
-            <RcSwitch label="Motion switch" model="active" bind-enabled="enabled" />
+            <ui:Switch label="Motion switch" model="active" bind-enabled="enabled" />
           </Row>
           <Row class="items-center gap-3">
-            <RcCheckbox label="Motion checkbox" model="checked" bind-enabled="enabled" />
+            <ui:Checkbox label="Motion checkbox" model="checked" bind-enabled="enabled" />
             <Text text="Checkbox indicator" />
           </Row>
-          <RcButton label="Cycle checkbox state" variant="outline" on-press="set checked to checked == false ? true : checked == true ? null : false" />
-          <RcRadioGroup model="choice" label="Motion choice">
+          <ui:Button label="Cycle checkbox state" variant="outline" on-press="set checked to checked == false ? true : checked == true ? null : false" />
+          <ui:RadioGroup model="choice" label="Motion choice">
             <Row class="items-center gap-2">
-              <RcRadioGroupItem value="one" label="Choice one" />
+              <ui:RadioGroupItem value="one" label="Choice one" />
               <Text text="One" />
-              <RcRadioGroupItem value="two" label="Choice two" />
+              <ui:RadioGroupItem value="two" label="Choice two" />
               <Text text="Two" />
             </Row>
-          </RcRadioGroup>
-          <RcInput model="name" label="Animated input" placeholder="Focus to see the ring" bind-enabled="enabled" bind-validationMessage="checked == true ? 'Example validation state' : null" />
-          <RcTabs model="tab" label="Motion tabs">
-            <RcTabsList>
-              <RcTabsTrigger value="first" label="First tab" />
-              <RcTabsTrigger value="second" label="Second tab" />
-            </RcTabsList>
-            <RcTabsContent bind-active="tab == 'first'">
+          </ui:RadioGroup>
+          <ui:Input model="name" label="Animated input" placeholder="Focus to see the ring" bind-enabled="enabled" bind-validationMessage="checked == true ? 'Example validation state' : null" />
+          <ui:Tabs model="tab" label="Motion tabs">
+            <ui:TabsList>
+              <ui:TabsTrigger value="first" label="First tab" />
+              <ui:TabsTrigger value="second" label="Second tab" />
+            </ui:TabsList>
+            <ui:TabsContent bind-active="tab == 'first'">
               <Text text="First tab content" />
-            </RcTabsContent>
-            <RcTabsContent bind-active="tab == 'second'">
+            </ui:TabsContent>
+            <ui:TabsContent bind-active="tab == 'second'">
               <Text text="Second tab content" />
-            </RcTabsContent>
-          </RcTabs>
+            </ui:TabsContent>
+          </ui:Tabs>
         </DemoSection>
         <DemoSection title="Numeric prop transitions" detail="Programmatic updates spring; direct dragging remains responsive. Accessibility reads the current logical value." code="transition-value · Meter / Range / Scrollbar">
-          <RcProgress bind-value="progress" label="Animated progress" />
+          <ui:Progress bind-value="progress" label="Animated progress" />
           <Text bind-text="progress &gt; 50 ? 'Logical target: above halfway' : 'Logical target: below halfway'" class="font-caption" />
-          <RcSlider label="Animated range" model="progress" />
+          <ui:Slider label="Animated range" model="progress" />
           <Range model="interval" label="Two-thumb range" min="0" max="100" class="h-12 transition-value spring-soft" />
           <Scrollbar model="position" label="Animated scrollbar" thumbFraction="0.25" axis="horizontal" class="h-5 transition-value spring-fast" />
         </DemoSection>
         <DemoSection title="Expanding library content" detail="The chevron rotates while the panel pushes following content down." code="RcCollapsible · RcAccordion">
-          <RcCollapsible model="open" label="Expand library panel">
+          <ui:Collapsible model="open" label="Expand library panel">
             <Text text="Measured content, critically damped." />
-          </RcCollapsible>
-          <RcAccordion model="accordion" bind-items="[{id:'first',label:'Accordion item',content:'This accordion uses the same height physics.'}]" />
+          </ui:Collapsible>
+          <ui:Accordion model="accordion" bind-items="[{id:'first',label:'Accordion item',content:'This accordion uses the same height physics.'}]" />
         </DemoSection>
         <DemoSection title="Custom XML component" detail="MotionBadge composes ordinary primitives and a Lucide icon. Its props select stable targets." code="MotionBadge · bind-class · transition spring-soft">
           <MotionBadge bind-active="active" />
@@ -64,4 +64,4 @@
       </Column>
     </Scroll>
   </Column>
-</RcTheme>
+</ui:Theme>

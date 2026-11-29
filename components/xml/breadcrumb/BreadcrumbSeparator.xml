@@ -1,0 +1,3 @@
+<Component name="BreadcrumbSeparator" xmlns:ui="urn:relo:registry:relo">
+  <ui:IconChevronRight class="w-4 h-4" />
+</Component>

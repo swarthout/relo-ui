@@ -1,5 +1,0 @@
-<Component name="RcSidebarHeader">
-  <Column class="gap-2">
-    <Slot />
-  </Column>
-</Component>

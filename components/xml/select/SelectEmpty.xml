@@ -1,0 +1,3 @@
+<Component name="SelectEmpty" props="text=''">
+  <Text bind-text="props.text" class="font-rc-small text-rc-muted-foreground p-4 text-center" />
+</Component>

@@ -40,7 +40,7 @@ with tarfile.open(args.archive) as source:
         dependencies(item)
         parts = {}
         for name in exported:
-            portable = 'Rc' + name
+            portable = name
             if portable in names:
                 parts[name] = {'component': portable}
             elif name.endswith(('Portal', 'Overlay')):

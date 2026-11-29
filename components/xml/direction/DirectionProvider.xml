@@ -1,0 +1,5 @@
+<Component name="DirectionProvider" props="value='ltr'" xmlns:ui="urn:relo:registry:relo">
+  <ui:Direction bind-value="props.value">
+    <Slot />
+  </ui:Direction>
+</Component>

@@ -1,5 +1,0 @@
-<Component name="RcMessageGroup">
-  <Column class="gap-2">
-    <Slot />
-  </Column>
-</Component>

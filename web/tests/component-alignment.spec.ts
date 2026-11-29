@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, basename } from 'node:path';
 
@@ -9,20 +10,6 @@ const definitions = new Map(
     .filter((file) => file.endsWith('.xml'))
     .map((file) => [basename(file, '.xml'), readFileSync(resolve(directory, file), 'utf8')]),
 );
-function bundle(names: string[]) {
-  const included = new Set<string>();
-  let source = '';
-  function include(name: string) {
-    if (included.has(name)) return;
-    included.add(name);
-    const definition = definitions.get(name);
-    if (!definition) throw new Error(`Missing component ${name}`);
-    source += definition;
-    for (const reference of definition.matchAll(/<(Rc[A-Za-z0-9]+)/g)) include(reference[1]);
-  }
-  names.forEach(include);
-  return source;
-}
 
 test('shipped control recipes center labels at compact, natural and overridden heights', async ({
   page,
@@ -32,57 +19,54 @@ test('shipped control recipes center labels at compact, natural and overridden h
     .map(([name]) => name);
   expect(buttons.length).toBeGreaterThan(50);
   const items = [
-    'RcDropdownMenuItem',
-    'RcContextMenuItem',
-    'RcNavigationMenuItem',
-    'RcTabsTrigger',
-    'RcToggleGroupItem',
-    'RcCalendarDayButton',
+    'DropdownMenuItem',
+    'ContextMenuItem',
+    'NavigationMenuItem',
+    'TabsTrigger',
+    'ToggleGroupItem',
+    'CalendarDayButton',
   ];
-  const names = [
-    ...buttons,
-    ...items,
-    'RcToggle',
-    'RcCollapsibleTrigger',
-    'RcSelect',
-    'RcCombobox',
-  ];
+  const names = [...buttons, ...items, 'Toggle', 'CollapsibleTrigger', 'Select', 'Combobox'];
   let content = '';
   for (const name of names) {
     const attributes = items.includes(name) ? 'value="example"' : '';
     for (const classes of ['', 'h-14', 'h-auto min-h-12 py-2 w-36']) {
       // Compound choices retain their default trigger height; their root is a Column.
-      if ((name === 'RcSelect' || name === 'RcCombobox') && classes) continue;
+      if ((name === 'Select' || name === 'Combobox') && classes) continue;
       const label = classes.includes('h-auto')
         ? 'A label that wraps onto multiple lines'
         : 'Centered';
-      const placeholder =
-        name === 'RcSelect' || name === 'RcCombobox' ? `placeholder="${label}"` : '';
-      content += `<${name} label="${label}" ${placeholder} ${attributes} class="${classes}"/>`;
+      const placeholder = name === 'Select' || name === 'Combobox' ? `placeholder="${label}"` : '';
+      content += `<ui:${name} label="${label}" ${placeholder} ${attributes} class="${classes}"/>`;
     }
   }
+  const source = execFileSync(
+    'python3',
+    [resolve(import.meta.dirname, '../../components/tools/test_documents.py'), 'source'],
+    {
+      input: `<ui:Theme xmlns:ui="urn:relo:registry:relo"><Column class="gap-2">${content}</Column></ui:Theme>`,
+      encoding: 'utf8',
+    },
+  );
   await page.goto('/examples/dom/');
   await page.waitForFunction(() => 'sdk' in window);
-  await page.evaluate(
-    async ({ definitions, content }) => {
-      const { sdk, demo } = window as any;
-      demo.surface.dispose();
-      demo.session.close();
-      const runtime = new sdk.ReloUI();
-      const components = await import('/packages/components/src/index.ts' as string);
-      components.installComponents(runtime);
-      const session = runtime.session(
-        sdk.RemoteDocument.create({
-          source: `<UI>${definitions}<RcTheme><Column class="gap-2">${content}</Column></RcTheme></UI>`,
-        }),
-      );
-      const host = document.getElementById('demo')!;
-      host.style.cssText = 'width:240px;height:20000px';
-      const surface = runtime.mount(host, { session, sizing: 'content' });
-      Object.assign(window, { alignment: { session, surface } });
-    },
-    { definitions: bundle(['RcTheme', ...names]), content },
-  );
+  await page.evaluate(async (source) => {
+    const { sdk, demo } = window as any;
+    demo.surface.dispose();
+    demo.session.close();
+    const runtime = new sdk.ReloUI();
+    const components = await import('/packages/components/src/index.ts' as string);
+    components.installComponents(runtime);
+    const session = runtime.session(
+      sdk.RemoteDocument.create({
+        source,
+      }),
+    );
+    const host = document.getElementById('demo')!;
+    host.style.cssText = 'width:240px;height:20000px';
+    const surface = runtime.mount(host, { session, sizing: 'content' });
+    Object.assign(window, { alignment: { session, surface } });
+  }, source);
   const labels = page
     .locator('#demo [data-relo-type="Text"]')
     .filter({ hasText: /^(Centered|A label that wraps onto multiple lines)$/ });

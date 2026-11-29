@@ -1,0 +1,3 @@
+<Component name="TypographyCode" props="text=''">
+  <RichText bind-runs="[{text:props.text, code:true}]" class="bg-rc-muted rounded-rc-md p-4 font-rc-code" on-link="emit link with event" />
+</Component>

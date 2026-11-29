@@ -1,0 +1,5 @@
+<Component name="NavigationMenuGroup">
+  <Column class="gap-1">
+    <Slot />
+  </Column>
+</Component>

@@ -1,3 +1,0 @@
-<Component name="RcTableHead" props="text=''">
-  <Text bind-text="props.text" semantics="columnHeader" class="font-rc-small font-medium px-2" />
-</Component>

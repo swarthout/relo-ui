@@ -1,5 +1,0 @@
-<Component name="RcItemActions">
-  <Row class="gap-2 items-center">
-    <Slot />
-  </Row>
-</Component>

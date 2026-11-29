@@ -1,0 +1,5 @@
+<Component name="MessageScrollerContent">
+  <Column class="gap-4">
+    <Slot />
+  </Column>
+</Component>

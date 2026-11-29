@@ -1,4 +1,4 @@
-<SidequestTheme class="fill">
+<SidequestTheme xmlns:ui="urn:relo:local:components/relo-components" class="fill">
   <Column state="{category:'all',cart:{orbit:false,echo:false,garden:false},wishlist:{orbit:false,echo:false,garden:false},selected:data.games[0],details:false,cartOpen:false,complete:false,tab:'store',searchOpen:false,query:'',featured:0,results:data.searchItems}" class="fill bg-rc-background text-rc-foreground">
     <Row class="px-4 py-3 items-center justify-between bg-rc-card">
       <Row class="gap-2 items-center flex-1 min-w-0">
@@ -9,19 +9,19 @@
         </Column>
       </Row>
       <Row class="gap-1">
-        <RcButton label="Search games" variant="ghost" size="iconLg" on-press="set searchOpen to not searchOpen; set details to false; set cartOpen to false">
+        <ui:Button label="Search games" variant="ghost" size="iconLg" on-press="set searchOpen to not searchOpen; set details to false; set cartOpen to false">
           <DemoIcon kind="search" />
-        </RcButton>
-        <RcButton label="Your bag" variant="ghost" size="iconLg" on-press="set cartOpen to true; set details to false; set complete to false">
+        </ui:Button>
+        <ui:Button label="Your bag" variant="ghost" size="iconLg" on-press="set cartOpen to true; set details to false; set complete to false">
           <DemoIcon kind="bag" />
-        </RcButton>
+        </ui:Button>
       </Row>
     </Row>
     <Row class="px-4 py-2 gap-4 items-center bg-rc-muted">
       <Text text="STORE" class="font-rc-small font-bold text-rc-primary" />
-      <RcButton label="New releases" variant="ghost" size="sm" class="h-7 px-0" on-press="set tab to 'browse'; set query to ''; set category to 'all'; set details to false; set cartOpen to false">
+      <ui:Button label="New releases" variant="ghost" size="sm" class="h-7 px-0" on-press="set tab to 'browse'; set query to ''; set category to 'all'; set details to false; set cartOpen to false">
         <Text text="NEW RELEASES" class="font-rc-tiny" />
-      </RcButton>
+      </ui:Button>
       <View class="flex-1" />
       <Text text="PC + MAC" class="font-rc-tiny text-rc-muted-foreground" />
     </Row>
@@ -29,9 +29,9 @@
       <Column class="pb-5 gap-5">
         <Column show="searchOpen" class="px-4 pt-4 gap-3">
           <Text text="Find your next game" class="font-rc-h4 font-semibold" />
-          <RcInput label="Search the catalog" model="query" placeholder="Search games or choose a genre" on-change="call uiQuery.match with {query:event.value,items:data.searchItems} into results" />
-          <RcSelect model="category" bind-items="data.categories" label="Choose a genre" />
-          <RcButton label="Show games" class="h-11" on-press="set searchOpen to false; set tab to 'browse'" />
+          <ui:Input label="Search the catalog" model="query" placeholder="Search games or choose a genre" on-change="call uiQuery.match with {query:event.value,items:data.searchItems} into results" />
+          <ui:Select model="category" bind-items="data.categories" label="Choose a genre" />
+          <ui:Button label="Show games" class="h-11" on-press="set searchOpen to false; set tab to 'browse'" />
         </Column>
         <Column show="not details and not cartOpen and not searchOpen and tab == 'store'" class="gap-5">
           <Overlay class="h-44 w-full">
@@ -40,20 +40,20 @@
               <Text text="THE SIDEQUEST" class="font-rc-small font-bold text-rc-banner-ink" />
               <Text text="DISCOVERY SALE" class="font-rc-display font-bold text-rc-banner-ink" />
               <Text text="Small studios. Big discounts. Through November 3." class="font-rc-tiny text-rc-banner-ink" />
-              <RcButton label="Explore the sale" class="self-start bg-rc-primary text-rc-primary-foreground h-8" on-press="set tab to 'browse'; set category to 'all'" />
+              <ui:Button label="Explore the sale" class="self-start bg-rc-primary text-rc-primary-foreground h-8" on-press="set tab to 'browse'; set category to 'all'" />
             </Column>
           </Overlay>
           <Column class="px-4 gap-3">
             <Row class="justify-between items-center">
               <Text text="FEATURED &amp; RECOMMENDED" class="font-rc-small font-semibold" />
               <Row class="gap-1 items-center">
-                <RcButton label="Previous featured game" variant="ghost" size="icon" on-press="set featured to featured == 0 ? 2 : featured - 1">
+                <ui:Button label="Previous featured game" variant="ghost" size="icon" on-press="set featured to featured == 0 ? 2 : featured - 1">
                   <DemoIcon kind="back" class="w-4 h-4" />
-                </RcButton>
+                </ui:Button>
                 <Text bind-text="data.featurePositions[featured]" class="font-rc-tiny text-rc-muted-foreground" />
-                <RcButton label="Next featured game" variant="ghost" size="icon" on-press="set featured to featured == 2 ? 0 : featured + 1">
+                <ui:Button label="Next featured game" variant="ghost" size="icon" on-press="set featured to featured == 2 ? 0 : featured + 1">
                   <DemoIcon kind="arrow" class="w-4 h-4" />
-                </RcButton>
+                </ui:Button>
               </Row>
             </Row>
             <Pressable label="Enter this world" class="bg-rc-card rounded-sm" on-press="set selected to data.games[featured]; set details to true">
@@ -81,15 +81,15 @@
               </Column>
             </Pressable>
             <Row class="justify-center gap-1">
-              <RcButton label="Feature Orbitfall" variant="ghost" class="h-6 w-8 p-1" on-press="set featured to 0">
+              <ui:Button label="Feature Orbitfall" variant="ghost" class="h-6 w-8 p-1" on-press="set featured to 0">
                 <View bind-class="featured == 0 ? 'w-6 h-1 bg-rc-primary rounded-full' : 'w-6 h-1 bg-rc-muted rounded-full'" />
-              </RcButton>
-              <RcButton label="Feature Echo Assembly" variant="ghost" class="h-6 w-8 p-1" on-press="set featured to 1">
+              </ui:Button>
+              <ui:Button label="Feature Echo Assembly" variant="ghost" class="h-6 w-8 p-1" on-press="set featured to 1">
                 <View bind-class="featured == 1 ? 'w-6 h-1 bg-rc-primary rounded-full' : 'w-6 h-1 bg-rc-muted rounded-full'" />
-              </RcButton>
-              <RcButton label="Feature Little Wild Garden" variant="ghost" class="h-6 w-8 p-1" on-press="set featured to 2">
+              </ui:Button>
+              <ui:Button label="Feature Little Wild Garden" variant="ghost" class="h-6 w-8 p-1" on-press="set featured to 2">
                 <View bind-class="featured == 2 ? 'w-6 h-1 bg-rc-primary rounded-full' : 'w-6 h-1 bg-rc-muted rounded-full'" />
-              </RcButton>
+              </ui:Button>
             </Row>
           </Column>
           <Column class="gap-3">
@@ -144,12 +144,12 @@
           <Column class="bg-rc-card p-4 gap-3">
             <Text text="Your next favorite is out there." class="font-rc-h4 font-semibold" />
             <Text text="Discover something from a studio you haven't met yet." class="font-rc-small text-rc-muted-foreground" />
-            <RcButton label="Browse all games" variant="outline" class="h-10" on-press="set tab to 'browse'; set category to 'all'" />
+            <ui:Button label="Browse all games" variant="outline" class="h-10" on-press="set tab to 'browse'; set category to 'all'" />
           </Column>
         </Column>
         <Column show="not details and not cartOpen and not searchOpen and tab != 'store'" class="px-4 pt-4 gap-4">
           <Text bind-text="tab == 'wishlist' ? 'Your wishlist' : 'Browse the store'" class="font-rc-h3 font-semibold" />
-          <RcSelect model="category" bind-items="data.categories" label="Find your next game" />
+          <ui:Select model="category" bind-items="data.categories" label="Find your next game" />
           <For each="result" in="results" key="result.id">
             <Column show="(category == 'all' or data.games[data.gameIndex[result.id]].category == category) and (tab != 'wishlist' or wishlist[result.id])" class="gap-3">
               <SidequestGameCard bind-game="data.games[data.gameIndex[result.id]]" on-selected="set selected to event; set details to true; set searchOpen to false" />
@@ -157,14 +157,14 @@
           </For>
           <Text show="results == []" text="No games match that search. Try a different title or reset the filters." class="font-rc-small text-rc-muted-foreground" />
           <Text show="tab == 'wishlist' and not wishlist.orbit and not wishlist.echo and not wishlist.garden" text="Your wishlist is empty. Open a game and select Add to wishlist." class="p-4 bg-rc-card rounded-sm font-rc-body text-rc-muted-foreground" />
-          <RcButton label="Reset filters" variant="outline" class="h-10" on-press="set category to 'all'; set query to ''; set results to data.searchItems" />
+          <ui:Button label="Reset filters" variant="outline" class="h-10" on-press="set category to 'all'; set query to ''; set results to data.searchItems" />
         </Column>
         <Column show="details and not cartOpen" class="gap-4 pt-4 enter:opacity-0 spring-fast">
           <Column class="px-4 gap-3">
-            <RcButton label="Back to the store" variant="ghost" class="self-start" on-press="set details to false">
+            <ui:Button label="Back to the store" variant="ghost" class="self-start" on-press="set details to false">
               <DemoIcon kind="back" />
               <Text text="All games" class="font-rc-small" />
-            </RcButton>
+            </ui:Button>
             <Text bind-text="selected.name" class="font-rc-h2 font-bold" />
             <Text bind-text="selected.studio" class="font-rc-small text-rc-muted-foreground" />
           </Column>
@@ -182,10 +182,10 @@
               <Text bind-text="selected.reviewCount + ' reviews · Demo ratings'" class="font-rc-tiny text-rc-muted-foreground" />
               <Text bind-text="'DEVELOPER  ' + selected.studio" class="font-rc-tiny" />
             </Column>
-            <RcButton bind-label="wishlist[selected.id] ? 'Remove from wishlist' : 'Add to wishlist'" variant="outline" class="h-10" on-press="if selected.id == 'orbit' then set wishlist.orbit to not wishlist.orbit else if selected.id == 'echo' then set wishlist.echo to not wishlist.echo else set wishlist.garden to not wishlist.garden end end">
+            <ui:Button bind-label="wishlist[selected.id] ? 'Remove from wishlist' : 'Add to wishlist'" variant="outline" class="h-10" on-press="if selected.id == 'orbit' then set wishlist.orbit to not wishlist.orbit else if selected.id == 'echo' then set wishlist.echo to not wishlist.echo else set wishlist.garden to not wishlist.garden end end">
               <DemoIcon kind="heart" />
               <Text bind-text="wishlist[selected.id] ? 'On your wishlist' : 'Add to your wishlist'" class="font-rc-small" />
-            </RcButton>
+            </ui:Button>
             <Column class="bg-rc-muted p-4 gap-3 rounded-sm">
               <Text bind-text="'Buy ' + selected.name" class="font-rc-h4 font-semibold" />
               <Row class="items-center gap-3">
@@ -195,8 +195,8 @@
                   <Text bind-text="selected.priceLabel" class="font-rc-title font-semibold" />
                 </Column>
               </Row>
-              <RcButton bind-label="cart[selected.id] ? 'Remove from bag' : 'Add to bag'" class="h-12" on-press="if selected.id == 'orbit' then set cart.orbit to not cart.orbit else if selected.id == 'echo' then set cart.echo to not cart.echo else set cart.garden to not cart.garden end end" />
-              <RcButton label="View bag" variant="outline" class="h-10" on-press="set details to false; set cartOpen to true; set complete to false" />
+              <ui:Button bind-label="cart[selected.id] ? 'Remove from bag' : 'Add to bag'" class="h-12" on-press="if selected.id == 'orbit' then set cart.orbit to not cart.orbit else if selected.id == 'echo' then set cart.echo to not cart.echo else set cart.garden to not cart.garden end end" />
+              <ui:Button label="View bag" variant="outline" class="h-10" on-press="set details to false; set cartOpen to true; set complete to false" />
             </Column>
             <Text text="ABOUT THIS GAME" class="font-rc-small font-semibold" />
             <Text bind-text="selected.description" class="font-rc-body" />
@@ -215,10 +215,10 @@
           </Column>
         </Column>
         <Column show="cartOpen" class="px-4 pt-4 gap-4 enter:opacity-0 spring-fast">
-          <RcButton label="Back to the store" variant="ghost" class="self-start" on-press="set cartOpen to false">
+          <ui:Button label="Back to the store" variant="ghost" class="self-start" on-press="set cartOpen to false">
             <DemoIcon kind="back" />
             <Text text="Continue shopping" class="font-rc-small" />
-          </RcButton>
+          </ui:Button>
           <Text text="Your shopping bag" class="font-rc-h2 font-bold" />
           <For each="game" in="data.games" key="game.id">
             <Row show="cart[game.id]" class="p-3 bg-rc-card gap-3 items-center">
@@ -227,9 +227,9 @@
                 <Text bind-text="game.name" class="font-rc-small font-semibold" />
                 <Text bind-text="game.priceLabel" class="font-rc-small text-rc-primary" />
               </Column>
-              <RcButton bind-label="'Remove ' + game.name" variant="ghost" size="icon" on-press="if game.id == 'orbit' then set cart.orbit to false else if game.id == 'echo' then set cart.echo to false else set cart.garden to false end end">
+              <ui:Button bind-label="'Remove ' + game.name" variant="ghost" size="icon" on-press="if game.id == 'orbit' then set cart.orbit to false else if game.id == 'echo' then set cart.echo to false else set cart.garden to false end end">
                 <Text text="×" />
-              </RcButton>
+              </ui:Button>
             </Row>
           </For>
           <Text show="not cart.orbit and not cart.echo and not cart.garden" text="Your bag is empty. Browse the store to find your next game." class="font-rc-body text-rc-muted-foreground" />
@@ -239,32 +239,32 @@
               <Text bind-text="data.cartTotals[(cart.orbit ? 1 : 0) + (cart.echo ? 2 : 0) + (cart.garden ? 4 : 0)]" class="font-rc-h4 font-bold" />
             </Row>
             <Text text="Demo checkout. No payment information is required." class="font-rc-small text-rc-muted-foreground" />
-            <RcButton label="Complete demo checkout" class="h-12" bind-enabled="(cart.orbit or cart.echo or cart.garden) and not complete" on-press="set complete to true; emit demoCheckout with {orbit:cart.orbit,echo:cart.echo,garden:cart.garden}" />
+            <ui:Button label="Complete demo checkout" class="h-12" bind-enabled="(cart.orbit or cart.echo or cart.garden) and not complete" on-press="set complete to true; emit demoCheckout with {orbit:cart.orbit,echo:cart.echo,garden:cart.garden}" />
             <Text show="complete" text="Demo purchase complete. Nothing was charged." class="font-rc-small text-rc-primary" />
           </Column>
-          <RcButton label="Keep exploring" variant="outline" class="h-11" on-press="set cartOpen to false" />
+          <ui:Button label="Keep exploring" variant="outline" class="h-11" on-press="set cartOpen to false" />
         </Column>
       </Column>
     </Scroll>
     <Row class="px-4 py-2 gap-3 bg-rc-card border border-rc-border justify-around">
-      <RcButton label="Discover" variant="ghost" class="flex-1 h-12 p-1" on-press="set tab to 'store'; set details to false; set cartOpen to false; set searchOpen to false">
+      <ui:Button label="Discover" variant="ghost" class="flex-1 h-12 p-1" on-press="set tab to 'store'; set details to false; set cartOpen to false; set searchOpen to false">
         <Column bind-class="'items-center gap-1 ' + (tab == 'store' and not cartOpen and not details ? 'text-rc-primary' : 'text-rc-muted-foreground')">
           <DemoIcon kind="game" />
           <Text text="Store" class="font-rc-tiny" />
         </Column>
-      </RcButton>
-      <RcButton label="Wishlist" variant="ghost" class="flex-1 h-12 p-1" on-press="set tab to 'wishlist'; set details to false; set cartOpen to false; set searchOpen to false">
+      </ui:Button>
+      <ui:Button label="Wishlist" variant="ghost" class="flex-1 h-12 p-1" on-press="set tab to 'wishlist'; set details to false; set cartOpen to false; set searchOpen to false">
         <Column bind-class="'items-center gap-1 ' + (tab == 'wishlist' and not cartOpen and not details ? 'text-rc-primary' : 'text-rc-muted-foreground')">
           <DemoIcon kind="heart" />
           <Text text="Wishlist" class="font-rc-tiny" />
         </Column>
-      </RcButton>
-      <RcButton label="Browse genres" variant="ghost" class="flex-1 h-12 p-1" on-press="set tab to 'browse'; set details to false; set cartOpen to false; set searchOpen to false">
+      </ui:Button>
+      <ui:Button label="Browse genres" variant="ghost" class="flex-1 h-12 p-1" on-press="set tab to 'browse'; set details to false; set cartOpen to false; set searchOpen to false">
         <Column bind-class="'items-center gap-1 ' + (tab == 'browse' and not cartOpen and not details ? 'text-rc-primary' : 'text-rc-muted-foreground')">
           <DemoIcon kind="grid" />
           <Text text="Browse" class="font-rc-tiny" />
         </Column>
-      </RcButton>
+      </ui:Button>
     </Row>
   </Column>
 </SidequestTheme>

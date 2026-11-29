@@ -1,0 +1,5 @@
+<Component name="InputOTPGroup">
+  <Row class="gap-0 items-center">
+    <Slot />
+  </Row>
+</Component>

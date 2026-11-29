@@ -1,5 +1,0 @@
-<Component name="RcEmptyMedia">
-  <Row class="items-center justify-center">
-    <Slot />
-  </Row>
-</Component>

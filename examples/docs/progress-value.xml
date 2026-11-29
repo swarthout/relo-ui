@@ -1,6 +1,6 @@
-<RcTheme>
+<ui:Theme xmlns:ui="urn:relo:registry:relo">
   <Column state="{done:false}" class="p-4 gap-3">
-    <RcProgress bind-value="done ? 100 : 25" label="Upload progress" />
-    <RcButton label="Change progress" on-press="toggle done" />
+    <ui:Progress bind-value="done ? 100 : 25" label="Upload progress" />
+    <ui:Button label="Change progress" on-press="toggle done" />
   </Column>
-</RcTheme>
+</ui:Theme>

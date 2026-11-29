@@ -1,3 +1,0 @@
-<Component name="RcAvatarFallback" props="text=''">
-  <Text bind-text="props.text" class="font-rc-small text-center bg-rc-muted rounded-full p-2" />
-</Component>
