@@ -1,0 +1,3 @@
+<Component name="Label" props="text='', target=''">
+  <Text bind-text="props.text" bind-target="props.target" class="font-rc-small font-medium" />
+</Component>

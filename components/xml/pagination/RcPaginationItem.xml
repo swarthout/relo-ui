@@ -1,5 +1,0 @@
-<Component name="RcPaginationItem">
-  <Row class="items-center">
-    <Slot />
-  </Row>
-</Component>

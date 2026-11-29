@@ -1,7 +1,7 @@
-<RcTheme>
+<ui:Theme xmlns:ui="urn:relo:registry:relo">
   <Row class="gap-2 flex-wrap">
-    <RcButton label="Save" />
-    <RcButton label="Cancel" variant="outline" />
-    <RcButton label="More" variant="ghost" />
+    <ui:Button label="Save" />
+    <ui:Button label="Cancel" variant="outline" />
+    <ui:Button label="More" variant="ghost" />
   </Row>
-</RcTheme>
+</ui:Theme>

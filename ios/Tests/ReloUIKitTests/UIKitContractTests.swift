@@ -63,23 +63,28 @@ final class UIKitContractTests: XCTestCase {
     }
 
     #if canImport(ReloUIComponents)
-    @MainActor func testComponentButtonsCenterContentAcrossSizesAndHeightOverrides() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let files = try FileManager.default.subpathsOfDirectory(atPath: root.appendingPathComponent("components/xml").path)
-        let buttonFiles = try files.filter { $0.hasSuffix(".xml") }.filter {
-            try String(contentsOf: root.appendingPathComponent("components/xml/" + $0), encoding: .utf8).contains("[props.size]")
+    private struct ComponentDocuments: Decodable {
+        struct Choice: Decodable {
+            let name: String, label: String, source: String
+            let tall: Bool
         }
-        XCTAssertGreaterThan(buttonFiles.count, 50)
-        for file in buttonFiles {
-            let name = URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent
-            let button = try String(contentsOf: root.appendingPathComponent("components/xml/" + file), encoding: .utf8)
-            let theme = try String(contentsOf: root.appendingPathComponent("components/xml/theme/RcTheme.xml"), encoding: .utf8)
-            let sizes = ["xs", "sm", "default", "lg"]
-            let buttons = sizes.map { "<RcButton label=\"Size \($0)\" size=\"\($0)\"/>" }.joined()
-            let content = (buttons + #"<RcButton label="Tall" class="h-14"/><RcButton label="A label that wraps onto multiple lines" class="h-auto min-h-12 py-2 w-36"/><RcButton label="With icon" size="lg"><Icon name="heart" class="w-4 h-4"/><Text text="Icon label" class="font-rc-small"/></RcButton>"#).replacingOccurrences(of: "RcButton", with: name)
+        let buttons: [String: String], choices: [Choice], marks: [String: [String]]
+
+        static func load() throws -> Self {
+            let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            return try JSONDecoder().decode(Self.self, from: Data(contentsOf:
+                root.appendingPathComponent("artifacts/components/uikit-tests.json")))
+        }
+    }
+
+    @MainActor func testComponentButtonsCenterContentAcrossSizesAndHeightOverrides() throws {
+        let buttons = try ComponentDocuments.load().buttons
+        XCTAssertGreaterThan(buttons.count, 50)
+        let sizes = ["xs", "sm", "default", "lg"]
+        for (file, source) in buttons.sorted(by: { $0.key < $1.key }) {
             let runtime = ReloRuntime(); ReloUIComponents.install(into: runtime)
-            let session = try runtime.session(document: RemoteDocument(source: "<UI>" + theme + button + "<RcTheme><Column class=\"gap-3\">" + content + "</Column></RcTheme></UI>"))
+            let session = try runtime.session(document: RemoteDocument(source: source))
             let controller = RemoteViewController(session: session, sizing: .content)
             controller.loadViewIfNeeded()
             defer { controller.detach(); session.close() }
@@ -100,72 +105,29 @@ final class UIKitContractTests: XCTestCase {
         }
     }
     @MainActor func testComponentChoiceAndItemContentCentersAtDefaultAndCustomHeights() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let directory = root.appendingPathComponent("components/xml")
-        let files = try FileManager.default.subpathsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".xml") }
-        let definitions = try Dictionary(uniqueKeysWithValues: files.map {
-            (URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent,
-             try String(contentsOf: directory.appendingPathComponent($0), encoding: .utf8))
-        })
-        let references = try NSRegularExpression(pattern: "<(Rc[A-Za-z0-9]+)")
-        func bundle(_ names: [String]) throws -> String {
-            var included = Set<String>(); var source = ""
-            func include(_ name: String) throws {
-                guard included.insert(name).inserted else { return }
-                let definition = try XCTUnwrap(definitions[name], name)
-                source += definition
-                for match in references.matches(in: definition, range: NSRange(definition.startIndex..., in: definition)) {
-                    try include(String(definition[Range(match.range(at: 1), in: definition)!]))
-                }
-            }
-            for name in names { try include(name) }
-            return source
-        }
-        let items = ["RcDropdownMenuItem", "RcContextMenuItem", "RcNavigationMenuItem", "RcTabsTrigger", "RcToggleGroupItem", "RcCalendarDayButton"]
-        for (name, invocation, expected) in items.map({ ($0, "<\($0) label=\"Centered\" value=\"example\"/>", "Centered") }) + [
-            ("RcCollapsibleTrigger", #"<RcCollapsibleTrigger label="Centered"/>"#, "Centered"),
-            ("RcToggle", #"<RcToggle label="Centered"/>"#, "Centered"),
-            ("RcSelect", #"<RcSelect label="Choice" placeholder="Placeholder"/>"#, "Placeholder"),
-            ("RcSelect", #"<RcSelect label="Choice" value="one" bind-items="[{id:'one',label:'Selected'}]"/>"#, "Selected"),
-            ("RcCombobox", #"<RcCombobox label="Choice" placeholder="Placeholder"/>"#, "Placeholder"),
-            ("RcCombobox", #"<RcCombobox label="Choice" value="one" valueLabel="External value" bind-enabled="false"/>"#, "External value")
-        ] {
+        let documents = try ComponentDocuments.load()
+        for choice in documents.choices {
             let runtime = ReloRuntime(); ReloUIComponents.install(into: runtime)
-            // Select/combobox expose a compound root: override their actual
-            // trigger in the copied template, as application authors can do.
-            for tall in [false, true] {
-                var definitions = try bundle(["RcTheme", name])
-                var content = invocation
-                if tall {
-                    if name == "RcSelect" || name == "RcCombobox" {
-                        definitions = definitions.replacingOccurrences(of: "rc-button-outline px-3 h-8", with: "rc-button-outline px-3 h-14")
-                    } else {
-                        content = invocation.replacingOccurrences(of: "/>", with: " class=\"h-14\"/>")
-                    }
-                }
-                let session = try runtime.session(document: RemoteDocument(source: "<UI>" + definitions + "<RcTheme>" + content + "</RcTheme></UI>"))
-                let controller = RemoteViewController(session: session, sizing: .content)
-                controller.loadViewIfNeeded()
-                defer { controller.detach(); session.close() }
-                for width in [160.0, 402.0] {
-                    controller.view.frame = CGRect(x: 0, y: 0, width: width, height: 600)
-                    controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
-                    let label = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UILabel }.first { $0.text == expected })
-                    var target = label.superview
-                    while target != nil && target?.isAccessibilityElement != true { target = target?.superview }
-                    let control = try XCTUnwrap(target)
-                    let frame = label.convert(label.bounds, to: control)
-                    XCTAssertEqual(frame.midY, control.bounds.midY, accuracy: 1, "\(name), tall=\(tall), width=\(width)")
-                    XCTAssertGreaterThan(frame.height, 0)
-                    if tall { XCTAssertEqual(control.bounds.height, 56, accuracy: 1) }
-                }
+            let session = try runtime.session(document: RemoteDocument(source: choice.source))
+            let controller = RemoteViewController(session: session, sizing: .content)
+            controller.loadViewIfNeeded()
+            defer { controller.detach(); session.close() }
+            for width in [160.0, 402.0] {
+                controller.view.frame = CGRect(x: 0, y: 0, width: width, height: 600)
+                controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
+                let label = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UILabel }.first { $0.text == choice.label })
+                var target = label.superview
+                while target != nil && target?.isAccessibilityElement != true { target = target?.superview }
+                let control = try XCTUnwrap(target)
+                let frame = label.convert(label.bounds, to: control)
+                XCTAssertEqual(frame.midY, control.bounds.midY, accuracy: 1, "\(choice.name), tall=\(choice.tall), width=\(width)")
+                XCTAssertGreaterThan(frame.height, 0)
+                if choice.tall { XCTAssertEqual(control.bounds.height, 56, accuracy: 1) }
             }
         }
-        for (name, markWidth, markHeight) in [("RcCheckbox", 16.0, 16.0), ("RcRadioGroupItem", 16.0, 16.0), ("RcSwitch", 32.0, 20.0)] {
-            for height in ["", "h-14"] {
+        for (name, markWidth, markHeight) in [("Checkbox", 16.0, 16.0), ("RadioGroupItem", 16.0, 16.0), ("Switch", 32.0, 20.0)] {
+            for source in try XCTUnwrap(documents.marks[name]) {
                 let runtime = ReloRuntime(); ReloUIComponents.install(into: runtime)
-                let source = "<UI>" + (try bundle(["RcTheme", name])) + "<RcTheme><" + name + (name == "RcRadioGroupItem" ? " value=\"example\"" : "") + " label=\"Choice mark\" class=\"" + height + "\"/></RcTheme></UI>"
                 let session = try runtime.session(document: RemoteDocument(source: source))
                 let controller = RemoteViewController(session: session, sizing: .content)
                 controller.loadViewIfNeeded()
@@ -174,7 +136,7 @@ final class UIKitContractTests: XCTestCase {
                 controller.view.layoutIfNeeded()
                 let control = try XCTUnwrap(descendants(controller.view).first { $0.isAccessibilityElement && $0.accessibilityLabel == "Choice mark" })
                 let mark = try XCTUnwrap(descendants(control).first { abs($0.bounds.width - markWidth) < 0.5 && abs($0.bounds.height - markHeight) < 0.5 })
-                XCTAssertEqual(mark.convert(mark.bounds, to: control).midY, control.bounds.midY, accuracy: 1, "\(name), \(height)")
+                XCTAssertEqual(mark.convert(mark.bounds, to: control).midY, control.bounds.midY, accuracy: 1, name)
             }
         }
     }

@@ -1,5 +1,0 @@
-<Component name="RcQuestionnaireQuestion">
-  <Column class="gap-3">
-    <Slot />
-  </Column>
-</Component>

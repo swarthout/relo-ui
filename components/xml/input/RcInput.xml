@@ -1,3 +1,0 @@
-<Component name="RcInput" props="value='', label='', placeholder='', enabled=true, validationMessage=null, autocorrect=true, secure=false, keyboard='default', contentType='none'">
-  <TextField bind-value="props.value" bind-label="props.label" bind-placeholder="props.placeholder" bind-autocorrect="props.autocorrect" presentation="editor" bind-enabled="props.enabled" bind-validationMessage="props.validationMessage" class="transition spring-fast rc-input px-3 h-8" on-change="emit change with event" bind-secure="props.secure" bind-keyboard="props.keyboard" bind-contentType="props.contentType" on-submit="emit submit with event" />
-</Component>

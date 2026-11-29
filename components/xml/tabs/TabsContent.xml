@@ -1,0 +1,5 @@
+<Component name="TabsContent" props="active=false">
+  <Column show="props.active" class="gap-4 enter:opacity-0 exit:opacity-0 spring-fast">
+    <Slot />
+  </Column>
+</Component>

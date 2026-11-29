@@ -89,7 +89,7 @@ test('shared reference apps render local assets and delegate navigation to the b
   for (const name of ['airbnb-explore', 'steam-home']) {
     await page.getByLabel('Example', { exact: true }).selectOption(name);
     await expect(page.locator('#source')).toHaveValue(
-      name === 'airbnb-explore' ? /name="PhotoCard"/ : /name="SteamGameCard"/,
+      name === 'airbnb-explore' ? /<PhotoCarousel / : /<SteamShelf /,
     );
     await expect(page.locator('#state')).toHaveText('Live');
     await expect(preview.locator('[data-relo-type="Image"]').first()).toBeVisible();

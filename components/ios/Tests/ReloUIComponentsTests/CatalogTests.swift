@@ -4,20 +4,37 @@ import ReloCore
 
 final class CatalogTests: XCTestCase {
     static var root: URL { URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent() }
+    private func build(_ kind: String, source: String = "") throws -> Data {
+        #if os(macOS) || os(Linux)
+        let command = Process()
+        command.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        command.arguments = ["python3", Self.root.appendingPathComponent("components/tools/test_documents.py").path, kind]
+        let input = Pipe(), output = Pipe()
+        command.standardInput = input
+        command.standardOutput = output
+        try command.run()
+        try input.fileHandleForWriting.write(contentsOf: Data(source.utf8))
+        try input.fileHandleForWriting.close()
+        let result = output.fileHandleForReading.readDataToEndOfFile()
+        command.waitUntilExit()
+        XCTAssertEqual(command.terminationStatus, 0)
+        return result
+        #else
+        throw XCTSkip("Catalog authoring fixtures are built by the host test runner")
+        #endif
+    }
     @MainActor func testEveryExportPreflights() throws {
         let directory = Self.root.appendingPathComponent("components")
         let files = FileManager.default.enumerator(at: directory.appendingPathComponent("xml"), includingPropertiesForKeys: nil)!.allObjects.compactMap { $0 as? URL }.filter { $0.pathExtension == "xml" }.sorted { $0.path < $1.path }
-        let definitions = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
-        let samples = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("examples/exports.json"))) as! [String]
+        let documents = try JSONDecoder().decode([String].self, from: build("catalog"))
         let runtime = ReloRuntime()
         ReloUIComponents.install(into: runtime)
         runtime.component("RcNativeOTP") { _ in () }.children(maximum: 1).event("change").event("complete")
         runtime.component("RcNativeTimer") { _ in () }.event("change")
         // Exercise every part in realistic bounded documents, preserving the SDK's
         // evaluation limit instead of lifting it for a synthetic 400-part screen.
-        for start in stride(from: 0, to: samples.count, by: 32) {
-            let sample = samples[start..<min(start + 32, samples.count)].joined()
-            let document = try RemoteDocument(source: "<UI>" + definitions + "<RcTheme><Column>" + sample + "</Column></RcTheme></UI>")
+        for source in documents {
+            let document = try RemoteDocument(source: source)
             let session = try runtime.session(document: document)
             XCTAssertEqual(session.graph.type, "Theme"); session.close()
         }
@@ -25,13 +42,11 @@ final class CatalogTests: XCTestCase {
     }
     @MainActor func testSelectAndCalendarForwardControlledValuesThroughXML() async throws {
         let directory = Self.root.appendingPathComponent("components")
-        let files = FileManager.default.enumerator(at: directory.appendingPathComponent("xml"), includingPropertiesForKeys: nil)!.allObjects.compactMap { $0 as? URL }.filter { $0.pathExtension == "xml" }
-        let definitions = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined()
         let samples = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("examples/exports.json"))) as! [String]
-        let calendar = try XCTUnwrap(samples.first { $0.hasPrefix("<RcCalendar ") }).replacingOccurrences(of: "<RcCalendar ", with: "<RcCalendar model=\"date\" ")
-        let root = "<RcTheme><Column state=\"{choice:'a',date:null}\"><RcSelect model=\"choice\" bind-items=\"[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]\"/>" + calendar + "</Column></RcTheme>"
+        let calendar = try XCTUnwrap(samples.first { $0.hasPrefix("<ui:Calendar ") }).replacingOccurrences(of: "<ui:Calendar ", with: "<ui:Calendar model=\"date\" ")
+        let root = "<ui:Theme xmlns:ui=\"urn:relo:registry:relo\"><Column state=\"{choice:'a',date:null}\"><ui:Select model=\"choice\" bind-items=\"[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]\"/>" + calendar + "</Column></ui:Theme>"
         let runtime = ReloRuntime(); ReloUIComponents.install(into: runtime)
-        let session = try runtime.session(document: RemoteDocument(source: "<UI>" + definitions + root + "</UI>"))
+        let session = try runtime.session(document: RemoteDocument(source: String(decoding: build("source", source: root), as: UTF8.self)))
         func nodes(_ node: RenderNode) -> [RenderNode] { [node] + node.children.flatMap(nodes) }
         let choice = try XCTUnwrap(nodes(session.graph).first { $0.type == "SelectionGroup" && $0.props["mode"] == .string("single") })
         session.input(id: choice.id, value: .string("b"))
@@ -46,14 +61,11 @@ final class CatalogTests: XCTestCase {
     }
 
     @MainActor func testConcurrentToastExpirationsDoNotRestoreRemovedRows() async throws {
-        let directory = Self.root.appendingPathComponent("components/xml")
-        let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil)!.allObjects.compactMap { $0 as? URL }.filter { $0.pathExtension == "xml" }
-        let definitions = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined()
         let runtime = ReloRuntime(), gate = ToastReducerGate()
         runtime.action("uiToast.remove") { input in try await gate.remove(input) }
         runtime.component("RcNativeTimer") { _ in () }.event("change")
-        let source = #"<RcTheme><Column state="{queue:[{id:'a',title:'Alpha',description:'',duration:5000,active:true},{id:'b',title:'Beta',description:'',duration:5000,active:true},{id:'c',title:'Gamma',description:'',duration:5000,active:true}]}"><RcToaster model="queue"/></Column></RcTheme>"#
-        let session = try runtime.session(document: RemoteDocument(source: "<UI>" + definitions + source + "</UI>"))
+        let source = #"<ui:Theme xmlns:ui="urn:relo:registry:relo"><Column state="{queue:[{id:'a',title:'Alpha',description:'',duration:5000,active:true},{id:'b',title:'Beta',description:'',duration:5000,active:true},{id:'c',title:'Gamma',description:'',duration:5000,active:true}]}"><ui:Toaster model="queue"/></Column></ui:Theme>"#
+        let session = try runtime.session(document: RemoteDocument(source: String(decoding: build("source", source: source), as: UTF8.self)))
         func nodes(_ node: RenderNode) -> [RenderNode] { [node] + node.children.flatMap(nodes) }
         let timers = nodes(session.graph).filter { $0.type == "RcNativeTimer" }
         XCTAssertEqual(timers.count, 3)

@@ -1,3 +1,4 @@
+import { compileScreen, type ComponentImport } from './authoring';
 import './style.css';
 
 const source = document.querySelector<HTMLTextAreaElement>('#source')!,
@@ -15,6 +16,8 @@ let nonce = '',
   timer: ReturnType<typeof setTimeout>;
 let startupTimer: ReturnType<typeof setTimeout>;
 const entries: string[] = [];
+let definitions = '',
+  imports: ComponentImport[] = [];
 function logLine(value: unknown) {
   entries.push((typeof value === 'string' ? value : JSON.stringify(value)).slice(0, 4000));
   if (entries.length > 100) entries.shift();
@@ -32,6 +35,8 @@ function run(reset = false) {
       type: 'update',
       generation,
       source: source.value,
+      definitions,
+      imports,
       dataText: data.value,
       reset,
       theme: (document.getElementById('theme') as HTMLSelectElement).value,
@@ -104,7 +109,15 @@ document.getElementById('clear-log')!.addEventListener('click', () => {
   log.textContent = '';
 });
 document.getElementById('download')!.addEventListener('click', () => {
-  const text = `{"format":1,"source":${JSON.stringify(source.value)},"data":${data.value}}`;
+  let compiled: string;
+  try {
+    compiled = compileScreen(source.value, definitions, imports);
+    JSON.parse(data.value);
+  } catch (error) {
+    diagnostic.textContent = String(error);
+    return;
+  }
+  const text = `{"format":1,"source":${JSON.stringify(compiled)},"data":${data.value}}`;
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })),
     anchor = document.createElement('a');
   anchor.href = url;
@@ -132,7 +145,9 @@ async function load() {
     response.json(),
   );
   if (version !== selection) return;
-  source.value = document.source;
+  imports = document.imports ?? [];
+  definitions = imports.length ? document.definitions : '';
+  source.value = imports.length ? document.editorSource : document.source;
   data.value = JSON.stringify(document.data ?? {}, null, 2);
   diagnostic.textContent = '';
   if (ready) run(true);

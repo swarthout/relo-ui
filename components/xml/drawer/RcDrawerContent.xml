@@ -1,5 +1,0 @@
-<Component name="RcDrawerContent">
-  <Column class="gap-4">
-    <Slot />
-  </Column>
-</Component>

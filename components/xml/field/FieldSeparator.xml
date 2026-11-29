@@ -1,0 +1,3 @@
+<Component name="FieldSeparator">
+  <Divider class="bg-rc-border" />
+</Component>

@@ -1,3 +1,0 @@
-<Component name="RcSpinner" props="label='Loading'">
-  <Icon bind-paths="['M12 3a9 9 0 1 0 9 9']" bind-label="props.label" class="w-4 h-4 animate-spin text-rc-foreground" />
-</Component>

@@ -1,0 +1,5 @@
+<Component name="CarouselContent">
+  <Row class="gap-0">
+    <Slot />
+  </Row>
+</Component>

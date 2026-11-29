@@ -1,0 +1,5 @@
+<Component name="InputOTPSlot">
+  <View class="w-8 h-8 border border-rc-input rounded-rc-md bg-rc-background" part="otp-slot">
+    <Slot />
+  </View>
+</Component>

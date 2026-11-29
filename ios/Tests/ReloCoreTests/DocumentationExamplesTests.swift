@@ -13,7 +13,7 @@ final class DocumentationExamplesTests: XCTestCase {
             let source = try String(contentsOf: root.appendingPathComponent("examples/docs/\(name).xml"), encoding: .utf8)
             // Library XML is assembled/exported separately and checked in the browser suite.
             // These cases exercise the native facade directly without a renderer dependency.
-            if source.contains("<Rc") { continue }
+            if source.contains("urn:relo:registry:relo") { continue }
             let runtime = ReloRuntime().action("account.save") { payload in payload }
             let session = try runtime.session(document: RemoteDocument(source: source, data: example["data"]!.object!))
             var errors: [ReloError] = []

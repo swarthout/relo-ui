@@ -1,5 +1,0 @@
-<Component name="RcSidebar" props="value='expanded', label='Sidebar'">
-  <Column bind-label="props.label" show="props.value != 'hidden'" bind-class="{expanded:'w-64 p-3',icon:'w-12 p-1',hidden:'w-0'}[props.value] + ' bg-rc-sidebar text-rc-sidebar-foreground gap-4'">
-    <Slot />
-  </Column>
-</Component>

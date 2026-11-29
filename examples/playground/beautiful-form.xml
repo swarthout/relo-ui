@@ -1,23 +1,23 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{name:'', updates:true, open:false}" class="p-6 gap-4">
-    <RcBadge label="WORKSPACE SETUP" variant="outline" />
+    <ui:Badge label="WORKSPACE SETUP" variant="outline" />
     <Text text="Create a workspace" class="font-title font-semibold" />
     <Text text="Choose a name and set your notification preference." class="text-rc-muted-foreground" />
-    <RcCard>
-      <RcCardTitle text="Create your workspace" />
-      <RcInput label="Workspace name" model="name" placeholder="Design team" />
+    <ui:Card>
+      <ui:CardTitle text="Create your workspace" />
+      <ui:Input label="Workspace name" model="name" placeholder="Design team" />
       <Row class="items-center justify-between gap-3">
         <Text text="Send me product updates" />
-        <RcSwitch label="Product updates" model="updates" />
+        <ui:Switch label="Product updates" model="updates" />
       </Row>
       <Row class="gap-2">
-        <RcButton label="Create workspace" on-press="set open to true" />
-        <RcButton label="Clear name" variant="outline" on-press="set name to ''" />
+        <ui:Button label="Create workspace" on-press="set open to true" />
+        <ui:Button label="Clear name" variant="outline" on-press="set name to ''" />
       </Row>
-    </RcCard>
-    <RcDialog model="open" title="Workspace preview" description="This demo shows a confirmation dialog. No workspace is created.">
+    </ui:Card>
+    <ui:Dialog model="open" title="Workspace preview" description="This demo shows a confirmation dialog. No workspace is created.">
       <Text bind-text="name == '' ? 'Unnamed workspace' : name" />
-      <Fill slot="footer"><RcButton label="Close" on-press="set open to false" /></Fill>
-    </RcDialog>
+      <Fill slot="footer"><ui:Button label="Close" on-press="set open to false" /></Fill>
+    </ui:Dialog>
   </Column>
-</RcTheme>
+</ui:Theme>

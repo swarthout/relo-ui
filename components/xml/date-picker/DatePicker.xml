@@ -1,0 +1,11 @@
+<Component name="DatePicker" props="page, value=null, label='Pick a date', mode='single'" xmlns:ui="urn:relo:registry:relo">
+  <Column state="{open:false}">
+    <ui:Button ref="trigger" bind-label="props.label" variant="outline" on-press="set open to true">
+      <ui:IconCalendar class="w-4 h-4" />
+      <Text bind-text="props.label" class="font-rc-small" />
+    </ui:Button>
+    <ui:Popover model="open" anchor="trigger" title="Choose date">
+      <ui:Calendar bind-value="props.value" bind-page="props.page" bind-mode="props.mode" on-change="emit change with event; if props.mode != 'range' or event.value['end'] != null then set open to false end" />
+    </ui:Popover>
+  </Column>
+</Component>

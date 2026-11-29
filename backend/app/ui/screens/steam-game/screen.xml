@@ -1,4 +1,4 @@
-<ReferenceTheme bind-tokens="data.theme" class="fill">
+<ReferenceTheme xmlns:ui="urn:relo:local:components/relo-components" bind-tokens="data.theme" class="fill">
   <Column state="{searchOpen:false,cartState:{open:false,generation:0,snapshot:{cart:[],total:'',revision:0}},policy:null,searchBusy:false,searchState:{items:[],searched:false,error:null}}" class="fill">
     <SteamHeader bind-ui="data.ui" bind-back="true" on-back="dismiss" on-search="set searchOpen to true" on-cart="call demo.snapshot with {} into result; set cartState to {open:true,generation:cartState.generation+1,snapshot:result}" />
     <Scroll class="flex-1">
@@ -22,48 +22,48 @@
           <Text bind-text="data.ui.tags" class="font-rc-small" />
           <Row class="gap-2">
             <For each="tag" in="data.tags" key="tag.id">
-              <RcBadge bind-label="tag.label" variant="secondary" />
+              <ui:Badge bind-label="tag.label" variant="secondary" />
             </For>
           </Row>
           <Text bind-text="data.ui.reviews" class="font-rc-small" />
-          <RcCard class="gap-2 p-3">
+          <ui:Card class="gap-2 p-3">
             <For each="review" in="data.reviews" key="review.id">
               <Column class="gap-1">
                 <Text bind-text="review.label" class="font-caption text-rc-muted-foreground" />
                 <Text bind-text="review.summary" class="font-rc-small text-rc-accent-foreground" />
               </Column>
             </For>
-          </RcCard>
-          <RcButton if="not (host.favorites[data.game.id] ?? {saved:false}).saved" bind-label="data.ui.addWishlist" variant="secondary" class="h-11" on-press="call favorites.save with {id:data.game.id,saved:true}">
-            <RcIconPlus class="w-5 h-5" />
+          </ui:Card>
+          <ui:Button if="not (host.favorites[data.game.id] ?? {saved:false}).saved" bind-label="data.ui.addWishlist" variant="secondary" class="h-11" on-press="call favorites.save with {id:data.game.id,saved:true}">
+            <ui:IconPlus class="w-5 h-5" />
             <Text bind-text="data.ui.addWishlist" />
-          </RcButton>
-          <RcButton if="(host.favorites[data.game.id] ?? {saved:false}).saved" bind-label="data.ui.removeWishlist" variant="secondary" class="h-11" on-press="call favorites.save with {id:data.game.id,saved:false}">
-            <RcIconCheck class="w-5 h-5" />
+          </ui:Button>
+          <ui:Button if="(host.favorites[data.game.id] ?? {saved:false}).saved" bind-label="data.ui.removeWishlist" variant="secondary" class="h-11" on-press="call favorites.save with {id:data.game.id,saved:false}">
+            <ui:IconCheck class="w-5 h-5" />
             <Text bind-text="data.ui.removeWishlist" />
-          </RcButton>
-          <RcCard class="gap-3 p-3">
+          </ui:Button>
+          <ui:Card class="gap-3 p-3">
             <Text bind-text="data.ui.buyPrefix + data.game.title" class="font-rc-title font-bold" />
             <Row class="gap-2 items-center">
-              <RcBadge bind-label="data.game.discount" class="rounded-none" />
+              <ui:Badge bind-label="data.game.discount" class="rounded-none" />
               <Text bind-text="data.game.oldPrice" class="line-through text-rc-muted-foreground font-rc-small" />
               <Text bind-text="data.game.price" class="font-rc-title flex-1" />
             </Row>
-            <RcButton if="not data.owned" bind-label="data.ui.addCart" class="h-11" on-press="call demo.cart with {id:data.game.id,operation:'add'} into result; set cartState to {open:true,generation:cartState.generation+1,snapshot:result}" />
-            <RcBadge if="data.owned" bind-label="data.ui.inLibrary" variant="secondary" />
-          </RcCard>
+            <ui:Button if="not data.owned" bind-label="data.ui.addCart" class="h-11" on-press="call demo.cart with {id:data.game.id,operation:'add'} into result; set cartState to {open:true,generation:cartState.generation+1,snapshot:result}" />
+            <ui:Badge if="data.owned" bind-label="data.ui.inLibrary" variant="secondary" />
+          </ui:Card>
           <Text bind-text="data.ui.features" class="font-rc-small" />
           <For each="feature" in="data.features" key="feature.id">
             <Row class="bg-rc-secondary p-3 gap-3 items-center">
-              <RcIconCheck class="w-5 h-5 text-rc-accent-foreground" />
+              <ui:IconCheck class="w-5 h-5 text-rc-accent-foreground" />
               <Text bind-text="feature.label" class="text-rc-accent-foreground" />
             </Row>
           </For>
-          <RcAccordion model="policy" bind-items="data.policies" />
+          <ui:Accordion model="policy" bind-items="data.policies" />
         </Column>
       </Column>
     </Scroll>
-    <RcButton bind-label="data.ui.store" variant="ghost" on-press="dismiss" />
+    <ui:Button bind-label="data.ui.store" variant="ghost" on-press="dismiss" />
     <SteamSearch model="searchOpen" bind-ui="data.ui" bind-categories="data.categories" bind-results="searchState.items" bind-searched="searchState.searched" bind-error="searchState.error" bind-busy="searchBusy" on-search.busy="searchBusy" on-search="try call demo.search with event into result; set searchState to {items:result.items,searched:true,error:null} catch failure set searchState to {items:[],searched:true,error:failure} end" />
     <SteamCart bind-key="cartState.generation" model="cartState.open" bind-ui="data.ui" bind-snapshot="cartState.snapshot" on-updated="if event.revision &gt;= cartState.snapshot.revision then set cartState.snapshot to event end" on-purchased="call demo.refresh with {}; call demo.snapshot with {} into result; set cartState.snapshot to result" />
   </Column>

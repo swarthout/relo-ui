@@ -1,3 +1,0 @@
-<Component name="RcIconMinus" props="label=null, strokeWidth=2">
-  <Icon bind-paths="[&quot;M5 12h14&quot;]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" class="w-6 h-6" />
-</Component>

@@ -1,0 +1,3 @@
+<Component name="CommandSeparator">
+  <Divider class="bg-rc-border" />
+</Component>

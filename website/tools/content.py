@@ -175,9 +175,9 @@ def generate():
         name = family['family']
         exports = family['exports']
         primary = exports[0]
-        title = primary['name'] if len(exports) == 1 else name.replace('-', ' ').title()
+        title = 'ui:' + primary['name'] if len(exports) == 1 else name.replace('-', ' ').title()
         body = 'Shared, editable XML components from the '+md_code(name)+' family.\n\n'
-        body += '## Usage\n\nAssemble the definitions and their transitive dependencies into the document before delivery. Install Components host support before session creation. Place library components inside `RcTheme` (or your compatible theme).\n\n'
+        body += '## Usage\n\nDeclare the catalog namespace in your screen and run `relo-components build` to bundle its dependencies before delivery. Install Components host support before session creation. Use `ui:Theme` or your compatible theme.\n\n'
         if name in demos_by_family:
             demo = demos_by_family[name]
             body = "import ReloDemo from '@site/src/components/ReloDemo';\n\n" + body
@@ -185,14 +185,14 @@ def generate():
             body += '<ReloDemo example="'+demo['id']+'" title="'+demo['title']+'" height={300} />\n\n'
         else:
             required = ' '.join('bind-'+p[0].strip()+'="data.'+p[0].strip()+'"' for p in signature(primary['props']) if len(p) == 1)
-            body += '```xml\n<RcTheme>\n  <'+primary['name']+(' '+required if required else '')+' />\n</RcTheme>\n```\n\n'
+            body += '```xml\n<ui:Theme xmlns:ui="urn:relo:registry:relo">\n  <ui:'+primary['name']+(' '+required if required else '')+' />\n</ui:Theme>\n```\n\n'
             if required:
                 body += 'Supply the required data fields with the shape expected by the component. This invocation shows the input boundary; see the editable definition for composition and service requirements.\n\n'
         body += 'Dependencies: '+(', '.join('['+dep+'](/docs/reference/components/'+dep+')' for dep in family['dependencies']) or 'none')+'.\n\n'
-        body += '## Exports\n\n' + ' · '.join('['+ex['name']+'](#'+ex['name'].lower()+')' for ex in exports) + '\n\n'
+        body += '## Exports\n\n' + ' · '.join('[ui:'+ex['name']+'](#'+ex['name'].lower()+')' for ex in exports) + '\n\n'
         for export in exports:
             anchor = export['name'].lower()
-            body += '## '+export['name']+' {#'+anchor+'}\n\n'
+            body += '## ui:'+export['name']+' {#'+anchor+'}\n\n'
             body += '| Prop | Default | Required |\n| --- | --- | --- |\n'
             params = signature(export['props'])
             for param in params:

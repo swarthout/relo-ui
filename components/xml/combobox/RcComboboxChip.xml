@@ -1,5 +1,0 @@
-<Component name="RcComboboxChip">
-  <Row class="gap-1 items-center">
-    <Slot />
-  </Row>
-</Component>

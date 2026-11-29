@@ -29,7 +29,7 @@ class AssistantPersistenceTests(unittest.TestCase):
         self.store.close(); self.temp.cleanup()
 
     def test_literal_user_message_and_idempotent_acceptance(self):
-        text = '<RcButton on-press="bad"/> & arbitrary prose'
+        text = '<ui:Button xmlns:ui="urn:relo:local:components/relo-components" on-press="bad"/> & arbitrary prose'
         message, start = self.store.accept("alice", self.chat, text, "request")
         repeated, again = self.store.accept("alice", self.chat, text, "request")
         self.assertTrue(start); self.assertFalse(again); self.assertEqual(message, repeated)
@@ -199,7 +199,7 @@ class AssistantGraphTests(unittest.TestCase):
         class Responses:
             def create(self, **kwargs):
                 calls.append(kwargs)
-                candidate = {"text":"Ready", "source": '<Column state="{app:data.app}"><Text>Coffee &amp; walks</Text><RcButton label="Choose" on-press="if !app.chosen then set app.chosen to true; call assistant.save {value:app} end"/><Text if="app.chosen" text="Chosen"/></Column>',
+                candidate = {"text":"Ready", "source": '<Column xmlns:ui="urn:relo:local:components/relo-components" state="{app:data.app}"><Text>Coffee &amp; walks</Text><ui:Button label="Choose" on-press="if !app.chosen then set app.chosen to true; call assistant.save {value:app} end"/><Text if="app.chosen" text="Chosen"/></Column>',
                              "data_json": "{'app': {'chosen': False,},}",
                              "steps_json": "[{'label':'Choose', 'assertText':'Chosen', 'assertAction':'assistant.save',},]", "mocks_json":"{}"}
                 return SimpleNamespace(status="completed", output=[Output()], output_text=json.dumps(candidate), usage=None)
@@ -236,7 +236,7 @@ class AssistantGraphTests(unittest.TestCase):
         class Responses:
             def create(self, **kwargs):
                 calls.append(kwargs)
-                source = '<Unknown />' if len(calls)==1 else '<RcCard><RcCardTitle text="Repaired"/></RcCard>'
+                source = '<Unknown />' if len(calls)==1 else '<ui:Card xmlns:ui="urn:relo:local:components/relo-components"><ui:CardTitle text="Repaired"/></ui:Card>'
                 candidate={"text":"Ready","source":source,"data_json":"{\"app\":{}}","steps_json":"[]","mocks_json":"{}"}
                 usage = SimpleNamespace(input_tokens=1000, output_tokens=100, total_tokens=1100,
                                         input_tokens_details=SimpleNamespace(cached_tokens=800, cache_write_tokens=200))
@@ -286,33 +286,33 @@ class AssistantNativeVerificationTests(unittest.TestCase):
         updated = {**data["app"],"items":[{"id":"task-1","text":"Pack","checked":True}],"summary":"1 of 1 completed"}
         mocks, rules = repair_mocks({"assistant.list":updated})
         self.assertEqual(updated,mocks["assistant.list"]["result"])
-        result = ui.verify('<RcTaskList bind-list="data.app" bind-groupCompleted="true"/>',data,
+        result = ui.verify('<ui:TaskList xmlns:ui="urn:relo:local:components/relo-components" bind-list="data.app" bind-groupCompleted="true"/>',data,
                            [{"label":"Pack","value":True,"assertText":"1 of 1 completed","assertAction":"assistant.list"}],mocks)
         self.assertTrue(result["valid"],result)
     def test_style_presets_come_from_shared_contract_and_have_specific_diagnostics(self):
-        self.assertIn("secondary", ui.enum_choices()["RcButton"]["variant"])
-        self.assertIn("iconLg", ui.enum_choices()["RcButton"]["size"])
+        self.assertIn("secondary", ui.enum_choices()["Button"]["variant"])
+        self.assertIn("iconLg", ui.enum_choices()["Button"]["size"])
         self.assertIn("variant=",ui.signatures())
-        result = ui.verify('<RcButton label="Choose" variant="{app.chosen ? default : secondary}"/>',{"app":{"chosen":False}})
+        result = ui.verify('<ui:Button xmlns:ui="urn:relo:local:components/relo-components" label="Choose" variant="{app.chosen ? default : secondary}"/>',{"app":{"chosen":False}})
         self.assertFalse(result["valid"])
-        self.assertIn("RcButton.variant",result["error"]["message"])
+        self.assertIn("ui:Button.variant",result["error"]["message"])
         self.assertIn("ternaries",result["error"]["message"])
-        self.assertTrue(ui.verify('<RcButton label="Choose" variant="secondary"/>',{"app":{}})["valid"])
+        self.assertTrue(ui.verify('<ui:Button xmlns:ui="urn:relo:local:components/relo-components" label="Choose" variant="secondary"/>',{"app":{}})["valid"])
     def test_for_item_display_bindings_show_real_catalog_copy(self):
-        source = '<Column><For each="item" in="data.options" key="item.id"><Text text="{item.name}"/><RcBadge label="{item.priceLabel}"/></For><Text text="{app.name}"/></Column>'
+        source = '<Column xmlns:ui="urn:relo:local:components/relo-components"><For each="item" in="data.options" key="item.id"><Text text="{item.name}"/><ui:Badge label="{item.priceLabel}"/></For><Text text="{app.name}"/></Column>'
         data = {"app":{},"options":[{"id":"a","name":"Coffee kit","priceLabel":"$54.00"}]}
         result = ui.verify(source,data)
         self.assertTrue(result["valid"],result)
         self.assertIn("Coffee kit",result["texts"]); self.assertIn("$54.00",result["texts"])
         self.assertIn("{app.name}",result["texts"])
     def test_trace_assertions_require_an_action_from_the_current_step(self):
-        source = '''<Column><RcButton label="Save" on-press="call assistant.save with {value:{}}"/>
-          <RcButton label="No-op" on-press="return"/></Column>'''
+        source = '''<Column xmlns:ui="urn:relo:local:components/relo-components"><ui:Button label="Save" on-press="call assistant.save with {value:{}}"/>
+          <ui:Button label="No-op" on-press="return"/></Column>'''
         result = ui.verify(source,{"app":{}},[{"label":"Save","assertAction":"assistant.save"},
                                              {"label":"No-op","assertAction":"assistant.save"}])
         self.assertFalse(result["valid"])
         self.assertIn("Expected action", result["error"]["message"])
-        broken = '''<Column state="{app:data.app}"><RcButton label="Choose" on-press="set app.selectedId to 'p'; call assistant.save with {value:app}"/>
+        broken = '''<Column xmlns:ui="urn:relo:local:components/relo-components" state="{app:data.app}"><ui:Button label="Choose" on-press="set app.selectedId to 'p'; call assistant.save with {value:app}"/>
           <Text if="app.selectedId != null" bind-text="data.places[app.selectedId].name"/></Column>'''
         result = ui.verify(broken,{"app":{"selectedId":None},"places":[{"id":"p","name":"Place"}]},
                            [{"label":"Choose","assertAction":"assistant.save"}])
@@ -326,7 +326,7 @@ class AssistantNativeVerificationTests(unittest.TestCase):
                 chat = store.create("a")["id"]
                 cart = ChatDomain(store).cart("a",chat,{"productId":"daypack","variantId":"charcoal","quantity":1})
                 data = {"app":cart,"receipt":None,"confirmed":False}
-                source = '<Column><RcCartReview bind-app="data.app"/></Column>'
+                source = '<Column xmlns:ui="urn:relo:local:components/relo-components"><ui:CartReview bind-app="data.app"/></Column>'
                 repaired, rules = repair_data(data, source)
                 self.assertEqual(cart, repaired["app"]["cart"])
                 self.assertEqual(data["app"]["items"],repaired["app"]["items"])
@@ -343,10 +343,10 @@ class AssistantNativeVerificationTests(unittest.TestCase):
     def test_local_typed_boolean_and_text_conditional_keep_both_selection_branches(self):
         from app.assistant.domain import lookup_products
         item = next(item for item in lookup_products(query="coffee kit")["products"] if item["id"] == "coffee-kit")
-        source = '''<Column state="{app:data.app}">
-          <RcPhotoOption bind-item="data.item" actionLabel="Choose kit" selected="false"
+        source = '''<Column xmlns:ui="urn:relo:local:components/relo-components" state="{app:data.app}">
+          <ui:PhotoOption bind-item="data.item" actionLabel="Choose kit" selected="false"
              on-select="set app.selectedId to event.id; call assistant.save with {value:app}"/>
-          <RcButton label="Reset" enabled="true" on-press="set app.selectedId to null"/>
+          <ui:Button label="Reset" enabled="true" on-press="set app.selectedId to null"/>
           <Text if="app.showDetails" bind-text="app.selectedId == 'coffee-kit' ? 'Kit selected' : 'Choose a gift'"/>
         </Column>'''
         data = {"app":{"selectedId":None,"showDetails":True},"item":item}
@@ -357,13 +357,13 @@ class AssistantNativeVerificationTests(unittest.TestCase):
         self.assertNotIn("Choose a gift",ui.verify(source,data)["texts"])
 
     def test_literal_attribute_escaping_preserves_copy_and_script_semantics(self):
-        source = '''<Column state="{count:1}"><RcResponseHeader title="Coffee & walks"/>
-          <RcButton label="More" on-press="if count < 2 then set count to count + 1 end"/>
+        source = '''<Column xmlns:ui="urn:relo:local:components/relo-components" state="{count:1}"><ui:ResponseHeader title="Coffee & walks"/>
+          <ui:Button label="More" on-press="if count < 2 then set count to count + 1 end"/>
           <Text if="count == 2" text="Two"/></Column>'''
         result = ui.verify(source,{"app":{}},[{"label":"More","assertText":"Two"}])
         self.assertTrue(result["valid"],result)
         self.assertIn("Coffee & walks",result["texts"])
-        self.assertFalse(ui.verify('<RcButton label="Bad" on-press="for item in data.items do return end"/>',{"app":{}})["valid"])
+        self.assertFalse(ui.verify('<ui:Button xmlns:ui="urn:relo:local:components/relo-components" label="Bad" on-press="for item in data.items do return end"/>',{"app":{}})["valid"])
 
     def test_catalog_photo_component_renders_trusted_images_and_selection(self):
         from app.assistant.domain import lookup_products, lookup_places
@@ -371,8 +371,8 @@ class AssistantNativeVerificationTests(unittest.TestCase):
         for item in items:
             self.assertTrue(item["image"].startswith("https://picsum.photos/"))
             self.assertTrue(item["imageLabel"])
-        source = '''<Column state="{app:data.app}"><RcResponseHeader title="Your options"/>
-          <RcPhotoOption bind-item="data.item" actionLabel="Choose option"
+        source = '''<Column xmlns:ui="urn:relo:local:components/relo-components" state="{app:data.app}"><ui:ResponseHeader title="Your options"/>
+          <ui:PhotoOption bind-item="data.item" actionLabel="Choose option"
             on-select="set app.selectedId to event.id; call assistant.save with {value:app}"/>
           <Text bind-text="app.selectedId"/></Column>'''
         result = ui.verify(source,{"app":{"selectedId":""},"item":items[0]},
@@ -395,18 +395,18 @@ class AssistantNativeVerificationTests(unittest.TestCase):
 
     def test_rejects_invalid_scripts_components_models_and_xml(self):
         sources = ['<Text text="x" on-press="fetch(url)"/>',
-                   '<RcButton label="Bad" on-press="call missing.action"/>',
-                   '<RcCard><Unknown/></RcCard>',
-                   '<Column state="{value:false}"><RcInput model="value"/></Column>',
+                   '<ui:Button xmlns:ui="urn:relo:local:components/relo-components" label="Bad" on-press="call missing.action"/>',
+                   '<ui:Card xmlns:ui="urn:relo:local:components/relo-components"><Unknown/></ui:Card>',
+                   '<Column xmlns:ui="urn:relo:local:components/relo-components" state="{value:false}"><ui:Input model="value"/></Column>',
                    '<!DOCTYPE x [<!ENTITY secret SYSTEM "file:///etc/passwd">]><Text text="x"/>']
         for source in sources:
             self.assertFalse(ui.verify(source,{"app":{}})["valid"],source)
         # Writable-scope semantics are checked when the actual interpreter runs.
-        self.assertFalse(ui.verify('<RcButton label="Bad" on-press="set data.app to {}"/>',
+        self.assertFalse(ui.verify('<ui:Button xmlns:ui="urn:relo:local:components/relo-components" label="Bad" on-press="set data.app to {}"/>',
                                    {"app":{}},[{"label":"Bad"}])["valid"])
 
     def test_checks_hidden_controls_and_map_coordinate_bounds(self):
-        hidden = '<Column><RcButton show="false" label="Hidden"/><Text text="Visible"/></Column>'
+        hidden = '<Column xmlns:ui="urn:relo:local:components/relo-components"><ui:Button show="false" label="Hidden"/><Text text="Visible"/></Column>'
         self.assertFalse(ui.verify(hidden,{"app":{}},[{"label":"Hidden"}])["valid"])
         map_source = '<Map latitude="100" longitude="0" latitudeDelta="0.03" longitudeDelta="0.03" bind-places="[]"/>'
         checked = ui.verify(map_source,{"app":{}})
@@ -421,7 +421,7 @@ class AssistantNativeVerificationTests(unittest.TestCase):
         self.assertFalse(ui.verify(external,{"app":{},"image":"file:///etc/passwd"})["valid"])
 
     def test_service_failure_is_caught_and_visible(self):
-        source = '''<RcCard state="{error:null}"><RcButton label="Save" on-press="try call assistant.cart with {} catch failure set error to failure.message end"/><Text if="error != null" bind-text="error"/></RcCard>'''
+        source = '''<ui:Card xmlns:ui="urn:relo:local:components/relo-components" state="{error:null}"><ui:Button label="Save" on-press="try call assistant.cart with {} catch failure set error to failure.message end"/><Text if="error != null" bind-text="error"/></ui:Card>'''
         result = ui.verify(source,{"app":{}},[{"label":"Save","assertText":"Out of stock"}],{"assistant.cart":{"error":"Out of stock"}})
         self.assertTrue(result["valid"],result)
 

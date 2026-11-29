@@ -1,5 +1,0 @@
-<Component name="RcCardAction">
-  <Row class="items-center">
-    <Slot />
-  </Row>
-</Component>

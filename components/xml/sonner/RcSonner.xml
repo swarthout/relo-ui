@@ -1,5 +1,0 @@
-<Component name="RcSonner" props="value=false, title='', description='', duration=5000">
-  <RcToast bind-value="props.value" bind-title="props.title" bind-description="props.description" bind-duration="props.duration" on-change="emit change with event">
-    <Slot />
-  </RcToast>
-</Component>

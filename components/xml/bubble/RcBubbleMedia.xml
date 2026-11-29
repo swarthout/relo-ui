@@ -1,5 +1,0 @@
-<Component name="RcBubbleMedia">
-  <Row class="items-center justify-center">
-    <Slot />
-  </Row>
-</Component>

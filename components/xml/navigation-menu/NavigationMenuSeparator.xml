@@ -1,0 +1,3 @@
+<Component name="NavigationMenuSeparator">
+  <Divider class="bg-rc-border" />
+</Component>

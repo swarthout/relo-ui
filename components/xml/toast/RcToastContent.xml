@@ -1,5 +1,0 @@
-<Component name="RcToastContent">
-  <Column class="gap-2">
-    <Slot />
-  </Column>
-</Component>

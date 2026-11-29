@@ -1,10 +1,10 @@
-<Component name="SteamHeader" props="ui,back=false,value='store'">
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="SteamHeader" props="ui,back=false,value='store'">
   <Column class="bg-rc-background gap-1">
     <Row class="px-3 py-2 gap-2 items-center">
-      <RcButton if="props.back" bind-label="props.ui.back" size="iconLg" variant="ghost" on-press="emit back"><RcIconArrowLeft class="w-6 h-6" /></RcButton>
-      <Row class="flex-1 bg-rc-muted px-3 py-2 gap-2 items-center"><RcIconGamepad2 class="w-7 h-7 text-rc-muted-foreground" /><Text bind-text="props.ui.brand" class="font-rc-title font-bold text-rc-muted-foreground" /></Row>
-      <RcButton bind-label="props.ui.search" variant="ghost" size="iconLg" on-press="emit search"><RcIconSearch class="w-6 h-6" /></RcButton>
-      <RcButton bind-label="props.ui.cart" variant="ghost" size="iconLg" on-press="emit cart"><RcIconShoppingCart class="w-6 h-6" /></RcButton>
+      <ui:Button if="props.back" bind-label="props.ui.back" size="iconLg" variant="ghost" on-press="emit back"><ui:IconArrowLeft class="w-6 h-6" /></ui:Button>
+      <Row class="flex-1 bg-rc-muted px-3 py-2 gap-2 items-center"><ui:IconGamepad2 class="w-7 h-7 text-rc-muted-foreground" /><Text bind-text="props.ui.brand" class="font-rc-title font-bold text-rc-muted-foreground" /></Row>
+      <ui:Button bind-label="props.ui.search" variant="ghost" size="iconLg" on-press="emit search"><ui:IconSearch class="w-6 h-6" /></ui:Button>
+      <ui:Button bind-label="props.ui.cart" variant="ghost" size="iconLg" on-press="emit cart"><ui:IconShoppingCart class="w-6 h-6" /></ui:Button>
     </Row>
   </Column>
 </Component>

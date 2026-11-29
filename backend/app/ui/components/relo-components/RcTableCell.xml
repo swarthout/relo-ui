@@ -1,3 +1,0 @@
-<Component name="RcTableCell" props="text=''">
-  <Text bind-text="props.text" semantics="cell" class="font-rc-small px-2" />
-</Component>

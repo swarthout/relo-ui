@@ -1,0 +1,5 @@
+<Component name="QuestionnaireItem">
+  <Column class="gap-3">
+    <Slot />
+  </Column>
+</Component>

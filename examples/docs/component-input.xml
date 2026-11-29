@@ -1,6 +1,6 @@
-<RcTheme>
+<ui:Theme xmlns:ui="urn:relo:registry:relo">
   <Column state="{name:''}" class="p-4 gap-3">
-    <RcInput label="Name" model="name" />
+    <ui:Input label="Name" model="name" />
     <Text bind-text="name" />
   </Column>
-</RcTheme>
+</ui:Theme>

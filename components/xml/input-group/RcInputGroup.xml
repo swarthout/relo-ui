@@ -1,5 +1,0 @@
-<Component name="RcInputGroup">
-  <Row class="items-center rc-input gap-2 px-3">
-    <Slot />
-  </Row>
-</Component>

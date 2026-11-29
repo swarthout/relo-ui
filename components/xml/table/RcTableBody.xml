@@ -1,5 +1,0 @@
-<Component name="RcTableBody">
-  <Column class="gap-0">
-    <Slot />
-  </Column>
-</Component>

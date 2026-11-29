@@ -1,4 +1,4 @@
-<Component name="FieldtripStayCard" props="stay,saved=false">
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="FieldtripStayCard" props="stay,saved=false">
   <Column state="{page:0}" class="w-56 gap-1.5">
     <Overlay class="w-56 h-52 rounded-2xl overflow-hidden">
       <Scroll axis="horizontal" paging="true" bind-page="page" on-pageChange="set page to event.index" class="w-56 h-52" indicators="false">
@@ -19,9 +19,9 @@
         <Column class="bg-rc-photo rounded-full px-2.5 py-1">
           <Text text="Guest favorite" class="font-rc-tiny font-semibold text-rc-photo-ink" />
         </Column>
-        <RcButton bind-label="props.saved ? 'Unsave ' + props.stay.name : 'Save ' + props.stay.name" variant="ghost" size="iconLg" class="w-8 h-8 p-1 bg-rc-photo rounded-full text-rc-photo-ink" on-press="emit favorite with {id:props.stay.id}">
+        <ui:Button bind-label="props.saved ? 'Unsave ' + props.stay.name : 'Save ' + props.stay.name" variant="ghost" size="iconLg" class="w-8 h-8 p-1 bg-rc-photo rounded-full text-rc-photo-ink" on-press="emit favorite with {id:props.stay.id}">
           <DemoIcon kind="heart" bind-class="props.saved ? 'w-5 h-5 text-rc-primary' : 'w-5 h-5'" />
-        </RcButton>
+        </ui:Button>
       </Row>
     </Overlay>
     <Row class="items-center gap-2">

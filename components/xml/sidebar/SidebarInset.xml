@@ -1,0 +1,5 @@
+<Component name="SidebarInset">
+  <Column class="flex-1 gap-4">
+    <Slot />
+  </Column>
+</Component>

@@ -1,5 +1,0 @@
-<Component name="RcNavigationMenuList">
-  <Row class="items-center gap-1">
-    <Slot />
-  </Row>
-</Component>

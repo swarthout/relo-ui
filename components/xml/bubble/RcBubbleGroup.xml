@@ -1,5 +1,0 @@
-<Component name="RcBubbleGroup">
-  <Column class="gap-2">
-    <Slot />
-  </Column>
-</Component>

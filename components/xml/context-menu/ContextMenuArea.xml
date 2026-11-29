@@ -1,0 +1,7 @@
+<Component name="ContextMenuArea" props="enabled=true">
+  <Gesture kind="longPress" bind-enabled="props.enabled" on-gesture="if event.phase == 'began' then emit open with event end">
+    <Column>
+      <Slot />
+    </Column>
+  </Gesture>
+</Component>

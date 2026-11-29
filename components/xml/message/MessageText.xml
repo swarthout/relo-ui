@@ -1,0 +1,3 @@
+<Component name="MessageText" props="text='', runs=[]">
+  <RichText bind-text="props.text" bind-runs="props.runs" class="font-rc-body text-rc-foreground" on-link="emit link with event" />
+</Component>

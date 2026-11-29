@@ -15,7 +15,11 @@ device_id() {
   xcrun simctl list devices available | awk -v name="$device_name" 'index($0, name " (") { match($0, /[0-9A-F]{8}-[0-9A-F-]{27,}/); if (RSTART) { print substr($0, RSTART, RLENGTH); exit } }'
 }
 destination() { printf 'platform=iOS Simulator,id=%s' "$(device_id)"; }
-ensure_project() { [[ -d "$project" ]] || generate; mkdir -p "$derived"; }
+ensure_project() {
+  [[ -d "$project" ]] || generate
+  python3 "$repo_root/components/tools/test_documents.py" uikit --out "$repo_root/artifacts/components/uikit-tests.json"
+  mkdir -p "$derived"
+}
 build_scheme() { local scheme="$1"; shift; ensure_project; xcodebuild -project "$project" -scheme "$scheme" -destination "$(destination)" -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO "$@"; }
 boot() { local id; id="$(device_id)"; [[ -n "$id" ]] || { echo "Simulator not found: $device_name" >&2; exit 1; }; xcrun simctl boot "$id" 2>/dev/null || true; xcrun simctl bootstatus "$id" -b; echo "$device_name is ready ($id)"; }
 backend_start() { "$repo_root/scripts/backend" start; }

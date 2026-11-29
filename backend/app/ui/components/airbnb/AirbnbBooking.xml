@@ -1,34 +1,34 @@
-<Component name="AirbnbBooking" props="value=false,id,kind,title,ui,booking">
-  <RcSheet bind-value="props.value" bind-title="props.ui.bookingTitle" side="bottom" on-change="emit change with event">
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="AirbnbBooking" props="value=false,id,kind,title,ui,booking">
+  <ui:Sheet bind-value="props.value" bind-title="props.ui.bookingTitle" side="bottom" on-change="emit change with event">
     <Column state="{range:props.booking.range,ticketDate:props.booking.range.start,guests:props.booking.guestValue,room:props.booking.roomValue,agreed:false,reviewBusy:false,confirmBusy:false,status:{quote:null,confirmed:null,error:null}}" class="gap-3">
       <Column if="status.confirmed == null" class="gap-3">
         <Text bind-text="props.title" class="font-rc-title font-semibold" />
-        <RcCalendar if="props.kind == 'stay'" model="range" bind-page="props.booking.page" mode="range" bind-min="props.booking.min" bind-max="props.booking.max" bind-today="props.booking.today" bind-previousLabel="props.ui.calendarPrevious" bind-nextLabel="props.ui.calendarNext" on-change="set status to {quote:null,confirmed:null,error:null}" />
-        <RcCalendar if="props.kind == 'activity'" model="ticketDate" bind-page="props.booking.page" mode="single" bind-min="props.booking.min" bind-max="props.booking.max" bind-today="props.booking.today" bind-previousLabel="props.ui.calendarPrevious" bind-nextLabel="props.ui.calendarNext" on-change="set status to {quote:null,confirmed:null,error:null}" />
+        <ui:Calendar if="props.kind == 'stay'" model="range" bind-page="props.booking.page" mode="range" bind-min="props.booking.min" bind-max="props.booking.max" bind-today="props.booking.today" bind-previousLabel="props.ui.calendarPrevious" bind-nextLabel="props.ui.calendarNext" on-change="set status to {quote:null,confirmed:null,error:null}" />
+        <ui:Calendar if="props.kind == 'activity'" model="ticketDate" bind-page="props.booking.page" mode="single" bind-min="props.booking.min" bind-max="props.booking.max" bind-today="props.booking.today" bind-previousLabel="props.ui.calendarPrevious" bind-nextLabel="props.ui.calendarNext" on-change="set status to {quote:null,confirmed:null,error:null}" />
         <Text if="props.kind == 'stay'" bind-text="range.start + ' – ' + (range['end'] ?? '')" class="font-rc-small" />
         <Text if="props.kind == 'activity'" bind-text="ticketDate" class="font-rc-small" />
-        <RcSelect model="guests" bind-items="props.booking.guests" bind-label="props.ui.guests" on-change="set status to {quote:null,confirmed:null,error:null}" />
-        <RcSelect model="room" bind-items="props.booking.rooms" bind-label="props.ui.room" on-change="set status to {quote:null,confirmed:null,error:null}" />
+        <ui:Select model="guests" bind-items="props.booking.guests" bind-label="props.ui.guests" on-change="set status to {quote:null,confirmed:null,error:null}" />
+        <ui:Select model="room" bind-items="props.booking.rooms" bind-label="props.ui.room" on-change="set status to {quote:null,confirmed:null,error:null}" />
         <Row class="gap-3 items-center">
-          <RcCheckbox model="agreed" bind-label="props.ui.terms" />
+          <ui:Checkbox model="agreed" bind-label="props.ui.terms" />
           <Text bind-text="props.ui.terms" class="font-rc-small flex-1" />
         </Row>
         <Text if="status.error != null" bind-text="props.ui.bookingError" class="text-rc-destructive font-rc-small" />
-        <RcAlert if="status.quote != null">
+        <ui:Alert if="status.quote != null">
           <Text bind-text="status.quote.summary" />
           <Text bind-text="props.ui.total + ': ' + status.quote.total" class="font-rc-title font-semibold" />
-        </RcAlert>
-        <RcButton if="status.quote == null" bind-label="props.ui.review" bind-enabled="not reviewBusy" class="h-11 rounded-full" on-press="try call demo.quote with {id:props.id,kind:props.kind,range:range,date:ticketDate,guests:guests,room:room} into result; set status to {quote:result,confirmed:null,error:null} catch failure set status to {quote:null,confirmed:null,error:failure} end" on-press.busy="reviewBusy" />
-        <RcButton if="status.quote != null" bind-label="props.ui.confirm" bind-enabled="agreed and not confirmBusy" class="h-11 rounded-full" on-press="try call demo.book with {id:props.id,kind:props.kind,range:range,date:ticketDate,guests:guests,room:room,agreed:agreed,requestId:status.quote.requestId} into result; set status to {quote:status.quote,confirmed:result,error:null} catch failure set status to {quote:status.quote,confirmed:null,error:failure} end" on-press.busy="confirmBusy" />
+        </ui:Alert>
+        <ui:Button if="status.quote == null" bind-label="props.ui.review" bind-enabled="not reviewBusy" class="h-11 rounded-full" on-press="try call demo.quote with {id:props.id,kind:props.kind,range:range,date:ticketDate,guests:guests,room:room} into result; set status to {quote:result,confirmed:null,error:null} catch failure set status to {quote:null,confirmed:null,error:failure} end" on-press.busy="reviewBusy" />
+        <ui:Button if="status.quote != null" bind-label="props.ui.confirm" bind-enabled="agreed and not confirmBusy" class="h-11 rounded-full" on-press="try call demo.book with {id:props.id,kind:props.kind,range:range,date:ticketDate,guests:guests,room:room,agreed:agreed,requestId:status.quote.requestId} into result; set status to {quote:status.quote,confirmed:result,error:null} catch failure set status to {quote:status.quote,confirmed:null,error:failure} end" on-press.busy="confirmBusy" />
       </Column>
-      <RcAlert if="status.confirmed != null" class="gap-3">
-        <RcIconCheck class="w-8 h-8 text-success" />
+      <ui:Alert if="status.confirmed != null" class="gap-3">
+        <ui:IconCheck class="w-8 h-8 text-success" />
         <Text bind-text="props.ui.bookingSuccess" class="font-rc-title font-semibold" />
         <Text bind-text="props.ui.reference + ': ' + status.confirmed.id" />
         <Text bind-text="status.confirmed.summary" />
         <Text bind-text="props.ui.bookingNotice" class="font-rc-small text-rc-muted-foreground" />
-      </RcAlert>
-      <RcButton bind-label="props.ui.close" variant="outline" on-press="emit change with {value:false}" />
+      </ui:Alert>
+      <ui:Button bind-label="props.ui.close" variant="outline" on-press="emit change with {value:false}" />
     </Column>
-  </RcSheet>
+  </ui:Sheet>
 </Component>

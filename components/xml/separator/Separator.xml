@@ -1,0 +1,3 @@
+<Component name="Separator" props="orientation='horizontal', decorative=true">
+  <Divider bind-orientation="props.orientation" bind-decorative="props.decorative" class="bg-rc-border" />
+</Component>

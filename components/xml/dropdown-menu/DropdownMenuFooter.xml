@@ -1,0 +1,5 @@
+<Component name="DropdownMenuFooter">
+  <Row class="gap-2 justify-end">
+    <Slot />
+  </Row>
+</Component>

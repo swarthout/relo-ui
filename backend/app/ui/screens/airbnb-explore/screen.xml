@@ -1,45 +1,45 @@
-<ReferenceTheme bind-tokens="data.theme" class="fill">
+<ReferenceTheme xmlns:ui="urn:relo:local:components/relo-components" bind-tokens="data.theme" class="fill">
   <Column state="{searchOpen:false,tripState:{open:false,items:[]},category:'all',searchBusy:false,searchState:{items:[],searched:false,error:null}}" class="fill">
     <Scroll class="flex-1">
       <Column class="gap-5 pb-6">
         <Column class="gap-3 px-5 py-3 bg-rc-muted">
-          <RcButton bind-label="data.ui.search" variant="outline" class="h-14 rounded-full shadow-sm" on-press="set searchOpen to true">
-            <RcIconSearch class="w-5 h-5" />
+          <ui:Button bind-label="data.ui.search" variant="outline" class="h-14 rounded-full shadow-sm" on-press="set searchOpen to true">
+            <ui:IconSearch class="w-5 h-5" />
             <Text bind-text="data.ui.search" class="font-rc-body font-semibold" />
-          </RcButton>
-          <RcTabs class="w-full" model="category" bind-label="data.ui.filter">
-            <RcTabsList class="w-full bg-rc-muted rounded-full">
+          </ui:Button>
+          <ui:Tabs class="w-full" model="category" bind-label="data.ui.filter">
+            <ui:TabsList class="w-full bg-rc-muted rounded-full">
               <For each="option" in="data.filters" key="option.id">
-                <RcTabsTrigger bind-value="option.id" bind-selected="category == option.id" bind-label="option.label" class="flex-1 rounded-full bg-rc-background">
+                <ui:TabsTrigger bind-value="option.id" bind-selected="category == option.id" bind-label="option.label" class="flex-1 rounded-full bg-rc-background">
                   <Column class="items-center gap-1">
-                    <RcIconGlobe if="option.id == 'all'" class="w-6 h-6" />
-                    <RcIconHouse if="option.id == 'stay'" class="w-6 h-6" />
-                    <RcIconTicket if="option.id == 'activity'" class="w-6 h-6" />
+                    <ui:IconGlobe if="option.id == 'all'" class="w-6 h-6" />
+                    <ui:IconHouse if="option.id == 'stay'" class="w-6 h-6" />
+                    <ui:IconTicket if="option.id == 'activity'" class="w-6 h-6" />
                     <Text bind-text="option.label" class="font-rc-small text-center" />
                   </Column>
-                </RcTabsTrigger>
+                </ui:TabsTrigger>
               </For>
-            </RcTabsList>
-          </RcTabs>
+            </ui:TabsList>
+          </ui:Tabs>
         </Column>
         <Column class="px-5">
-          <RcCard class="gap-2 shadow-sm">
+          <ui:Card class="gap-2 shadow-sm">
             <Text bind-text="data.copy.nextTrip" class="font-rc-title font-semibold" />
             <Text bind-text="data.copy.tripSummary" class="font-rc-small text-rc-muted-foreground" />
-          </RcCard>
+          </ui:Card>
         </Column>
         <Column if="category != 'stay'" class="gap-2">
           <Text bind-text="data.copy.categories" class="font-rc-title font-semibold px-5" />
           <PhotoCarousel bind-items="data.categories" bind-ui="data.ui" bind-tiles="true" class="h-40" on-selected="navigate 'activity' with event" />
         </Column>
         <Column if="category != 'stay'" class="px-5">
-          <RcCard class="gap-3 shadow-sm">
+          <ui:Card class="gap-3 shadow-sm">
             <Text bind-text="data.copy.ticketsTitle" class="font-rc-title font-semibold" />
-            <RcButton bind-label="data.copy.ticketsAction" variant="secondary" class="rounded-full" on-press="navigate 'activity' with {id:'rock'}">
-              <RcIconTicket class="w-5 h-5" />
+            <ui:Button bind-label="data.copy.ticketsAction" variant="secondary" class="rounded-full" on-press="navigate 'activity' with {id:'rock'}">
+              <ui:IconTicket class="w-5 h-5" />
               <Text bind-text="data.copy.ticketsAction" />
-            </RcButton>
-          </RcCard>
+            </ui:Button>
+          </ui:Card>
         </Column>
         <Column if="category != 'stay'" class="gap-2">
           <Text bind-text="data.copy.activities" class="font-rc-title font-semibold px-5" />

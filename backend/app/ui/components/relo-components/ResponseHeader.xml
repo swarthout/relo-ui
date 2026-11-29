@@ -1,0 +1,7 @@
+<Component name="ResponseHeader" props="title='', subtitle='', eyebrow=''">
+  <Column class="gap-1.5">
+    <Text if="props.eyebrow != ''" bind-text="props.eyebrow" class="font-caption font-medium text-rc-muted-foreground" />
+    <Text bind-text="props.title" class="font-title font-semibold" />
+    <Text if="props.subtitle != ''" bind-text="props.subtitle" class="font-callout text-rc-muted-foreground" />
+  </Column>
+</Component>

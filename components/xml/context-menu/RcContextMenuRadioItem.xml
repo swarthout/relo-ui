@@ -1,3 +1,0 @@
-<Component name="RcContextMenuRadioItem" props="value, selected=false, label='', enabled=true">
-  <RcRadioGroupItem bind-value="props.value" bind-selected="props.selected" bind-label="props.label" bind-enabled="props.enabled" on-press="emit press with event" />
-</Component>

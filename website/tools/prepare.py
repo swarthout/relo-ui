@@ -6,12 +6,13 @@ from pathlib import Path
 import shutil
 import sys
 import re
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'components/cli'))
+sys.path.insert(0, str(ROOT / 'web/tools'))
 from relo_components.cli import assemble
 from content import generate, components
+from editor import preview_inputs
 from search_index import build as build_search
 
 generate()
@@ -43,18 +44,8 @@ for name in ('airbnb', 'steam'):
     shutil.rmtree(STATIC / 'demo-runtime/images' / name, ignore_errors=True)
 
 catalog = []
-def write(name, title, source, data=None, origin=None, topic="More examples", guide=None, reference=None):
-    root = ET.fromstring(source)
-    definitions = ''
-    if root.tag == 'UI':
-        definitions = '\n'.join(ET.tostring(child, encoding='unicode') for child in root if child.tag == 'Component')
-        rendered = [child for child in root if child.tag != 'Component']
-        if len(rendered) != 1:
-            raise ValueError(f'{name}: expected one rendered root')
-        root = rendered[0]
-    ET.indent(root, space='  ')
-    document = {'source': source, 'editorSource': ET.tostring(root, encoding='unicode').strip(),
-                'definitions': definitions, 'data': data or {}, 'origin': origin}
+def write(name, title, document, origin=None, topic="More examples", guide=None, reference=None):
+    document = {**document, "origin": origin}
     (DEMOS / f'{name}.json').write_text(json.dumps(document, ensure_ascii=False, indent=2) + '\n')
     catalog.append({'id': name, 'title': title, 'topic': topic, 'guide': guide, 'reference': reference})
 
@@ -62,15 +53,16 @@ for name, title in [('welcome', 'Travel card'), ('beautiful-form', 'Workspace fo
                     ('spring-lab', 'Spring laboratory'), ('task-response', 'Weekend checklist'),
                     ('dynamic-offer', 'Dynamic offer')]:
     path = ROOT / f'examples/playground/{name}.xml'
-    source, _ = assemble(ROOT / 'components/xml', path)
-    write(name, title, source, {'headline': 'Choose your billing plan'} if name == 'dynamic-offer' else {},
-          str(path.relative_to(ROOT)))
+    source, origins = assemble(ROOT, path)
+    document = preview_inputs(source, path.read_text(), origins)
+    document['data'] = {'headline': 'Choose your billing plan'} if name == 'dynamic-offer' else {}
+    write(name, title, document, str(path.relative_to(ROOT)))
 
 for item in json.loads((ROOT / 'web/playground/build/examples/index.json').read_text()):
     if item['id'] in ('airbnb-explore', 'steam-home'):
         continue
     document = json.loads((ROOT / 'web/playground/build/examples' / item['document']).read_text())
-    write(item['id'], item['title'], document['source'], document['data'], item.get('origin', 'web/tools/export_examples.py'),
+    write(item['id'], item['title'], document, item.get('origin', 'web/tools/export_examples.py'),
           item.get('topic', 'Full apps' if item['id'] in ('components-fieldtrip', 'components-sidequest') else 'More examples'), item.get('guide'), item.get('reference'))
 
 topic_order = ['Getting started', 'Data and state', 'Layout', 'Styling', 'Collections', 'Components', 'Motion', 'Host integration', 'Full apps', 'More examples']

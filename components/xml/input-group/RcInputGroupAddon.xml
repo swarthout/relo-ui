@@ -1,5 +1,0 @@
-<Component name="RcInputGroupAddon">
-  <Row class="items-center gap-2 text-rc-muted-foreground">
-    <Slot />
-  </Row>
-</Component>

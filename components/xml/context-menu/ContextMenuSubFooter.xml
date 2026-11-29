@@ -1,0 +1,5 @@
+<Component name="ContextMenuSubFooter">
+  <Row class="gap-2 justify-end">
+    <Slot />
+  </Row>
+</Component>

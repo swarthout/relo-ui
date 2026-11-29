@@ -16,20 +16,13 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+from .authoring import (
+    IDENTIFIER, Resolver, contained, data_root, definition_map, local_namespace,
+    parse_xml, rebind_catalog, xml_text,
+)
+
 CONFIG = "relo-components.json"
 LOCK = "relo-components.lock.json"
-STRUCTURAL = {"UI", "Component", "For", "Item", "Empty", "Slot", "Fill"}
-IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-
-
-def data_root() -> Path:
-    local = Path(__file__).resolve().parents[2]
-    if (local / "registry/index.json").is_file():
-        return local
-    import relo_component_data
-    return Path(relo_component_data.__file__).parent
-
-
 def read_json(path: Path):
     def unique(pairs):
         result = {}
@@ -40,40 +33,6 @@ def read_json(path: Path):
         return result
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique,
                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"Invalid number: {value}")))
-
-
-def contained(root: Path, value: str | Path) -> Path:
-    root = root.resolve()
-    path = (root / value).resolve()
-    if not path.is_relative_to(root):
-        raise ValueError(f"Path escapes configured root: {value}")
-    return path
-
-
-def parse_xml(source: str, origin="XML") -> ET.Element:
-    if len(source.encode()) > 1_048_576 or re.search(r"<!\s*(?:DOCTYPE|ENTITY)", source, re.I):
-        raise ValueError(f"Forbidden or oversized XML: {origin}")
-    try:
-        element = ET.fromstring(source)
-    except ET.ParseError as error:
-        raise ValueError(f"{origin}: {error}") from error
-    count = 0
-    def visit(node, depth):
-        nonlocal count
-        count += 1
-        if depth > 64 or count > 10_000 or not IDENTIFIER.fullmatch(node.tag):
-            raise ValueError(f"Invalid/bounded XML: {origin}")
-        if node.text and node.text.strip() or node.tail and node.tail.strip():
-            raise ValueError(f"Text must use a Text element: {origin}")
-        for child in node:
-            visit(child, depth + 1)
-    visit(element, 1)
-    return element
-
-
-def xml_text(element: ET.Element) -> str:
-    ET.indent(element, space="  ")
-    return ET.tostring(element, encoding="unicode") + "\n"
 
 
 def atomic_write(path: Path, content: str):
@@ -96,10 +55,9 @@ def project():
     cwd = Path.cwd().resolve()
     config = read_json(cwd / CONFIG)
     root = contained(cwd, config["path"])
-    prefix = config.get("prefix", "Rc")
-    if not IDENTIFIER.fullmatch(prefix):
-        raise ValueError("Invalid component prefix")
-    return cwd, root, prefix, config
+    if config.get("schema") != 2:
+        raise ValueError(f"Unsupported {CONFIG} schema; initialize a namespace-based project")
+    return cwd, root, config
 
 
 def registry():
@@ -107,55 +65,24 @@ def registry():
     return root, read_json(root / "registry/index.json")
 
 
-def definition_map(root: Path):
-    root = root.resolve()
-    definitions = {}
-    for file in sorted(root.rglob("*.xml")):
-        if ".relo-components" in file.parts:
-            continue
-        contained(root, file)
-        element = parse_xml(file.read_text(encoding="utf-8"), str(file))
-        if element.tag != "Component":
-            continue
-        name = element.get("name", "")
-        if not IDENTIFIER.fullmatch(name) or len(element) != 1 or name in definitions:
-            raise ValueError(f"Invalid or duplicate definition {name}: {file}")
-        definitions[name] = (file, element)
-    return definitions
-
-
 def initialize(args):
     cwd = Path.cwd().resolve()
     root = contained(cwd, args.path)
     if (cwd / CONFIG).exists():
         raise ValueError(f"{CONFIG} already exists")
-    if not IDENTIFIER.fullmatch(args.prefix):
-        raise ValueError("Invalid prefix")
     _, index = registry()
     # A new app starts at the SDK requirements of this shipped registry.
     # Keep defaults aligned when components begin using a newer contract.
     def minimum(kind):
         return max((item.get("minimum" + kind, "0.0.0")
                     for item in index["items"].values()), key=version_tuple)
-    config = {"schema": 1, "path": str(root.relative_to(cwd)), "prefix": args.prefix,
+    config = {"schema": 2, "path": str(root.relative_to(cwd)),
               "registry": index["version"], "backend": args.backend, "platforms": ["ios", "android", "web"],
               "coreVersion": minimum("Core"), "nativeVersion": minimum("Native")}
     atomic_write(cwd / CONFIG, json.dumps(config, indent=2) + "\n")
-    atomic_write(cwd / LOCK, json.dumps({"schema": 1, "items": {}, "files": {}}, indent=2) + "\n")
+    atomic_write(cwd / LOCK, json.dumps({"schema": 2, "items": {}, "files": {}}, indent=2) + "\n")
     add_items(argparse.Namespace(items=["theme"], force=False, dry_run=False))
     print("Install component support once: Swift install(into: runtime), Android install(runtime), or Web installComponents(runtime). See the package README for setup.")
-
-
-def renamed(source: str, prefix: str) -> str:
-    if prefix == "Rc":
-        return source
-    element = parse_xml(source)
-    for node in element.iter():
-        if node.tag.startswith("Rc") and not node.tag.startswith("RcNative"):
-            node.tag = prefix + node.tag[2:]
-        if node.tag == "Component" and node.get("name", "").startswith("Rc"):
-            node.set("name", prefix + node.get("name")[2:])
-    return xml_text(element)
 
 
 def version_tuple(value):
@@ -165,8 +92,10 @@ def version_tuple(value):
 
 
 def add_items(args):
-    cwd, root, prefix, config = project()
+    cwd, root, config = project()
     source_root, index = registry()
+    Resolver(cwd, index=index, config=config)
+    uri = local_namespace(cwd, root)
     lock = read_json(cwd / LOCK)
     selected, visiting = [], set()
     def resolve(name):
@@ -195,7 +124,7 @@ def add_items(args):
             if digest(content) != index["hashes"][relative]:
                 raise ValueError(f"Registry integrity mismatch: {relative}")
             destination = contained(root, relative)
-            content = renamed(content, prefix) if file.suffix == ".xml" else content
+            content = rebind_catalog(content, uri, file) if file.suffix == ".xml" else content
             if destination.exists():
                 current = destination.read_text(encoding="utf-8")
                 tracked = lock["files"].get(relative)
@@ -209,14 +138,13 @@ def add_items(args):
     for name, (file, _) in definitions.items():
         if file not in replacing:
             exported[name] = file
-    native_names = set(index["builtins"]) | set(index.get("nativeComponents", []))
     for relative, content in planned.items():
         if relative.endswith(".xml"):
             element = parse_xml(content, relative)
             if element.tag != "Component" or len(element) != 1:
                 raise ValueError(f"Registry file must export one Component: {relative}")
             name = element.get("name", "")
-            if not IDENTIFIER.fullmatch(name) or name in exported or name in native_names:
+            if not IDENTIFIER.fullmatch(name) or name in exported:
                 raise ValueError(f"Definition collision: {name}")
             exported[name] = contained(root, relative)
     if args.dry_run:
@@ -236,9 +164,10 @@ def add_items(args):
 
 
 def copy_icons(args):
-    cwd, root, prefix, _ = project()
-    source_root, _ = registry()
-    if hashlib.sha256((source_root / "registry/lucide.json").read_bytes()).hexdigest() != registry()[1]["lucideHash"]:
+    cwd, root, config = project()
+    source_root, index = registry()
+    Resolver(cwd, index=index, config=config)
+    if hashlib.sha256((source_root / "registry/lucide.json").read_bytes()).hexdigest() != index["lucideHash"]:
         raise ValueError("Lucide registry integrity mismatch")
     icons = read_json(source_root / "registry/lucide.json")
     lock = read_json(cwd / LOCK)
@@ -247,7 +176,7 @@ def copy_icons(args):
         if name not in icons["icons"]:
             raise ValueError(f"Unknown Lucide icon: {name}")
         icon = icons["icons"][name]
-        component_name = prefix + "Icon" + "".join(part.title() for part in name.split("-"))
+        component_name = "Icon" + "".join(part.title() for part in name.split("-"))
         element = ET.Element("Component", name=component_name, props="label=null, strokeWidth=2")
         layers = icon["layers"]
         parent = ET.SubElement(element, "Overlay", {"class": "w-6 h-6"}) if len(layers) > 1 else element
@@ -281,98 +210,56 @@ def copy_icons(args):
     print("Imported Lucide " + ", ".join(args.names))
 
 
-def screen_root(entry: Path) -> ET.Element:
-    screen = parse_xml(entry.read_text(encoding="utf-8"), str(entry))
-    if screen.tag == "UI":
-        if len(screen) != 1:
-            raise ValueError("Author screens with one rendered root; definitions belong in copied files")
-        screen = screen[0]
-    if screen.tag in STRUCTURAL:
-        raise ValueError("Screen needs a rendered root")
-    return screen
-
-
-def referenced_definitions(definitions, screens, builtins):
-    selected, visiting = [], set()
-    def visit(node):
-        name = node.tag
-        if name in definitions:
-            if name in visiting:
-                raise ValueError(f"Component cycle: {name}")
-            if name not in selected:
-                visiting.add(name)
-                visit(definitions[name][1][0])
-                visiting.remove(name)
-                selected.append(name)
-        elif name not in builtins and name not in STRUCTURAL:
-            raise ValueError(f"Missing component: {name}")
-        for child in node:
-            visit(child)
-    for screen in screens:
-        visit(screen)
-    return selected
-
-
-def assemble(root: Path, entry: Path) -> tuple[str, dict]:
-    definitions = definition_map(root)
-    _, index = registry()
-    builtins = set(index["builtins"]) | set(index.get("nativeComponents", []))
-    screen = screen_root(entry)
-    selected = referenced_definitions(definitions, [screen], builtins)
-    bundle = ET.Element("UI")
-    origins = {}
-    for name in selected:
-        file, element = definitions[name]
-        # Theme JSON is editable source. Embed it when building, without a client import mechanism.
-        if name.endswith("Theme") and element[0].tag == "Theme":
-            theme_file = contained(root, "themes/neutral.json")
-            if theme_file.is_file():
-                element[0].set("bind-tokens", json.dumps(read_json(theme_file), separators=(",", ":")))
-        bundle.append(element)
-        origins[name] = str(file.relative_to(root))
-    bundle.append(screen)
-    return xml_text(bundle) if selected else xml_text(screen), origins
+def assemble(project_root: Path, entry: Path, *, config=None, native=()) -> tuple[str, dict]:
+    resolver = Resolver(project_root, config=config, native=native)
+    return resolver.assemble(resolver.read(entry))
 
 
 def prune_plan(args):
     if args.path:
         cwd = Path.cwd().resolve()
         root = contained(cwd, args.path)
-        lock = None
+        config = lock = None
     else:
-        cwd, root, _, _ = project()
+        cwd, root, config = project()
         lock = read_json(cwd / LOCK)
     if not root.is_dir():
         raise ValueError(f"Component directory does not exist: {root}")
-    definitions = definition_map(root)
-    candidates = dict(definitions)
+    resolver = Resolver(cwd, config=config)
+    uri = local_namespace(cwd, root)
+    candidates = resolver.local(uri)
+    definitions = {}
     for include in args.include:
         include_root = contained(cwd, include)
-        if not include_root.is_dir():
-            raise ValueError(f"Included definition directory does not exist: {include_root}")
-        for name, definition in definition_map(include_root).items():
-            if name in definitions and definitions[name][0] != definition[0]:
-                raise ValueError(f"Duplicate definition {name}: {definition[0]}")
-            definitions[name] = definition
-    _, index = registry()
-    builtins = set(index["builtins"]) | set(index.get("nativeComponents", []))
+        for name, entry in resolver.local(local_namespace(cwd, include_root)).items():
+            if name in definitions:
+                raise ValueError(f"Duplicate definition {name}: {entry[0]}")
+            definitions[name] = entry
+    index = resolver.index
     entries = sorted({contained(cwd, entry) for entry in args.entry})
-    screens = [screen_root(entry) for entry in entries]
+    extra = []
     for name in args.keep:
-        if name not in definitions:
+        if name in candidates:
+            extra.append((uri, name))
+        elif name in definitions:
+            extra.append(("", name))
+        else:
             raise ValueError(f"Unknown component to keep: {name}")
-        screens.append(ET.Element(name))
-    used = set(referenced_definitions(definitions, screens, builtins))
+    used = set()
+    for entry in entries:
+        _, _, files = resolver.graph(resolver.read(entry), definitions, extra=extra)
+        used.update(files)
     removals, snapshot = [], {}
     # Check all source inputs again after confirmation, including new definitions.
-    inputs = [*entries, *(file for file, _ in definitions.values())]
+    inputs = [*entries, *(file for library in resolver.local_libraries.values() for file, _ in library.values()),
+              *(file for file in used if file.is_relative_to(cwd))]
     if lock is not None:
         inputs.extend([cwd / CONFIG, cwd / LOCK])
     for file in inputs:
         snapshot[str(file)] = digest(file.read_text(encoding="utf-8"))
     files = dict(lock["files"]) if lock is not None else {}
     for name, (file, _) in sorted(candidates.items()):
-        if name in used:
+        if file in used:
             continue
         if file.is_symlink():
             raise ValueError(f"Refusing to prune symlink: {file}")
@@ -436,9 +323,9 @@ def prune(args):
 
 
 def build(args):
-    cwd, root, _, _ = project()
+    cwd, root, config = project()
     entry = contained(cwd, args.entry)
-    source, origins = assemble(root, entry)
+    source, origins = assemble(cwd, entry, config=config)
     out = contained(cwd, args.out)
     atomic_write(out, source)
     atomic_write(out.with_suffix(out.suffix + ".origins.json"), json.dumps(origins, indent=2) + "\n")
@@ -446,35 +333,19 @@ def build(args):
 
 
 def check(args):
-    cwd, root, _, _ = project()
-    definitions = definition_map(root)
-    _, index = registry()
-    builtins = set(index["builtins"]) | set(index.get("nativeComponents", []))
-    visiting, visited = set(), set()
-    def visit(name):
-        if name in visiting:
-            raise ValueError(f"Component cycle: {name}")
-        if name in visited:
-            return
-        visiting.add(name)
-        for node in definitions[name][1][0].iter():
-            if node.tag in definitions:
-                visit(node.tag)
-            elif node.tag not in builtins and node.tag not in STRUCTURAL:
-                raise ValueError(f"Missing component {node.tag} in {name}")
-        visiting.remove(name)
-        visited.add(name)
-    for name in definitions:
-        if name in builtins:
-            raise ValueError(f"Definition shadows native component: {name}")
-        visit(name)
+    cwd, root, config = project()
+    resolver = Resolver(cwd, config=config)
+    uri = local_namespace(cwd, root)
+    definitions = resolver.local(uri)
     if args.entry:
-        assemble(root, contained(cwd, args.entry))
+        resolver.graph(resolver.read(contained(cwd, args.entry)))
+    else:
+        resolver.graph(ET.Element("Text"), extra=[(uri, name) for name in definitions])
     print(f"Checked {len(definitions)} definitions and dependency graphs; SDK preflight validates bindings and actions.")
 
 
 def show_diff(args):
-    cwd, root, _, _ = project()
+    cwd, root, config = project()
     lock = read_json(cwd / LOCK)
     _, index = registry()
     for name in args.items:
@@ -489,9 +360,9 @@ def show_diff(args):
 
 
 def show_icon_diff(args):
-    cwd, root, prefix, _ = project()
+    cwd, root, config = project()
     for name in args.names:
-        relative = "xml/icons/" + prefix + "Icon" + "".join(part.title() for part in name.split("-")) + ".xml"
+        relative = "xml/icons/Icon" + "".join(part.title() for part in name.split("-")) + ".xml"
         base = contained(root, ".relo-components/bases/" + relative)
         current = contained(root, relative)
         if not base.is_file() or not current.is_file():
@@ -502,7 +373,7 @@ def show_icon_diff(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="relo-components")
     commands = parser.add_subparsers(dest="command", required=True)
-    init = commands.add_parser("init"); init.add_argument("--path", default="server/ui"); init.add_argument("--backend", choices=["generic", "python"], default="generic"); init.add_argument("--prefix", default="Rc"); init.set_defaults(run=initialize)
+    init = commands.add_parser("init"); init.add_argument("--path", default="server/ui"); init.add_argument("--backend", choices=["generic", "python"], default="generic"); init.set_defaults(run=initialize)
     for command in ["add", "update"]:
         child = commands.add_parser(command); child.add_argument("items", nargs="+"); child.add_argument("--force", action="store_true"); child.add_argument("--dry-run", action="store_true"); child.set_defaults(run=add_items)
     child = commands.add_parser("list"); child.set_defaults(run=lambda _: print("\n".join(registry()[1]["items"])))

@@ -1,0 +1,5 @@
+<Component name="Breadcrumb">
+  <Row class="items-center gap-1 text-rc-muted-foreground">
+    <Slot />
+  </Row>
+</Component>

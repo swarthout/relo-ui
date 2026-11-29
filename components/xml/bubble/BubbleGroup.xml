@@ -1,0 +1,5 @@
+<Component name="BubbleGroup">
+  <Column class="gap-2">
+    <Slot />
+  </Column>
+</Component>

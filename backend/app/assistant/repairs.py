@@ -12,6 +12,8 @@ import time
 import tokenize
 import xml.etree.ElementTree as ET
 
+from ..component_source import COPIED_COMPONENTS, ui_tag
+
 _AUDIT_LOCK = threading.Lock()
 
 
@@ -146,9 +148,9 @@ def repair_mocks(mocks):
 
 _QUOTED = r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\""
 _BINDING = re.compile(r"^\{([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\}$")
-_BOOL_PROPS = {"RcPhotoOption": ("selected",), "RcButton": ("enabled",),
-               "RcCheckbox": ("value", "enabled"), "RcSwitch": ("value", "enabled"),
-               "RcTaskList": ("groupCompleted",)}
+_BOOL_PROPS = {ui_tag("PhotoOption"): ("selected",), ui_tag("Button"): ("enabled",),
+               ui_tag("Checkbox"): ("value", "enabled"), ui_tag("Switch"): ("value", "enabled"),
+               ui_tag("TaskList"): ("groupCompleted",)}
 
 
 def _ternary(expression):
@@ -200,7 +202,7 @@ def repair_data(data, source):
     confirmed = app.get("confirmed", data.get("confirmed"))
     if not (receipt is None or isinstance(receipt, dict)) or not isinstance(confirmed, bool):
         return data, []
-    if not any(node.tag == "RcCartReview" and node.get("bind-app") == "data.app" for node in ET.fromstring(source).iter()):
+    if not any(node.tag == ui_tag("CartReview") and node.get("bind-app") == "data.app" for node in ET.fromstring(source).iter()):
         return data, []
     result = deepcopy(data)
     result["app"].update(cart=deepcopy(app), receipt=deepcopy(receipt), confirmed=confirmed)
@@ -233,8 +235,8 @@ def repair_source(source):
         if node.tag == "Text" and not list(node) and node.text and node.text.strip() and "text" not in node.attrib and "bind-text" not in node.attrib:
             node.set("text", node.text); node.text = None
             repaired("text_body_attribute"); changed_tree = True
-        typed = {"Image": ("source", "label"), "RcPhotoOption": ("item",),
-                 "RcCartReview": ("app",), "RcTaskList": ("list",)}.get(node.tag, ())
+        typed = {"Image": ("source", "label"), ui_tag("PhotoOption"): ("item",),
+                 ui_tag("CartReview"): ("app",), ui_tag("TaskList"): ("list",)}.get(node.tag, ())
         for name in typed:
             match = _BINDING.fullmatch(node.get(name, ""))
             if match and "bind-" + name not in node.attrib:
@@ -271,7 +273,7 @@ def repair_source(source):
         nonlocal changed_tree
         if node.tag == "For" and node.get("each"):
             scope = scope | {node.get("each")}
-        for name in {"Text": ("text",), "RcBadge": ("label",), "RcCardTitle": ("text",)}.get(node.tag, ()):
+        for name in {"Text": ("text",), ui_tag("Badge"): ("label",), ui_tag("CardTitle"): ("text",)}.get(node.tag, ()):
             match = _BINDING.fullmatch(node.get(name, ""))
             if match and match[1].split(".")[0] in scope and "bind-" + name not in node.attrib:
                 node.set("bind-" + name, match[1]); del node.attrib[name]
@@ -298,4 +300,13 @@ def repair_source(source):
             parent.remove(child); parent.insert(position, first); parent.insert(position + 1, second)
             repaired("text_conditional_branches"); changed_tree = True
     repairs.extend({"field": "source", "rule": rule, "count": count} for rule, count in counts.items())
-    return (ET.tostring(root, encoding="unicode") if changed_tree else escaped), repairs
+    if not changed_tree:
+        return escaped, repairs
+    used = False
+    for node in root.iter():
+        if node.tag.startswith("{" + COPIED_COMPONENTS + "}"):
+            node.tag = "ui:" + node.tag.split("}", 1)[1]
+            used = True
+    if used:
+        root.set("xmlns:ui", COPIED_COMPONENTS)
+    return ET.tostring(root, encoding="unicode"), repairs

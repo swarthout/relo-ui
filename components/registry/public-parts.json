@@ -2,56 +2,56 @@
   "parts": {
     "accordion": {
       "Accordion": {
-        "component": "RcAccordion"
+        "component": "Accordion"
       },
       "AccordionContent": {
-        "component": "RcAccordionContent"
+        "component": "AccordionContent"
       },
       "AccordionItem": {
-        "component": "RcAccordionItem"
+        "component": "AccordionItem"
       },
       "AccordionTrigger": {
-        "component": "RcAccordionTrigger"
+        "component": "AccordionTrigger"
       }
     },
     "alert": {
       "Alert": {
-        "component": "RcAlert"
+        "component": "Alert"
       },
       "AlertAction": {
-        "component": "RcAlertAction"
+        "component": "AlertAction"
       },
       "AlertDescription": {
-        "component": "RcAlertDescription"
+        "component": "AlertDescription"
       },
       "AlertTitle": {
-        "component": "RcAlertTitle"
+        "component": "AlertTitle"
       }
     },
     "alert-dialog": {
       "AlertDialog": {
-        "component": "RcAlertDialog"
+        "component": "AlertDialog"
       },
       "AlertDialogAction": {
-        "component": "RcAlertDialogAction"
+        "component": "AlertDialogAction"
       },
       "AlertDialogCancel": {
-        "component": "RcAlertDialogCancel"
+        "component": "AlertDialogCancel"
       },
       "AlertDialogContent": {
-        "component": "RcAlertDialogContent"
+        "component": "AlertDialogContent"
       },
       "AlertDialogDescription": {
-        "component": "RcAlertDialogDescription"
+        "component": "AlertDialogDescription"
       },
       "AlertDialogFooter": {
-        "component": "RcAlertDialogFooter"
+        "component": "AlertDialogFooter"
       },
       "AlertDialogHeader": {
-        "component": "RcAlertDialogHeader"
+        "component": "AlertDialogHeader"
       },
       "AlertDialogMedia": {
-        "component": "RcAlertDialogMedia"
+        "component": "AlertDialogMedia"
       },
       "AlertDialogOverlay": {
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
@@ -60,329 +60,329 @@
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
       },
       "AlertDialogTitle": {
-        "component": "RcAlertDialogTitle"
+        "component": "AlertDialogTitle"
       },
       "AlertDialogTrigger": {
-        "component": "RcAlertDialogTrigger"
+        "component": "AlertDialogTrigger"
       }
     },
     "aspect-ratio": {
       "AspectRatio": {
-        "component": "RcAspectRatio"
+        "component": "AspectRatio"
       }
     },
     "attachment": {
       "Attachment": {
-        "component": "RcAttachment"
+        "component": "Attachment"
       },
       "AttachmentAction": {
-        "component": "RcAttachmentAction"
+        "component": "AttachmentAction"
       },
       "AttachmentActions": {
-        "component": "RcAttachmentActions"
+        "component": "AttachmentActions"
       },
       "AttachmentContent": {
-        "component": "RcAttachmentContent"
+        "component": "AttachmentContent"
       },
       "AttachmentDescription": {
-        "component": "RcAttachmentDescription"
+        "component": "AttachmentDescription"
       },
       "AttachmentGroup": {
-        "component": "RcAttachmentGroup"
+        "component": "AttachmentGroup"
       },
       "AttachmentMedia": {
-        "component": "RcAttachmentMedia"
+        "component": "AttachmentMedia"
       },
       "AttachmentTitle": {
-        "component": "RcAttachmentTitle"
+        "component": "AttachmentTitle"
       },
       "AttachmentTrigger": {
-        "component": "RcAttachmentTrigger"
+        "component": "AttachmentTrigger"
       }
     },
     "avatar": {
       "Avatar": {
-        "component": "RcAvatar"
+        "component": "Avatar"
       },
       "AvatarBadge": {
-        "component": "RcAvatarBadge"
+        "component": "AvatarBadge"
       },
       "AvatarFallback": {
-        "component": "RcAvatarFallback"
+        "component": "AvatarFallback"
       },
       "AvatarGroup": {
-        "component": "RcAvatarGroup"
+        "component": "AvatarGroup"
       },
       "AvatarGroupCount": {
-        "component": "RcAvatarGroupCount"
+        "component": "AvatarGroupCount"
       },
       "AvatarImage": {
-        "component": "RcAvatarImage"
+        "component": "AvatarImage"
       }
     },
     "badge": {
       "Badge": {
-        "component": "RcBadge"
+        "component": "Badge"
       }
     },
     "breadcrumb": {
       "Breadcrumb": {
-        "component": "RcBreadcrumb"
+        "component": "Breadcrumb"
       },
       "BreadcrumbEllipsis": {
-        "component": "RcBreadcrumbEllipsis"
+        "component": "BreadcrumbEllipsis"
       },
       "BreadcrumbItem": {
-        "component": "RcBreadcrumbItem"
+        "component": "BreadcrumbItem"
       },
       "BreadcrumbLink": {
-        "component": "RcBreadcrumbLink"
+        "component": "BreadcrumbLink"
       },
       "BreadcrumbList": {
-        "component": "RcBreadcrumbList"
+        "component": "BreadcrumbList"
       },
       "BreadcrumbPage": {
-        "component": "RcBreadcrumbPage"
+        "component": "BreadcrumbPage"
       },
       "BreadcrumbSeparator": {
-        "component": "RcBreadcrumbSeparator"
+        "component": "BreadcrumbSeparator"
       }
     },
     "bubble": {
       "Bubble": {
-        "component": "RcBubble"
+        "component": "Bubble"
       },
       "BubbleContent": {
-        "component": "RcBubbleContent"
+        "component": "BubbleContent"
       },
       "BubbleGroup": {
-        "component": "RcBubbleGroup"
+        "component": "BubbleGroup"
       },
       "BubbleReactions": {
-        "component": "RcBubbleReactions"
+        "component": "BubbleReactions"
       }
     },
     "button": {
       "Button": {
-        "component": "RcButton"
+        "component": "Button"
       }
     },
     "button-group": {
       "ButtonGroup": {
-        "component": "RcButtonGroup"
+        "component": "ButtonGroup"
       },
       "ButtonGroupSeparator": {
-        "component": "RcButtonGroupSeparator"
+        "component": "ButtonGroupSeparator"
       },
       "ButtonGroupText": {
-        "component": "RcButtonGroupText"
+        "component": "ButtonGroupText"
       }
     },
     "calendar": {
       "Calendar": {
-        "component": "RcCalendar"
+        "component": "Calendar"
       },
       "CalendarDayButton": {
-        "component": "RcCalendarDayButton"
+        "component": "CalendarDayButton"
       }
     },
     "card": {
       "Card": {
-        "component": "RcCard"
+        "component": "Card"
       },
       "CardAction": {
-        "component": "RcCardAction"
+        "component": "CardAction"
       },
       "CardContent": {
-        "component": "RcCardContent"
+        "component": "CardContent"
       },
       "CardDescription": {
-        "component": "RcCardDescription"
+        "component": "CardDescription"
       },
       "CardFooter": {
-        "component": "RcCardFooter"
+        "component": "CardFooter"
       },
       "CardHeader": {
-        "component": "RcCardHeader"
+        "component": "CardHeader"
       },
       "CardTitle": {
-        "component": "RcCardTitle"
+        "component": "CardTitle"
       }
     },
     "carousel": {
       "Carousel": {
-        "component": "RcCarousel"
+        "component": "Carousel"
       },
       "CarouselContent": {
-        "component": "RcCarouselContent"
+        "component": "CarouselContent"
       },
       "CarouselItem": {
-        "component": "RcCarouselItem"
+        "component": "CarouselItem"
       },
       "CarouselNext": {
-        "component": "RcCarouselNext"
+        "component": "CarouselNext"
       },
       "CarouselPrevious": {
-        "component": "RcCarouselPrevious"
+        "component": "CarouselPrevious"
       }
     },
     "checkbox": {
       "Checkbox": {
-        "component": "RcCheckbox"
+        "component": "Checkbox"
       }
     },
     "collapsible": {
       "Collapsible": {
-        "component": "RcCollapsible"
+        "component": "Collapsible"
       },
       "CollapsibleContent": {
-        "component": "RcCollapsibleContent"
+        "component": "CollapsibleContent"
       },
       "CollapsibleTrigger": {
-        "component": "RcCollapsibleTrigger"
+        "component": "CollapsibleTrigger"
       }
     },
     "combobox": {
       "Combobox": {
-        "component": "RcCombobox"
+        "component": "Combobox"
       },
       "ComboboxChip": {
-        "component": "RcComboboxChip"
+        "component": "ComboboxChip"
       },
       "ComboboxChips": {
-        "component": "RcComboboxChips"
+        "component": "ComboboxChips"
       },
       "ComboboxChipsInput": {
-        "component": "RcComboboxChipsInput"
+        "component": "ComboboxChipsInput"
       },
       "ComboboxCollection": {
-        "component": "RcComboboxCollection"
+        "component": "ComboboxCollection"
       },
       "ComboboxContent": {
-        "component": "RcComboboxContent"
+        "component": "ComboboxContent"
       },
       "ComboboxEmpty": {
-        "component": "RcComboboxEmpty"
+        "component": "ComboboxEmpty"
       },
       "ComboboxGroup": {
-        "component": "RcComboboxGroup"
+        "component": "ComboboxGroup"
       },
       "ComboboxInput": {
-        "component": "RcComboboxInput"
+        "component": "ComboboxInput"
       },
       "ComboboxItem": {
-        "component": "RcComboboxItem"
+        "component": "ComboboxItem"
       },
       "ComboboxLabel": {
-        "component": "RcComboboxLabel"
+        "component": "ComboboxLabel"
       },
       "ComboboxList": {
-        "component": "RcComboboxList"
+        "component": "ComboboxList"
       },
       "ComboboxSeparator": {
-        "component": "RcComboboxSeparator"
+        "component": "ComboboxSeparator"
       },
       "ComboboxTrigger": {
-        "component": "RcComboboxTrigger"
+        "component": "ComboboxTrigger"
       },
       "ComboboxValue": {
-        "component": "RcComboboxValue"
+        "component": "ComboboxValue"
       }
     },
     "command": {
       "Command": {
-        "component": "RcCommand"
+        "component": "Command"
       },
       "CommandDialog": {
-        "component": "RcCommandDialog"
+        "component": "CommandDialog"
       },
       "CommandEmpty": {
-        "component": "RcCommandEmpty"
+        "component": "CommandEmpty"
       },
       "CommandGroup": {
-        "component": "RcCommandGroup"
+        "component": "CommandGroup"
       },
       "CommandInput": {
-        "component": "RcCommandInput"
+        "component": "CommandInput"
       },
       "CommandItem": {
-        "component": "RcCommandItem"
+        "component": "CommandItem"
       },
       "CommandList": {
-        "component": "RcCommandList"
+        "component": "CommandList"
       },
       "CommandSeparator": {
-        "component": "RcCommandSeparator"
+        "component": "CommandSeparator"
       },
       "CommandShortcut": {
-        "component": "RcCommandShortcut"
+        "component": "CommandShortcut"
       }
     },
     "context-menu": {
       "ContextMenu": {
-        "component": "RcContextMenu"
+        "component": "ContextMenu"
       },
       "ContextMenuCheckboxItem": {
-        "component": "RcContextMenuCheckboxItem"
+        "component": "ContextMenuCheckboxItem"
       },
       "ContextMenuContent": {
-        "component": "RcContextMenuContent"
+        "component": "ContextMenuContent"
       },
       "ContextMenuGroup": {
-        "component": "RcContextMenuGroup"
+        "component": "ContextMenuGroup"
       },
       "ContextMenuItem": {
-        "component": "RcContextMenuItem"
+        "component": "ContextMenuItem"
       },
       "ContextMenuLabel": {
-        "component": "RcContextMenuLabel"
+        "component": "ContextMenuLabel"
       },
       "ContextMenuPortal": {
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
       },
       "ContextMenuRadioGroup": {
-        "component": "RcContextMenuRadioGroup"
+        "component": "ContextMenuRadioGroup"
       },
       "ContextMenuRadioItem": {
-        "component": "RcContextMenuRadioItem"
+        "component": "ContextMenuRadioItem"
       },
       "ContextMenuSeparator": {
-        "component": "RcContextMenuSeparator"
+        "component": "ContextMenuSeparator"
       },
       "ContextMenuShortcut": {
-        "component": "RcContextMenuShortcut"
+        "component": "ContextMenuShortcut"
       },
       "ContextMenuSub": {
-        "component": "RcContextMenuSub"
+        "component": "ContextMenuSub"
       },
       "ContextMenuSubContent": {
-        "component": "RcContextMenuSubContent"
+        "component": "ContextMenuSubContent"
       },
       "ContextMenuSubTrigger": {
-        "component": "RcContextMenuSubTrigger"
+        "component": "ContextMenuSubTrigger"
       },
       "ContextMenuTrigger": {
-        "component": "RcContextMenuTrigger"
+        "component": "ContextMenuTrigger"
       }
     },
     "dialog": {
       "Dialog": {
-        "component": "RcDialog"
+        "component": "Dialog"
       },
       "DialogClose": {
-        "component": "RcDialogClose"
+        "component": "DialogClose"
       },
       "DialogContent": {
-        "component": "RcDialogContent"
+        "component": "DialogContent"
       },
       "DialogDescription": {
-        "component": "RcDialogDescription"
+        "component": "DialogDescription"
       },
       "DialogFooter": {
-        "component": "RcDialogFooter"
+        "component": "DialogFooter"
       },
       "DialogHeader": {
-        "component": "RcDialogHeader"
+        "component": "DialogHeader"
       },
       "DialogOverlay": {
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
@@ -391,35 +391,35 @@
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
       },
       "DialogTitle": {
-        "component": "RcDialogTitle"
+        "component": "DialogTitle"
       },
       "DialogTrigger": {
-        "component": "RcDialogTrigger"
+        "component": "DialogTrigger"
       }
     },
     "direction": {
       "DirectionProvider": {
-        "component": "RcDirectionProvider"
+        "component": "DirectionProvider"
       }
     },
     "drawer": {
       "Drawer": {
-        "component": "RcDrawer"
+        "component": "Drawer"
       },
       "DrawerClose": {
-        "component": "RcDrawerClose"
+        "component": "DrawerClose"
       },
       "DrawerContent": {
-        "component": "RcDrawerContent"
+        "component": "DrawerContent"
       },
       "DrawerDescription": {
-        "component": "RcDrawerDescription"
+        "component": "DrawerDescription"
       },
       "DrawerFooter": {
-        "component": "RcDrawerFooter"
+        "component": "DrawerFooter"
       },
       "DrawerHeader": {
-        "component": "RcDrawerHeader"
+        "component": "DrawerHeader"
       },
       "DrawerOverlay": {
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
@@ -428,648 +428,648 @@
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
       },
       "DrawerSwipeHandle": {
-        "component": "RcDrawerSwipeHandle"
+        "component": "DrawerSwipeHandle"
       },
       "DrawerTitle": {
-        "component": "RcDrawerTitle"
+        "component": "DrawerTitle"
       },
       "DrawerTrigger": {
-        "component": "RcDrawerTrigger"
+        "component": "DrawerTrigger"
       }
     },
     "dropdown-menu": {
       "DropdownMenu": {
-        "component": "RcDropdownMenu"
+        "component": "DropdownMenu"
       },
       "DropdownMenuCheckboxItem": {
-        "component": "RcDropdownMenuCheckboxItem"
+        "component": "DropdownMenuCheckboxItem"
       },
       "DropdownMenuContent": {
-        "component": "RcDropdownMenuContent"
+        "component": "DropdownMenuContent"
       },
       "DropdownMenuGroup": {
-        "component": "RcDropdownMenuGroup"
+        "component": "DropdownMenuGroup"
       },
       "DropdownMenuItem": {
-        "component": "RcDropdownMenuItem"
+        "component": "DropdownMenuItem"
       },
       "DropdownMenuLabel": {
-        "component": "RcDropdownMenuLabel"
+        "component": "DropdownMenuLabel"
       },
       "DropdownMenuPortal": {
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
       },
       "DropdownMenuRadioGroup": {
-        "component": "RcDropdownMenuRadioGroup"
+        "component": "DropdownMenuRadioGroup"
       },
       "DropdownMenuRadioItem": {
-        "component": "RcDropdownMenuRadioItem"
+        "component": "DropdownMenuRadioItem"
       },
       "DropdownMenuSeparator": {
-        "component": "RcDropdownMenuSeparator"
+        "component": "DropdownMenuSeparator"
       },
       "DropdownMenuShortcut": {
-        "component": "RcDropdownMenuShortcut"
+        "component": "DropdownMenuShortcut"
       },
       "DropdownMenuSub": {
-        "component": "RcDropdownMenuSub"
+        "component": "DropdownMenuSub"
       },
       "DropdownMenuSubContent": {
-        "component": "RcDropdownMenuSubContent"
+        "component": "DropdownMenuSubContent"
       },
       "DropdownMenuSubTrigger": {
-        "component": "RcDropdownMenuSubTrigger"
+        "component": "DropdownMenuSubTrigger"
       },
       "DropdownMenuTrigger": {
-        "component": "RcDropdownMenuTrigger"
+        "component": "DropdownMenuTrigger"
       }
     },
     "empty": {
       "Empty": {
-        "component": "RcEmpty"
+        "component": "Empty"
       },
       "EmptyContent": {
-        "component": "RcEmptyContent"
+        "component": "EmptyContent"
       },
       "EmptyDescription": {
-        "component": "RcEmptyDescription"
+        "component": "EmptyDescription"
       },
       "EmptyHeader": {
-        "component": "RcEmptyHeader"
+        "component": "EmptyHeader"
       },
       "EmptyMedia": {
-        "component": "RcEmptyMedia"
+        "component": "EmptyMedia"
       },
       "EmptyTitle": {
-        "component": "RcEmptyTitle"
+        "component": "EmptyTitle"
       }
     },
     "field": {
       "Field": {
-        "component": "RcField"
+        "component": "Field"
       },
       "FieldContent": {
-        "component": "RcFieldContent"
+        "component": "FieldContent"
       },
       "FieldDescription": {
-        "component": "RcFieldDescription"
+        "component": "FieldDescription"
       },
       "FieldError": {
-        "component": "RcFieldError"
+        "component": "FieldError"
       },
       "FieldGroup": {
-        "component": "RcFieldGroup"
+        "component": "FieldGroup"
       },
       "FieldLabel": {
-        "component": "RcFieldLabel"
+        "component": "FieldLabel"
       },
       "FieldLegend": {
-        "component": "RcFieldLegend"
+        "component": "FieldLegend"
       },
       "FieldSeparator": {
-        "component": "RcFieldSeparator"
+        "component": "FieldSeparator"
       },
       "FieldSet": {
-        "component": "RcFieldSet"
+        "component": "FieldSet"
       },
       "FieldTitle": {
-        "component": "RcFieldTitle"
+        "component": "FieldTitle"
       }
     },
     "input": {
       "Input": {
-        "component": "RcInput"
+        "component": "Input"
       }
     },
     "input-group": {
       "InputGroup": {
-        "component": "RcInputGroup"
+        "component": "InputGroup"
       },
       "InputGroupAddon": {
-        "component": "RcInputGroupAddon"
+        "component": "InputGroupAddon"
       },
       "InputGroupButton": {
-        "component": "RcInputGroupButton"
+        "component": "InputGroupButton"
       },
       "InputGroupInput": {
-        "component": "RcInputGroupInput"
+        "component": "InputGroupInput"
       },
       "InputGroupText": {
-        "component": "RcInputGroupText"
+        "component": "InputGroupText"
       },
       "InputGroupTextarea": {
-        "component": "RcInputGroupTextarea"
+        "component": "InputGroupTextarea"
       }
     },
     "input-otp": {
       "InputOTP": {
-        "component": "RcInputOTP"
+        "component": "InputOTP"
       },
       "InputOTPGroup": {
-        "component": "RcInputOTPGroup"
+        "component": "InputOTPGroup"
       },
       "InputOTPSeparator": {
-        "component": "RcInputOTPSeparator"
+        "component": "InputOTPSeparator"
       },
       "InputOTPSlot": {
-        "component": "RcInputOTPSlot"
+        "component": "InputOTPSlot"
       }
     },
     "item": {
       "Item": {
-        "component": "RcItem"
+        "component": "Item"
       },
       "ItemActions": {
-        "component": "RcItemActions"
+        "component": "ItemActions"
       },
       "ItemContent": {
-        "component": "RcItemContent"
+        "component": "ItemContent"
       },
       "ItemDescription": {
-        "component": "RcItemDescription"
+        "component": "ItemDescription"
       },
       "ItemFooter": {
-        "component": "RcItemFooter"
+        "component": "ItemFooter"
       },
       "ItemGroup": {
-        "component": "RcItemGroup"
+        "component": "ItemGroup"
       },
       "ItemHeader": {
-        "component": "RcItemHeader"
+        "component": "ItemHeader"
       },
       "ItemMedia": {
-        "component": "RcItemMedia"
+        "component": "ItemMedia"
       },
       "ItemSeparator": {
-        "component": "RcItemSeparator"
+        "component": "ItemSeparator"
       },
       "ItemTitle": {
-        "component": "RcItemTitle"
+        "component": "ItemTitle"
       }
     },
     "label": {
       "Label": {
-        "component": "RcLabel"
+        "component": "Label"
       }
     },
     "marker": {
       "Marker": {
-        "component": "RcMarker"
+        "component": "Marker"
       },
       "MarkerContent": {
-        "component": "RcMarkerContent"
+        "component": "MarkerContent"
       },
       "MarkerIcon": {
-        "component": "RcMarkerIcon"
+        "component": "MarkerIcon"
       }
     },
     "message": {
       "Message": {
-        "component": "RcMessage"
+        "component": "Message"
       },
       "MessageAvatar": {
-        "component": "RcMessageAvatar"
+        "component": "MessageAvatar"
       },
       "MessageContent": {
-        "component": "RcMessageContent"
+        "component": "MessageContent"
       },
       "MessageFooter": {
-        "component": "RcMessageFooter"
+        "component": "MessageFooter"
       },
       "MessageGroup": {
-        "component": "RcMessageGroup"
+        "component": "MessageGroup"
       },
       "MessageHeader": {
-        "component": "RcMessageHeader"
+        "component": "MessageHeader"
       }
     },
     "message-scroller": {
       "MessageScroller": {
-        "component": "RcMessageScroller"
+        "component": "MessageScroller"
       },
       "MessageScrollerButton": {
-        "component": "RcMessageScrollerButton"
+        "component": "MessageScrollerButton"
       },
       "MessageScrollerContent": {
-        "component": "RcMessageScrollerContent"
+        "component": "MessageScrollerContent"
       },
       "MessageScrollerItem": {
-        "component": "RcMessageScrollerItem"
+        "component": "MessageScrollerItem"
       },
       "MessageScrollerProvider": {
-        "component": "RcMessageScrollerProvider"
+        "component": "MessageScrollerProvider"
       },
       "MessageScrollerViewport": {
-        "component": "RcMessageScrollerViewport"
+        "component": "MessageScrollerViewport"
       }
     },
     "navigation-menu": {
       "NavigationMenu": {
-        "component": "RcNavigationMenu"
+        "component": "NavigationMenu"
       },
       "NavigationMenuContent": {
-        "component": "RcNavigationMenuContent"
+        "component": "NavigationMenuContent"
       },
       "NavigationMenuIndicator": {
-        "component": "RcNavigationMenuIndicator"
+        "component": "NavigationMenuIndicator"
       },
       "NavigationMenuItem": {
-        "component": "RcNavigationMenuItem"
+        "component": "NavigationMenuItem"
       },
       "NavigationMenuLink": {
-        "component": "RcNavigationMenuLink"
+        "component": "NavigationMenuLink"
       },
       "NavigationMenuList": {
-        "component": "RcNavigationMenuList"
+        "component": "NavigationMenuList"
       },
       "NavigationMenuPositioner": {
-        "component": "RcNavigationMenuPositioner"
+        "component": "NavigationMenuPositioner"
       },
       "NavigationMenuTrigger": {
-        "component": "RcNavigationMenuTrigger"
+        "component": "NavigationMenuTrigger"
       }
     },
     "pagination": {
       "Pagination": {
-        "component": "RcPagination"
+        "component": "Pagination"
       },
       "PaginationContent": {
-        "component": "RcPaginationContent"
+        "component": "PaginationContent"
       },
       "PaginationEllipsis": {
-        "component": "RcPaginationEllipsis"
+        "component": "PaginationEllipsis"
       },
       "PaginationItem": {
-        "component": "RcPaginationItem"
+        "component": "PaginationItem"
       },
       "PaginationLink": {
-        "component": "RcPaginationLink"
+        "component": "PaginationLink"
       },
       "PaginationNext": {
-        "component": "RcPaginationNext"
+        "component": "PaginationNext"
       },
       "PaginationPrevious": {
-        "component": "RcPaginationPrevious"
+        "component": "PaginationPrevious"
       }
     },
     "popover": {
       "Popover": {
-        "component": "RcPopover"
+        "component": "Popover"
       },
       "PopoverContent": {
-        "component": "RcPopoverContent"
+        "component": "PopoverContent"
       },
       "PopoverDescription": {
-        "component": "RcPopoverDescription"
+        "component": "PopoverDescription"
       },
       "PopoverHeader": {
-        "component": "RcPopoverHeader"
+        "component": "PopoverHeader"
       },
       "PopoverTitle": {
-        "component": "RcPopoverTitle"
+        "component": "PopoverTitle"
       },
       "PopoverTrigger": {
-        "component": "RcPopoverTrigger"
+        "component": "PopoverTrigger"
       }
     },
     "progress": {
       "Progress": {
-        "component": "RcProgress"
+        "component": "Progress"
       },
       "ProgressIndicator": {
-        "component": "RcProgressIndicator"
+        "component": "ProgressIndicator"
       },
       "ProgressLabel": {
-        "component": "RcProgressLabel"
+        "component": "ProgressLabel"
       },
       "ProgressTrack": {
-        "component": "RcProgressTrack"
+        "component": "ProgressTrack"
       },
       "ProgressValue": {
-        "component": "RcProgressValue"
+        "component": "ProgressValue"
       }
     },
     "questionnaire": {
       "Questionnaire": {
-        "component": "RcQuestionnaire"
+        "component": "Questionnaire"
       },
       "QuestionnaireActions": {
-        "component": "RcQuestionnaireActions"
+        "component": "QuestionnaireActions"
       },
       "QuestionnaireChoice": {
-        "component": "RcQuestionnaireChoice"
+        "component": "QuestionnaireChoice"
       },
       "QuestionnaireChoiceDescription": {
-        "component": "RcQuestionnaireChoiceDescription"
+        "component": "QuestionnaireChoiceDescription"
       },
       "QuestionnaireChoices": {
-        "component": "RcQuestionnaireChoices"
+        "component": "QuestionnaireChoices"
       },
       "QuestionnaireDescription": {
-        "component": "RcQuestionnaireDescription"
+        "component": "QuestionnaireDescription"
       },
       "QuestionnaireError": {
-        "component": "RcQuestionnaireError"
+        "component": "QuestionnaireError"
       },
       "QuestionnaireInput": {
-        "component": "RcQuestionnaireInput"
+        "component": "QuestionnaireInput"
       },
       "QuestionnaireItem": {
-        "component": "RcQuestionnaireItem"
+        "component": "QuestionnaireItem"
       },
       "QuestionnaireNext": {
-        "component": "RcQuestionnaireNext"
+        "component": "QuestionnaireNext"
       },
       "QuestionnairePrevious": {
-        "component": "RcQuestionnairePrevious"
+        "component": "QuestionnairePrevious"
       },
       "QuestionnaireProgress": {
-        "component": "RcQuestionnaireProgress"
+        "component": "QuestionnaireProgress"
       },
       "QuestionnaireSkip": {
-        "component": "RcQuestionnaireSkip"
+        "component": "QuestionnaireSkip"
       },
       "QuestionnaireSubmit": {
-        "component": "RcQuestionnaireSubmit"
+        "component": "QuestionnaireSubmit"
       },
       "QuestionnaireTitle": {
-        "component": "RcQuestionnaireTitle"
+        "component": "QuestionnaireTitle"
       }
     },
     "radio-group": {
       "RadioGroup": {
-        "component": "RcRadioGroup"
+        "component": "RadioGroup"
       },
       "RadioGroupItem": {
-        "component": "RcRadioGroupItem"
+        "component": "RadioGroupItem"
       }
     },
     "resizable": {
       "ResizableHandle": {
-        "component": "RcResizableHandle"
+        "component": "ResizableHandle"
       },
       "ResizablePanel": {
-        "component": "RcResizablePanel"
+        "component": "ResizablePanel"
       },
       "ResizablePanelGroup": {
-        "component": "RcResizablePanelGroup"
+        "component": "ResizablePanelGroup"
       }
     },
     "scroll-area": {
       "ScrollArea": {
-        "component": "RcScrollArea"
+        "component": "ScrollArea"
       },
       "ScrollBar": {
-        "component": "RcScrollBar"
+        "component": "ScrollBar"
       }
     },
     "select": {
       "Select": {
-        "component": "RcSelect"
+        "component": "Select"
       },
       "SelectContent": {
-        "component": "RcSelectContent"
+        "component": "SelectContent"
       },
       "SelectGroup": {
-        "component": "RcSelectGroup"
+        "component": "SelectGroup"
       },
       "SelectItem": {
-        "component": "RcSelectItem"
+        "component": "SelectItem"
       },
       "SelectLabel": {
-        "component": "RcSelectLabel"
+        "component": "SelectLabel"
       },
       "SelectScrollDownButton": {
-        "component": "RcSelectScrollDownButton"
+        "component": "SelectScrollDownButton"
       },
       "SelectScrollUpButton": {
-        "component": "RcSelectScrollUpButton"
+        "component": "SelectScrollUpButton"
       },
       "SelectSeparator": {
-        "component": "RcSelectSeparator"
+        "component": "SelectSeparator"
       },
       "SelectTrigger": {
-        "component": "RcSelectTrigger"
+        "component": "SelectTrigger"
       },
       "SelectValue": {
-        "component": "RcSelectValue"
+        "component": "SelectValue"
       }
     },
     "separator": {
       "Separator": {
-        "component": "RcSeparator"
+        "component": "Separator"
       }
     },
     "sheet": {
       "Sheet": {
-        "component": "RcSheet"
+        "component": "Sheet"
       },
       "SheetClose": {
-        "component": "RcSheetClose"
+        "component": "SheetClose"
       },
       "SheetContent": {
-        "component": "RcSheetContent"
+        "component": "SheetContent"
       },
       "SheetDescription": {
-        "component": "RcSheetDescription"
+        "component": "SheetDescription"
       },
       "SheetFooter": {
-        "component": "RcSheetFooter"
+        "component": "SheetFooter"
       },
       "SheetHeader": {
-        "component": "RcSheetHeader"
+        "component": "SheetHeader"
       },
       "SheetTitle": {
-        "component": "RcSheetTitle"
+        "component": "SheetTitle"
       },
       "SheetTrigger": {
-        "component": "RcSheetTrigger"
+        "component": "SheetTrigger"
       }
     },
     "sidebar": {
       "Sidebar": {
-        "component": "RcSidebar"
+        "component": "Sidebar"
       },
       "SidebarContent": {
-        "component": "RcSidebarContent"
+        "component": "SidebarContent"
       },
       "SidebarFooter": {
-        "component": "RcSidebarFooter"
+        "component": "SidebarFooter"
       },
       "SidebarGroup": {
-        "component": "RcSidebarGroup"
+        "component": "SidebarGroup"
       },
       "SidebarGroupAction": {
-        "component": "RcSidebarGroupAction"
+        "component": "SidebarGroupAction"
       },
       "SidebarGroupContent": {
-        "component": "RcSidebarGroupContent"
+        "component": "SidebarGroupContent"
       },
       "SidebarGroupLabel": {
-        "component": "RcSidebarGroupLabel"
+        "component": "SidebarGroupLabel"
       },
       "SidebarHeader": {
-        "component": "RcSidebarHeader"
+        "component": "SidebarHeader"
       },
       "SidebarInput": {
-        "component": "RcSidebarInput"
+        "component": "SidebarInput"
       },
       "SidebarInset": {
-        "component": "RcSidebarInset"
+        "component": "SidebarInset"
       },
       "SidebarMenu": {
-        "component": "RcSidebarMenu"
+        "component": "SidebarMenu"
       },
       "SidebarMenuAction": {
-        "component": "RcSidebarMenuAction"
+        "component": "SidebarMenuAction"
       },
       "SidebarMenuBadge": {
-        "component": "RcSidebarMenuBadge"
+        "component": "SidebarMenuBadge"
       },
       "SidebarMenuButton": {
-        "component": "RcSidebarMenuButton"
+        "component": "SidebarMenuButton"
       },
       "SidebarMenuItem": {
-        "component": "RcSidebarMenuItem"
+        "component": "SidebarMenuItem"
       },
       "SidebarMenuSkeleton": {
-        "component": "RcSidebarMenuSkeleton"
+        "component": "SidebarMenuSkeleton"
       },
       "SidebarMenuSub": {
-        "component": "RcSidebarMenuSub"
+        "component": "SidebarMenuSub"
       },
       "SidebarMenuSubButton": {
-        "component": "RcSidebarMenuSubButton"
+        "component": "SidebarMenuSubButton"
       },
       "SidebarMenuSubItem": {
-        "component": "RcSidebarMenuSubItem"
+        "component": "SidebarMenuSubItem"
       },
       "SidebarProvider": {
-        "component": "RcSidebarProvider"
+        "component": "SidebarProvider"
       },
       "SidebarRail": {
-        "component": "RcSidebarRail"
+        "component": "SidebarRail"
       },
       "SidebarSeparator": {
-        "component": "RcSidebarSeparator"
+        "component": "SidebarSeparator"
       },
       "SidebarTrigger": {
-        "component": "RcSidebarTrigger"
+        "component": "SidebarTrigger"
       }
     },
     "skeleton": {
       "Skeleton": {
-        "component": "RcSkeleton"
+        "component": "Skeleton"
       }
     },
     "slider": {
       "Slider": {
-        "component": "RcSlider"
+        "component": "Slider"
       }
     },
     "sonner": {
       "Toaster": {
-        "component": "RcToaster"
+        "component": "Toaster"
       }
     },
     "spinner": {
       "Spinner": {
-        "component": "RcSpinner"
+        "component": "Spinner"
       }
     },
     "switch": {
       "Switch": {
-        "component": "RcSwitch"
+        "component": "Switch"
       }
     },
     "table": {
       "Table": {
-        "component": "RcTable"
+        "component": "Table"
       },
       "TableBody": {
-        "component": "RcTableBody"
+        "component": "TableBody"
       },
       "TableCaption": {
-        "component": "RcTableCaption"
+        "component": "TableCaption"
       },
       "TableCell": {
-        "component": "RcTableCell"
+        "component": "TableCell"
       },
       "TableFooter": {
-        "component": "RcTableFooter"
+        "component": "TableFooter"
       },
       "TableHead": {
-        "component": "RcTableHead"
+        "component": "TableHead"
       },
       "TableHeader": {
-        "component": "RcTableHeader"
+        "component": "TableHeader"
       },
       "TableRow": {
-        "component": "RcTableRow"
+        "component": "TableRow"
       }
     },
     "tabs": {
       "Tabs": {
-        "component": "RcTabs"
+        "component": "Tabs"
       },
       "TabsContent": {
-        "component": "RcTabsContent"
+        "component": "TabsContent"
       },
       "TabsList": {
-        "component": "RcTabsList"
+        "component": "TabsList"
       },
       "TabsTrigger": {
-        "component": "RcTabsTrigger"
+        "component": "TabsTrigger"
       }
     },
     "textarea": {
       "Textarea": {
-        "component": "RcTextarea"
+        "component": "Textarea"
       }
     },
     "toast": {
       "Toast": {
-        "component": "RcToast"
+        "component": "Toast"
       },
       "ToastAction": {
-        "component": "RcToastAction"
+        "component": "ToastAction"
       },
       "ToastClose": {
-        "component": "RcToastClose"
+        "component": "ToastClose"
       },
       "ToastContent": {
-        "component": "RcToastContent"
+        "component": "ToastContent"
       },
       "ToastDescription": {
-        "component": "RcToastDescription"
+        "component": "ToastDescription"
       },
       "ToastPortal": {
         "nativeEquivalent": "Attachment-owned Popup presentation and backdrop"
       },
       "ToastProvider": {
-        "component": "RcToastProvider"
+        "component": "ToastProvider"
       },
       "ToastTitle": {
-        "component": "RcToastTitle"
+        "component": "ToastTitle"
       },
       "ToastViewport": {
-        "component": "RcToastViewport"
+        "component": "ToastViewport"
       },
       "Toaster": {
-        "component": "RcToaster"
+        "component": "Toaster"
       }
     },
     "toggle": {
       "Toggle": {
-        "component": "RcToggle"
+        "component": "Toggle"
       }
     },
     "toggle-group": {
       "ToggleGroup": {
-        "component": "RcToggleGroup"
+        "component": "ToggleGroup"
       },
       "ToggleGroupItem": {
-        "component": "RcToggleGroupItem"
+        "component": "ToggleGroupItem"
       }
     }
   },

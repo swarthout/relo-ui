@@ -31,6 +31,14 @@ test('shared settings and components work without a backend', async ({ page }) =
   await preview.getByRole('textbox', { name: 'Your name' }).fill('Sam');
   await preview.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(preview.getByRole('textbox', { name: 'Your name' })).toHaveValue('');
+  const editor = page.getByRole('textbox', { name: 'Relo XML', exact: true });
+  await expect(editor).toHaveValue(/<ui:Button/);
+  const authored = (await editor.inputValue())
+    .replace('xmlns:ui', 'xmlns:catalog')
+    .replaceAll('ui:', 'catalog:');
+  await editor.click();
+  await editor.fill(authored.replace('label="Clear"', 'label="Reset"'));
+  await expect(preview.getByRole('button', { name: 'Reset', exact: true })).toBeVisible();
 });
 test('data editor retains strict JSON checks, reset recreates preview and spoofed messages are ignored', async ({
   page,

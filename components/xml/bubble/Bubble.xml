@@ -1,0 +1,5 @@
+<Component name="Bubble" props="variant='default', align='start'">
+  <Column bind-class="'rounded-rc-xl px-3 py-2 gap-1 font-rc-small ' + {default:'bg-rc-primary text-rc-primary-foreground',secondary:'bg-rc-secondary text-rc-secondary-foreground',muted:'bg-rc-muted text-rc-muted-foreground',tinted:'bg-rc-accent text-rc-accent-foreground',outline:'border border-rc-border',ghost:'',destructive:'bg-rc-destructive-surface text-rc-destructive'}[props.variant] + ' ' + {'start':'self-start','end':'self-end'}[props.align]">
+    <Slot />
+  </Column>
+</Component>

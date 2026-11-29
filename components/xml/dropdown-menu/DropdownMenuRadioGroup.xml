@@ -1,0 +1,5 @@
+<Component name="DropdownMenuRadioGroup" props="value=null, label=''" xmlns:ui="urn:relo:registry:relo">
+  <ui:RadioGroup bind-value="props.value" bind-label="props.label" orientation="vertical" on-change="emit change with event">
+    <Slot />
+  </ui:RadioGroup>
+</Component>

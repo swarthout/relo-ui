@@ -1,3 +1,0 @@
-<Component name="RcTypographyH3" props="text=''">
-  <Text bind-text="props.text" class="font-rc-h3 font-semibold" semantics="heading" />
-</Component>

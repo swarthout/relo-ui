@@ -1,0 +1,3 @@
+<Component name="FieldLegend" props="text=''">
+  <Text bind-text="props.text" class="font-rc-body font-semibold" />
+</Component>

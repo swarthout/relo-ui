@@ -1,0 +1,5 @@
+<Component name="AspectRatio" props="ratio='video'">
+  <Overlay bind-class="{square:'aspect-square', video:'aspect-video'}[props.ratio] + ' overflow-hidden'">
+    <Slot />
+  </Overlay>
+</Component>

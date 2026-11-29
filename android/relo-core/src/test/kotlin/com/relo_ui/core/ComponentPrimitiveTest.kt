@@ -8,13 +8,19 @@ import org.junit.Test
 class ComponentPrimitiveTest {
     private val root=File("../../components")
     @Test fun completeCopiedCatalogPreflightsOnAndroid() {
-        val definitions=root.resolve("xml").walkTopDown().filter {it.extension=="xml"}.sortedBy {it.path}.joinToString("\n") {it.readText()}
         val runtime=ReloRuntime()
         listOf("uiCalendar.page","uiSelection.change","uiQuery.match","uiToast.push","uiToast.remove").forEach {runtime.action(it){_:JsonElement->JsonNull}}
         runtime.component("RcNativeOTP"){Unit}.children(1).event("change").event("complete")
         runtime.component("RcNativeTimer"){Unit}.event("change")
-        val samples=Json.parseToJsonElement(root.resolve("examples/exports.json").readText()).jsonArray.map {it.jsonPrimitive.content}
-        samples.chunked(32).forEach {parts->val session=runtime.session(RemoteDocument("<UI>$definitions<RcTheme><Column>${parts.joinToString("")}</Column></RcTheme></UI>"));assertEquals("Theme",session.graph.type);session.close()}
+        val compiler = ProcessBuilder("python3", root.resolve("tools/test_documents.py").absolutePath, "catalog")
+            .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val documents = compiler.inputStream.bufferedReader().use { it.readText() }
+        assertEquals(0, compiler.waitFor())
+        Json.parseToJsonElement(documents).jsonArray.forEach { document ->
+            val session = runtime.session(RemoteDocument(document.jsonPrimitive.content))
+            assertEquals("Theme", session.graph.type)
+            session.close()
+        }
     }
     @Test fun allPinnedLucideGeometryPassesAndHostileSourcesFail() {
         val icons=Json.parseToJsonElement(root.resolve("registry/lucide.json").readText()).jsonObject.getValue("icons").jsonObject

@@ -1,4 +1,4 @@
-<ReferenceTheme bind-tokens="data.theme" class="fill">
+<ReferenceTheme xmlns:ui="urn:relo:local:components/relo-components" bind-tokens="data.theme" class="fill">
   <Column state="{tab:'store',searchOpen:false,cartState:{open:false,generation:0,snapshot:{cart:[],total:'',revision:0}},searchBusy:false,searchState:{items:[],searched:false,error:null}}" class="fill">
     <SteamHeader bind-ui="data.ui" on-search="set searchOpen to true" on-cart="call demo.snapshot with {} into result; set cartState to {open:true,generation:cartState.generation+1,snapshot:result}" />
     <Scroll class="flex-1">
@@ -17,10 +17,10 @@
           </Column>
           <SteamShelf bind-items="data.recommended" on-selected="navigate 'game' with event" />
           <Column class="px-3 gap-3">
-            <RcButton bind-label="data.copy.queue" variant="secondary" class="h-11" on-press="navigate 'game' with {id:data.recommended[0].id}" />
+            <ui:Button bind-label="data.copy.queue" variant="secondary" class="h-11" on-press="navigate 'game' with {id:data.recommended[0].id}" />
             <Text bind-text="data.copy.browse" class="font-rc-title font-bold" />
             <For each="category" in="data.categories" key="category.id">
-              <RcButton bind-label="category.label" variant="secondary" on-press="set searchOpen to true" />
+              <ui:Button bind-label="category.label" variant="secondary" on-press="set searchOpen to true" />
             </For>
           </Column>
         </Column>
@@ -30,7 +30,7 @@
           <Text if="tab == 'wishlist' and data.wishlist == []" bind-text="data.ui.emptySaved" />
           <Text if="tab == 'library' and data.library == []" bind-text="data.ui.emptyLibrary" />
           <For each="game" in="{wishlist:data.wishlist,library:data.library}[tab]" key="game.id">
-            <RcButton bind-label="game.title" variant="ghost" class="h-24 p-0" on-press="navigate 'game' with {id:game.id}">
+            <ui:Button bind-label="game.title" variant="ghost" class="h-24 p-0" on-press="navigate 'game' with {id:game.id}">
               <Row class="gap-3 items-center">
                 <Image bind-source="game.image" bind-label="game.title" fit="cover" class="w-28 h-24" />
                 <Column class="flex-1 gap-1">
@@ -38,7 +38,7 @@
                   <Text bind-text="game.price" class="text-rc-accent-foreground" />
                 </Column>
               </Row>
-            </RcButton>
+            </ui:Button>
           </For>
         </Column>
       </Column>

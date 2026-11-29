@@ -1,0 +1,5 @@
+<Component name="MessageAvatar">
+  <Row class="w-8 h-8">
+    <Slot />
+  </Row>
+</Component>

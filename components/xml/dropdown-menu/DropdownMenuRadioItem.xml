@@ -1,0 +1,3 @@
+<Component name="DropdownMenuRadioItem" props="value, selected=false, label='', enabled=true" xmlns:ui="urn:relo:registry:relo">
+  <ui:RadioGroupItem bind-value="props.value" bind-selected="props.selected" bind-label="props.label" bind-enabled="props.enabled" on-press="emit press with event" />
+</Component>

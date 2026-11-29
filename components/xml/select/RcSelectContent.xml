@@ -1,5 +1,0 @@
-<Component name="RcSelectContent">
-  <Column class="gap-1">
-    <Slot />
-  </Column>
-</Component>

@@ -1,9 +1,0 @@
-<Component name="RcToggle" props="value=false, label='', enabled=true, validationMessage=null">
-  <Checkable bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" bind-validationMessage="props.validationMessage" role="toggle" class="transition spring-fast rc-item" on-change="emit change with event">
-    <Row class="h-full flex-1 items-center justify-center px-3 gap-2">
-      <Slot>
-        <Text bind-text="props.label" />
-      </Slot>
-    </Row>
-  </Checkable>
-</Component>

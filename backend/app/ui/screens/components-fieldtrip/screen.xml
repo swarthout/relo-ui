@@ -1,4 +1,4 @@
-<FieldtripTheme class="fill">
+<FieldtripTheme xmlns:ui="urn:relo:local:components/relo-components" class="fill">
   <Column state="{tab:'discover',region:'all',saved:{cove:false,olive:false,ridge:false},selected:data.stays[0],details:false,planning:false,searchOpen:false,nights:3,guests:'2',confirmed:false,tripNote:''}" class="fill bg-rc-background text-rc-foreground">
     <Row class="px-5 py-3 items-center justify-between bg-rc-background">
       <Row class="gap-2 items-center">
@@ -6,9 +6,9 @@
         <Text text="fieldtrip" class="font-rc-h3 font-bold text-rc-primary" />
       </Row>
       <Row class="items-center gap-2">
-        <RcButton label="Your itinerary" variant="outline" size="iconLg" class="rounded-full" on-press="set planning to true; set details to false; set searchOpen to false">
+        <ui:Button label="Your itinerary" variant="outline" size="iconLg" class="rounded-full" on-press="set planning to true; set details to false; set searchOpen to false">
           <DemoIcon kind="bag" />
-        </RcButton>
+        </ui:Button>
       </Row>
     </Row>
     <Scroll class="flex-1" indicators="false">
@@ -28,27 +28,27 @@
               </Row>
             </Pressable>
             <Row class="justify-between gap-2">
-              <RcButton label="All stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'all'">
+              <ui:Button label="All stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'all'">
                 <Column class="items-center gap-1">
                   <DemoIcon kind="house" bind-class="region == 'all' ? 'w-6 h-6 text-rc-primary' : 'w-6 h-6 text-rc-muted-foreground'" />
                   <Text text="Stays" class="font-rc-tiny font-semibold" />
                   <View show="region == 'all'" class="h-0.5 w-10 bg-rc-primary rounded-full" />
                 </Column>
-              </RcButton>
-              <RcButton label="Coastal stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'coast'">
+              </ui:Button>
+              <ui:Button label="Coastal stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'coast'">
                 <Column class="items-center gap-1">
                   <DemoIcon kind="sun" class="w-6 h-6" />
                   <Text text="By the sea" class="font-rc-tiny font-semibold" />
                   <View show="region == 'coast'" class="h-0.5 w-10 bg-rc-primary rounded-full" />
                 </Column>
-              </RcButton>
-              <RcButton label="Country stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'country'">
+              </ui:Button>
+              <ui:Button label="Country stays" variant="ghost" class="h-16 flex-1 p-1" on-press="set region to 'country'">
                 <Column class="items-center gap-1">
                   <DemoIcon kind="leaf" class="w-6 h-6" />
                   <Text text="Countryside" class="font-rc-tiny font-semibold" />
                   <View show="region == 'country'" class="h-0.5 w-10 bg-rc-primary rounded-full" />
                 </Column>
-              </RcButton>
+              </ui:Button>
             </Row>
           </Column>
           <Column class="gap-3" show="true">
@@ -84,7 +84,7 @@
           <Column class="bg-rc-banner rounded-2xl p-5 gap-3">
             <Text text="A weekend, well spent." class="font-rc-h3 font-semibold text-rc-banner-ink" />
             <Text text="Small places to stay. More time to explore." class="font-rc-small text-rc-banner-ink" />
-            <RcButton label="Build your itinerary" variant="outline" class="self-start rounded-full bg-rc-photo text-rc-photo-ink" on-press="set planning to true" />
+            <ui:Button label="Build your itinerary" variant="outline" class="self-start rounded-full bg-rc-photo text-rc-photo-ink" on-press="set planning to true" />
           </Column>
           <Text text="Fictional stays and prices. No reservation or payment is made." class="px-5 font-rc-tiny text-rc-muted-foreground" />
         </Column>
@@ -98,32 +98,32 @@
             <DemoIcon kind="heart" class="w-8 h-8" />
             <Text text="Save a stay for later" class="font-rc-title font-semibold" />
             <Text text="Tap a heart while you explore. Your saved places will be here." class="font-rc-small" />
-            <RcButton label="Find a stay" on-press="set tab to 'discover'" />
+            <ui:Button label="Find a stay" on-press="set tab to 'discover'" />
           </Column>
         </Column>
         <Column show="searchOpen" class="px-5 gap-5 enter:opacity-0 enter:translate-y-2 spring-fast">
-          <RcButton label="Close search" variant="ghost" class="self-start" on-press="set searchOpen to false">
+          <ui:Button label="Close search" variant="ghost" class="self-start" on-press="set searchOpen to false">
             <DemoIcon kind="back" />
             <Text text="Back to exploring" class="font-rc-small" />
-          </RcButton>
+          </ui:Button>
           <Text text="Where are you heading?" class="font-rc-h2 font-semibold" />
           <Column class="p-5 bg-rc-card rounded-2xl border border-rc-border gap-4">
             <Text text="Where" class="font-rc-title font-semibold" />
-            <RcCombobox model="region" bind-items="data.regions" label="Find your kind of place" placeholder="Search a region" />
+            <ui:Combobox model="region" bind-items="data.regions" label="Find your kind of place" placeholder="Search a region" />
             <Text text="When" class="font-rc-title font-semibold" />
             <Text text="Flexible dates · November" class="font-rc-small text-rc-muted-foreground" />
-            <RcSlider model="nights" label="Number of nights" bind-min="1" bind-max="7" bind-step="1" />
+            <ui:Slider model="nights" label="Number of nights" bind-min="1" bind-max="7" bind-step="1" />
             <Text text="Who" class="font-rc-title font-semibold" />
-            <RcSelect model="guests" label="Guests" bind-items="data.guestOptions" />
+            <ui:Select model="guests" label="Guests" bind-items="data.guestOptions" />
           </Column>
-          <RcButton label="Show stays" class="h-12 rounded-xl" on-press="set searchOpen to false; set tab to 'discover'" />
+          <ui:Button label="Show stays" class="h-12 rounded-xl" on-press="set searchOpen to false; set tab to 'discover'" />
         </Column>
         <Column show="details and not planning" class="gap-5 enter:opacity-0 spring-fast">
           <Row class="px-5 items-center justify-between">
-            <RcButton label="Back to stays" variant="ghost" on-press="set details to false">
+            <ui:Button label="Back to stays" variant="ghost" on-press="set details to false">
               <DemoIcon kind="back" />
               <Text text="Back" class="font-rc-small" />
-            </RcButton>
+            </ui:Button>
             <Text text="A Fieldtrip favorite" class="font-rc-small text-rc-muted-foreground" />
           </Row>
           <Image bind-source="selected.image" bind-label="selected.imageDescription" fit="cover" class="h-64 w-full" />
@@ -167,20 +167,20 @@
             <Column class="p-4 gap-4 bg-rc-card border border-rc-border rounded-2xl shadow-sm">
               <Text bind-text="selected.priceLabel" class="font-rc-h4 font-semibold" />
               <Text text="Choose your stay" class="font-rc-small text-rc-muted-foreground" />
-              <RcSlider model="nights" label="Number of nights" bind-min="1" bind-max="7" bind-step="1" />
-              <RcSelect model="guests" label="Guests" bind-items="data.guestOptions" />
-              <RcButton bind-label="confirmed ? 'Added to itinerary' : 'Add to itinerary'" class="h-12 rounded-xl" on-press="set confirmed to true; emit tripPlanned with {stay:selected.id,nights:nights,guests:guests}" />
+              <ui:Slider model="nights" label="Number of nights" bind-min="1" bind-max="7" bind-step="1" />
+              <ui:Select model="guests" label="Guests" bind-items="data.guestOptions" />
+              <ui:Button bind-label="confirmed ? 'Added to itinerary' : 'Add to itinerary'" class="h-12 rounded-xl" on-press="set confirmed to true; emit tripPlanned with {stay:selected.id,nights:nights,guests:guests}" />
               <Text text="You won't be charged. This is a demo." class="font-rc-tiny text-center text-rc-muted-foreground" />
               <Text show="confirmed" text="Added to your itinerary." class="font-rc-small text-rc-primary" />
             </Column>
-            <RcButton label="Keep exploring" variant="outline" class="h-11" on-press="set details to false" />
+            <ui:Button label="Keep exploring" variant="outline" class="h-11" on-press="set details to false" />
           </Column>
         </Column>
         <Column show="planning" class="px-5 gap-5 enter:opacity-0 spring-fast">
-          <RcButton label="Back to exploring" variant="ghost" class="self-start" on-press="set planning to false">
+          <ui:Button label="Back to exploring" variant="ghost" class="self-start" on-press="set planning to false">
             <DemoIcon kind="back" />
             <Text text="Back" class="font-rc-small" />
-          </RcButton>
+          </ui:Button>
           <Text text="Your next trip" class="font-rc-h2 font-semibold" />
           <Image bind-source="selected.image" bind-label="selected.imageDescription" fit="cover" class="h-48 rounded-2xl" />
           <Text bind-text="confirmed ? selected.name : 'A weekend is waiting'" class="font-rc-h4 font-semibold" />
@@ -190,31 +190,31 @@
             <Text text="01  Arrive and settle in" class="font-rc-body" />
             <Text text="02  Explore the neighborhood" class="font-rc-body" />
             <Text text="03  Take the long way home" class="font-rc-body" />
-            <RcInput label="A note for your trip" model="tripNote" placeholder="Add a restaurant, walk, or reminder" />
+            <ui:Input label="A note for your trip" model="tripNote" placeholder="Add a restaurant, walk, or reminder" />
           </Column>
-          <RcButton label="Find more places" class="h-12" on-press="set planning to false; set tab to 'discover'" />
+          <ui:Button label="Find more places" class="h-12" on-press="set planning to false; set tab to 'discover'" />
         </Column>
       </Column>
     </Scroll>
     <Row class="px-5 py-2 gap-4 bg-rc-card border border-rc-border justify-around">
-      <RcButton label="Discover" variant="ghost" class="h-12 flex-1 p-1" on-press="set tab to 'discover'; set details to false; set planning to false; set searchOpen to false">
+      <ui:Button label="Discover" variant="ghost" class="h-12 flex-1 p-1" on-press="set tab to 'discover'; set details to false; set planning to false; set searchOpen to false">
         <Column bind-class="'items-center gap-1 ' + (tab == 'discover' and not planning and not details ? 'text-rc-primary' : 'text-rc-muted-foreground')">
           <DemoIcon kind="search" />
           <Text text="Explore" class="font-rc-tiny font-semibold" />
         </Column>
-      </RcButton>
-      <RcButton label="Your collection" variant="ghost" class="h-12 flex-1 p-1" on-press="set tab to 'saved'; set details to false; set planning to false; set searchOpen to false">
+      </ui:Button>
+      <ui:Button label="Your collection" variant="ghost" class="h-12 flex-1 p-1" on-press="set tab to 'saved'; set details to false; set planning to false; set searchOpen to false">
         <Column bind-class="'items-center gap-1 ' + (tab == 'saved' and not planning and not details ? 'text-rc-primary' : 'text-rc-muted-foreground')">
           <DemoIcon kind="heart" />
           <Text text="Saved" class="font-rc-tiny" />
         </Column>
-      </RcButton>
-      <RcButton label="Open trips" variant="ghost" class="h-12 flex-1 p-1" on-press="set planning to true; set details to false; set searchOpen to false">
+      </ui:Button>
+      <ui:Button label="Open trips" variant="ghost" class="h-12 flex-1 p-1" on-press="set planning to true; set details to false; set searchOpen to false">
         <Column bind-class="'items-center gap-1 ' + (planning ? 'text-rc-primary' : 'text-rc-muted-foreground')">
           <DemoIcon kind="bag" />
           <Text text="Trips" class="font-rc-tiny" />
         </Column>
-      </RcButton>
+      </ui:Button>
     </Row>
   </Column>
 </FieldtripTheme>

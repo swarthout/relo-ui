@@ -1,5 +1,0 @@
-<Component name="RcMarkerMedia">
-  <Row class="items-center justify-center">
-    <Slot />
-  </Row>
-</Component>

@@ -1,0 +1,3 @@
+<Component name="IconChevronLeft" props="label=null, strokeWidth=2">
+  <Icon bind-paths="[&quot;m15 18-6-6 6-6&quot;]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" class="w-6 h-6" />
+</Component>

@@ -1,9 +1,9 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{active:false}" class="fill p-4 gap-3">
     <Text text="Physics beyond movement" class="font-title font-semibold" />
     <Text text="Colors, opacity, corners, borders and shadow all use the same spring system." class="font-rc-small text-rc-muted-foreground" />
     <Row class="gap-2 flex-wrap">
-      <RcButton label="Retarget appearance" on-press="set active to not active" variant="default" />
+      <ui:Button label="Retarget appearance" on-press="set active to not active" variant="default" />
     </Row>
     <Scroll indicators="false" class="flex-1">
       <Column class="gap-4 pb-4">
@@ -45,4 +45,4 @@
       </Column>
     </Scroll>
   </Column>
-</RcTheme>
+</ui:Theme>

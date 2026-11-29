@@ -1,0 +1,5 @@
+<Component name="CarouselItem">
+  <Column class="w-full h-64">
+    <Slot />
+  </Column>
+</Component>

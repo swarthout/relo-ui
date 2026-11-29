@@ -1,0 +1,5 @@
+<Component name="DrawerFooter">
+  <Row class="gap-2 justify-end">
+    <Slot />
+  </Row>
+</Component>

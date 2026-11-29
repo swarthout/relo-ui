@@ -1,0 +1,3 @@
+<Component name="ButtonGroupSeparator">
+  <Divider orientation="vertical" class="bg-rc-border h-6" />
+</Component>

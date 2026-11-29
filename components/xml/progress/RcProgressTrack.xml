@@ -1,5 +1,0 @@
-<Component name="RcProgressTrack">
-  <View class="bg-rc-secondary rounded-full h-2">
-    <Slot />
-  </View>
-</Component>

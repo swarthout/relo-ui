@@ -1,0 +1,5 @@
+<Component name="ToastProvider">
+  <Column class="gap-2">
+    <Slot />
+  </Column>
+</Component>

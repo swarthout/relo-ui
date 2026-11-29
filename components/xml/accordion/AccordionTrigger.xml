@@ -1,0 +1,5 @@
+<Component name="AccordionTrigger" props="value=false, label='', enabled=true" xmlns:ui="urn:relo:registry:relo">
+  <ui:CollapsibleTrigger bind-value="props.value" bind-label="props.label" bind-enabled="props.enabled" on-change="emit change with event">
+    <Slot />
+  </ui:CollapsibleTrigger>
+</Component>

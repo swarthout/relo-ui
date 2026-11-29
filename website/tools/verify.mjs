@@ -19,7 +19,7 @@ test("API lookup reaches the intended reference within the top three results", (
     show: "/docs/reference/attributes/show",
     if: "/docs/reference/attributes/if",
     key: "/docs/reference/attributes/key",
-    RcButton: "/docs/reference/components/button",
+    "ui:Button": "/docs/reference/components/button",
     "transition-opacity": "/docs/reference/motion/transition",
     "duration-300": "/docs/reference/motion/duration",
     "spring-response": "/docs/reference/motion/spring",

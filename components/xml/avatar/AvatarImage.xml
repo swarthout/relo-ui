@@ -1,0 +1,3 @@
+<Component name="AvatarImage" props="source, label=''">
+  <Image bind-source="props.source" bind-label="props.label" fit="cover" class="rounded-full w-10 h-10" on-load="emit load with event" />
+</Component>

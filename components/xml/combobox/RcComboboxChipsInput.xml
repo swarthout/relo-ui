@@ -1,3 +1,0 @@
-<Component name="RcComboboxChipsInput" props="value='', label='', placeholder='', enabled=true">
-  <RcInput bind-value="props.value" bind-label="props.label" bind-placeholder="props.placeholder" bind-enabled="props.enabled" on-change="emit change with event" on-submit="emit submit with event" />
-</Component>

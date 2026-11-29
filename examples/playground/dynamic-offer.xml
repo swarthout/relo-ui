@@ -1,14 +1,14 @@
-<RcTheme class="fill">
+<ui:Theme xmlns:ui="urn:relo:registry:relo" class="fill">
   <Column state="{annual:false}" class="p-6 gap-4">
-    <RcBadge label="PLAN OPTIONS" variant="outline" />
+    <ui:Badge label="PLAN OPTIONS" variant="outline" />
     <Text bind-text="data.headline" class="font-title font-semibold" />
     <Text text="Change the headline in Data. Compose a different offer in XML." class="text-rc-muted-foreground" />
-    <RcCard>
-      <RcCardTitle text="Team plan" />
+    <ui:Card>
+      <ui:CardTitle text="Team plan" />
       <Text bind-text="annual ? '$8 / month, billed annually' : '$10 / month, billed monthly'" class="font-title" />
-      <Row class="items-center justify-between"><Text text="Annual billing" /><RcSwitch label="Annual billing" model="annual" /></Row>
-      <RcButton label="Choose plan" on-press="emit planSelected with {annual:annual}" />
-    </RcCard>
+      <Row class="items-center justify-between"><Text text="Annual billing" /><ui:Switch label="Annual billing" model="annual" /></Row>
+      <ui:Button label="Choose plan" on-press="emit planSelected with {annual:annual}" />
+    </ui:Card>
     <Text text="Illustrative offer. No payment is collected." class="font-rc-small text-rc-muted-foreground" />
   </Column>
-</RcTheme>
+</ui:Theme>

@@ -1,5 +1,0 @@
-<Component name="RcToggleGroup" props="value=null, mode='single', orientation='horizontal', label='', activation='automatic'">
-  <SelectionGroup bind-value="props.value" bind-mode="props.mode" bind-orientation="props.orientation" bind-activation="props.activation" bind-label="props.label" class="gap-2" on-change="emit change with event">
-    <Slot />
-  </SelectionGroup>
-</Component>

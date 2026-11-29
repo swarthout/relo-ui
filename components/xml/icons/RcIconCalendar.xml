@@ -1,3 +1,0 @@
-<Component name="RcIconCalendar" props="label=null, strokeWidth=2">
-  <Icon bind-paths="[&quot;M8 2v3&quot;,&quot;M16 2v3&quot;,&quot;M5 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3Z&quot;,&quot;M3 9h18&quot;]" bind-label="props.label" bind-strokeWidth="props.strokeWidth" fill="none" stroke="currentColor" class="w-6 h-6" />
-</Component>

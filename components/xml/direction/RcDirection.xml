@@ -1,7 +1,0 @@
-<Component name="RcDirection" props="value='ltr'">
-  <Direction bind-value="props.value">
-    <Column>
-      <Slot />
-    </Column>
-  </Direction>
-</Component>

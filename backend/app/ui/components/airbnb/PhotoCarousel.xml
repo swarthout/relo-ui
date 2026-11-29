@@ -1,11 +1,11 @@
-<Component name="PhotoCarousel" props="items,ui,tiles=false">
+<Component xmlns:ui="urn:relo:local:components/relo-components" name="PhotoCarousel" props="items,ui,tiles=false">
   <Scroll axis="horizontal" class="h-64">
     <Row class="gap-3 px-5">
       <For each="photo" in="props.items" key="photo.id">
         <PhotoCard if="not props.tiles" bind-item="photo" bind-ui="props.ui" on-selected="emit selected with event" on-favorite="emit favorite with event" />
-        <RcButton if="props.tiles" bind-label="photo.title" variant="ghost" class="w-28 h-36 p-0" on-press="emit selected with {id:photo.targetId,route:photo.route}">
+        <ui:Button if="props.tiles" bind-label="photo.title" variant="ghost" class="w-28 h-36 p-0" on-press="emit selected with {id:photo.targetId,route:photo.route}">
           <Column class="gap-2"><Image bind-source="photo.image" bind-label="photo.title" fit="cover" class="w-28 h-28 rounded-rc-xl" /><Text bind-text="photo.title" class="font-rc-small font-medium" /></Column>
-        </RcButton>
+        </ui:Button>
       </For>
     </Row>
   </Scroll>
