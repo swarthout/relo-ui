@@ -8,7 +8,7 @@
     </Row>
     <Scroll indicators="false" class="flex-1">
       <Column class="gap-4 pb-4">
-        <DemoSection title="Built-in interaction polish" detail="Switch thumbs, checkbox glyphs, radio dots, inputs and selected tabs animate by default." code="RcSwitch · RcCheckbox · RcRadioGroup · RcTabs · RcInput · RcButton">
+        <DemoSection title="Built-in interaction polish" detail="Switch thumbs, checkbox glyphs, radio dots, inputs and selected tabs animate by default." code="ui:Switch · ui:Checkbox · ui:RadioGroup · ui:Tabs · ui:Input · ui:Button">
           <Row class="items-center justify-between">
             <Text text="Enabled" />
             <ui:Switch label="Motion switch" model="active" bind-enabled="enabled" />
@@ -47,7 +47,7 @@
           <Range model="interval" label="Two-thumb range" min="0" max="100" class="h-12 transition-value spring-soft" />
           <Scrollbar model="position" label="Animated scrollbar" thumbFraction="0.25" axis="horizontal" class="h-5 transition-value spring-fast" />
         </DemoSection>
-        <DemoSection title="Expanding library content" detail="The chevron rotates while the panel pushes following content down." code="RcCollapsible · RcAccordion">
+        <DemoSection title="Expanding library content" detail="The chevron rotates while the panel pushes following content down." code="ui:Collapsible · ui:Accordion">
           <ui:Collapsible model="open" label="Expand library panel">
             <Text text="Measured content, critically damped." />
           </ui:Collapsible>

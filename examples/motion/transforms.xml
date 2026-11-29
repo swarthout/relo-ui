@@ -54,7 +54,7 @@
             <View bind-class="'w-16 h-3 rounded-sm bg-accent origin-right transition-transform spring-soft ' + (active ? 'rotate-45' : '-rotate-30')" />
           </Row>
         </DemoSection>
-        <DemoSection title="Logical inline direction" detail="The same class moves right in LTR and left in RTL. RcSwitch uses this for its thumb." code="Direction · translate-inline-N · -translate-inline-N · translate-inline-full">
+        <DemoSection title="Logical inline direction" detail="The same class moves right in LTR and left in RTL. ui:Switch uses this for its thumb." code="Direction · translate-inline-N · -translate-inline-N · translate-inline-full">
           <Direction bind-value="rtl ? 'rtl' : 'ltr'">
             <Column class="gap-3">
               <Row class="h-20 p-6 bg-rc-muted rounded-lg items-center justify-center">
