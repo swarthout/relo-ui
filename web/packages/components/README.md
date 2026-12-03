@@ -2,6 +2,10 @@
 
 Browser support services and native adapters for the existing copied XML library.
 
+```sh
+npm install --save-exact @relo-ui/web@0.1.0-rc.1 @relo-ui/components@0.1.0-rc.1
+```
+
 ```ts
 import { installComponents } from '@relo-ui/components';
 installComponents(runtime); // before creating sessions

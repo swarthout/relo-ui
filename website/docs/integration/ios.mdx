@@ -6,7 +6,11 @@ import PlatformIcon from '@site/src/components/PlatformIcon';
 
 **Before you start:** [document delivery](/docs/learn/delivery).
 
-<PlatformIcon platform="ios" /> In Xcode, choose **File → Add Package Dependencies** and enter `https://github.com/swarthout/relo-ui.git`. Select **Exact Version** and enter `0.1.0-rc.1`. Add `ReloUI` to your app target, plus `ReloSwiftUI` for SwiftUI hosting or `ReloUIComponents` for the shared Components library. The minimum deployment target is iOS 16.
+## Install
+
+<PlatformIcon platform="ios" /> Add the [published Swift package](https://github.com/swarthout/relo-ui/releases/tag/0.1.0-rc.1) in Xcode 16 or later. Choose **File → Add Package Dependencies**, enter the package URL `https://github.com/swarthout/relo-ui.git`, and select **Exact Version** `0.1.0-rc.1`.
+
+Add `ReloUI` to your app target, plus `ReloSwiftUI` for SwiftUI hosting or `ReloUIComponents` for the shared Components library. Swift Package Manager downloads the native libraries for the selected release. The minimum deployment target is iOS 16.
 
 `ReloCore` is UIKit-free. `ReloUIKit` is the sole renderer. `ReloUI` provides convenience exports; `ReloSwiftUI` hosts the UIKit surface.
 

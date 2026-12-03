@@ -4,6 +4,9 @@ Audited 22 November 2026. The starting point was private GitHub `main` at
 `2724610`. Registry checks were read-only. Package registrations and public
 distribution require a separate release decision.
 
+For current package availability and installation, see the
+[SDK installation guide](../../website/docs/getting-started.mdx).
+
 ## Credentials and repository history
 
 - Gitleaks 8.30.1 reported zero findings in the tracked checkout and the

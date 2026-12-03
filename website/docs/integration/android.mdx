@@ -8,6 +8,20 @@ import PlatformIcon from '@site/src/components/PlatformIcon';
 
 <PlatformIcon platform="android" /> Android separates the platform-free core, View renderer, Compose host, and convenience entry point. Use JDK 17, JVM target 11, minSdk 24, and compileSdk 36.
 
+## Install
+
+Include `google()` and `mavenCentral()` in `dependencyResolutionManagement.repositories` in `settings.gradle.kts`. Add the [Maven Central release](https://central.sonatype.com/artifact/com.relo-ui/relo-ui/0.1.0-rc.1) to your app's `build.gradle.kts`.
+
+```kotlin
+dependencies {
+    implementation("com.relo-ui:relo-ui:0.1.0-rc.1")
+    // Optional host support for the shared XML component library.
+    // implementation("com.relo-ui:relo-ui-components:0.1.0-rc.1")
+}
+```
+
+Gradle resolves the shared runtime and bundled native libraries transitively. Kotlin imports use the `com.relo_ui` namespace.
+
 | Module | Responsibility |
 | --- | --- |
 | `relo-core` | Platform-free facade over shared semantics |

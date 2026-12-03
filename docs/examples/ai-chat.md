@@ -3,7 +3,7 @@
 The iOS gallery's **AI chat · interactive responses** destination is a persistent,
 general-purpose assistant. It can answer in prose or author a native ReloUI card
 containing layouts, controls, state and behavior. Every card is a self-contained
-Relo document, composed from shared app-owned Rc components. Successive messages
+Relo document, composed from shared app-owned XML components. Successive messages
 can contain different UIs; previous cards retain their source and sessions.
 
 ## Run
@@ -80,7 +80,7 @@ and verification nodes. Generation tool calls inspect products/places,
 create/read lists and update an explicitly requested cart. Development tools can
 also read skills and validate UI/behavior independently.
 Final responses contain prose plus an authored XML subtree, JSON data and a
-behavior trace. The server assembles only the needed transitive Rc definitions
+behavior trace. The server assembles only the needed transitive component definitions
 and the neutral theme. It validates/prepares the result in real ReloCore and runs
 the interaction trace before publishing a complete card. Up to three failed
 final verifications can be repaired, within an overall ten-model-call bound.
@@ -166,7 +166,7 @@ layer border colors, so newly appended cards use the correct dark palette.
 
 `AssistantViewController` owns transcript scrolling, navigation and keyboard layout.
 The composer, message content, starter suggestions and generated cards use ReloUIKit
-and Rc XML. `AssistantModel` owns logical card sessions; switching chats detaches
+and assembled XML. `AssistantModel` owns logical card sessions; switching chats detaches
 native controllers without replacing the retained sessions. Permanently leaving
 the chat closes sessions and cancels host polling. The host never replaces the
 whole transcript document to append a response.

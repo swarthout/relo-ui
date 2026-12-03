@@ -8,7 +8,15 @@ import PlatformIcon from '@site/src/components/PlatformIcon';
 
 <PlatformIcon platform="web" /> The framework-independent `@relo-ui/web` SDK runs the shared Rust engine through Wasm and renders DOM controls. React hosting is optional through `@relo-ui/react`.
 
-These packages are currently built from the checkout. Follow the [web workspace guide](https://github.com/swarthout/relo-ui/blob/main/web/README.md); public packages are not published.
+## Install
+
+Install the SDK from npm in your application directory.
+
+```bash
+npm install --save-exact @relo-ui/web@0.1.0-rc.1
+```
+
+The package includes the matching Wasm binary.
 
 ## Mount in an existing element
 
@@ -31,9 +39,14 @@ Initialize the runtime and sessions on the client. Imports are server-safe, but 
 
 ## Add Components or React
 
+```bash
+npm install --save-exact @relo-ui/components@0.1.0-rc.1
+npm install --save-exact @relo-ui/react@0.1.0-rc.1
+```
+
 Call `installComponents(runtime)` from `@relo-ui/components` before sessions. It installs shared component support services; XML definitions still come from your assembled document.
 
-<PlatformIcon platform="react" /> With React, `useRemoteSession` owns the logical session and closes it on final unmount. Use `RemoteView` to attach it, or pass a session that the host owns. See the [React package guide](https://github.com/swarthout/relo-ui/blob/main/web/packages/react/README.md) for provider context and Strict Mode behavior.
+<PlatformIcon platform="react" /> The React integration uses React and React DOM 19.2 or later within major version 19. With React, `useRemoteSession` owns the logical session and closes it on final unmount. Use `RemoteView` to attach it, or pass a session that the host owns. See the [React package guide](https://github.com/swarthout/relo-ui/blob/main/web/packages/react/README.md) for provider context and Strict Mode behavior.
 
 ## Test platform details
 

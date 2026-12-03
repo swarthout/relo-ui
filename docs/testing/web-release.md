@@ -1,8 +1,8 @@
 # Web SDK release checks
 
-The web packages are experimental, unpublished `0.1.0` artifacts. This document
-separates automated regression evidence from public release requirements. Android
-remains the parity baseline; the browser coverage ledger records actual evidence.
+The experimental web packages are available through [npm installation](../../web/README.md#install).
+This document records regression checks for the web workspace. Android remains
+the parity baseline.
 
 ## Reproduce the checks
 
@@ -242,6 +242,4 @@ validation remain authoritative; new renderer features must add evidence to the
 ledger. A browser or framework compatibility claim requires a pinned passing
 consumer. Updating Rust/wasm-bindgen requires regenerating glue, rebuilding Wasm,
 and rerunning native and web checks; updating browser/React/Astro/Vite dependencies
-requires a lockfile update and the full browser/package suite. Public publishing,
-license selection, support minima and mobile/accessibility sign-off are separate
-release decisions; these implementation PRs do not publish, merge or deploy.
+requires a lockfile update and the full browser/package suite.

@@ -5,6 +5,19 @@ Application code still uses `ReloCore`/`RemoteSession` in Swift and
 objects and renderer adapters remain native. UniFFI ownership/effect IDs and Rust
 build commands are internal. Native SDK and wheel consumers do not need Cargo.
 
+## Install published packages
+
+- iOS apps add the [versioned Swift package](../ios/README.md#install).
+- Android apps use [Maven Central](../website/docs/integration/android.mdx#install).
+- Web apps [install from npm](../web/README.md#install).
+- Python applications install the [core wheel from PyPI](https://pypi.org/project/relo-core/0.1.0rc1/).
+
+```sh
+python3 -m pip install relo-core==0.1.0rc1
+```
+
+## Build and package the shared core
+
 Maintainers build the pinned core before packaging:
 
 ```sh

@@ -27,12 +27,9 @@ slots, and events. Focused guides cover [buttons](/docs/components/catalog/butto
 
 ## Use the shared definitions
 
-Declare `xmlns:ui="urn:relo:registry:relo"` to use the project’s pinned catalog.
-Use `<ui:Button label="Continue" />` for the catalog recipe or
-`<Button title="Continue" />` for the built-in primitive. Run `relo-components build`
-to bundle the source for delivery. Install Components host support before creating
-a session that needs its adapters or services.
-[Customize and build your components](/docs/components/customization).
+Install the [Components CLI from PyPI](/docs/components/customization#install) to bundle recipes for delivery. Bind a prefix to `urn:relo:registry:relo` to use the pinned catalog, or point it at a [directory of editable copies](/docs/components/customization#copy-a-component-to-edit-it).
+
+Install Components host support before creating a session that needs its adapters or services.
 
 [Fieldtrip and Sidequest](/examples) show complete compositions after you have learned
 the individual APIs.
