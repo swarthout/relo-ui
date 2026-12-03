@@ -2,6 +2,20 @@
 
 Browser support uses the same Rust engine as Android and iOS.
 
+## Install
+
+Install the SDK from npm in your application directory.
+
+```sh
+npm install --save-exact @relo-ui/web@0.1.0-rc.1
+```
+
+For optional host integrations, install [React support](packages/react/README.md)
+or [Components support](packages/components/README.md) at the same version.
+The published SDK includes Wasm.
+
+## Develop from a checkout
+
 Maintainers need Node 24.10.0/npm 11.6.1, the pinned Rust toolchain,
 `wasm32-unknown-unknown`, wasm-bindgen-cli 0.2.129, and Binaryen 125 (`wasm-opt`). Local downloaded tools may
 live under ignored `artifacts/web/toolchain`; `scripts/web` also finds installed
@@ -61,7 +75,7 @@ The `/examples/react/` page demonstrates a registered ordinary React component,
 parent context, controlled changes and route ownership under Strict Mode. Use
 `useRemoteSession(runtime,{document})` for hook-owned lifetime, or pass an externally
 retained session to `RemoteView` for attachment only. See the package READMEs for
-provider setup in an imperative DOM host. No packages have been published.
+provider setup in an imperative DOM host.
 
 Build the [static playground](playground/README.md) with `scripts/web playground`;
 `scripts/web preview` serves its production output and headers locally. Its eleven

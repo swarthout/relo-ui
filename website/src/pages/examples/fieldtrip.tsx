@@ -47,7 +47,7 @@ export default function Fieldtrip() {
             </pre>
             <p>
               On Android, choose Fieldtrip from the gallery. Start with the{" "}
-              <Link to="/docs/getting-started">platform setup</Link> if this is
+              <Link to="/docs/getting-started#run-the-repository-examples">example setup</Link> if this is
               your first run.
             </p>
           </div>

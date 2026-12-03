@@ -2,13 +2,12 @@
 
 Editable server XML components over Relo UI. The registry targets the pinned
 shadcn/ui `base-nova` preset with neutral light/dark colors. The [coverage ledger](COVERAGE.md) records implementation and verification.
-The shared XML runs on iOS 16 with UIKit and Android API 24+. These packages are
-installed from this checkout; this change does not publish a public release.
+The shared XML runs on iOS 16 with UIKit, Android API 24+, and the web SDK.
 
-Install the copy CLI from this repository:
+Install the [copy CLI from PyPI](https://pypi.org/project/relo-ui-components/0.3.0/) using Python 3.10 or later.
 
 ```sh
-python3 -m pip install ./components
+python3 -m pip install relo-ui-components==0.3.0
 # Run inside your backend application directory:
 relo-components init --path server/ui
 relo-components add button card input field dialog checkbox
@@ -58,16 +57,14 @@ let runtime = ReloUI()
 ReloUIComponents.install(into: runtime)
 ```
 
-For Android, include the module from this checkout (as the example app does),
-or build its local Maven artifact:
+For Android, add [the Components dependency](https://central.sonatype.com/artifact/com.relo-ui/relo-ui-components/0.1.0-rc.1)
+from Maven Central to your app's Gradle dependencies.
 
-```sh
-scripts/android gradle :relo-ui-components:publishAllPublicationsToLocalRepository
+```kotlin
+implementation("com.relo-ui:relo-ui-components:0.1.0-rc.1")
 ```
 
-The artifact is `com.relo_ui:relo-ui-components:0.1.0-dev`; its POM imports the
-Relo UI modules. Install those artifacts in the same repository with
-`scripts/android package`. Register the package before creating sessions:
+Register the package before creating sessions.
 
 ```kotlin
 import com.relo_ui.components.ReloUIComponents
@@ -76,16 +73,14 @@ val runtime = com.relo_ui.views.ViewRuntime()
 ReloUIComponents.install(runtime)
 ```
 
-The Swift package uses a local dependency on `../ios`, so retain the checkout's
-layout when adding it in Xcode. ReloCore stays UIKit-free; SwiftUI and Compose
-remain hosts for their respective native renderers.
+For the web, see [the npm Components package](../web/packages/components/README.md).
 
 Copied XML can call calendar projection, selection and query services. The native
 support package also registers one-buffer OTP editing and notification timing.
 Generic layout, geometry, controls, motion and presentation belong to Relo UI.
 Applications do not register individual components or icons in native code.
 
-Author a screen using the pinned catalog, or bind the same prefix to
+Author a screen using the pinned catalog or bind the same prefix to
 `urn:relo:local:server/ui` to use the copies installed by `add`:
 
 ```xml

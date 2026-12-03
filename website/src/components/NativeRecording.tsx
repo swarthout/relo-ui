@@ -59,7 +59,7 @@ export default function NativeRecording({
         {available?.video && (
           <p className="small-note">Recorded in an iOS simulator, without audio.</p>
         )}
-        <Link className="text-link" to="/docs/getting-started">
+        <Link className="text-link" to="/docs/getting-started#run-the-repository-examples">
           Run the native examples →
         </Link>
       </div>

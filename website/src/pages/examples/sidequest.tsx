@@ -46,7 +46,7 @@ export default function Sidequest() {
             </pre>
             <p>
               On Android, choose Sidequest from the gallery. Follow the{" "}
-              <Link to="/docs/getting-started">platform setup</Link> first.
+              <Link to="/docs/getting-started#run-the-repository-examples">example setup</Link> first.
             </p>
           </div>
         </div>

@@ -8,6 +8,19 @@ one Python example backend. A browser SDK renders the shared contract in the DOM
 with optional React hosting. The native examples demonstrate embedding a
 Relo view in Compose and embedding UIKit in SwiftUI.
 
+## Install ReloUI
+
+The public release candidate is available for existing applications.
+
+| Platform | Package | Setup |
+| --- | --- | --- |
+| Android | `com.relo-ui:relo-ui:0.1.0-rc.1` on Maven Central | [Gradle setup](website/docs/integration/android.mdx#install) |
+| iOS | `ReloUI` from Swift Package Manager at `0.1.0-rc.1` | [Xcode setup](ios/README.md) |
+| Web | `@relo-ui/web@0.1.0-rc.1` on npm | [Web and React setup](web/README.md#install) |
+| Python | `relo-core==0.1.0rc1` and `relo-ui-components==0.3.0` on PyPI | [Core API](rust/DISTRIBUTION.md) · [Components CLI](components/README.md) |
+
+## Repository development
+
 | Directory | Purpose |
 | --- | --- |
 | [android/](android/) | Kotlin facade, View renderer, examples and Compose smoke host |
@@ -22,8 +35,8 @@ Relo view in Compose and embedding UIKit in SwiftUI.
 | [docs/](docs/README.md) | API references, development guides and verification methodology |
 | [scripts/](scripts/README.md) | Supported development commands |
 
-Start with the [examples](examples/README.md), [Android setup](docs/development/android.md),
-or [Swift package installation and iOS setup](ios/README.md). The [document reference](website/docs/reference/document.mdx)
+Start with the [examples](examples/README.md), [Android development setup](docs/development/android.md),
+or [iOS development setup](ios/README.md#develop-from-a-checkout). The [document reference](website/docs/reference/document.mdx)
 describes the protocol. The [Rust README](rust/README.md) describes what the shared engine owns.
 
 The [documentation website](website/README.md) uses Docusaurus with editable,

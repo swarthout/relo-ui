@@ -4,6 +4,10 @@ Framework-independent ReloUI SDK backed by the shared Rust/Wasm engine. No React
 or Rust toolchain is required by applications. Await `ReloUI.create()`, register
 host capabilities, create a `RemoteSession`, and mount it in an existing element.
 
+```sh
+npm install --save-exact @relo-ui/web@0.1.0-rc.1
+```
+
 `@relo-ui/web/core` exports documents/sessions without accessing browser globals
 at import time. `@relo-ui/web/dom` exports the DOM surface. The main entry point
 adds the convenience runtime. Use the optional `@relo-ui/react` integration for

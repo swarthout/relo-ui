@@ -6,7 +6,19 @@ title: Serve a document
 
 Your server needs to return XML source and optional data in the document envelope. It can use your existing routing, authentication, and deployment tools. Relo UI doesn't require a particular server framework.
 
+## Validate documents in Python
+
+Install [`relo-core` from PyPI](https://pypi.org/project/relo-core/0.1.0rc1/) in your Python environment to validate documents, verify interactions with mocks, or evaluate expressions. The release provides wheels for Python 3.10+ on macOS 13+ (Apple silicon) and Linux (glibc 2.28+, x86-64 or arm64).
+
+```bash
+python3 -m pip install relo-core==0.1.0rc1
+```
+
+Import `relo_core` for `validate`, `verify`, and `evaluate`. See the [Python API guide](https://github.com/swarthout/relo-ui/blob/main/rust/DISTRIBUTION.md#python-and-cli-api) for inputs and results.
+
 ## Try the shared Python backend
+
+Run the demo server from the repository root.
 
 ```bash
 scripts/backend start

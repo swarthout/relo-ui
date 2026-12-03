@@ -1,5 +1,7 @@
 # Android development
 
+To use the SDK in an existing app, see [installation from Maven Central](../../website/docs/integration/android.mdx#install).
+
 Use `scripts/android` for Android builds, tests and emulator control. Android has
 one View renderer; Compose hosts it through AndroidView. Kotlin facades delegate
 portable semantics to the shared Rust engine.

@@ -29,13 +29,15 @@ The assistant includes all three skills in its initial instructions. It also rea
 
 | Tool | Input and result |
 | --- | --- |
+| `relo_core.validate` | Accepts a complete document and reports parser and preparation errors |
+| `relo_core.verify` | Accepts a document, interaction steps, and mocks and reports assertions, controls, and action calls |
 | `relo validate` | Accepts a complete document and reports parser and preparation errors |
 | `relo verify` | Accepts a document, interaction steps, and mocks; reports assertions, controls, and action calls |
 | `verify_ui` | Assistant development tool: accepts `source` and `data_json`, assembles the subtree, and checks it |
 | `verify_behavior` | Assistant development tool: also accepts `steps_json` and `mocks_json` to check interactions |
 | `read_skill` | Assistant development tool: reads an included skill by name |
 
-The matching [Rust server SDK](https://github.com/swarthout/relo-ui/blob/main/rust/DISTRIBUTION.md) archive contains `bin/relo`. To validate a complete document, run the extracted executable. This path assumes you placed it at the assistant example’s default location:
+Install the [Python package](/docs/integration/backend#validate-documents-in-python) to call `relo_core.validate` and `relo_core.verify`. For command-line checks, use `bin/relo` from the matching [Rust server SDK](https://github.com/swarthout/relo-ui/blob/main/rust/DISTRIBUTION.md) archive. This example uses the assistant’s default executable path.
 
 ```bash
 artifacts/rust/server/relo validate path/to/document.json

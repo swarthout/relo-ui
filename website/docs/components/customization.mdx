@@ -7,13 +7,19 @@ title: Customize components
 
 The CLI copies component XML, themes, assets, and licenses into your project. Edit the layout and styles in those files. Template components and icons use the existing renderer, so they do not need individual native registrations.
 
-## Use the pinned catalog
+## Install
 
-Install the authoring tool with `python3 -m pip install ./components` from the
-Relo UI repository. In your application directory, run `relo-components init
---path server/ui` to record the installed catalog release in `relo-components.json`.
+Install the [Components CLI from PyPI](https://pypi.org/project/relo-ui-components/0.3.0/) with Python 3.10 or later.
 
-Use the catalog namespace in `screens/home.xml`:
+```bash
+python3 -m pip install relo-ui-components==0.3.0
+```
+
+Run `relo-components init --path server/ui` in your application directory to pin the installed catalog.
+
+## Build a screen from the catalog
+
+Save this screen as `screens/home.xml`. The namespace binds `ui:Button` to the catalog. The unqualified `Button` uses the built-in primitive.
 
 ```xml
 <ui:Theme xmlns:ui="urn:relo:registry:relo">
@@ -70,9 +76,8 @@ relo-components update button --dry-run
 relo-components update button
 ```
 
-Install the new catalog release and update the `registry` pin in
-`relo-components.json` together. Package references keep their namespace and tag
-names. Editable files remain application-owned. Review the diff and merge local edits
-before replacing any copied definition.
+When upgrading, install the new catalog release and update the `registry` pin
+in `relo-components.json` to match. Review the diff and merge local edits before
+replacing any copied definition.
 
 Prune unused definitions with all application entry points included. Use `--dry-run` to inspect candidates first. See the [Components guide](https://github.com/swarthout/relo-ui/blob/main/components/README.md) for installed paths, pruning, icons, licensing, and packaging.

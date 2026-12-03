@@ -78,7 +78,7 @@ export default function Examples() {
             Browser previews bundle local data and interactions. Native examples
             load the same documents from the Python backend.
           </p>
-          <Link className="text-link" to="/docs/getting-started">
+          <Link className="text-link" to="/docs/getting-started#run-the-repository-examples">
             Run the native galleries →
           </Link>
         </div>

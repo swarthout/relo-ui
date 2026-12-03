@@ -3,6 +3,10 @@
 Optional React integration for `@relo-ui/web`. Built-in Relo primitives use the
 same DOM renderer as framework-independent applications.
 
+```sh
+npm install --save-exact @relo-ui/web@0.1.0-rc.1 @relo-ui/react@0.1.0-rc.1
+```
+
 ```tsx
 const { session, error } = useRemoteSession(runtime, { document });
 if (error) return <ErrorPanel error={error}/>;

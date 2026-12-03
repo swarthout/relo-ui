@@ -1,6 +1,10 @@
 # ReloUI for iOS
 
-Add `https://github.com/swarthout/relo-ui.git` in Xcode under **File → Add Package Dependencies**.
+## Install
+
+Add the [published Swift package](https://github.com/swarthout/relo-ui/releases/tag/0.1.0-rc.1)
+in Xcode 16 or later under **File → Add Package Dependencies** using the package URL
+`https://github.com/swarthout/relo-ui.git`.
 Select the **Exact Version** requirement and enter `0.1.0-rc.1`. Link the products
 your app uses. SwiftPM downloads the matching native libraries, so SDK consumers
 can build without installing Rust.
@@ -17,10 +21,12 @@ The package provides these library products:
 The minimum iOS deployment target is 16. On macOS 13 or later the package supports
 the Core APIs and validator. The native renderer and SwiftUI host use UIKit.
 
+## Develop from a checkout
+
 The XcodeGen example projects use the local maintainer manifest at
 `ios/Package.swift` to test source and Rust changes together.
 
-## Setup and commands
+### Setup and commands
 
 The helper selects full Xcode. It builds and stages shared Rust bindings for
 native commands. Install the [pinned Rust toolchain](../rust/README.md) before
@@ -49,7 +55,7 @@ the components, Airbnb and Steam examples. Export JSON attachments with
 benchmarks, regression checks and the limits of simulator frame measurements.
 
 The gallery's **AI chat · interactive responses** uses a general-purpose assistant
-with persistent local history, AI-authored Rc component layouts, todo/shopping-list
+with persistent local history, AI-authored component layouts, todo/shopping-list
 mini apps, curated shopping and native MapKit cards. Run `scripts/ios chat-setup`
 before starting the backend. See [AI chat](../docs/examples/ai-chat.md) for setup, action
 contracts and the `chat-test`, `chat-eval` and `chat-live-test` workflows.

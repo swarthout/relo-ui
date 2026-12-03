@@ -1,6 +1,6 @@
 ---
 title: Get started
-description: Run the browser playground or the iOS and Android example applications from the repository.
+description: Install Relo UI in an iOS, Android, or web app, or try it in the browser.
 ---
 
 import Tabs from '@theme/Tabs';
@@ -8,7 +8,19 @@ import TabItem from '@theme/TabItem';
 import Link from '@docusaurus/Link';
 import PlatformIcon from '@site/src/components/PlatformIcon';
 
-Start in the [playground](/playground) to edit a document in your browser. To build the example apps or the playground locally, use a checkout of the repository. Cloning requires access to the repository. The remaining commands run from the repository root.
+Install the Relo UI release candidate in your app, then follow the integration guide to mount a screen.
+
+- <Link className="platform-label" to="/docs/integration/ios#install"><PlatformIcon platform="ios" /> iOS</Link> — add the versioned Swift package in Xcode.
+- <Link className="platform-label" to="/docs/integration/android#install"><PlatformIcon platform="android" /> Android</Link> — add the Gradle dependency from Maven Central.
+- <Link className="platform-label" to="/docs/integration/web#install"><PlatformIcon platform="web" /> Web and React</Link> — install the SDK from npm.
+
+Use the [Components CLI](/docs/components/customization#install) to add editable XML components or [install the Python core](/docs/integration/backend#validate-documents-in-python) to validate documents on the server.
+
+Try the [playground](/playground) in your browser or follow [your first screen](/docs/first-screen) to learn the document format.
+
+## Run the repository examples
+
+Use a source checkout to build the example apps or playground locally. Run these commands from the repository root after cloning.
 
 ```bash
 git clone https://github.com/swarthout/relo-ui.git
@@ -57,12 +69,3 @@ Open `http://127.0.0.1:4174/`. Use this preview server so the sandbox receives t
 
 </TabItem>
 </Tabs>
-
-## Build your first screen
-
-Read [your first screen](/docs/first-screen), then choose an integration path.
-The examples show how to connect documents to services and manage sessions as users navigate.
-
-- <Link className="platform-label" to="/docs/integration/ios"><PlatformIcon platform="ios" /> iOS</Link>
-- <Link className="platform-label" to="/docs/integration/android"><PlatformIcon platform="android" /> Android</Link>
-- <Link className="platform-label" to="/docs/integration/web"><PlatformIcon platform="web" /> Web and React</Link>
